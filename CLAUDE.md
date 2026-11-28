@@ -7509,6 +7509,36 @@ DOS MACROS** (antes do `DIF_MACRO`), coberto por `teste-balance.js`.
 - No navegador: proteína faltando (6 opções), carbo que passou (o que pesou e 3
   trocas). **Não validado num celular.**
 
+### O painel do balanço do dia (`painelDoBalanco`, `PainelBalanco`, `blocoRelevo`, 2026-11-28z)
+
+Pedido do dono, com print do "O balanço do dia": "que esta parte também abra
+detalhes em forma de insights e dashboard, e melhore o relevo desta área e de
+todas as parecidas". Bloco puro **O PAINEL DO BALANÇO DO DIA** (antes do dia
+sem treino), coberto por `teste-balance.js`.
+
+- **Os três números são botões** (`balancoPainel`, um aberto por vez), e o
+  painel abre embaixo da grade. **Tudo sai do mesmo `x` dos `cb.dias`** do
+  quadro: o painel nunca diz um número diferente do de cima.
+- **Gasto**: as partes (repouso, movimento e treino, digestão, ajuste do corpo)
+  somam o gasto usado, com %; o treino do dia; a comparação com a média dos dias
+  anotados antes; a fonte (estimado manda ao relógio); hoje é previsão.
+- **Comeu**: por refeição (`it.r`, senão a refeição da hora do item), por
+  macro (`kcalMacros`), os 3 que mais pesaram, a meta (hoje "ainda cabem"),
+  a média dos dias anotados, gordura acima de 40% das kcal, álcool.
+- **Saldo**: comeu × gastou × meta em barras, o equivalente em gordura
+  (`KCAL_POR_KG_GORDURA` 7.700, dito como estimativa), o alvo do objetivo
+  (meta − gasto) contra o dia, e a soma da janela com o ritmo em kg/semana.
+- O gráfico dos últimos 7 dias (`GraficoSeteDias`; no saldo, barras para cima
+  e para baixo do zero; dia sem anotação vira traço) e as leituras em blocos.
+- **Nada manda comer** (o teste procura "coma", "deve", "dieta", "prescri").
+- **O relevo dos blocos de número** (`blocoRelevo(cor, ativo)`,
+  `--relevo-bloco` nos dois temas): face com degradê da cor, luz em cima,
+  borda de sombra embaixo, brilho da cor; aberto, afundado e 2 px abaixo. Vale
+  no balanço, na Semana do Balance, em Seus números, no corpo, na corrida, na
+  galera do desafio e no placar do Monster Run. **Quadro novo de números usa o
+  `blocoRelevo`.**
+- No navegador, com 7 dias de dados: os três painéis. **Não validado num celular.**
+
 ### Ajustes do Body Balance (2026-11-25k e 25l)
 
 - **Os dois números do balanço dizem contra o quê comparam** (2026-11-25l,

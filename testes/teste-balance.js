@@ -30,7 +30,7 @@ eval(pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
   pedaco("const GPS_ESPERA_MS", "function TelaPercurso(") +
   "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
   " minutosParaGastar, compensacaoDeHoje, planoCompensacao, tendenciaPeso, gastoPeloCorpo, faseReal, sonoDoDia, conselhoSono, resumoDias, itensDoPrato, itemDeAlimento, quantidadeComida, itemEditado, plUnidade, abreEmUnidades, contasDoBalance, resumoBalanceDia, SUBSTANCIAS_PREPARO, prontidaoCorpo," +
-  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento };");
+  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco };");
 const B = globalThis.B;
 B.semAcentoT = (t) => semAcento(t);
 
@@ -1293,6 +1293,30 @@ console.log("--- as trocas por textura: sólido, líquido e pastoso (2026-11-28x
   const tc = B.trocasPorTextura("c", 40, "arroz", tot, meta);
   teste("carbo líquido sem refrigerante nem bebida com açúcar", true, (tc.liquido || []).every((o) => !/refri|com açúcar|cola|tônica|refresco/i.test(o.a.nome)));
   teste("líquido em copo, não em litros", true, (tc.liquido || []).every((o) => o.gramas <= Math.max(300, o.a.gr)));
+}
+console.log("--- o painel do balanço do dia (2026-11-28z) ---");
+{
+  const mk = (d, comeu, gasto, itens) => ({ d: d, comeu: comeu, tot: { k: comeu, p: 100, c: 200, g: 50, alc: 0, itens: itens }, gasto: { tmb: 1700, atividade: gasto - 1700 - 200, tefMeta: 200, totalMeta: gasto, fonte: "estimado" },
+    gastoUsado: gasto, ajusteCorpo: 0, meta: { k: gasto - 500 }, treino: { kcal: d === "2026-11-07" ? 300 : 0 },
+    dia: { itens: [{ n: "Arroz", k: 400, q: 1, r: "almoco" }, { n: "Frango", k: 300, q: 1, r: "jantar" }, { n: "Pão", k: comeu - 700, q: 1, r: "cafe" }] } });
+  const dias = [1, 2, 3, 4, 5, 6, 7].map((i) => mk("2026-11-0" + i, 1800 + i * 10, 2400, 3));
+  const x = dias[6];
+  const pg = B.painelDoBalanco("gasto", x, dias, "perder", true);
+  teste("gasto: as partes somam o gasto", x.gastoUsado, pg.partes.reduce((a, p) => a + p.v, 0));
+  teste("gasto: 7 dias no gráfico, o último é este", [7, true], [pg.sete.length, pg.sete[6].este]);
+  teste("gasto: o treino do dia aparece", true, pg.ins.some((y) => /treinos somaram ~300/.test(y.t)));
+  const pc = B.painelDoBalanco("comeu", x, dias, "perder", false);
+  teste("comeu: as refeições somam o que comeu", x.comeu, pc.refeicoes.reduce((a, r) => a + r.v, 0));
+  teste("comeu: o que mais pesou primeiro", "Pão", pc.top[0].n);
+  teste("comeu: a média dos dias antes", Math.round([1,2,3,4,5,6].reduce((a, i) => a + 1800 + i * 10, 0) / 6), pc.media);
+  const ps = B.painelDoBalanco("saldo", x, dias, "perder", false);
+  teste("saldo: comeu menos gasto", x.comeu - 2400, ps.total);
+  teste("saldo: a gordura pela conta de 7.700 kcal/kg", Math.round(Math.abs(x.comeu - 2400) / 7.7), ps.gordura);
+  teste("saldo: o alvo do objetivo (meta − gasto)", -500, ps.alvo);
+  teste("saldo: a soma da janela", dias.reduce((a, y) => a + y.comeu - 2400, 0), ps.soma);
+  teste("qual desconhecido: nada", null, B.painelDoBalanco("xis", x, dias, "perder", false));
+  const frases = [pg, pc, ps].flatMap((p) => p.ins.map((y) => y.t)).join(" ");
+  teste("nada manda comer nem prescreve", false, /\bcoma\b|\bdeve\b|dieta|prescri/i.test(frases));
 }
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

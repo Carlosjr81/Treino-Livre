@@ -16,6 +16,38 @@
 
 ---
 
+## 2026-11-28z — O balanço do dia virou painel
+
+**Em uma frase:** no Balance, os três números do "O balanço do dia" (gasto,
+comeu e déficit ou superávit) agora abrem um painel com o detalhe e as leituras
+do dia, e todos os quadros de números do app ganharam relevo.
+
+**O que mudou:** tocar em **Gasto** mostra de onde ele vem (repouso, movimento e
+treino, digestão), em barra colorida e em porcentagem, e compara com a média
+dos seus últimos dias. Tocar em **Comeu** mostra a divisão por refeição e por
+macro, os três alimentos que mais pesaram e quanto falta (ou passou) da meta.
+Tocar no **Déficit/Superávit** compara comeu, gastou e meta lado a lado, diz
+quanto aquilo equivale em gordura pela conta, se o dia ficou no alvo do seu
+objetivo e quanto a semana somou. Os três têm o gráfico dos últimos 7 dias.
+Os blocos de números (Balance, Seus números, corrida, medidas, desafio entre
+amigos, Monster Run) ficaram em relevo: saem da tela e afundam quando abertos.
+
+**Por que importa para quem treina:** o número sozinho não diz o que fazer com
+ele. Ver de onde veio o gasto e o que mais pesou no prato é o que ajuda a
+ajustar o dia seguinte.
+
+**Como usar:** Balance › Hoje › O balanço do dia › toque num dos três números.
+Toque de novo para fechar.
+
+**Ideias de vídeo:** o dedo tocando no déficit e o painel abrindo com o
+gráfico da semana; "o que mais pesou no meu prato hoje".
+
+**Não prometer:** a gordura equivalente é uma conta (~7.700 kcal por kg), não
+o que a balança vai mostrar; o gasto sem relógio é estimado. Nada ali é plano
+alimentar.
+
+---
+
 ## 2026-11-28y — O app ganhou relevo
 
 **Em uma frase:** botões, cartões, campos e títulos agora têm profundidade, como

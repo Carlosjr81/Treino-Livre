@@ -64,6 +64,7 @@
     --sombra-card: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 rgba(0,0,0,.6), 0 3px 6px rgba(0,0,0,.45), 0 18px 38px -14px rgba(0,0,0,.85);
     --relevo-btn: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.35), 0 2px 0 rgba(0,0,0,.55), 0 4px 10px -4px rgba(0,0,0,.6);
     --relevo-btn-baixo: inset 0 2px 4px rgba(0,0,0,.5), 0 0 0 rgba(0,0,0,0);
+    --relevo-bloco: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -3px 0 rgba(0,0,0,.38), 0 3px 0 rgba(0,0,0,.55), 0 8px 16px -6px rgba(0,0,0,.65);
     --btn-face: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.015) 55%, rgba(0,0,0,.12));
     --afundado: inset 0 2px 5px rgba(0,0,0,.55), inset 0 1px 1px rgba(0,0,0,.4), 0 1px 0 rgba(255,255,255,.06);
     --relevo-topo: 0 1px 0 rgba(255,255,255,.04), 0 8px 22px -6px rgba(0,0,0,.75);
@@ -94,6 +95,7 @@
     --sombra-card: inset 0 1px 0 #FFFFFF, inset 0 -2px 0 rgba(80,24,100,.06), 0 1px 0 rgba(80,24,100,.12), 0 3px 6px rgba(60,20,80,.08), 0 16px 32px -14px rgba(80,24,100,.26);
     --relevo-btn: inset 0 1px 0 #FFFFFF, inset 0 -2px 0 rgba(80,24,100,.08), 0 2px 0 rgba(80,24,100,.16), 0 4px 10px -4px rgba(80,24,100,.22);
     --relevo-btn-baixo: inset 0 2px 4px rgba(80,24,100,.18), 0 0 0 rgba(0,0,0,0);
+    --relevo-bloco: inset 0 1px 0 #FFFFFF, inset 0 -3px 0 rgba(80,24,100,.08), 0 3px 0 rgba(80,24,100,.14), 0 8px 16px -8px rgba(80,24,100,.25);
     --btn-face: linear-gradient(180deg, #FFFFFF, rgba(255,255,255,.5) 55%, rgba(80,24,100,.04));
     --afundado: inset 0 2px 4px rgba(80,24,100,.12), inset 0 1px 1px rgba(80,24,100,.08), 0 1px 0 #FFFFFF;
     --relevo-topo: 0 1px 0 rgba(80,24,100,.08), 0 8px 20px -8px rgba(80,24,100,.25);
@@ -2804,7 +2806,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-28y";
+const VERSAO_APP = "2026-11-28z";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5677,6 +5679,99 @@ function resumoBalanceDia(cb, dia) {
   return { dia: dia, comeu: Math.round(x.comeu), meta: x.meta.k, gasto: Math.round(gasto), saldo: Math.round(x.comeu - gasto),
     status: x.status, objetivo: cb.ob.id, fase: cb.ob.nome, treino: Math.round(x.treino.kcal || 0),
     prot: Math.round(x.tot.p || 0), protMeta: x.meta.p };
+}
+// ---------------- O PAINEL DO BALANÇO DO DIA ----------------
+// Pedido do dono (2026-11-28z): tocar no gasto, no que comeu e no déficit do
+// "O balanço do dia" abre um painel com o detalhe e as leituras, como o dos
+// macros. Tudo sai das mesmas contas do quadro (contasDoBalance): o painel
+// nunca diz um número diferente do de cima. Nada manda comer: diz o que foi.
+const KCAL_POR_KG_GORDURA = 7700;
+const CORES_GASTO = { repouso: "#4DEBFF", atividade: "#4CD137", digestao: "#FFB21A", ajuste: "#B05BFF" };
+function gastoDoDiaUsado(y) { return Math.round((y && (y.gastoUsado || (y.gasto && y.gasto.totalMeta))) || 0); }
+function anotadoNoDia(y) { return !!(y && y.tot && y.tot.itens >= 2 && y.comeu >= 300); }
+function painelDoBalanco(qual, x, dias, obId, ehHoje) {
+  if (!x || !x.gasto || !x.meta || ["gasto", "comeu", "saldo"].indexOf(qual) < 0) return null;
+  const g = gastoDoDiaUsado(x), comeu = Math.round(x.comeu || 0), meta = x.meta.k, saldo = comeu - g;
+  const pct = (v, de) => de > 0 ? Math.round(v / de * 100) : 0;
+  const lista = Array.isArray(dias) ? dias : [];
+  const i = lista.findIndex((y) => y.d === x.d);
+  const fatia = i >= 0 ? lista.slice(Math.max(0, i - 6), i + 1) : lista.slice(-6).concat([x]);
+  const sete = fatia.map((y) => ({ d: y.d, gasto: gastoDoDiaUsado(y), comeu: Math.round(y.comeu || 0), meta: y.meta ? y.meta.k : 0,
+    anotado: anotadoNoDia(y), este: y.d === x.d }));
+  const antes = sete.filter((y) => !y.este && y.anotado);
+  const media = (l, f) => l.length ? Math.round(l.reduce((a, y) => a + f(y), 0) / l.length) : null;
+  const ins = [];
+  const fk = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  if (qual === "gasto") {
+    const ga = x.gasto;
+    const partes = [
+      { id: "repouso", n: "Repouso (metabolismo basal)", v: Math.round(ga.tmb), cor: CORES_GASTO.repouso, diz: "o corpo parado: coração, cérebro, respiração" },
+      { id: "atividade", n: "Movimento e treino", v: Math.round(ga.atividade), cor: CORES_GASTO.atividade,
+        diz: ga.fonte === "relogio" ? "medido pelo relógio" : ga.fonte === "media" ? "pela média do seu relógio" : "estimado pela rotina e pelos treinos do app" },
+      { id: "digestao", n: "Digestão", v: Math.round(ga.tefMeta), cor: CORES_GASTO.digestao, diz: "uns 10% do dia vão para digerir a comida" },
+    ];
+    if (x.ajusteCorpo) partes.push({ id: "ajuste", n: "Ajuste do seu corpo", v: Math.round(x.ajusteCorpo), cor: CORES_GASTO.ajuste, diz: "a correção que o seu peso mostrou" });
+    partes.forEach((p) => { p.pct = pct(Math.max(0, p.v), g); });
+    ins.push({ ic: "🫀", t: "O repouso é " + partes[0].pct + "% do seu gasto: muda pouco de um dia para o outro. O que mexe no total é o movimento." });
+    const tk = Math.round((x.treino && x.treino.kcal) || 0);
+    ins.push(tk > 0 ? { ic: "🏋", t: "Os treinos somaram ~" + fk(tk) + " kcal, " + pct(tk, g) + "% do gasto do dia.", cor: "#4CD137" }
+      : { ic: "🛌", t: "Sem treino registrado neste dia: o gasto é o do repouso e do dia a dia." });
+    const mg = media(antes, (y) => y.gasto);
+    if (mg) {
+      const dif = g - mg;
+      ins.push({ ic: dif >= 0 ? "📈" : "📉", t: Math.abs(dif) < 50 ? "Perto da média dos seus últimos dias anotados (" + fk(mg) + " kcal)."
+        : fk(dif) + " kcal " + (dif > 0 ? "a mais" : "a menos") + " que a média dos seus últimos dias anotados (" + fk(mg) + " kcal).", cor: Math.abs(dif) < 50 ? null : dif > 0 ? "#4CD137" : "#FFB21A" });
+    }
+    if (ga.fonte === "estimado") ins.push({ ic: "⌚", t: "O movimento é estimado. Com o relógio sincronizado na aba Saúde, ele passa a ser medido." });
+    if (ehHoje) ins.push({ ic: "⏳", t: "Hoje é a previsão do dia inteiro, não o que já foi gasto até agora." });
+    return { qual: qual, total: g, partes: partes, sete: sete, serie: sete.map((y) => y.gasto), media: mg, ins: ins };
+  }
+  if (qual === "comeu") {
+    const itens = (x.dia && x.dia.itens) || [];
+    const porRef = REFEICOES_BALANCE.map((r) => ({ id: r.id, n: r.nome, ic: r.ic, v: 0 }));
+    const outros = { id: "outros", n: "Sem refeição", ic: "🍽", v: 0 };
+    itens.forEach((it) => { const v = valorItem(it).k; const rid = it.r || (it.t ? refeicaoDaHora(it.t) : null); const r = porRef.find((y) => y.id === rid); (r || outros).v += v; });
+    const refs = porRef.concat(outros.v ? [outros] : []).filter((r) => r.v > 0);
+    refs.forEach((r) => { r.pct = pct(r.v, comeu); });
+    const km = kcalMacros(x.tot);
+    const macros = [["p", "Proteína", km.p], ["c", "Carboidrato", km.c], ["g", "Gordura", km.g], ["alc", "Álcool e outros", km.alc]]
+      .filter((m) => m[2] > 0).map((m) => ({ id: m[0], n: m[1], v: Math.round(m[2]), pct: pct(m[2], km.total) }));
+    const top = itens.map((it) => ({ n: it.n || "Alimento", v: valorItem(it).k })).sort((a, b) => b.v - a.v).slice(0, 3)
+      .map((y) => Object.assign(y, { pct: pct(y.v, comeu) }));
+    const dm = comeu - meta;
+    ins.push({ ic: "🎯", t: pct(comeu, meta) + "% da meta do dia (" + fk(meta) + " kcal)." +
+      (Math.abs(dm) <= 50 ? " Na meta." : dm < 0 ? (ehHoje ? " Ainda cabem " + fk(-dm) + " kcal na meta de hoje." : " Ficou " + fk(-dm) + " kcal abaixo.") : " Passou " + fk(dm) + " kcal."),
+      cor: Math.abs(dm) <= 50 ? "#4CD137" : dm > 0 ? "#FF4D6D" : "#FFB21A" });
+    if (refs.length) { const mr = refs.slice().sort((a, b) => b.v - a.v)[0]; ins.push({ ic: mr.ic, t: mr.n + " foi a maior parte: " + mr.pct + "% do que entrou." }); }
+    if (top.length) ins.push({ ic: "🔎", t: "O que mais pesou: " + top[0].n + " (" + fk(top[0].v) + " kcal, " + top[0].pct + "%)." });
+    const mc = media(antes, (y) => y.comeu);
+    if (mc) ins.push({ ic: "📊", t: "Média dos seus últimos " + antes.length + " dias anotados: " + fk(mc) + " kcal." });
+    const pg = macros.find((m) => m.id === "g");
+    if (pg && pg.pct >= 40) ins.push({ ic: "🧈", t: pg.pct + "% das calorias vieram da gordura: é o macro com mais calorias por grama (9).", cor: "#B05BFF" });
+    if (x.tot.alc > 0) ins.push({ ic: "🍺", t: "Álcool: " + x.tot.alc + " g (" + fk(x.tot.alc * 7) + " kcal) que não viram nem carboidrato nem gordura." });
+    return { qual: qual, total: comeu, refeicoes: refs, macros: macros, top: top, sete: sete, serie: sete.map((y) => y.comeu), media: mc, ins: ins };
+  }
+  // o saldo: comeu − gasto
+  const alvo = meta - g; // o saldo que o objetivo pede neste dia
+  const serie = sete.map((y) => y.anotado ? y.comeu - y.gasto : 0);
+  const contados = sete.filter((y) => y.anotado);
+  const soma = contados.reduce((a, y) => a + (y.comeu - y.gasto), 0);
+  const gord = Math.round(Math.abs(saldo) / KCAL_POR_KG_GORDURA * 1000);
+  ins.push({ ic: saldo < 0 ? "🔥" : "💪", t: (saldo < 0 ? "Déficit" : "Superávit") + " de " + fk(saldo) + " kcal equivale a ~" + gord + " g de gordura do corpo (~7.700 kcal por kg, Hall 2011): é estimativa, não balança.",
+    cor: saldo < 0 ? "#4CD137" : "#FF4D6D" });
+  if (Math.abs(alvo) >= 30) {
+    const dif = saldo - alvo;
+    ins.push({ ic: "🎯", t: "O seu objetivo pede um " + (alvo < 0 ? "déficit" : "superávit") + " de ~" + fk(alvo) + " kcal por dia. " +
+      (Math.abs(dif) <= 100 ? "Este dia ficou no alvo." : "Este dia ficou " + fk(dif) + " kcal " + (dif > 0 ? "acima" : "abaixo") + " dele."),
+      cor: Math.abs(dif) <= 100 ? "#4CD137" : "#FFB21A" });
+  } else ins.push({ ic: "⚖", t: "O seu objetivo é manter: o alvo é o saldo perto de zero." });
+  if (contados.length >= 2) {
+    const kgSem = soma / contados.length * 7 / KCAL_POR_KG_GORDURA;
+    ins.push({ ic: "📆", t: "Nos " + contados.length + " dias anotados desta janela o saldo somou " + (soma < 0 ? "−" : "+") + fk(soma) + " kcal. No mesmo ritmo, ~" +
+      String(Math.round(Math.abs(kgSem) * 100) / 100).replace(".", ",") + " kg por semana " + (kgSem < 0 ? "a menos" : "a mais") + ", pela conta." });
+  }
+  if (ehHoje) ins.push({ ic: "⏳", t: "Hoje o gasto é a previsão do dia inteiro: cada refeição anotada diminui o déficit." });
+  return { qual: qual, total: saldo, alvo: alvo, comeu: comeu, gasto: g, meta: meta, gordura: gord, soma: soma, sete: sete, serie: serie, ins: ins };
 }
 // ---------------- O DIA SEM TREINO ----------------
 // Pedido do dono (2026-11-27r): "quando não for dia de treino ou faltar no
@@ -9412,6 +9507,17 @@ const S = {
   voltar: { background: "none", border: "none", color: "var(--cinza)", fontWeight: 600, fontSize: 14, padding: "4px 0", cursor: "pointer", marginBottom: 12 },
   tagCustom: { display: "inline-block", background: "#E1306C22", color: "#E1306C", borderRadius: 8, padding: "2px 8px", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, marginLeft: 8 },
 };
+
+// O bloco de número em relevo (2026-11-28z): face com luz em cima, borda de
+// sombra embaixo e o brilho da cor; aberto, afundado. Todo quadro de números
+// usa este, para o relevo ser o mesmo no app inteiro.
+const blocoRelevo = (cor, ativo) => ({
+  borderRadius: 14, border: "1px solid " + (cor ? cor + (ativo ? "CC" : "66") : "var(--borda2)"),
+  background: (cor ? "linear-gradient(180deg," + cor + (ativo ? "24" : "1E") + " 0%," + cor + "0A 60%,rgba(0,0,0,.08) 100%)" : "var(--btn-face)") + ", var(--bg2)",
+  boxShadow: ativo ? "var(--relevo-btn-baixo)" + (cor ? ", 0 0 0 1px " + cor + "44, 0 0 18px -6px " + cor : "")
+    : "var(--relevo-bloco)" + (cor ? ", 0 10px 22px -14px " + cor : ""),
+  transform: ativo ? "translateY(2px)" : "none", transition: "transform .15s ease, box-shadow .15s ease",
+});
 
 // Agrupa os equipamentos em famílias, para responder "só tenho halteres em casa".
 // Um exercício pode cair em mais de uma família, e isso não é problema.
@@ -13458,7 +13564,7 @@ function NumerosGerais({ historico }) {
       <div style={{ ...S.label, marginBottom: 12 }}>Seus números</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         {itens.map(([nome, val]) => (
-          <div key={nome} style={{ background: "var(--bg2)", border: "1px solid var(--borda)", borderRadius: 12, padding: "10px 12px" }}>
+          <div key={nome} style={{ ...blocoRelevo(null), padding: "10px 12px" }}>
             <div style={{ ...S.numero, fontSize: 19, color: "var(--texto)" }}>{val}</div>
             <div style={{ fontSize: 10, color: "var(--cinza)", textTransform: "uppercase", letterSpacing: 0.5 }}>{nome}</div>
           </div>
@@ -19700,8 +19806,7 @@ function EvolucaoExercicio({ ex, historico, onVoltar }) {
   const atual = campos.find((c) => c[0] === campo) || campos[0];
 
   const caixa = (titulo, valor, cor) => (
-    <div style={{ flex: "1 1 80px", minWidth: 80, background: "var(--bg2)", border: "1px solid var(--borda)",
-      borderRadius: 12, padding: "10px 11px" }}>
+    <div style={{ flex: "1 1 80px", minWidth: 80, ...blocoRelevo(cor || null), padding: "10px 11px" }}>
       <div style={{ fontSize: 17, fontWeight: 800, color: cor || "var(--texto)" }}>{valor}</div>
       <div style={{ fontSize: 10, color: "var(--cinza)", textTransform: "uppercase", letterSpacing: 0.4, marginTop: 2 }}>{titulo}</div>
     </div>
@@ -25393,7 +25498,7 @@ const GLOSSARIO_CORRIDA = [
 // Um quadradinho de número com o nome embaixo
 function NumeroCorrida({ rot, val, sub, cor }) {
   return (
-    <div style={{ flex: "1 1 30%", minWidth: 92, padding: "8px 6px", borderRadius: 10, background: "var(--bg2)", textAlign: "center" }}>
+    <div style={{ flex: "1 1 30%", minWidth: 92, padding: "8px 6px", ...blocoRelevo(cor || null), textAlign: "center" }}>
       <div style={{ fontSize: 18, fontWeight: 800, fontVariantNumeric: "tabular-nums", color: cor || "var(--texto)", lineHeight: 1.15 }}>{val}</div>
       <div style={{ ...S.label, fontSize: 9, marginTop: 3 }}>{rot}</div>
       {sub && <div style={{ fontSize: 10, color: "var(--cinza)", marginTop: 2, lineHeight: 1.3 }}>{sub}</div>}
@@ -26285,7 +26390,8 @@ function RadarMonstro({ m, monstro, kmhAgora, esteira, velDecl, som, pertoR }) {
   const r = isFinite(dist) ? Math.min(dist, RADAR_ALCANCE_M * 1.1) / RADAR_ALCANCE_M * 88 : null;
   const ang = Math.PI / 2 + Math.sin(s.tAtivo / 3100) * 0.45;
   const bx = 100 + (r || 0) * Math.cos(ang), by = 100 + (r || 0) * Math.sin(ang);
-  const caixa = { flex: 1, textAlign: "center", background: "#0A140D", borderRadius: 10, padding: "8px 4px" };
+  const caixa = { flex: 1, textAlign: "center", background: "linear-gradient(180deg,#132619,#0A140D)", borderRadius: 10, padding: "8px 4px", border: "1px solid #4CD13733",
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,.1), inset 0 -3px 0 rgba(0,0,0,.4), 0 3px 0 rgba(0,0,0,.55)" };
   const rot = { fontSize: 9.5, color: "#8FBF96", letterSpacing: 0.6, textTransform: "uppercase" };
   const tendencia = !emEsforco || s.fase === "aviso" ? null : lr.vel > 0.3 ? { t: "▲ ficando para trás", c: "#7CFF3C" } : lr.vel < -0.3 ? { t: "▼ chegando", c: "#FF4D4D" } : { t: "■ mesma distância", c: "#FFB020" };
   return (
@@ -29651,7 +29757,7 @@ function TelaGrupo({ historico, corredor, setCorredor, avisar, onVoltar, onDesaf
                       [fmtMetricaGrupo("mc", tot.mc), "de aeróbico"], [tot.ts, plural(tot.ts, "treino", "treinos")], [tot.ativos + "/" + tot.pessoas, "já treinaram"]]
                     : [[tot.ts, plural(tot.ts, "treino", "treinos")], [fmtMetricaGrupo("ms", tot.ms), "de treino"], [fmtMetricaGrupo("vs", tot.vs), "levantados"],
                       [tot.se, plural(tot.se, "série", "séries")], [num1(tot.ks), "km"], [tot.ativos + "/" + tot.pessoas, "já treinaram"]]).map(([v, r], i) => (
-                    <div key={i} style={{ textAlign: "center" }}>
+                    <div key={i} style={{ textAlign: "center", ...blocoRelevo(null), padding: "8px 4px" }}>
                       <div style={{ fontSize: 17, fontWeight: 800 }}>{v}</div>
                       <div style={{ fontSize: 11, color: "var(--cinza)" }}>{r}</div>
                     </div>
@@ -40002,6 +40108,123 @@ function CorpoBalance({ id, camadas, cheio, passou, titulo, valor, sub, corBorda
 // A barra de um macro, lida pela régua do objetivo (2026-11-26k). Antes as três
 // barras eram iguais, e "faltam 180 g de carbo" no cutting parecia um erro —
 // é o déficit acontecendo. `leitura` vem do lerMacro e diz o que aquilo é.
+// O painel de um número do "O balanço do dia" (ver O PAINEL DO BALANÇO DO DIA)
+function GraficoSeteDias({ sete, serie, cor, media, saldo }) {
+  const max = Math.max(1, ...serie.map((v) => Math.abs(v)), media ? Math.abs(media) : 0);
+  const dSem = (d) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(d + "T12:00:00").getDay()];
+  return (
+    <div style={{ ...blocoRelevo(null), padding: "10px 8px 6px", marginTop: 4 }}>
+      <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 6 }}>
+        Últimos 7 dias{media ? " · média " + fmtKcal(media) : ""}
+      </div>
+      <div style={{ position: "relative", display: "flex", alignItems: saldo ? "center" : "flex-end", gap: 5, height: 86 }}>
+        {saldo && <div style={{ position: "absolute", left: 0, right: 0, top: "50%", height: 1, background: "var(--borda2)" }} />}
+        {!saldo && media ? <div style={{ position: "absolute", left: 0, right: 0, bottom: (media / max) * 86, borderTop: "1px dashed var(--cinza2)" }} /> : null}
+        {serie.map((v, i) => {
+          const y = sete[i], alt = Math.max(2, Math.abs(v) / max * (saldo ? 41 : 86));
+          const c = saldo ? (v < 0 ? "#4CD137" : "#FF4D6D") : cor;
+          const vazio = saldo ? !y.anotado : !v;
+          return (
+            <div key={y.d} style={{ flex: 1, height: "100%", display: "flex", flexDirection: "column", justifyContent: saldo ? "center" : "flex-end", position: "relative" }}>
+              {saldo ? (
+                <div style={{ height: 86, position: "relative" }}>
+                  <div style={{ position: "absolute", left: 0, right: 0, [v < 0 ? "top" : "bottom"]: 43, height: vazio ? 2 : alt, borderRadius: 4,
+                    background: vazio ? "var(--borda2)" : "linear-gradient(" + (v < 0 ? "180deg" : "0deg") + "," + c + "," + c + "88)",
+                    boxShadow: y.este && !vazio ? "0 0 10px " + c : "inset 0 1px 0 rgba(255,255,255,.25)", outline: y.este ? "1px solid " + c : "none" }} />
+                </div>
+              ) : (
+                <div style={{ height: vazio ? 2 : alt, borderRadius: "4px 4px 2px 2px", background: vazio ? "var(--borda2)" : "linear-gradient(180deg," + c + "," + c + "88)",
+                  boxShadow: y.este && !vazio ? "0 0 10px " + c + ", inset 0 1px 0 rgba(255,255,255,.35)" : "inset 0 1px 0 rgba(255,255,255,.25)", outline: y.este ? "1px solid " + c : "none" }} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", gap: 5, marginTop: 4 }}>
+        {sete.map((y) => <div key={y.d} style={{ flex: 1, textAlign: "center", fontSize: 9.5, fontWeight: y.este ? 800 : 600, color: y.este ? "var(--texto)" : "var(--cinza2)" }}>{dSem(y.d)}</div>)}
+      </div>
+    </div>
+  );
+}
+function BarraPartes({ partes, titulo }) {
+  return (
+    <div style={{ marginTop: 6 }}>
+      {titulo && <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 5 }}>{titulo}</div>}
+      <div style={{ display: "flex", height: 16, borderRadius: 8, overflow: "hidden", boxShadow: "var(--afundado)", background: "var(--input)" }}>
+        {partes.filter((p) => p.pct > 0).map((p) => (
+          <div key={p.id || p.n} title={p.n} style={{ width: p.pct + "%", background: "linear-gradient(180deg," + p.cor + "," + p.cor + "AA)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), inset -1px 0 0 rgba(0,0,0,.35)" }} />
+        ))}
+      </div>
+      <div style={{ marginTop: 6 }}>
+        {partes.map((p) => (
+          <div key={p.id || p.n} style={{ display: "flex", alignItems: "baseline", gap: 7, fontSize: 12.5, padding: "3px 0" }}>
+            <span style={{ width: 10, height: 10, borderRadius: 3, background: p.cor, flex: "none", boxShadow: "0 0 6px " + p.cor, alignSelf: "flex-start", marginTop: 4 }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b>{p.ic ? p.ic + " " : ""}{p.n}</b>
+              {p.diz && <span style={{ color: "var(--cinza2)", fontSize: 11.5 }}> · {p.diz}</span>}
+            </span>
+            <span style={{ fontWeight: 800, whiteSpace: "nowrap" }}>{fmtKcal(p.v)}</span>
+            <span style={{ color: "var(--cinza)", fontSize: 11.5, width: 34, textAlign: "right" }}>{p.pct}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function PainelBalanco({ p, cor }) {
+  if (!p) return null;
+  const coresMacro = { p: CORES_BALANCE.p, c: CORES_BALANCE.c, g: CORES_BALANCE.g, alc: CORES_BALANCE.alc || "#8A8F9E" };
+  const coresRef = ["#FFD23F", "#FF8A3D", "#4DEBFF", "#B05BFF", "#FF4D6D", "#8A8F9E"];
+  return (
+    <div style={{ ...blocoRelevo(cor, true), transform: "none", padding: "12px 12px 10px", marginBottom: 10 }}>
+      {p.qual === "gasto" && <BarraPartes titulo="De onde vem o gasto" partes={p.partes} />}
+      {p.qual === "comeu" && (
+        <>
+          {p.refeicoes.length > 0 && <BarraPartes titulo="Por refeição" partes={p.refeicoes.map((r, i) => Object.assign({}, r, { cor: coresRef[i % coresRef.length] }))} />}
+          {p.macros.length > 0 && <BarraPartes titulo="Calorias por macro" partes={p.macros.map((m) => Object.assign({}, m, { cor: coresMacro[m.id] }))} />}
+          {p.top.length > 0 && (
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 5 }}>O que mais pesou</div>
+              {p.top.map((y, i) => (
+                <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, padding: "4px 8px", marginBottom: 4, ...blocoRelevo(null) }}>
+                  <span style={{ fontFamily: FONTE_JOGO, color: cor, width: 16 }}>{i + 1}</span>
+                  <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{y.n}</span>
+                  <b>{fmtKcal(y.v)}</b><span style={{ color: "var(--cinza)", fontSize: 11.5 }}>{y.pct}%</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {p.qual === "saldo" && (
+        <div style={{ marginTop: 4 }}>
+          <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 6 }}>Comeu × gastou × meta</div>
+          {[["Gastou", p.gasto, "#4DEBFF"], ["Meta", p.meta, "#E1306C"], ["Comeu", p.comeu, "#FFB21A"]].map(([n, v, c]) => {
+            const max = Math.max(p.gasto, p.meta, p.comeu, 1);
+            return (
+              <div key={n} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
+                <span style={{ width: 52, fontSize: 11.5, fontWeight: 800, color: "var(--cinza)" }}>{n}</span>
+                <div style={{ flex: 1, height: 14, borderRadius: 7, background: "var(--input)", boxShadow: "var(--afundado)", overflow: "hidden" }}>
+                  <div style={{ width: (v / max * 100) + "%", height: "100%", borderRadius: 7, background: "linear-gradient(180deg," + c + "," + c + "AA)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.35)" }} />
+                </div>
+                <b style={{ width: 52, textAlign: "right", fontSize: 12.5 }}>{fmtKcal(v)}</b>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <GraficoSeteDias sete={p.sete} serie={p.serie} cor={cor} media={p.qual === "saldo" ? null : p.media} saldo={p.qual === "saldo"} />
+      <div style={{ marginTop: 8 }}>
+        {p.ins.map((y, i) => (
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "7px 9px", marginBottom: 5, fontSize: 12.5, lineHeight: 1.45, ...blocoRelevo(y.cor || null) }}>
+            <span style={{ fontSize: 15, lineHeight: 1.2 }}>{y.ic}</span>
+            <span style={{ flex: 1, color: "var(--texto)" }}>{y.t}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 function BarraMacro({ nome, cor, v, meta, un, leitura, aberto, onToque, ativo }) {
   const f = meta ? Math.min(1.2, v / meta) : 0;
   return (
@@ -42563,6 +42786,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
   const [festa, setFesta] = useState(false);
   const [macrosAberto, setMacrosAberto] = useState(false);
   const [macroPainel, setMacroPainel] = useState(null);
+  const [balancoPainel, setBalancoPainel] = useState(null);
   const [toast, setToast] = useState("");
   const toastT = useRef(null);
   const mostrar = (m) => { setToast(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(""), 2200); };
@@ -42930,15 +43154,20 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
               {atual.gasto && meta && (
                 <div style={S.card}>
                   <div style={{ ...S.label, marginBottom: 8 }}>O balanço do dia</div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, textAlign: "center", marginBottom: 10 }}>
-                    {[[ehHoje ? "Gasto previsto do dia" : "Gastou no dia", fmtKcal(atual.gastoUsado || atual.gasto.totalMeta), "#4DEBFF"], ["Comeu", fmtKcal(t.k), "#FFB21A"], [(t.k - (atual.gastoUsado || atual.gasto.totalMeta)) >= 0 ? "Superávit (comeu − gasto)" : "Déficit (gasto − comeu)", fmtKcal(Math.abs(t.k - (atual.gastoUsado || atual.gasto.totalMeta))), (t.k - (atual.gastoUsado || atual.gasto.totalMeta)) >= 0 ? "#FF4D6D" : "#4CD137"]].map(([r, v, c]) => (
-                      <div key={r} style={{ padding: "8px 4px", borderRadius: 12, background: c + "14", border: "1px solid " + c + "55" }}>
-                        <div style={{ fontFamily: FONTE_JOGO, fontSize: 19, color: c }}>{v}</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, textAlign: "center", marginBottom: 6 }}>
+                    {[["gasto", ehHoje ? "Gasto previsto do dia" : "Gastou no dia", fmtKcal(atual.gastoUsado || atual.gasto.totalMeta), "#4DEBFF"], ["comeu", "Comeu", fmtKcal(t.k), "#FFB21A"], ["saldo", (t.k - (atual.gastoUsado || atual.gasto.totalMeta)) >= 0 ? "Superávit (comeu − gasto)" : "Déficit (gasto − comeu)", fmtKcal(Math.abs(t.k - (atual.gastoUsado || atual.gasto.totalMeta))), (t.k - (atual.gastoUsado || atual.gasto.totalMeta)) >= 0 ? "#FF4D6D" : "#4CD137"]].map(([id, r, v, c]) => (
+                      <button key={id} onClick={() => setBalancoPainel(balancoPainel === id ? null : id)} aria-expanded={balancoPainel === id}
+                        style={{ ...blocoRelevo(c, balancoPainel === id), padding: "9px 4px 7px", cursor: "pointer", color: "var(--texto)", fontFamily: "inherit" }}>
+                        <div style={{ fontFamily: FONTE_JOGO, fontSize: 19, color: c, textShadow: "var(--num-sombra)" }}>{v}</div>
                         <div style={{ fontSize: 11, fontWeight: 700, color: c, marginTop: -2 }}>kcal</div>
                         <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--cinza)", textTransform: "uppercase", letterSpacing: 0.6, marginTop: 2 }}>{r}</div>
-                      </div>
+                        <div style={{ fontSize: 10, fontWeight: 800, color: c, marginTop: 3 }}>{balancoPainel === id ? "▴ fechar" : "▾ detalhes"}</div>
+                      </button>
                     ))}
                   </div>
+                  {balancoPainel && <PainelBalanco cor={balancoPainel === "gasto" ? "#4DEBFF" : balancoPainel === "comeu" ? "#FFB21A" : ((t.k - (atual.gastoUsado || atual.gasto.totalMeta)) >= 0 ? "#FF4D6D" : "#4CD137")}
+                    p={painelDoBalanco(balancoPainel, atual, cb.dias, ob.id, ehHoje)} />}
+                  {!balancoPainel && <div style={{ fontSize: 11, color: "var(--cinza2)", marginBottom: 8 }}>💡 Toque num número para abrir o detalhe e as leituras do dia.</div>}
                   {ehHoje && <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.45, marginBottom: 8 }}>Todos em calorias (kcal). Hoje o gasto é a previsão do dia inteiro: o déficit diminui a cada refeição que você anota.</div>}
                   {(() => {
                     // Os dois números da tela comparam coisas diferentes, e sem dizer
@@ -43084,8 +43313,8 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
                   {[["Acerto", r.acerto === null ? "—" : r.acerto + "%", "#4CD137"], ["Saldo da semana", (r.saldo > 0 ? "+" : "") + fmtKcal(r.saldo) + " kcal", r.saldo > 0 && ob.id !== "ganhar" ? "#FF4D6D" : "#4DEBFF"],
                     ["Dias na meta", r.certo + " de " + r.julgados, "#FFD23F"], ["Peso (tendência)", tendencia ? String(tendencia.atual).replace(".", ",") + " kg" : "—", "#B05BFF"]].map(([n, v, c]) => (
-                    <div key={n} style={{ ...S.card, margin: 0, textAlign: "center", borderColor: c + "55" }}>
-                      <div style={{ fontFamily: FONTE_JOGO, fontSize: 20, color: c }}>{v}</div>
+                    <div key={n} style={{ ...blocoRelevo(c), padding: "12px 6px", textAlign: "center" }}>
+                      <div style={{ fontFamily: FONTE_JOGO, fontSize: 20, color: c, textShadow: "var(--num-sombra)" }}>{v}</div>
                       <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--cinza)", textTransform: "uppercase" }}>{n}</div>
                     </div>
                   ))}

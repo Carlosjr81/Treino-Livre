@@ -16,6 +16,50 @@
 
 ---
 
+## 2026-11-28za — Área do profissional de Educação Física e dos alunos
+
+**Em uma frase:** o profissional de Educação Física monta os treinos no app,
+manda para cada aluno com validade e acompanha quem está em dia, quem sumiu e
+quem precisa de treino novo; o aluno recebe o treino direto na tela inicial.
+
+**O que mudou:**
+- **Para o profissional** (Ajustes › 🎓 Sou profissional de Educação Física):
+  pede o acesso com o CREF, e o dono do app confere e libera. Depois ganha a
+  **Área do profissional**: o código de convite (e o link para o WhatsApp), a
+  carteira de alunos com os números que filtram (em dia, treino vencido, vence
+  em 7 dias, sem treino enviado, sumidos há 7 dias, plano do aluno vencendo), a
+  ficha de cada aluno (últimos treinos, treinos por semana, peso), o envio do
+  treino com validade de 30, 45, 60 ou 90 dias e um recado, renovar a
+  validade, a nota privada, a data do plano do aluno, pausar e encerrar, a
+  planilha dos alunos e **"Copiar a carteira para o ChatGPT ou o Claude"**
+  (um resumo pronto para colar e pedir ajuda para organizar a semana).
+- **Para o aluno** (Ajustes › 👨‍🏫 Meu treinador, ou o link de convite): entra
+  com o código, confere o nome e o CREF, escolhe se compartilha o resumo dos
+  treinos e do peso, e recebe "📥 Treino novo do seu treinador" na tela
+  inicial, com observação, descanso, bi-set e drops de cada exercício. Quando o
+  treino vence, o app avisa para falar com o treinador.
+- Funciona igual no Android e no iPhone.
+
+**Por que importa para quem treina:** o aluno treina com o que o profissional
+dele montou, e anota tudo no mesmo lugar; o profissional vê a frequência sem
+precisar perguntar.
+
+**Como usar:** profissional: Ajustes › 🎓 Pedir o acesso de profissional.
+Aluno: abra o link do convite ou digite o código em Ajustes › 👨‍🏫 Meu treinador.
+
+**Ideias de vídeo:** para profissionais de Educação Física (o público que o
+mercado chama de personal trainer): "mande o treino para o aluno em 3 toques";
+a carteira mostrando quem está com o treino vencido; o aluno recebendo o treino
+na tela inicial; o resumo indo para o ChatGPT.
+
+**Não prometer:** o app é a ferramenta de registro e de envio, não orienta
+ninguém: quem orienta é o profissional com CREF. Não chamar o app de
+"personal", não falar em "prescrição" nem "avaliação física" feitas pelo app.
+O ChatGPT e o Claude não são ligados ao app: é copiar e colar. O acesso de
+profissional depende da aprovação do dono.
+
+---
+
 ## 2026-11-28z — O balanço do dia virou painel
 
 **Em uma frase:** no Balance, os três números do "O balanço do dia" (gasto,

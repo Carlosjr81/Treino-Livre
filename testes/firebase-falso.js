@@ -112,6 +112,62 @@
         gravar(e);
         return resp(200, { writeResults: feitos.map(() => ({})) });
       }
+      // ---- Versão 8: o profissional e os alunos (as regras de firebase/firestore.rules) ----
+      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso"];
+      e.col = e.col || {};
+      NOVAS.forEach((c) => { e.col[c] = e.col[c] || {}; });
+      const profOk = (uid) => !!(e.col.profissionais[uid] && e.col.profissionais[uid].status === "aprovado");
+      const lePode = (col, d) => dono || col === "profissionais" || col === "convites" || d.prof === eu.uid || d.aluno === eu.uid;
+      const gravaPode = (col, id, novo, antigo) => {
+        if (dono) return true;
+        const fim = Object.assign({}, antigo || {}, novo), k = Object.keys(novo), so = (l) => k.every((x) => l.indexOf(x) >= 0);
+        if (col === "profissionais") return id === eu.uid && (antigo ? so(["nome", "cref", "uf", "whats"]) : fim.status === "pendente" && fim.email === eu.email);
+        if (col === "convites") return !antigo && novo.prof === eu.uid && profOk(eu.uid) && /^[A-Z0-9]{6}$/.test(id);
+        if (col === "vinculos") {
+          if (!antigo) { const cv = e.col.convites[novo.codigo]; return novo.aluno === eu.uid && !!cv && cv.prof === novo.prof && id === novo.prof + "_" + eu.uid && novo.status === "ativo" && profOk(novo.prof); }
+          if (antigo.aluno === eu.uid) return so(["status", "consente", "consenteEm", "alunoNome"]) && ["ativo", "saiu"].indexOf(antigo.status) >= 0 && ["ativo", "saiu"].indexOf(fim.status) >= 0;
+          if (antigo.prof === eu.uid) return so(["nota", "ate", "status"]) && antigo.status !== "saiu" && ["ativo", "pausado", "encerrado"].indexOf(fim.status) >= 0;
+          return false;
+        }
+        if (col === "entregas") {
+          if (!antigo) { const v = e.col.vinculos[eu.uid + "_" + novo.aluno]; return novo.prof === eu.uid && profOk(eu.uid) && !!v && v.status === "ativo" && id.indexOf(eu.uid + "_" + novo.aluno + "_") === 0; }
+          if (antigo.prof === eu.uid) return so(["validade", "recado", "arquivada"]);
+          if (antigo.aluno === eu.uid) return so(["recebidaEm"]);
+          return false;
+        }
+        if (col === "progresso") { const v = e.col.vinculos[id]; return !!v && v.aluno === eu.uid && v.consente === true && fim.aluno === eu.uid && id === fim.prof + "_" + eu.uid; }
+        return false;
+      };
+      if (/documents:runQuery/.test(u) && NOVAS.indexOf(corpo.structuredQuery.from[0].collectionId) >= 0) {
+        const col = corpo.structuredQuery.from[0].collectionId, f = corpo.structuredQuery.where.fieldFilter, valor = f.value.stringValue;
+        if (!dono && !((f.field.fieldPath === "prof" || f.field.fieldPath === "aluno") && valor === eu.uid)) return erro(403, "PERMISSION_DENIED");
+        return resp(200, Object.keys(e.col[col]).filter((id) => e.col[col][id][f.field.fieldPath] === valor)
+          .map((id) => ({ document: { name: "x/documents/" + col + "/" + id, fields: daDoc(e.col[col][id]) } })));
+      }
+      {
+        const camN = (u.split("/documents/")[1] || "").split("?")[0];
+        const colN = camN.split("/")[0], idN = camN.split("/")[1];
+        if (NOVAS.indexOf(colN) >= 0) {
+          const met = (init && init.method) || "GET", loja = e.col[colN];
+          if (!idN) {
+            if (!dono) return erro(403, "PERMISSION_DENIED");
+            return resp(200, { documents: Object.keys(loja).map((id) => ({ name: "x/documents/" + colN + "/" + id, fields: daDoc(loja[id]) })) });
+          }
+          const ant = loja[idN];
+          if (met === "GET") { if (!ant) return erro(404, "NOT_FOUND"); if (!lePode(colN, ant)) return erro(403, "PERMISSION_DENIED"); return resp(200, { name: "x/documents/" + camN, fields: daDoc(ant) }); }
+          if (met === "DELETE") {
+            const pode = dono || (ant && ((colN === "profissionais" && idN === eu.uid) || (colN === "convites" && ant.prof === eu.uid) || (colN === "entregas" && ant.prof === eu.uid) || (colN === "progresso" && ant.aluno === eu.uid)));
+            if (!pode) return erro(403, "PERMISSION_DENIED");
+            delete loja[idN]; gravar(e); return resp(200, {});
+          }
+          const novo = deCampos(JSON.parse(init.body).fields);
+          if (/exists=false/.test(u) && ant) return erro(409, "ALREADY_EXISTS");
+          if (/exists=true/.test(u) && !ant) return erro(404, "NOT_FOUND");
+          if (!gravaPode(colN, idN, novo, ant)) return erro(403, "PERMISSION_DENIED");
+          loja[idN] = Object.assign({}, ant || {}, novo); gravar(e);
+          return resp(200, { name: "x/documents/" + camN, fields: daDoc(loja[idN]) });
+        }
+      }
       // a consulta dos próprios pagamentos (as regras só deixam pedir os seus)
       if (/documents:runQuery/.test(u)) {
         const f = corpo.structuredQuery.where.fieldFilter;

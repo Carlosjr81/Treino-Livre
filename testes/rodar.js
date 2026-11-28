@@ -53,6 +53,7 @@ const SUITES = [
   ["teste-tempo", "o tempo estimado da ficha e o que falta do treino"],
   ["teste-extra", "o treino extra fora da ficha: só o que está descansado e não atrapalha a semana"],
   ["teste-balance", "o Jarvis Body Balance (gasto, meta, compensação, relógio) e o vigia do GPS"],
+  ["teste-profissional", "o profissional de Educação Física e os alunos: CREF, convite, treino enviado, carteira e regras"],
   ["teste-idioma", "o app em ingles: o dicionario, os moldes e nunca meia frase"],
   ["teste-poses", "o movimento animado: os desenhos de cada exercicio e a licenca"],
   ["teste-lixeira", "a lixeira do historico: guardar 30 dias, recuperar sem duplicar e o backup que so acrescenta"],

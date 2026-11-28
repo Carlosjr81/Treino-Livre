@@ -8,6 +8,8 @@ rules_version = '2';
 // Versão 5 (2026-10-30): os pagamentos (pagamentos/): a pessoa avisa que pagou, só o dono confirma.
 // Versão 6 (2026-11-27): o comprovante do pagamento (comprovantes/), que só a pessoa e o dono leem.
 // Versão 7 (2026-11-27): tipo e tamanho conferidos em toda gravação de quem não é o dono.
+// Versão 8 (2026-11-28): o profissional de Educação Física e os alunos (profissionais/,
+//   convites/, vinculos/, entregas/, progresso/). A v8 já leva a v7: publique só ela.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -138,6 +140,111 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['conta', 'email', 'pagamento', 'tipo', 'nome', 'dados', 'em', 'servidorEm']);
       allow update: if false;
       allow delete: if dono();
+    }
+
+    // ---------------- Versão 8: o profissional e os alunos ----------------
+    // O profissional aprovado pelo dono (o status só o dono muda)
+    function profAprovado(uid) {
+      return exists(/databases/$(banco)/documents/profissionais/$(uid))
+        && get(/databases/$(banco)/documents/profissionais/$(uid)).data.status == 'aprovado';
+    }
+    function profValido(d) {
+      return txt(d, 'nome', 120) && txt(d, 'email', 200) && txt(d, 'cref', 20) && txt(d, 'uf', 2)
+        && txt(d, 'whats', 30) && txt(d, 'status', 20) && num(d, 'em') && txt(d, 'condicoes', 30);
+    }
+    // O pedido de quem é profissional: a pessoa cria o próprio, "pendente";
+    // aprova, recusa e bloqueia, só o dono. Todo mundo com conta lê um (o aluno
+    // confere o nome e o CREF de quem vai acompanhá-lo); a lista, só o dono.
+    match /profissionais/{uid} {
+      allow get: if request.auth != null;
+      allow list: if dono();
+      allow create: if dono() || (eu(uid)
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'cref', 'uf', 'whats', 'status', 'em', 'condicoes'])
+        && profValido(request.resource.data));
+      allow update: if dono() || (eu(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'uf', 'whats'])
+        && profValido(request.resource.data));
+      allow delete: if dono() || eu(uid);
+    }
+    // O código de convite: o profissional aprovado cria o seu; quem tem o
+    // código (e uma conta) lê, para se vincular.
+    match /convites/{codigo} {
+      allow get: if request.auth != null;
+      allow list: if dono() || (request.auth != null && resource.data.prof == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.prof == request.auth.uid
+        && profAprovado(request.auth.uid)
+        && codigo.matches('[A-Z0-9]{6}')
+        && request.resource.data.keys().hasOnly(['prof', 'profNome', 'em'])
+        && txt(request.resource.data, 'profNome', 120) && num(request.resource.data, 'em');
+      allow update: if false;
+      allow delete: if dono() || (request.auth != null && resource.data.prof == request.auth.uid);
+    }
+    // O vínculo profissional–aluno (id: <prof>_<aluno>). Quem cria é o aluno,
+    // com o código do convite; ele decide se compartilha os registros
+    // (consente) e pode sair. O profissional pausa, encerra, anota e marca até
+    // quando vai o plano do aluno com ele; não reativa quem saiu.
+    match /vinculos/{id} {
+      allow get, list: if dono() || (request.auth != null && (resource.data.prof == request.auth.uid || resource.data.aluno == request.auth.uid));
+      allow create: if request.auth != null
+        && request.resource.data.aluno == request.auth.uid
+        && id == request.resource.data.prof + '_' + request.auth.uid
+        && request.resource.data.status == 'ativo'
+        && request.resource.data.codigo is string
+        && exists(/databases/$(banco)/documents/convites/$(request.resource.data.codigo))
+        && get(/databases/$(banco)/documents/convites/$(request.resource.data.codigo)).data.prof == request.resource.data.prof
+        && profAprovado(request.resource.data.prof)
+        && request.resource.data.keys().hasOnly(['prof', 'aluno', 'codigo', 'alunoNome', 'alunoEmail', 'profNome', 'status', 'em', 'consente', 'consenteEm'])
+        && txt(request.resource.data, 'alunoNome', 120) && txt(request.resource.data, 'alunoEmail', 200) && txt(request.resource.data, 'profNome', 120)
+        && num(request.resource.data, 'em') && num(request.resource.data, 'consenteEm')
+        && (!('consente' in request.resource.data) || request.resource.data.consente is bool);
+      allow update: if dono()
+        || (request.auth != null && resource.data.aluno == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'consente', 'consenteEm', 'alunoNome'])
+          && resource.data.status in ['ativo', 'saiu'] && request.resource.data.status in ['ativo', 'saiu']
+          && txt(request.resource.data, 'alunoNome', 120))
+        || (request.auth != null && resource.data.prof == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nota', 'ate', 'status'])
+          && resource.data.status != 'saiu' && request.resource.data.status in ['ativo', 'pausado', 'encerrado']
+          && txt(request.resource.data, 'nota', 300) && num(request.resource.data, 'ate'));
+      allow delete: if dono();
+    }
+    // O treino que o profissional manda ao aluno (id: <prof>_<aluno>_<em>),
+    // só com o vínculo ativo. O aluno só marca que recebeu.
+    match /entregas/{id} {
+      allow get, list: if dono() || (request.auth != null && (resource.data.prof == request.auth.uid || resource.data.aluno == request.auth.uid));
+      allow create: if request.auth != null
+        && request.resource.data.prof == request.auth.uid
+        && profAprovado(request.auth.uid)
+        && id.matches(request.auth.uid + '_' + request.resource.data.aluno + '_[0-9]+')
+        && get(/databases/$(banco)/documents/vinculos/$(request.auth.uid + '_' + request.resource.data.aluno)).data.status == 'ativo'
+        && request.resource.data.keys().hasOnly(['prof', 'aluno', 'profNome', 'nome', 'pacote', 'em', 'validade', 'recado', 'fichas'])
+        && request.resource.data.pacote is string && request.resource.data.pacote.size() <= 300000
+        && txt(request.resource.data, 'profNome', 120) && txt(request.resource.data, 'nome', 120) && txt(request.resource.data, 'recado', 1000)
+        && num(request.resource.data, 'em') && num(request.resource.data, 'validade') && num(request.resource.data, 'fichas');
+      allow update: if dono()
+        || (request.auth != null && resource.data.prof == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['validade', 'recado', 'arquivada'])
+          && num(request.resource.data, 'validade') && txt(request.resource.data, 'recado', 1000))
+        || (request.auth != null && resource.data.aluno == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recebidaEm'])
+          && num(request.resource.data, 'recebidaEm'));
+      allow delete: if dono() || (request.auth != null && resource.data.prof == request.auth.uid);
+    }
+    // O resumo do que o aluno registra (id: <prof>_<aluno>), só com o
+    // consentimento dele no vínculo. Desligar o consentimento apaga.
+    match /progresso/{id} {
+      allow get, list: if dono() || (request.auth != null && (resource.data.prof == request.auth.uid || resource.data.aluno == request.auth.uid));
+      allow create, update: if request.auth != null
+        && request.resource.data.aluno == request.auth.uid
+        && id == request.resource.data.prof + '_' + request.auth.uid
+        && get(/databases/$(banco)/documents/vinculos/$(id)).data.consente == true
+        && request.resource.data.keys().hasOnly(['prof', 'aluno', 'dados', 'em'])
+        && request.resource.data.dados is string && request.resource.data.dados.size() <= 100000
+        && num(request.resource.data, 'em');
+      allow delete: if dono() || (request.auth != null && resource.data.aluno == request.auth.uid);
     }
 
     // qualquer outra coisa: ninguém

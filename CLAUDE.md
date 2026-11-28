@@ -733,6 +733,97 @@ legal, que precise do aceite do usuário".
   servidor, em nome de outra conta, ao ler, listar, alterar e apagar aceites, e
   ao se liberar sozinha. Cada rodada deixa um aceite "Teste regras" no histórico.
 
+## O profissional e os alunos (`TelaProfissional`, `CartaoMeuTreinador`, `CartaoProfissionaisDono`, regras v8, 2026-11-28za)
+
+Pedido do dono: "muitos personal trainers estão usando o app para dar aula aos
+alunos; amplie as funções para isso (a Wiki4Fit como base), crie as áreas e o
+controle no meu menu de dono, para iPhone e Android". **É a ferramenta do
+profissional, não o app orientando**: quem monta e manda o treino é o
+profissional com CREF (Lei 9.696/1998), e ele aceita isso nas
+`CONDICOES_PROFISSIONAL` (fora dos Termos de Uso, como as da assinatura).
+**Na tela e na divulgação o nome é "profissional de Educação Física" ou
+"treinador"; nunca "personal"** (a regra de *A defesa legal* continua; o
+`teste-profissional.js` procura). Dá para dizer na divulgação que o público é
+o que o mercado chama de personal trainer, sem chamar o app assim.
+
+- **As cinco coleções do Firebase** (regras **versão 8**, que o dono precisa
+  publicar no console; o `firebase/LEIA-ME.md` tem o passo):
+  - `profissionais/{uid}`: o pedido (nome, CREF normalizado por
+    `normalizarCref`, UF, WhatsApp, `condicoes`), criado "pendente" pela
+    pessoa; **o status só o dono muda** (aprovado, recusado, bloqueado, com
+    `motivo`, `limite` e `decididoEm`). Todo mundo com conta lê um (o aluno
+    confere o nome e o CREF); a lista, só o dono.
+  - `convites/{CÓDIGO}`: 6 letras sem as que se confundem (`LETRAS_CONVITE`),
+    criado pelo profissional aprovado (a área cria sozinha na primeira vez).
+    Link: `LINK_APP + "#aluno=" + código`; o raiz guarda em
+    `treinolivre:conviteProf` e abre Ajustes › Meu treinador, que confere sozinho.
+  - `vinculos/{prof}_{aluno}`: **quem cria é o aluno**, com o código de um
+    profissional aprovado; ele decide o `consente` e pode sair ("saiu"). O
+    profissional pausa, encerra, anota (`nota`) e marca até quando vai o
+    plano do aluno com ele (`ate`, só controle dele: quem cobra o aluno é o
+    profissional); não reativa quem saiu.
+  - `entregas/{prof}_{aluno}_{em}`: o treino enviado, `pacote` em texto
+    (`pacoteParaAluno`, v3: leva obs, descanso, bi-set e drops, que o
+    `#prog=` não levava), `validade` (`VALIDADES_TREINO` 30/45/60/90 ou sem),
+    `recado`. Só com o vínculo ativo; o aluno só marca `recebidaEm`.
+  - `progresso/{prof}_{aluno}`: o resumo do aluno (`resumoProgressoAluno`:
+    treinos em 7 e 30 dias, último, as 4 semanas, os 10 últimos com séries,
+    volume, km e a maior carga, e o peso), **só com o consentimento**; desligar
+    apaga. Nunca a localização, as fotos, as medidas nem o Body Balance (a
+    privacidade diz isso). Sobe 3 s depois de cada mudança no histórico ou nas
+    medidas, só quando mudou ou a cada 6 h (`treinolivre:progEnviado`).
+- **O aluno** (`CartaoMeuTreinador` em Ajustes, `id="aj-treinador"`;
+  `AvisosAluno` na tela inicial): o raiz sincroniza ao abrir e na volta ao app
+  (no máximo a cada 15 min, `sincronizarAluno`, vínculos em cache em
+  `treinolivre:alunoVinculos`). "📥 Receber o treino" passa pelo
+  `aceitarProgramaRecebido(p, deProf)` (o programa leva `deProf`,
+  `validade` e `entrega`, e o nome ganha " · Paula"); treino vencido avisa
+  uma vez por dia. O botão de receber é um `blocoRelevo`, não degradê: o
+  primário da tela inicial continua sendo o Começar.
+- **O profissional** (aba `profissional`, `TelaProfissional`; entrada nos
+  Ajustes e, aprovado, um atalho na tela inicial pelo `treinolivre:souProf`):
+  os números que filtram (`resumoCarteira` e `filtroAluno` são a mesma régua:
+  ativos, em dia, vencido, vence em 7 dias, sem treino, sumidos 7+ dias, plano
+  vencendo, sem registros, fora da carteira; `situacaoAluno` dá a principal
+  pela `ORDEM_SITUACAO_ALUNO`), o convite, a lista, a ficha do aluno
+  (registros, treinos enviados com +30 dias e arquivar, enviar treino de um
+  programa das próprias Fichas, controle), a planilha (`csvAlunos`) e
+  **"🤖 Copiar a carteira para o ChatGPT ou o Claude"** (`textoCarteiraParaIA`,
+  só o primeiro nome e a inicial: `nomeCurto`).
+- **A integração com o ChatGPT e o Claude é copiar e colar, de propósito.**
+  A da Wiki4Fit é um conector (MCP), que precisa de um servidor próprio que
+  responda à IA com os dados da carteira: o projeto não tem servidor. Se um dia
+  houver, o caminho é um servidor MCP lendo as mesmas coleções com a chave do
+  profissional.
+- **O dono** (`CartaoProfissionaisDono` no painel, depois da cobrança): os
+  números, a chave **"Aluno de profissional aprovado entra sem pagar"**
+  (`config/acesso.alunoViaProf`), o limite padrão de alunos
+  (`limiteAlunos`; 0 é sem limite) e cada profissional com "🔎 Conferir no
+  CONFEF" (abre `LINK_CONFEF` e copia o CREF), Aprovar, Recusar (com motivo),
+  Bloquear, o limite próprio e a lista dos alunos.
+- **O acesso do aluno pelo profissional** (`alunoLiberadoPorProf`): só com a
+  chave ligada, vínculo ativo e profissional aprovado. O `Porteiro` só confere
+  isso quando a conta seria barrada pela cobrança (uma leitura a mais, e só para
+  quem precisa), e marca `viaProfAte` na conta guardada (vale sem rede pelos
+  mesmos 7 dias). `planoDaConta` devolve o tipo **`profissional`** (depois do
+  pago, antes do grátis), que entrou em `TIPOS_PLANO`, `resumoPlanos`,
+  `LINHAS_TIPO` ("🎓 Alunos de profissional") e no painel (que marca as contas
+  pela mesma régua ao carregar).
+- **O limite de alunos é do app, não das regras** (as regras não contam): quem
+  programa passa dele na própria cópia. Dito ao dono, como o do porteiro.
+- **Android e iPhone**: é o mesmo site (o app Android é o Chrome em tela cheia,
+  o iPhone usa pela tela de início); nada nativo foi preciso. Aviso de treino
+  novo chega quando o aluno abre o app: push de verdade precisa de servidor.
+- **Ainda não traduzido para o inglês** (como o painel do dono).
+- Coberto por `teste-profissional.js` (49 checagens). No navegador, com o
+  `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
+  Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
+  treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com
+  45 dias; o dono aprova o João; com a cobrança ligada, zero dias de teste e a
+  chave, a Ana entra e a Bia vê a tela de planos; a Bia entra com o código e o
+  resumo sobe; a Bia pede o acesso de profissional. **Não validado no Firebase
+  de verdade** (as regras v8 não foram publicadas) **nem num celular.**
+
 ## O app pago (`lerCobranca`, `TelaAssinatura`, `CartaoCobranca`, `pagamentos/`)
 
 Pedido do dono (2026-10-30a): "transformar o sistema em pago, com pagamentos

@@ -38,6 +38,27 @@ abre como sempre. Ele liga quando a chave do projeto entra no `index.html`
    não dão acesso a nada: quem protege são as regras do passo 6) e entram no
    `index.html`.
 
+## Regras novas (versão 8, 28/11/2026): o profissional e os alunos
+
+A área do profissional de Educação Física e a do aluno (pedido do dono)
+precisam da versão 8. **Publique de novo**: Firestore Database › Regras ›
+apague tudo › cole o `firebase/firestore.rules` inteiro › Publicar. A v8 já
+leva todas as anteriores.
+
+Até publicar, o pedido de profissional, o convite e o vínculo do aluno são
+recusados (o app diz "publique as regras versão 8"). O resto do app segue igual.
+
+O que a v8 garante:
+- o status do profissional (aprovado, recusado, bloqueado) **só o dono muda**;
+- o aluno só se vincula com o código de um profissional aprovado;
+- o profissional só vê os alunos vinculados a ele, e só manda treino com o
+  vínculo ativo;
+- o resumo do aluno só sobe com o consentimento dele, e ninguém mais lê;
+- o profissional não reativa um aluno que saiu.
+
+O limite de alunos por profissional é conferido no app, não nas regras: quem
+programa consegue passar dele na própria cópia (o mesmo limite de sempre).
+
 ## Regras novas (versão 5, 30/10/2026): os pagamentos
 
 O app pago (a chave "💰 Cobrança" no painel) guarda os avisos de pagamento em

@@ -6644,6 +6644,22 @@ tela:
     troca o fundo com `background:` perde o brilho, de propósito.
   - **Sem desfoque nos cartões**: em 180 cartões pesaria na rolagem e na bateria.
 
+- **O relevo** (2026-11-28y, pedido do dono: "tudo aparente ter níveis de
+  relevo: botões, telas, menus, letras"). Três níveis, por variáveis nos dois
+  temas: **afundado** (`--afundado`, sombra por dentro: `S.input`,
+  `S.inputMini` e, pelo CSS, todo input, textarea e select; o foco soma o
+  `--foco`), **saliente** (`--relevo-btn` e a face `--btn-face`:
+  `S.btnGhost`, `BOTAO_TOPO` e, pelo CSS, **todo botão com borda
+  `solid` que não tem `boxShadow` próprio**, que afunda no toque com
+  `--relevo-btn-baixo` e translateY) e **elevado** (`--sombra-card` mais
+  funda, `--relevo-topo` no cabeçalho). O `S.btn` ficou com a borda de baixo
+  mais grossa; o `S.logo` usa `--titulo-relevo`; o texto todo herda
+  `--texto-relevo` do `S.app` (1 px de sombra). **Texto em degradê
+  (`backgroundClip: "text"` com cor transparente) precisa de
+  `textShadow: "none"`**: a sombra herdada é pintada por cima do degradê e
+  o título fica lavado (achado no tema claro). Botão que escolheu a própria
+  sombra fica com a dele.
+
 ## O jeito de falar da academia (`FRASES_MAROMBA`, 2026-11-22c)
 
 Pedido do dono: "frases e jargões do mundo fitness e bodybuilder, e frases icônicas de grandes celebridades" (citou Renato Cariani, Ronnie Coleman, Jorlan Vieira, Waldemar Guimarães, Jay Cutler, Felipe Franco e Toguro).

@@ -16,6 +16,32 @@
 
 ---
 
+## 2026-11-28y — O app ganhou relevo
+
+**Em uma frase:** botões, cartões, campos e títulos agora têm profundidade, como
+peças em relevo, em vez de parecerem desenhados chapados na tela.
+
+**O que mudou:** três níveis de relevo no app inteiro. Os campos de digitar
+(peso, repetições, busca) ficam **afundados**, como uma cavidade. Os botões e
+os chips ficam **salientes**, com a face iluminada em cima e uma borda de
+sombra embaixo, e **afundam de verdade** quando são tocados. Os cartões, o topo
+e as janelas ficam **elevados**, com luz na borda de cima e sombra em camadas.
+O botão principal ficou mais grosso, e os títulos e as letras ganharam
+sombra de relevo. Vale nos dois temas, o escuro e o claro.
+
+**Por que importa para quem treina:** com o celular na mão no meio da série, dá
+para saber num relance o que é botão (saliente), o que é campo (afundado) e o
+que é só informação (cartão). E o toque que afunda confirma que o app recebeu.
+
+**Como usar:** nada a fazer: é só abrir o app.
+
+**Ideias de vídeo:** close no dedo apertando o "Começar este treino" e o botão
+afundando; antes e depois lado a lado; o tema claro e o escuro.
+
+**Não prometer:** é mudança de visual; nenhuma função nova.
+
+---
+
 ## 2026-11-28x — Trocar a sugestão por sólido, líquido ou pastoso
 
 **Em uma frase:** cada alimento que o painel dos macros sugere tem um botão ⇄

@@ -61,7 +61,14 @@
     --bg: #07040C; --bg2: #0D0815; --card: #140E1C;
     --borda: #261C30; --borda2: #372A44;
     --card-grad: linear-gradient(180deg, rgba(255,255,255,.03) 0%, rgba(255,255,255,0) 38%) padding-box, linear-gradient(165deg, rgba(27,18,38,.94) 0%, rgba(19,13,26,.94) 62%, rgba(16,10,22,.95) 100%) padding-box, linear-gradient(150deg, rgba(245,133,41,.45) 0%, rgba(225,48,108,.32) 14%, rgba(255,255,255,.07) 34%, rgba(255,255,255,.04) 68%, rgba(77,235,255,.22) 88%, rgba(129,52,175,.45) 100%) border-box;
-    --sombra-card: inset 0 1px 0 rgba(255,255,255,.055), 0 1px 2px rgba(0,0,0,.4), 0 14px 34px -14px rgba(0,0,0,.75);
+    --sombra-card: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 rgba(0,0,0,.6), 0 3px 6px rgba(0,0,0,.45), 0 18px 38px -14px rgba(0,0,0,.85);
+    --relevo-btn: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.35), 0 2px 0 rgba(0,0,0,.55), 0 4px 10px -4px rgba(0,0,0,.6);
+    --relevo-btn-baixo: inset 0 2px 4px rgba(0,0,0,.5), 0 0 0 rgba(0,0,0,0);
+    --btn-face: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.015) 55%, rgba(0,0,0,.12));
+    --afundado: inset 0 2px 5px rgba(0,0,0,.55), inset 0 1px 1px rgba(0,0,0,.4), 0 1px 0 rgba(255,255,255,.06);
+    --relevo-topo: 0 1px 0 rgba(255,255,255,.04), 0 8px 22px -6px rgba(0,0,0,.75);
+    --texto-relevo: 0 1px 0 rgba(0,0,0,.5);
+    --titulo-relevo: drop-shadow(0 1px 0 rgba(255,255,255,.18)) drop-shadow(0 3px 0 rgba(0,0,0,.7)) drop-shadow(0 6px 8px rgba(0,0,0,.45));
     --superficie: rgba(255,255,255,.035); --superficie2: rgba(255,255,255,.065);
     --brilho-marca: 0 12px 28px -12px rgba(221,42,123,.75);
     --foco: 0 0 0 1px #E1306C, 0 0 0 4px rgba(225,48,108,.2);
@@ -84,7 +91,14 @@
     --bg: #FBF8FD; --bg2: #FFFFFF; --card: #FFFFFF;
     --borda: #ECE4F1; --borda2: #D8CCE2;
     --card-grad: linear-gradient(165deg, #FFFFFF 0%, #FFFFFF 55%, #FBF5FE 100%) padding-box, linear-gradient(150deg, rgba(245,133,41,.45) 0%, rgba(194,30,88,.3) 14%, #ECE4F1 34%, #ECE4F1 68%, rgba(10,116,137,.25) 88%, rgba(129,52,175,.4) 100%) border-box;
-    --sombra-card: 0 1px 2px rgba(60,20,80,.06), 0 12px 30px -14px rgba(80,24,100,.18);
+    --sombra-card: inset 0 1px 0 #FFFFFF, inset 0 -2px 0 rgba(80,24,100,.06), 0 1px 0 rgba(80,24,100,.12), 0 3px 6px rgba(60,20,80,.08), 0 16px 32px -14px rgba(80,24,100,.26);
+    --relevo-btn: inset 0 1px 0 #FFFFFF, inset 0 -2px 0 rgba(80,24,100,.08), 0 2px 0 rgba(80,24,100,.16), 0 4px 10px -4px rgba(80,24,100,.22);
+    --relevo-btn-baixo: inset 0 2px 4px rgba(80,24,100,.18), 0 0 0 rgba(0,0,0,0);
+    --btn-face: linear-gradient(180deg, #FFFFFF, rgba(255,255,255,.5) 55%, rgba(80,24,100,.04));
+    --afundado: inset 0 2px 4px rgba(80,24,100,.12), inset 0 1px 1px rgba(80,24,100,.08), 0 1px 0 #FFFFFF;
+    --relevo-topo: 0 1px 0 rgba(80,24,100,.08), 0 8px 20px -8px rgba(80,24,100,.25);
+    --texto-relevo: 0 1px 0 rgba(255,255,255,.7);
+    --titulo-relevo: drop-shadow(0 1px 0 #FFFFFF) drop-shadow(0 2px 0 rgba(60,10,60,.22)) drop-shadow(0 5px 6px rgba(60,10,60,.14));
     --superficie: rgba(70,20,100,.03); --superficie2: rgba(70,20,100,.06);
     --brilho-marca: 0 12px 26px -12px rgba(194,30,88,.55);
     --foco: 0 0 0 1px #C21E58, 0 0 0 4px rgba(194,30,88,.16);
@@ -109,7 +123,15 @@
   body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-feature-settings: "cv11", "ss03"; }
   button, input, select, textarea { font-family: inherit; }
   input, textarea, select { transition: box-shadow .15s ease, border-color .15s ease; }
-  input:focus, textarea:focus, select:focus { outline: none; box-shadow: var(--foco); }
+  /* O relevo (2026-11-28y, pedido do dono: "tudo aparente ter níveis de
+     relevo"): três níveis. Afundado (campos), saliente (botões e chips com
+     borda) e elevado (cartões, topo, janelas). O botão com borda que não
+     escolheu a própria sombra ganha a do relevo, e afunda no toque. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select { box-shadow: var(--afundado); }
+  input:focus, textarea:focus, select:focus { outline: none; box-shadow: var(--afundado), var(--foco) !important; }
+  button[style*="solid"]:not([style*="box-shadow"]) { box-shadow: var(--relevo-btn); }
+  button[style*="solid"]:not([style*="box-shadow"]):active:not(:disabled) { box-shadow: var(--relevo-btn-baixo); transform: translateY(2px); }
+  h1, h2, h3 { text-shadow: var(--texto-relevo); }
   input[type="number"], input[inputmode="decimal"], input[inputmode="numeric"] { font-variant-numeric: tabular-nums; }
   ::placeholder { color: var(--cinza2); opacity: .75; }
   ::selection { background: rgba(225,48,108,.35); }
@@ -120,7 +142,7 @@
   button:disabled { cursor: not-allowed; }
   /* o toque afunda um pouco, como os botões do resumo */
   button { transition: transform .12s ease, filter .12s ease, background-color .15s ease, border-color .15s ease; }
-  button:active:not(:disabled) { transform: scale(.97); filter: brightness(1.08); }
+  button:active:not(:disabled) { transform: translateY(1px) scale(.97); filter: brightness(1.08); }
   @media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.1); } }
   @keyframes cardEntra { 0% { opacity: 0; transform: translateY(10px) scale(.985); } 100% { opacity: 1; transform: none; } }
   @keyframes btnBrilho { 0%, 70% { background-position: 160% 0, 0 0; } 100% { background-position: -60% 0, 0 0; } }
@@ -2782,7 +2804,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-28x";
+const VERSAO_APP = "2026-11-28y";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -9374,19 +9396,19 @@ const GRAD = "linear-gradient(45deg, #F58529, #DD2A7B, #8134AF)";
 const FONTE_LETREIRO = "'Jogo Resumo', 'Arial Black', system-ui, sans-serif";
 const FONTE_TEXTO = "'Texto App', -apple-system, 'Segoe UI', Roboto, sans-serif";
 const S = {
-  app: { minHeight: "100vh", background: "var(--fundo-app)", backgroundAttachment: "fixed", color: "var(--texto)", fontFamily: FONTE_TEXTO, lineHeight: 1.45, letterSpacing: "-0.006em", paddingBottom: "calc(96px + env(safe-area-inset-bottom))" },
-  header: { padding: "18px 18px 12px", position: "sticky", top: 0, background: "var(--topo)", backdropFilter: "blur(16px) saturate(1.4)", WebkitBackdropFilter: "blur(16px) saturate(1.4)", zIndex: 5, borderBottom: "1px solid var(--borda)" },
-  logo: { fontSize: 27, fontFamily: FONTE_LETREIRO, fontStyle: "italic", fontWeight: 400, letterSpacing: 0.2, display: "inline-block", backgroundImage: GRAD, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent",
-    filter: "var(--sombra-letreiro)", paddingRight: 4 },
+  app: { minHeight: "100vh", background: "var(--fundo-app)", backgroundAttachment: "fixed", color: "var(--texto)", textShadow: "var(--texto-relevo)", fontFamily: FONTE_TEXTO, lineHeight: 1.45, letterSpacing: "-0.006em", paddingBottom: "calc(96px + env(safe-area-inset-bottom))" },
+  header: { padding: "18px 18px 12px", position: "sticky", top: 0, background: "var(--topo)", backdropFilter: "blur(16px) saturate(1.4)", WebkitBackdropFilter: "blur(16px) saturate(1.4)", zIndex: 5, borderBottom: "1px solid var(--borda)", boxShadow: "var(--relevo-topo)" },
+  logo: { fontSize: 27, fontFamily: FONTE_LETREIRO, fontStyle: "italic", fontWeight: 400, letterSpacing: 0.2, display: "inline-block", backgroundImage: GRAD, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", textShadow: "none",
+    filter: "var(--titulo-relevo)", paddingRight: 4 },
   faixa: { height: 3, width: 56, marginTop: 9, background: GRAD, borderRadius: 3, boxShadow: "0 0 12px rgba(221,42,123,.5)" },
   card: { background: "var(--card-grad)", borderRadius: 20, padding: 18, marginBottom: 14, border: "1px solid transparent", boxShadow: "var(--sombra-card)", animation: "var(--anim-card)" },
   label: { fontSize: 10.5, textTransform: "uppercase", letterSpacing: 1.5, color: "var(--rotulo)", fontWeight: 700, textShadow: "var(--rotulo-brilho)" },
   btn: { backgroundImage: "linear-gradient(105deg, transparent 38%, rgba(255,255,255,.34) 50%, transparent 62%), " + GRAD, backgroundSize: "250% 100%, 100% 100%", backgroundRepeat: "no-repeat", animation: "var(--anim-brilho)", color: "#FFFFFF", border: "none", borderRadius: 16, padding: "14px 18px", fontFamily: FONTE_LETREIRO, fontStyle: "italic", fontWeight: 400, fontSize: 16,
-    letterSpacing: 0.3, width: "100%", cursor: "pointer", textShadow: "0 2px 0 rgba(0,0,0,.3)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.28), 0 3px 0 rgba(90,10,60,.45), var(--brilho-marca)" },
-  btnGhost: { background: "var(--superficie)", color: "var(--texto)", border: "1px solid var(--borda2)", borderRadius: 14, padding: "12px 16px", fontWeight: 650, fontSize: 14, letterSpacing: "-0.01em", width: "100%", cursor: "pointer" },
+    letterSpacing: 0.3, width: "100%", cursor: "pointer", textShadow: "0 1px 0 rgba(255,255,255,.18), 0 2px 0 rgba(0,0,0,.35)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -3px 0 rgba(60,0,40,.28), 0 4px 0 rgba(90,10,60,.55), var(--brilho-marca)" },
+  btnGhost: { background: "var(--btn-face), var(--superficie)", boxShadow: "var(--relevo-btn)", color: "var(--texto)", border: "1px solid var(--borda2)", borderRadius: 14, padding: "12px 16px", fontWeight: 650, fontSize: 14, letterSpacing: "-0.01em", width: "100%", cursor: "pointer" },
   numero: { fontFamily: FONTE_LETREIRO, fontStyle: "italic", fontWeight: 400, textShadow: "var(--num-sombra)" },
-  input: { background: "var(--input)", border: "1px solid var(--borda2)", borderRadius: 13, color: "var(--texto)", padding: "12px 14px", fontSize: 16, width: "100%", boxSizing: "border-box" },
-  inputMini: { background: "var(--input)", border: "1px solid var(--borda2)", borderRadius: 11, color: "var(--texto)", padding: "10px 8px", fontSize: 16, width: "100%", boxSizing: "border-box", textAlign: "center" },
+  input: { background: "var(--input)", border: "1px solid var(--borda2)", boxShadow: "var(--afundado)", borderRadius: 13, color: "var(--texto)", padding: "12px 14px", fontSize: 16, width: "100%", boxSizing: "border-box" },
+  inputMini: { background: "var(--input)", border: "1px solid var(--borda2)", boxShadow: "var(--afundado)", borderRadius: 11, color: "var(--texto)", padding: "10px 8px", fontSize: 16, width: "100%", boxSizing: "border-box", textAlign: "center" },
   voltar: { background: "none", border: "none", color: "var(--cinza)", fontWeight: 600, fontSize: 14, padding: "4px 0", cursor: "pointer", marginBottom: 12 },
   tagCustom: { display: "inline-block", background: "#E1306C22", color: "#E1306C", borderRadius: 8, padding: "2px 8px", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, marginLeft: 8 },
 };
@@ -13589,7 +13611,7 @@ function tamanhoTitulo(t) {
   return n > 16 ? 19 : n > 13 ? 21 : n > 10 ? 24 : 27;
 }
 // os três botões redondos do topo: superfície translúcida e borda discreta
-const BOTAO_TOPO = { width: 40, height: 40, borderRadius: 13, border: "1px solid var(--borda2)", background: "var(--superficie2)", color: "var(--texto)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, boxShadow: "inset 0 1px 0 rgba(255,255,255,.05)" };
+const BOTAO_TOPO = { width: 40, height: 40, borderRadius: 13, border: "1px solid var(--borda2)", background: "var(--btn-face), var(--superficie2)", color: "var(--texto)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, boxShadow: "var(--relevo-btn)" };
 function Header({ titulo, tema, onTema, onAjustes, onAjuda }) {
   return (
     <div style={{ ...S.header, position: "sticky" }}>
@@ -30531,7 +30553,7 @@ function TelaDesafio({ vozCfg, som, corredor, setCorredor, convite, onConviteUsa
           <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase", color: "var(--cinza)" }}>
             {fim ? (e.fim ? "🏁 Chegada" : "Encerrado") : e.pausado ? "⏸ Pausado" : "🏁 Desafio " + nomeMetaDesafio(meta)}{demo ? " · simulação" : ""}
           </div>
-          <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, background: "linear-gradient(45deg, #F58529, #DD2A7B, #8134AF)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>
+          <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, background: "linear-gradient(45deg, #F58529, #DD2A7B, #8134AF)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", textShadow: "none" }}>
             {ordinal(eu.pos)}<span style={{ fontSize: 22 }}> de {linhas.length}</span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-around", marginTop: 6, fontVariantNumeric: "tabular-nums" }}>
@@ -48507,7 +48529,7 @@ function CaixaConta({ children }) {
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px", boxSizing: "border-box", background: "var(--bg)", color: "var(--texto)", fontFamily: S.app.fontFamily }}>
       <div style={{ width: "100%", maxWidth: 380 }}>
-        <div style={{ fontSize: 30, fontWeight: 800, textAlign: "center", marginBottom: 4, background: GRAD, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>Treino Livre</div>
+        <div style={{ fontSize: 30, fontWeight: 800, textAlign: "center", marginBottom: 4, background: GRAD, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", textShadow: "none" }}>Treino Livre</div>
         {children}
       </div>
     </div>

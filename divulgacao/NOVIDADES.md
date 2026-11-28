@@ -16,6 +16,46 @@
 
 ---
 
+## 2026-11-28zc — Recados com o treinador, "como foi o treino" e o código de barras no Balance
+
+**Em uma frase:** o aluno e o profissional de Educação Física trocam recados
+dentro do app, o aluno conta como foi o treino, o profissional vê de manhã quem
+precisa de atenção e manda um treino para vários alunos de uma vez; e todo mundo
+ganha a busca de alimento pelo código de barras.
+
+**O que mudou:**
+- **💬 Recados**: na ficha de cada aluno (profissional) e em Ajustes › Meu
+  treinador (aluno). O recado novo aparece na tela inicial do aluno.
+- **Como foi o treino?**: no fim do treino, quem treina com um profissional
+  toca em 😃 Fácil, 🙂 Na medida, 😓 Pesado ou 🤕 Senti dor, com um comentário
+  curto. Vai para o profissional junto do resumo.
+- **🔔 Precisa de atenção hoje**: na área do profissional, os alunos com dor
+  relatada, treino vencido, recado esperando, dias sem treinar, sem treino
+  enviado ou plano vencendo, com o motivo escrito.
+- **📤 Enviar um treino para vários alunos**: escolhe o treino, a validade e o
+  recado, marca os alunos, revisa um por um e envia.
+- **▦ Código de barras no Balance** (para todo mundo): em Anotar › Manual,
+  digite os números ou leia com a câmera (no Android); os valores vêm da base
+  aberta Open Food Facts para conferir com o rótulo.
+
+**Por que importa para quem treina:** o aluno fala com quem monta o treino
+sem sair do app; e anotar um produto industrializado ficou a um código de
+distância.
+
+**Como usar:** aluno: Ajustes › Meu treinador › 💬 Recados. Profissional: a
+área do profissional. Código de barras: Balance › + Comida › ✏️ Manual.
+
+**Ideias de vídeo:** a aluna conta "senti dor" e o treinador vê no topo da
+lista no dia seguinte; o código de barras do achocolatado virando as calorias
+em dois toques.
+
+**Não prometer:** recado não chega com o app fechado (não há notificação no
+celular); a câmera do código de barras só no Android (no iPhone, digita os
+números); os valores do código de barras vêm de uma base feita por voluntários
+e podem estar errados ou faltar. Não chamar o app de personal.
+
+---
+
 ## 2026-11-28zb — Planos para o profissional, e a área separada de quem treina sozinho
 
 **Em uma frase:** quem treina sozinho continua com o app igual, e a área do

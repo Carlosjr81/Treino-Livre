@@ -10,6 +10,8 @@ rules_version = '2';
 // Versão 7 (2026-11-27): tipo e tamanho conferidos em toda gravação de quem não é o dono.
 // Versão 8 (2026-11-28): o profissional de Educação Física e os alunos (profissionais/,
 //   convites/, vinculos/, entregas/, progresso/). A v8 já leva a v7: publique só ela.
+// Versão 9 (2026-11-28): os recados entre o profissional e o aluno (recados/).
+//   A v9 já leva a v8: publique só ela.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -245,6 +247,23 @@ service cloud.firestore {
         && request.resource.data.dados is string && request.resource.data.dados.size() <= 100000
         && num(request.resource.data, 'em');
       allow delete: if dono() || (request.auth != null && resource.data.aluno == request.auth.uid);
+    }
+
+    // ---------------- Versão 9: os recados ----------------
+    // id: <prof>_<aluno>_<em>. Quem escreve é uma das duas pontas de um vínculo
+    // ativo, no próprio nome. Ninguém altera; quem escreveu pode apagar.
+    match /recados/{id} {
+      allow get, list: if dono() || (request.auth != null && (resource.data.prof == request.auth.uid || resource.data.aluno == request.auth.uid));
+      allow create: if request.auth != null
+        && request.resource.data.de == request.auth.uid
+        && (request.auth.uid == request.resource.data.prof || request.auth.uid == request.resource.data.aluno)
+        && request.resource.data.v == request.resource.data.prof + '_' + request.resource.data.aluno
+        && id.matches(request.resource.data.v + '_[0-9]+')
+        && get(/databases/$(banco)/documents/vinculos/$(request.resource.data.v)).data.status == 'ativo'
+        && request.resource.data.keys().hasOnly(['v', 'prof', 'aluno', 'de', 'txt', 'em'])
+        && txt(request.resource.data, 'txt', 1000) && num(request.resource.data, 'em');
+      allow update: if false;
+      allow delete: if dono() || (request.auth != null && resource.data.de == request.auth.uid);
     }
 
     // qualquer outra coisa: ninguém

@@ -842,11 +842,28 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   `profissionais/`), que dá o limite de alunos (o posto à mão vence). O
   profissional pede pela DM com a mensagem pronta (`textoPedidoPlanoProf`):
   não há cobrança automática do profissional.
+- **Recados, retorno do treino, atenção e lote** (2026-11-28zc, pedido do dono
+  com o "prompt" de app para profissionais; a matriz do que existe, do que foi
+  feito agora e do que depende de servidor está em **`profissional/MATRIZ.md`**):
+  - `recados/{prof}_{aluno}_{em}` (regras **versão 9**, o dono publica):
+    texto até 1000, só com o vínculo ativo, no próprio nome, ninguém altera,
+    quem escreveu apaga. `ConversaRecados` na ficha do aluno (profissional) e
+    em Meu treinador (aluno); `AvisosAluno` mostra o recado novo na tela
+    inicial. O visto é do aparelho (`treinolivre:recadosVistos`). Sem
+    notificação com o app fechado (push precisa de servidor).
+  - O retorno do treino (`RETORNO_TREINO`, `RetornoTreinador`): só para
+    quem tem vínculo ativo com o compartilhamento, no resumo do fim do treino;
+    grava `fb` no registro e sobe no resumo (`ultimos[].fb`). **Não é nota
+    de esforço da série**: a regra do dono ("só séries e repetições") continua.
+  - `atencaoHoje`: regras explicáveis com peso (dor 6, vencido 5, recado 5,
+    sem treinar 4-5, sem treino 4...), o cartão "🔔 Precisa de atenção hoje".
+  - Envio em lote (`enviarPara`, `enviarLote`): cada aluno ganha um
+    documento novo; o treino de antes não é reescrito (a versão recebida fica).
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (62 checagens). No navegador, com o
+- Coberto por `teste-profissional.js` (80 checagens). No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com
@@ -7823,6 +7840,19 @@ passar muito, ou não bater por pouco, ou por muito". Bloco puro **A LEITURA DA
   comentar com o médico se a sede for toda noite. A água continua sendo só o
   total do dia (sem a hora de cada copo): o ritmo do dia não sabe a hora da
   água.
+
+### O código de barras (`rotuloDoOpenFood`, `BotaoCodigoBarras`, 2026-11-28zc)
+
+Do pedido de app para profissionais ("leitura de códigos de barras quando houver
+provedor real"), e vale para todo mundo. Em Anotar › ✏️ Manual: os números ou a
+câmera (`BarcodeDetector`, Chrome do Android; no iPhone, só digitar). A base é
+o **Open Food Facts** (aberta, ODbL, sem conta nem chave); só os números do
+código vão para lá. O produto vira o mesmo cartão do rótulo lido pela IA
+("Da base Open Food Facts"), com a conta 4/4/9 conferida e as porções. Porção do
+rótulo quando há, senão 100 g; kJ vira kcal. O `sw.js` deixa passar. **A sessão
+na nuvem não alcança o Open Food Facts** (403 no proxy): conferido no navegador
+com uma resposta de mentira, e por `teste-profissional.js`. **Não validado
+num celular nem na base de verdade.**
 
 ### Contar em vez de pesar (`plUnidade`, `abreEmUnidades`, `QtdIngrediente`, 2026-11-27w)
 

@@ -113,7 +113,7 @@
         return resp(200, { writeResults: feitos.map(() => ({})) });
       }
       // ---- Versão 8: o profissional e os alunos (as regras de firebase/firestore.rules) ----
-      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso"];
+      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso", "recados"];
       e.col = e.col || {};
       NOVAS.forEach((c) => { e.col[c] = e.col[c] || {}; });
       const profOk = (uid) => !!(e.col.profissionais[uid] && e.col.profissionais[uid].status === "aprovado");
@@ -135,6 +135,7 @@
           if (antigo.aluno === eu.uid) return so(["recebidaEm"]);
           return false;
         }
+        if (col === "recados") { if (antigo) return false; const v = e.col.vinculos[novo.v]; return novo.de === eu.uid && (eu.uid === novo.prof || eu.uid === novo.aluno) && novo.v === novo.prof + "_" + novo.aluno && id.indexOf(novo.v + "_") === 0 && !!v && v.status === "ativo" && typeof novo.txt === "string" && novo.txt.length <= 1000; }
         if (col === "progresso") { const v = e.col.vinculos[id]; return !!v && v.aluno === eu.uid && v.consente === true && fim.aluno === eu.uid && id === fim.prof + "_" + eu.uid; }
         return false;
       };
@@ -156,7 +157,7 @@
           const ant = loja[idN];
           if (met === "GET") { if (!ant) return erro(404, "NOT_FOUND"); if (!lePode(colN, ant)) return erro(403, "PERMISSION_DENIED"); return resp(200, { name: "x/documents/" + camN, fields: daDoc(ant) }); }
           if (met === "DELETE") {
-            const pode = dono || (ant && ((colN === "profissionais" && idN === eu.uid) || (colN === "convites" && ant.prof === eu.uid) || (colN === "entregas" && ant.prof === eu.uid) || (colN === "progresso" && ant.aluno === eu.uid)));
+            const pode = dono || (ant && ((colN === "profissionais" && idN === eu.uid) || (colN === "convites" && ant.prof === eu.uid) || (colN === "entregas" && ant.prof === eu.uid) || (colN === "progresso" && ant.aluno === eu.uid) || (colN === "recados" && ant.de === eu.uid)));
             if (!pode) return erro(403, "PERMISSION_DENIED");
             delete loja[idN]; gravar(e); return resp(200, {});
           }

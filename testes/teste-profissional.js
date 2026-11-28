@@ -21,7 +21,9 @@ function pedaco(de, ate) {
 eval(pedaco("const CONDICOES_PROFISSIONAL = {", "const GUIA_CONECTAR = [") +
   pedaco("// ---------------- PROFISSIONAL E ALUNOS: AS CONTAS", "// ---------------- FIM DE PROFISSIONAL E ALUNOS") +
   "\nglobalThis.P = { CONDICOES_PROFISSIONAL, CONSENTIMENTO_ALUNO, UFS_BR, normalizarCref, novoCodigoConvite, lerCodigoConvite, LETRAS_CONVITE, pacoteParaAluno, lerPacoteAluno," +
-  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf };");
+  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido };");
+eval(pedaco("// O código de barras (2026-11-28zc)", "// FIM DO CÓDIGO DE BARRAS") + "\nglobalThis.CB = { rotuloDoOpenFood, codigoBarrasValido };");
+const CB = globalThis.CB;
 const P = globalThis.P;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -141,6 +143,48 @@ teste("o limite sai do plano; o posto à mão vence; sem limite é 0", [20, 12, 
 const ped = P.textoPedidoPlanoProf(P.lerPlanosProf({})[1], { nome: "Paula", cref: "012345-G/SP", email: "p@x.com" });
 teste("o pedido pela DM leva o plano, o preço e o CREF", true, /plano Pro/.test(ped) && /R\$ 39,90/.test(ped) && /012345-G\/SP/.test(ped));
 teste("nada de grátis nem gratuito nos planos", false, /gr[áa]tis|gratuit|de gra[çc]a/i.test(JSON.stringify(P.PLANOS_PROF_PADRAO) + ped));
+
+console.log("--- o retorno do treino, a atenção de hoje e os recados (2026-11-28zc) ---");
+teste("retorno: só os quatro jeitos, comentário limpo e curto", [null, "dor", 140, false],
+  [P.retornoValido({ n: "xx" }), P.retornoValido({ n: "dor", c: "joelho" }).n, P.retornoValido({ n: "bom", c: "a".repeat(300) }).c.length, /</.test(P.retornoValido({ n: "bom", c: "<b>oi" }).c)]);
+const hFb = [{ id: "1", nome: "A - Peito", data: agora - DIA, itens: [], fb: { n: "dor", c: "ombro no supino" } }];
+teste("o retorno vai no resumo do aluno", "dor", P.resumoProgressoAluno(hFb, [], agora).ultimos[0].fb.n);
+teste("treino sem retorno não leva o campo", false, "fb" in JSON.parse(JSON.stringify(P.resumoProgressoAluno([{ id: "2", nome: "B", data: agora - DIA, itens: [] }], [], agora).ultimos[0])));
+const al = (id, v, ents, pr) => ({ id: id, vinculo: Object.assign({ status: "ativo", prof: "p1", aluno: id.split("_")[1], consente: true, em: agora - 60 * DIA, alunoNome: id }, v), entregas: ents || [], progresso: pr || null });
+const entOk = [{ uid: "e1", em: agora - 5 * DIA, validade: agora + 20 * DIA, recebidaEm: agora - 4 * DIA, nome: "T" }];
+const prOk = { ult: agora - DIA, ultimos: [] };
+const at = P.atencaoHoje([
+  al("p1_tranquilo", {}, entOk, prOk),
+  al("p1_dor", {}, entOk, { ult: agora - DIA, ultimos: [{ d: agora - DIA, n: "Pernas", fb: { n: "dor", c: "joelho" } }] }),
+  al("p1_vencido", {}, [{ uid: "e2", em: agora - 40 * DIA, validade: agora - 3 * DIA, recebidaEm: agora - 39 * DIA, nome: "T" }], prOk),
+  al("p1_sumido", {}, entOk, { ult: agora - 10 * DIA, ultimos: [] }),
+  al("p1_pausado", { status: "pausado" }, [], null),
+  al("p1_recado", {}, entOk, prOk),
+], agora, [{ v: "p1_recado", de: "recado", txt: "oi", em: agora - 3600e3 }, { v: "p1_recado", de: "p1", txt: "meu", em: agora - 1800e3 }], {});
+teste("quem está tranquilo e quem está pausado ficam de fora", false, at.some((x) => x.id === "p1_tranquilo" || x.id === "p1_pausado"));
+teste("a dor relatada vem primeiro, com o comentário", ["p1_dor", true], [at[0].id, /joelho/.test(at[0].motivos[0].t)]);
+teste("treino vencido, sumido e recado novo aparecem com o motivo", [true, true, true],
+  [/venceu há 3 dias/.test(JSON.stringify(at)), /Não treina há 10 dias/.test(JSON.stringify(at)), /1 recado novo/.test(JSON.stringify(at))]);
+teste("recado lido não conta como novo", 0, P.novosRecados([{ v: "x", de: "a", txt: "oi", em: 100 }], "x", "b", 200));
+teste("o próprio recado não conta como novo", 0, P.novosRecados([{ v: "x", de: "b", txt: "oi", em: 300 }], "x", "b", 0));
+teste("recado vazio ou gigante não vale", [false, false], [P.recadoValido({ v: "x", de: "a", txt: "  ", em: 1 }), P.recadoValido({ v: "x", de: "a", txt: "a".repeat(1001), em: 1 })]);
+const regras9 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
+teste("regras v9: os recados só com o vínculo ativo e no próprio nome; ninguém altera", [true, true, true],
+  (() => { const r = regras9.slice(regras9.indexOf("match /recados/")); return [r.indexOf("data.status == 'ativo'") > 0, r.indexOf("request.resource.data.de == request.auth.uid") > 0, r.indexOf("allow update: if false") > 0]; })());
+teste("o Firebase de mentira conhece os recados", true, /"progresso", "recados"/.test(fs.readFileSync(path.join(__dirname, "firebase-falso.js"), "utf8")));
+const textosNovos = JSON.stringify(P.RETORNO_TREINO) + JSON.stringify(at);
+teste("nada de \"personal\" nem de \"prescrição\" nos textos novos", false, /personal|prescri/i.test(textosNovos));
+
+console.log("--- o código de barras (Open Food Facts) ---");
+teste("o código: só números, de 8 a 14", ["7891000100103", "", ""], [CB.codigoBarrasValido("789 1000 100103"), CB.codigoBarrasValido("123"), CB.codigoBarrasValido("1".repeat(15))]);
+const off = (n, extra) => ({ status: 1, product: Object.assign({ product_name: "Achocolatado", brands: "Marca X,Outra", nutriments: n }, extra || {}) });
+const r100 = CB.rotuloDoOpenFood(off({ "energy-kcal_100g": 400, proteins_100g: 5, carbohydrates_100g: 85, fat_100g: 4 }));
+teste("sem porção, vale por 100 g e confere a conta", ["100 g", 400, true, "Achocolatado · Marca X"], [r100.porcao, r100.k, r100.confere, r100.nome]);
+const rPor = CB.rotuloDoOpenFood(off({ "energy-kcal_100g": 400, "energy-kcal_serving": 80, proteins_serving: 1, carbohydrates_serving: 17, fat_serving: 0.8 }, { serving_quantity: 20, serving_size: "20 g (2 colheres)" }));
+teste("com a porção do rótulo, vale a porção", ["20 g (2 colheres)", 20, 80], [rPor.porcao, rPor.porcaoG, rPor.k]);
+teste("só em kJ, vira kcal", 400, CB.rotuloDoOpenFood(off({ energy_100g: 1674, proteins_100g: 5, carbohydrates_100g: 85, fat_100g: 4 })).k);
+teste("produto que não existe ou sem números: nada", [null, null], [CB.rotuloDoOpenFood({ status: 0 }), CB.rotuloDoOpenFood(off({}))]);
+teste("conta que não fecha é avisada", false, CB.rotuloDoOpenFood(off({ "energy-kcal_100g": 900, proteins_100g: 5, carbohydrates_100g: 10, fat_100g: 1 })).confere);
 
 console.log("--- separado do app de quem treina sozinho ---");
 const app = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");

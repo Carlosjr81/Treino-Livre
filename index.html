@@ -2857,7 +2857,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-28zb";
+const VERSAO_APP = "2026-11-28zc";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5391,6 +5391,32 @@ function lerRespostaRotuloIA(texto) {
   return { nome: txt(j.nome, 60), porcao: txt(j.porcao, 60), porcaoG: Math.round(num(j.porcaoG, 2000)), k: k, p: p, c: c, g: g,
     f: Math.round(num(j.fibra, 100) * 10) / 10, confere: confere };
 }
+// O código de barras (2026-11-28zc): o Open Food Facts, base aberta e
+// colaborativa (ODbL), sem conta e sem chave. Os números são os que alguém
+// cadastrou do rótulo: viram o mesmo cartão do rótulo lido, para conferir.
+function rotuloDoOpenFood(j) {
+  const p = j && j.product;
+  if (!p || j.status === 0) return null;
+  const n = p.nutriments || {};
+  const num = (x) => { const v = typeof x === "number" ? x : parseFloat(String(x == null ? "" : x).replace(",", ".")); return isFinite(v) && v >= 0 ? v : null; };
+  const porG = num(p.serving_quantity);
+  const temPorcao = porG > 0 && (num(n["energy-kcal_serving"]) != null || num(n["proteins_serving"]) != null);
+  const suf = temPorcao ? "_serving" : "_100g";
+  let k = num(n["energy-kcal" + suf]);
+  if (k == null) { const kj = num(n["energy" + suf]); if (kj != null) k = kj / 4.184; }
+  const pr = num(n["proteins" + suf]) || 0, c = num(n["carbohydrates" + suf]) || 0, g = num(n["fat" + suf]) || 0, f = num(n["fiber" + suf]) || 0;
+  const conta = 4 * pr + 4 * c + 9 * g;
+  if (!(k > 0) && conta > 0) k = conta;
+  if (!(k > 0) || k > 5000) return null;
+  k = Math.round(k);
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const nome = [p.product_name_pt || p.product_name, p.brands ? String(p.brands).split(",")[0] : ""].filter(Boolean).join(" · ").replace(/[<>]/g, "").trim().slice(0, 60);
+  return { nome: nome || "Produto", porcao: temPorcao ? (String(p.serving_size || "").replace(/[<>]/g, "").slice(0, 40) || Math.round(porG) + " g") : "100 g",
+    porcaoG: temPorcao ? Math.round(porG) : 100, k: k, p: r1(pr), c: r1(c), g: r1(g), f: r1(f),
+    confere: conta > 0 ? Math.abs(conta - k) / k <= 0.25 : false, fonte: "Open Food Facts" };
+}
+function codigoBarrasValido(t) { const d = String(t || "").replace(/\D/g, ""); return d.length >= 8 && d.length <= 14 ? d : ""; }
+// FIM DO CÓDIGO DE BARRAS
 // A ficha de papel ou o print do professor (2026-11-28c): vira as linhas do
 // editor de ficha, que a pessoa confere e salva. O app não inventa a ficha:
 // lê o que está escrito.
@@ -5811,7 +5837,7 @@ function resumoProgressoAluno(historico, medidas, agora) {
     s: series(t), v: Math.round(volume(t)), km: Math.round(km(t) * 10) / 10, ex: (t.itens || []).length,
     exs: (t.itens || []).slice(0, 12).map((it) => { const ss = (it.series || []).filter((s) => s && !s.aquec);
       const top = ss.reduce((m, s) => Math.max(m, parseFloat(s.peso) || 0), 0);
-      return { e: it.exercicioId, s: ss.length, top: top }; }) }));
+      return { e: it.exercicioId, s: ss.length, top: top }; }), fb: retornoValido(t.fb) || undefined }));
   const pesos = (medidas || []).filter((m) => m && +m.peso > 0).map((m) => ({ t: new Date(m.data).getTime(), kg: +m.peso })).sort((a, b) => a.t - b.t);
   let peso = null;
   if (pesos.length) {
@@ -5967,6 +5993,54 @@ function resumoProfissionais(profs, vinculos) {
   r.alunos = Object.keys(por).reduce((a, k) => a + por[k], 0);
   return r;
 }
+// O retorno do aluno depois do treino (2026-11-28zc): só de quem treina com um
+// profissional, opcional, e vai no resumo que ele já compartilha. Não é nota de
+// esforço da série (o dono não quer marcar nada além de séries e repetições).
+const RETORNO_TREINO = [
+  { id: "facil", ic: "😃", t: "Fácil" },
+  { id: "bom", ic: "🙂", t: "Na medida" },
+  { id: "pesado", ic: "😓", t: "Pesado" },
+  { id: "dor", ic: "🤕", t: "Senti dor" },
+];
+function retornoValido(fb) {
+  if (!fb || !RETORNO_TREINO.some((r) => r.id === fb.n)) return null;
+  return { n: fb.n, c: String(fb.c || "").replace(/[<>]/g, "").trim().slice(0, 140) };
+}
+// Quem precisa de atenção hoje: regras explicáveis, cada motivo com o seu peso
+// (a lista vem na ordem da soma). Só alunos com o vínculo ativo.
+function atencaoHoje(alunos, agora, recados, vistos) {
+  const dia = DIA_MS_PROF, out = [];
+  const pl = (n, s, p) => n + " " + (n === 1 ? s : p);
+  (alunos || []).forEach((a) => {
+    const v = a.vinculo || {};
+    if (v.status !== "ativo") return;
+    const m = [];
+    const atual = entregasAtivas(a.entregas || [])[0];
+    if (!atual) m.push({ ic: "📭", t: "Sem treino enviado", p: 4 });
+    else if (atual.validade && atual.validade < agora) m.push({ ic: "⛔", t: "Treino venceu há " + pl(Math.max(1, Math.floor((agora - atual.validade) / dia)), "dia", "dias"), p: 5 });
+    else if (atual.validade && atual.validade - agora < 7 * dia) m.push({ ic: "⏳", t: "Treino vence em " + pl(Math.max(0, Math.ceil((atual.validade - agora) / dia)), "dia", "dias"), p: 2 });
+    if (atual && !atual.recebidaEm && agora - (atual.em || 0) > 3 * dia) m.push({ ic: "📥", t: "Ainda não abriu o treino enviado", p: 2 });
+    const pr = a.progresso;
+    if (v.consente && pr && pr.ult) { const d = Math.floor((agora - pr.ult) / dia); if (d >= 7) m.push({ ic: "💤", t: "Não treina há " + d + " dias", p: d >= 14 ? 5 : 4 }); }
+    else if (v.consente && !pr && agora - (v.em || 0) > 7 * dia) m.push({ ic: "📝", t: "Nenhum registro chegou", p: 2 });
+    const ul = (pr && pr.ultimos) || [];
+    const dor = ul.find((t) => t.fb && t.fb.n === "dor" && agora - t.d < 7 * dia);
+    if (dor) m.push({ ic: "🤕", t: "Disse que sentiu dor em " + dor.n + (dor.fb.c ? ": \"" + dor.fb.c + "\"" : ""), p: 6 });
+    else if (ul.length >= 2 && ul[0].fb && ul[1].fb && ul[0].fb.n === "pesado" && ul[1].fb.n === "pesado") m.push({ ic: "😓", t: "Achou pesados os dois últimos treinos", p: 3 });
+    if (v.ate) {
+      if (v.ate < agora) m.push({ ic: "💳", t: "O plano dele com você venceu", p: 3 });
+      else if (v.ate - agora < 7 * dia) m.push({ ic: "💳", t: "O plano dele vence em " + pl(Math.ceil((v.ate - agora) / dia), "dia", "dias"), p: 2 });
+    }
+    const novos = novosRecados(recados, a.id, v.prof, (vistos && vistos[a.id]) || 0);
+    if (novos) m.push({ ic: "💬", t: pl(novos, "recado novo", "recados novos"), p: 5 });
+    if (m.length) out.push({ id: a.id, nome: v.alunoNome || v.alunoEmail || "Aluno", motivos: m.sort((x, y) => y.p - x.p), peso: m.reduce((s, x) => s + x.p, 0) });
+  });
+  return out.sort((x, y) => y.peso - x.peso);
+}
+// Os recados (2026-11-28zc): recados/<vínculo>_<em>, texto até 1000 letras,
+// só com o vínculo ativo. Os novos são os da outra pessoa depois do visto.
+function recadoValido(r) { return !!(r && typeof r.txt === "string" && r.txt.trim() && r.txt.length <= 1000 && r.v && r.de && r.em > 0); }
+function novosRecados(recados, v, eu, visto) { return (recados || []).filter((r) => recadoValido(r) && r.v === v && r.de !== eu && (r.em || 0) > (visto || 0)).length; }
 // ---------------- FIM DE PROFISSIONAL E ALUNOS ----------------
 
 // ---------------- O PAINEL DO BALANÇO DO DIA ----------------
@@ -41469,6 +41543,77 @@ function BotaoRotuloIA({ onLido }) {
     </div>
   );
 }
+async function buscarCodigoBarras(cod) {
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const t = setTimeout(() => { if (ctl) ctl.abort(); }, 10000);
+  try {
+    const r = await fetch("https://world.openfoodfacts.org/api/v2/product/" + cod + ".json?fields=product_name,product_name_pt,brands,serving_size,serving_quantity,nutriments", { signal: ctl ? ctl.signal : undefined });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("rede");
+    return rotuloDoOpenFood(await r.json());
+  } finally { clearTimeout(t); }
+}
+function BotaoCodigoBarras({ onLido }) {
+  const [cod, setCod] = useState("");
+  const [estado, setEstado] = useState("pronto");
+  const [msg, setMsg] = useState("");
+  const [camera, setCamera] = useState(false);
+  const vidRef = useRef(null);
+  const podeCamera = typeof window !== "undefined" && "BarcodeDetector" in window && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const buscar = async (c0) => {
+    const c = codigoBarrasValido(c0);
+    if (!c) { setEstado("erro"); setMsg("O código tem de 8 a 14 números (os que ficam embaixo das barras)."); return; }
+    setEstado("buscando"); setMsg("");
+    try {
+      const r = await buscarCodigoBarras(c);
+      if (!r) { setEstado("erro"); setMsg("Produto não encontrado na base aberta. Leia o rótulo pela foto ou digite os valores."); return; }
+      onLido(r); setEstado("pronto"); setCod("");
+    } catch (e) { setEstado("erro"); setMsg("Sem conexão com a base de produtos. Tente de novo ou digite os valores."); }
+  };
+  useEffect(() => {
+    if (!camera) return undefined;
+    let vivo = true, fluxo = null, timer = null;
+    (async () => {
+      try {
+        fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (!vivo) { fluxo.getTracks().forEach((t) => t.stop()); return; }
+        const v = vidRef.current;
+        v.srcObject = fluxo;
+        await v.play();
+        const det = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+        const olhar = async () => {
+          if (!vivo) return;
+          try { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) { setCamera(false); setCod(r[0].rawValue); buscar(r[0].rawValue); return; } } catch (e) {}
+          timer = setTimeout(olhar, 250);
+        };
+        olhar();
+      } catch (e) { setCamera(false); setEstado("erro"); setMsg("Não deu para abrir a câmera. Digite os números do código."); }
+    })();
+    return () => { vivo = false; clearTimeout(timer); if (fluxo) fluxo.getTracks().forEach((t) => t.stop()); };
+  }, [camera]);
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>▦ Código de barras</div>
+      {camera ? (
+        <div>
+          <video ref={vidRef} playsInline muted style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, background: "#000" }} />
+          <div style={{ fontSize: 12, color: "var(--cinza)", margin: "6px 0" }}>Aponte para as barras, sem reflexo.</div>
+          <button onClick={() => setCamera(false)} style={{ ...S.btnGhost, width: "100%" }}>Cancelar</button>
+        </div>
+      ) : (
+        <>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input value={cod} onChange={(e) => setCod(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" placeholder="Números do código" maxLength={14} style={{ ...S.input, flex: 1 }} />
+            <button onClick={() => buscar(cod)} disabled={estado === "buscando"} style={{ ...S.btnGhost, width: "auto", fontWeight: 800 }}>{estado === "buscando" ? "…" : "Buscar"}</button>
+          </div>
+          {podeCamera && <button onClick={() => { setMsg(""); setEstado("pronto"); setCamera(true); }} style={{ ...S.btnGhost, width: "100%", marginTop: 6 }}>📷 Ler o código com a câmera</button>}
+        </>
+      )}
+      {estado === "erro" && <div style={{ fontSize: 12, color: "#FFB21A", fontWeight: 700, marginTop: 6, lineHeight: 1.45 }}>⚠ {msg}</div>}
+      <div style={{ fontSize: 10.5, color: "var(--cinza2)", marginTop: 4 }}>Dados do Open Food Facts (base aberta, feita por voluntários): confira com o rótulo.</div>
+    </div>
+  );
+}
 // A ficha de papel ou o print (2026-11-28c): a IA lê, a pessoa confere, e as
 // linhas abrem no editor de ficha de sempre. Nada é salvo sem o Salvar dele.
 function LerFichaIA({ exercicios, onAbrir, onFechar }) {
@@ -41817,9 +41962,10 @@ function JanelaComida({ aba0, recentes, receitas, onSalvarReceita, onApagarRecei
         {aba === "manual" && (
           <div>
             {FIREBASE_ACESSO.apiKey && <BotaoRotuloIA onLido={(r) => { setRotulo(r); setRotuloX(1); setMan({ n: r.nome || "Do rótulo", k: String(r.k), p: String(r.p), c: String(r.c), g: String(r.g) }); }} />}
+            <BotaoCodigoBarras onLido={(r) => { setRotulo(r); setRotuloX(1); setMan({ n: r.nome || "Do código de barras", k: String(r.k), p: String(r.p), c: String(r.c), g: String(r.g) }); }} />
             {rotulo && (
               <div style={{ borderRadius: 12, border: "1px solid var(--borda2)", padding: 10, marginBottom: 10, fontSize: 12, lineHeight: 1.5 }}>
-                <div style={{ fontWeight: 800 }}>Do rótulo: {rotulo.porcao || (rotulo.porcaoG ? rotulo.porcaoG + " g" : "1 porção")}</div>
+                <div style={{ fontWeight: 800 }}>{rotulo.fonte ? "Da base " + rotulo.fonte : "Do rótulo"}: {rotulo.porcao || (rotulo.porcaoG ? rotulo.porcaoG + " g" : "1 porção")}</div>
                 {!rotulo.confere && <div style={{ color: "#FFB21A", fontWeight: 700 }}>⚠ As calorias não batem com os macros: confira os números com o rótulo.</div>}
                 <div style={{ color: "var(--cinza)", margin: "4px 0 6px" }}>Comeu quanto?</div>
                 <div style={{ display: "flex", gap: 6 }}>
@@ -47291,7 +47437,8 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         {[["desafio", "🏁 Desafio em andamento"], ["intervalado", "⏱ Intervalado em andamento"], ["zumbi", "🧟 Missão em andamento"]].filter((v) => vivos[v[0]] && aba !== v[0]).map((v) => (
           <button key={v[0]} onClick={() => setAba(v[0])} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>{v[1]} · voltar para ela ▶</button>
         ))}
-        {aba === "inicio" && areaProfLigada() && <AvisosAluno dados={alunoProf} onReceber={receberEntrega} />}
+        {aba === "inicio" && areaProfLigada() && <AvisosAluno dados={alunoProf} onReceber={receberEntrega}
+          onRecados={() => { setAba("ajustes"); setTimeout(() => { const el = document.getElementById("aj-treinador"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, 400); }} />}
         {aba === "inicio" && souProf === "aprovado" && areaProfLigada() && (
           <div style={{ padding: "0 18px" }}>
             <button onClick={() => setAba("profissional")} style={{ ...blocoRelevo("#4DEBFF"), width: "100%", padding: "11px 14px", marginBottom: 12, cursor: "pointer", color: "var(--texto)", fontWeight: 800, fontSize: 14, textAlign: "left" }}>
@@ -47668,6 +47815,14 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
                 setModal(null);
                 reabrirTreino(reg);
               }}>↩ Reabrir treino (ainda não acabei)</button>
+            )}
+            {modal.resumoRegistro && areaProfLigada() && (
+              <RetornoTreinador registro={modal.resumoRegistro} dados={alunoProf} onSalvar={(fb) => {
+                const id = modal.resumoRegistro.id;
+                const novo = historico.map((t) => (t.id === id ? Object.assign({}, t, { fb: fb }) : t));
+                setHistorico(novo);
+                publicarProgressoAluno(novo, medidas, true).catch(() => {});
+              }} />
             )}
             {modal.resumoRegistro && (
               <CartaoApoioResumo avisar={avisar} onApoiar={() => { setModal(null); setApoio(true); }}
@@ -50810,7 +50965,9 @@ async function sincronizarAluno() {
   const vs = await contaApi.consultar("vinculos", "aluno", s.uid, s.idToken);
   gravarJsonLocal(CHAVE_VINCULOS_ALUNO, vs.map((v) => ({ uid: v.uid, prof: v.prof, profNome: v.profNome || "", status: v.status, consente: !!v.consente })));
   const es = vs.some((v) => v.status === "ativo") ? await contaApi.consultar("entregas", "aluno", s.uid, s.idToken) : [];
-  return { vinculos: vs, entregas: es, em: Date.now() };
+  // os recados precisam das regras versão 9: sem elas, o resto continua
+  const rs = vs.some((v) => v.status === "ativo") ? await contaApi.consultar("recados", "aluno", s.uid, s.idToken).catch(() => []) : [];
+  return { vinculos: vs, entregas: es, recados: rs.filter(recadoValido), em: Date.now() };
 }
 // O resumo para cada treinador com o consentimento do aluno. Só quando mudou
 // (ou a cada 6 h), para não gastar a cota do Firebase a cada abertura.
@@ -50884,13 +51041,93 @@ function CartaoPlanoProf({ eu, cfg, avisar }) {
     </div>
   );
 }
+const CHAVE_RECADOS_VISTOS = "treinolivre:recadosVistos";
+function horaRecado(t) { try { return new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
+async function mandarRecado(v, prof, aluno, txt) {
+  const s = await tokenValido(lerSessaoConta());
+  const em = Date.now();
+  const d = { v: v, prof: prof, aluno: aluno, de: s.uid, txt: txt, em: em };
+  await contaApi.gravarEm("recados/" + v + "_" + em, d, s.idToken, "&currentDocument.exists=false");
+  return Object.assign({ uid: v + "_" + em }, d);
+}
+function erroRecado(x) { return erroDeConta(x.message) + (x.status === 403 ? " (O dono do app ainda precisa publicar as regras versão 9 do Firebase.)" : ""); }
+// A conversa por recados entre o profissional e o aluno (só texto)
+function ConversaRecados({ recados, v, eu, nomeOutro, onEnviar, vazio }) {
+  const [txt, setTxt] = useState("");
+  const [indo, setIndo] = useState(false);
+  const fim = useRef(null);
+  const lista = (recados || []).filter((r) => recadoValido(r) && r.v === v).sort((a, b) => a.em - b.em).slice(-40);
+  useEffect(() => {
+    const vs = lerJsonLocal(CHAVE_RECADOS_VISTOS, {});
+    vs[v] = Date.now();
+    gravarJsonLocal(CHAVE_RECADOS_VISTOS, vs);
+    if (fim.current && fim.current.scrollIntoView) fim.current.scrollIntoView({ block: "nearest" });
+  }, [lista.length]);
+  const mandar = async () => {
+    const t = txt.trim();
+    if (!t) return;
+    setIndo(true);
+    if (await onEnviar(t.slice(0, 1000))) setTxt("");
+    setIndo(false);
+  };
+  return (
+    <div>
+      <div style={{ maxHeight: 280, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6, margin: "8px 0" }}>
+        {!lista.length && <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{vazio}</div>}
+        {lista.map((r) => {
+          const meu = r.de === eu;
+          return (
+            <div key={r.uid || r.em} style={{ alignSelf: meu ? "flex-end" : "flex-start", maxWidth: "85%", padding: "7px 10px", borderRadius: 12, fontSize: 13.5, lineHeight: 1.45,
+              background: meu ? "linear-gradient(135deg,#E1306C,#B05BFF)" : "var(--superficie2)", color: meu ? "#fff" : "var(--texto)", border: meu ? "none" : "1px solid var(--borda2)",
+              whiteSpace: "pre-wrap", wordBreak: "break-word", textShadow: "none" }}>
+              {r.txt}
+              <div style={{ fontSize: 10, opacity: 0.75, marginTop: 2, textAlign: "right" }}>{meu ? "você" : nomeOutro} · {horaRecado(r.em)}</div>
+            </div>
+          );
+        })}
+        <div ref={fim} />
+      </div>
+      <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+        <textarea value={txt} onChange={(e) => setTxt(e.target.value)} rows={2} maxLength={1000} placeholder="Escreva um recado" aria-label="Escreva um recado" style={{ ...S.input, flex: 1, resize: "vertical" }} />
+        <button onClick={mandar} disabled={indo || !txt.trim()} style={{ ...S.btnGhost, width: "auto", fontWeight: 800 }}>{indo ? "…" : "Enviar"}</button>
+      </div>
+      <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 4, lineHeight: 1.4 }}>Chega quando a outra pessoa abrir o app (com o app fechado não há notificação).</div>
+    </div>
+  );
+}
+// Depois do treino, para quem treina com um profissional: como foi, e um
+// comentário curto. Opcional: dá para fechar sem responder.
+function RetornoTreinador({ registro, dados, onSalvar }) {
+  const ativos = ((dados && dados.vinculos) || []).filter((v) => v.status === "ativo" && v.consente);
+  const [n, setN] = useState((registro && registro.fb && registro.fb.n) || "");
+  const [c, setC] = useState((registro && registro.fb && registro.fb.c) || "");
+  const [feito, setFeito] = useState(!!(registro && registro.fb));
+  if (!registro || !ativos.length) return null;
+  const nome = (ativos[0].profNome || "seu treinador").split(" ")[0];
+  if (feito) return <div style={{ ...blocoRelevo("#4CD137"), padding: "10px 12px", marginBottom: 10, fontSize: 13 }}>✓ {nome} vai ver como foi o treino.</div>;
+  return (
+    <div style={{ ...blocoRelevo("#4DEBFF"), padding: "10px 12px", marginBottom: 10 }}>
+      <div style={{ fontWeight: 800, fontSize: 14 }}>Conte a {nome}: como foi o treino?</div>
+      <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+        {RETORNO_TREINO.map((r) => (
+          <button key={r.id} onClick={() => setN(r.id)} style={{ ...blocoRelevo(n === r.id ? (r.id === "dor" ? "#FF4D6D" : "#4DEBFF") : null, n === r.id), flex: 1, padding: "8px 2px", cursor: "pointer", color: "var(--texto)", fontSize: 11.5, fontWeight: 700 }}>
+            <div style={{ fontSize: 20 }}>{r.ic}</div>{r.t}
+          </button>
+        ))}
+      </div>
+      {n && <textarea value={c} onChange={(e) => setC(e.target.value)} rows={2} maxLength={140} placeholder={n === "dor" ? "Onde e em qual exercício?" : "Comentário (opcional)"} style={{ ...S.input, marginTop: 8, resize: "vertical" }} />}
+      {n === "dor" && <div style={{ fontSize: 12, color: "#FFB21A", marginTop: 6, lineHeight: 1.45 }}>Dor forte, no peito, falta de ar ou tontura: pare e procure atendimento (SAMU 192).</div>}
+      {n && <button onClick={() => { const fb = retornoValido({ n: n, c: c }); if (fb) { onSalvar(fb); setFeito(true); } }} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontWeight: 800 }}>Mandar a {nome}</button>}
+    </div>
+  );
+}
 function ChipSituacao({ id }) {
   const s = SITUACOES_ALUNO[id] || SITUACOES_ALUNO.emDia;
   return <span style={{ display: "inline-block", fontSize: 11, fontWeight: 800, color: s.cor, border: "1px solid currentColor", borderRadius: 99, padding: "1px 8px", margin: "2px 4px 2px 0", whiteSpace: "nowrap" }}>{s.ic} {s.texto}</span>;
 }
 
 // Na tela inicial do aluno: o treino que o treinador mandou, e o que venceu
-function AvisosAluno({ dados, onReceber }) {
+function AvisosAluno({ dados, onReceber, onRecados }) {
   const [fechado, setFechado] = useState(() => { try { return localStorage.getItem("treinolivre:vencidoVisto") === new Date().toDateString(); } catch (e) { return false; } });
   if (!dados) return null;
   const ativos = {};
@@ -50898,9 +51135,22 @@ function AvisosAluno({ dados, onReceber }) {
   const novas = (dados.entregas || []).filter((e) => !e.recebidaEm && !e.arquivada && ativos[e.prof]).sort((a, b) => (b.em || 0) - (a.em || 0));
   const ultima = entregasAtivas((dados.entregas || []).filter((e) => e.recebidaEm && ativos[e.prof]))[0];
   const venceu = !novas.length && ultima && ultima.validade > 0 && ultima.validade < Date.now() && !fechado ? ultima : null;
-  if (!novas.length && !venceu) return null;
+  const eu = (CONTA_ATUAL && CONTA_ATUAL.uid) || "";
+  const vistos = lerJsonLocal(CHAVE_RECADOS_VISTOS, {});
+  const comRecado = Object.keys(ativos).map((p) => ativos[p]).filter((v) => novosRecados(dados.recados, v.uid, eu, vistos[v.uid]) > 0);
+  if (!novas.length && !venceu && !comRecado.length) return null;
   return (
     <div style={{ padding: "0 18px" }}>
+      {comRecado.slice(0, 2).map((v) => {
+        const ult = (dados.recados || []).filter((r) => r.v === v.uid && r.de !== eu).sort((a, b) => b.em - a.em)[0];
+        return (
+          <div key={"r" + v.uid} style={{ ...S.card, borderColor: "#4DEBFF88" }}>
+            <div style={S.label}>💬 Recado de {v.profNome || "seu treinador"}</div>
+            {ult && <div style={{ fontSize: 14, lineHeight: 1.5, margin: "6px 0 8px", whiteSpace: "pre-wrap" }}>{ult.txt.slice(0, 220)}{ult.txt.length > 220 ? "…" : ""}</div>}
+            <button onClick={onRecados} style={{ ...blocoRelevo("#4DEBFF"), width: "100%", padding: "10px", cursor: "pointer", color: "var(--texto)", fontWeight: 800, fontSize: 14 }}>Ler e responder</button>
+          </div>
+        );
+      })}
       {novas.slice(0, 3).map((e) => (
         <div key={e.uid} style={{ ...S.card, borderColor: "#4DEBFF88" }}>
           <div style={S.label}>📥 Treino novo do seu treinador</div>
@@ -51028,7 +51278,10 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
   const [erro, setErro] = useState("");
   const [indo, setIndo] = useState(false);
   const [profs, setProfs] = useState({});
+  const [conversa, setConversa] = useState(null);
   const vinculos = (dados && dados.vinculos) || [];
+  const meuUid = (CONTA_ATUAL && CONTA_ATUAL.uid) || "";
+  const vistosR = lerJsonLocal(CHAVE_RECADOS_VISTOS, {});
   const conferir = async (cod) => {
     setErro("");
     const c = lerCodigoConvite(cod);
@@ -51107,6 +51360,13 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
                   <input type="checkbox" checked={!!v.consente} onChange={(e) => mudar(v, { consente: e.target.checked, consenteEm: Date.now() }, !e.target.checked)} style={{ width: 18, height: 18, flex: "0 0 18px" }} />
                   <span>Compartilhar o resumo dos meus treinos e do peso. {v.consente ? "" : "(desligado: o treinador vê só que você está vinculado)"}</span>
                 </label>
+                {(() => { const n = novosRecados(dados && dados.recados, v.uid, meuUid, vistosR[v.uid]); return (
+                  <button onClick={() => setConversa(conversa === v.uid ? null : v.uid)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13, fontWeight: 800 }}>
+                    {conversa === v.uid ? "▴ Fechar os recados" : "💬 Recados" + (n ? " · " + n + (n === 1 ? " novo" : " novos") : "")}
+                  </button>); })()}
+                {conversa === v.uid && <ConversaRecados recados={dados && dados.recados} v={v.uid} eu={meuUid} nomeOutro={(v.profNome || "treinador").split(" ")[0]}
+                  onEnviar={async (t) => { try { await mandarRecado(v.uid, v.prof, v.aluno, t); await onSincronizar(); return true; } catch (x) { avisar(erroRecado(x)); return false; } }}
+                  vazio="Nenhum recado ainda. Escreva uma dúvida ou como foi a semana." />}
                 <button onClick={() => mudar(v, { status: "saiu" }, true)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 12.5, padding: "7px 8px" }}>Sair do vínculo</button>
               </>
             )}
@@ -51159,6 +51419,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const [envio, setEnvio] = useState(null); // { prog, dias, recado }
   const [indo, setIndo] = useState(false);
   const [nota, setNota] = useState("");
+  const [recados, setRecados] = useState([]);
+  const [lote, setLote] = useState(null); // { prog, dias, recado, sel, revisar }
+  const [, setVistoV] = useState(0);
   const agora = Date.now();
   const sessao = async () => tokenValido(lerSessaoConta());
   const carregar = async () => {
@@ -51182,6 +51445,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
       }
       setConvite(cv);
       setVinculos(vs); setEntregas(es);
+      setRecados((await contaApi.consultar("recados", "prof", s.uid, s.idToken).catch(() => [])).filter(recadoValido));
       const o = {};
       ps.forEach((x) => { try { o[x.uid] = JSON.parse(x.dados); } catch (y) {} });
       setProg(o);
@@ -51221,23 +51485,44 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
     } catch (x) { avisar(erroDeConta(x.message)); }
   };
   const progsComFichas = (programas || []).map((pg) => ({ pg: pg, fichas: (treinos || []).filter((t) => t.programaId === pg.id && t.itens.length) })).filter((x) => x.fichas.length);
+  // Um envio é sempre um documento novo: o treino de antes continua como foi
+  // mandado (a versão que o aluno recebeu não é reescrita).
+  const enviarPara = async (a, env) => {
+    const escolhido = progsComFichas.find((x) => x.pg.id === env.prog);
+    if (!escolhido) throw new Error("Escolha um treino das suas fichas.");
+    const s = await sessao();
+    const em = Date.now() + Math.floor(Math.random() * 50);
+    const pac = pacoteParaAluno(escolhido.pg.nome, escolhido.fichas, customEx);
+    const campos = { prof: s.uid, aluno: a.vinculo.aluno, profNome: (eu.nome || "").slice(0, 120), nome: escolhido.pg.nome.slice(0, 120), pacote: JSON.stringify(pac),
+      em: em, validade: env.dias ? fimDoDia(em + env.dias * 864e5) : 0, recado: (env.recado || "").slice(0, 1000), fichas: pac.fs.length };
+    const id = s.uid + "_" + a.vinculo.aluno + "_" + em;
+    await contaApi.gravarEm("entregas/" + id, campos, s.idToken, "&currentDocument.exists=false");
+    setEntregas((l) => l.concat([Object.assign({ uid: id }, campos)]));
+  };
   const enviar = async (a) => {
-    const escolhido = progsComFichas.find((x) => x.pg.id === envio.prog);
-    if (!escolhido) { avisar("Escolha um treino das suas fichas."); return; }
     setIndo(true);
     try {
-      const s = await sessao();
-      const em = Date.now();
-      const pac = pacoteParaAluno(escolhido.pg.nome, escolhido.fichas, customEx);
-      const campos = { prof: s.uid, aluno: a.vinculo.aluno, profNome: (eu.nome || "").slice(0, 120), nome: escolhido.pg.nome.slice(0, 120), pacote: JSON.stringify(pac),
-        em: em, validade: envio.dias ? fimDoDia(em + envio.dias * 864e5) : 0, recado: (envio.recado || "").slice(0, 1000), fichas: pac.fs.length };
-      const id = s.uid + "_" + a.vinculo.aluno + "_" + em;
-      await contaApi.gravarEm("entregas/" + id, campos, s.idToken, "&currentDocument.exists=false");
-      setEntregas((l) => l.concat([Object.assign({ uid: id }, campos)]));
+      await enviarPara(a, envio);
       setEnvio(null);
       avisar("📤 Treino enviado a " + (a.vinculo.alunoNome || "o aluno") + ". Chega na próxima vez que o aluno abrir o app.");
-    } catch (x) { avisar(erroDeConta(x.message)); }
+    } catch (x) { avisar(x.status ? erroDeConta(x.message) : x.message); }
     setIndo(false);
+  };
+  const enviarLote = async () => {
+    const quem = alunos.filter((a) => lote.sel[a.id] && a.vinculo.status === "ativo");
+    setIndo(true);
+    let ok = 0;
+    const falhas = [];
+    for (const a of quem) {
+      try { await enviarPara(a, lote); ok++; } catch (x) { falhas.push(a.vinculo.alunoNome || a.vinculo.alunoEmail); }
+    }
+    setIndo(false);
+    setLote(null);
+    avisar("📤 Treino enviado a " + ok + " " + (ok === 1 ? "aluno" : "alunos") + "." + (falhas.length ? " Não foi para: " + falhas.join(", ") + "." : ""));
+  };
+  const responder = async (a, t) => {
+    try { const r = await mandarRecado(a.id, a.vinculo.prof, a.vinculo.aluno, t); setRecados((l) => l.concat([r])); return true; }
+    catch (x) { avisar(erroRecado(x)); return false; }
   };
   if (eu === undefined) return <div style={{ ...S.card, textAlign: "center", color: "var(--cinza)" }}>Carregando a sua carteira…</div>;
   if (!eu || eu.status !== "aprovado") return (
@@ -51297,6 +51582,12 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
                 <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 6 }}>Atualizado em {fmtDataProf(pr.em)}.</div>
               </>
             )}
+        </div>
+        <div style={S.card}>
+          <div style={S.label}>💬 Recados</div>
+          {v.status === "ativo"
+            ? <ConversaRecados recados={recados} v={sel.id} eu={v.prof} nomeOutro={(v.alunoNome || "aluno").split(" ")[0]} onEnviar={(t) => responder(sel, t)} vazio="Nenhum recado ainda. Escreva o primeiro: chega na tela do aluno." />
+            : <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Os recados valem só com o vínculo ativo.</div>}
         </div>
         <div style={S.card}>
           <div style={S.label}>📤 Treinos enviados</div>
@@ -51382,6 +51673,25 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
           {tile(rc.total - rc.ativos, "fora da carteira", "inativos", "#8A8F9E")}
         </div>
       </div>
+      {(() => {
+        const at = atencaoHoje(alunos, agora, recados, lerJsonLocal(CHAVE_RECADOS_VISTOS, {}));
+        if (!alunos.some((a) => a.vinculo.status === "ativo")) return null;
+        return (
+          <div style={{ ...S.card, borderColor: at.length ? "#FFB21A88" : undefined }}>
+            <div style={S.label}>🔔 Precisa de atenção hoje{at.length ? " · " + at.length : ""}</div>
+            {!at.length && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>✓ Ninguém com pendência: todos com treino válido, treinando e sem recado esperando.</div>}
+            {at.slice(0, 6).map((x) => (
+              <button key={x.id} onClick={() => { setAberto(x.id); const al = alunos.find((a) => a.id === x.id); setNota((al && al.vinculo.nota) || ""); }}
+                style={{ ...blocoRelevo(x.motivos[0].p >= 5 ? "#FF4D6D" : "#FFB21A"), display: "block", width: "100%", textAlign: "left", padding: "9px 12px", marginTop: 8, cursor: "pointer", color: "var(--texto)" }}>
+                <b style={{ fontSize: 14 }}>{x.nome}</b>
+                <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, marginTop: 2 }}>{x.motivos.slice(0, 3).map((m) => m.ic + " " + m.t).join(" · ")}</div>
+              </button>
+            ))}
+            {at.length > 6 && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>E mais {at.length - 6}: veja a lista de alunos embaixo.</div>}
+            <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 8, lineHeight: 1.4 }}>Pela ordem do que pesa mais: dor relatada, treino vencido, recado esperando, sem treinar, sem treino enviado, plano vencendo.</div>
+          </div>
+        );
+      })()}
       <CartaoPlanoProf eu={eu} cfg={cfg} avisar={avisar} />
       <div style={S.card}>
         <div style={S.label}>📨 Convide os seus alunos</div>
@@ -51399,6 +51709,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
       <div style={S.card}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={onFichas} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 13 }}>📋 Montar treinos (Fichas)</button>
+          {alunos.some((a) => a.vinculo.status === "ativo") && <button onClick={() => setLote({ prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "", sel: {}, revisar: false })} style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 13 }}>📤 Enviar um treino para vários alunos</button>}
           <button onClick={baixarPlanilha} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 13 }}>⬇ Planilha dos alunos</button>
           <button onClick={() => copiar(textoCarteiraParaIA(alunos, agora), "Resumo copiado. Cole no ChatGPT ou no Claude e peça ajuda para organizar a semana.")}
             style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 13 }}>🤖 Copiar a carteira para o ChatGPT ou o Claude</button>
@@ -51406,6 +51717,72 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
         </div>
         <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 8, lineHeight: 1.45 }}>O resumo para a IA leva só o primeiro nome e a inicial de cada aluno. Colar dados dos alunos num serviço de fora é decisão sua.</div>
       </div>
+      {lote && (() => {
+        const ativosL = alunos.filter((a) => a.vinculo.status === "ativo");
+        const marcados = ativosL.filter((a) => lote.sel[a.id]);
+        const muda = (c) => setLote(Object.assign({}, lote, c));
+        const pg = progsComFichas.find((x) => x.pg.id === lote.prog);
+        return (
+          <div style={{ ...S.card, borderColor: "#4DEBFF88" }}>
+            <div style={S.label}>📤 Enviar para vários alunos</div>
+            {!progsComFichas.length ? <div style={{ fontSize: 13, lineHeight: 1.5, marginTop: 6 }}>Monte primeiro o treino nas suas Fichas. <button onClick={onFichas} style={{ ...S.btnGhost, width: "100%", marginTop: 8 }}>Ir para as Fichas</button></div>
+              : !lote.revisar ? (
+              <>
+                <div style={{ ...rotuloProf, marginTop: 8 }}>Qual treino</div>
+                <select value={lote.prog} onChange={(e) => muda({ prog: e.target.value })} style={{ ...S.input, marginTop: 4 }}>
+                  {progsComFichas.map((x) => <option key={x.pg.id} value={x.pg.id}>{x.pg.nome} ({x.fichas.length} {x.fichas.length === 1 ? "ficha" : "fichas"})</option>)}
+                </select>
+                <div style={{ ...rotuloProf, marginTop: 10 }}>Vale por</div>
+                <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
+                  {VALIDADES_TREINO.concat([0]).map((d) => (
+                    <button key={d} onClick={() => muda({ dias: d })} style={{ ...blocoRelevo(lote.dias === d ? "#4DEBFF" : null, lote.dias === d), flex: "1 1 18%", padding: "8px 4px", fontWeight: 800, fontSize: 12.5, color: "var(--texto)", cursor: "pointer" }}>{d ? d + " dias" : "Sem prazo"}</button>
+                  ))}
+                </div>
+                <div style={{ ...rotuloProf, marginTop: 10 }}>Recado (vai igual para todos)</div>
+                <textarea value={lote.recado} onChange={(e) => muda({ recado: e.target.value })} rows={2} maxLength={1000} style={{ ...S.input, marginTop: 4, resize: "vertical" }} />
+                <div style={{ display: "flex", alignItems: "center", marginTop: 10 }}>
+                  <div style={{ ...rotuloProf, flex: 1 }}>Para quem · {marcados.length}</div>
+                  <button onClick={() => { const o = {}; ativosL.forEach((a) => { o[a.id] = true; }); muda({ sel: marcados.length === ativosL.length ? {} : o }); }} style={{ background: "none", border: "none", color: "var(--marca)", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>{marcados.length === ativosL.length ? "Desmarcar todos" : "Marcar todos"}</button>
+                </div>
+                {ativosL.map((a) => {
+                  const s = situacaoAluno(a, agora);
+                  return (
+                    <label key={a.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "7px 2px", borderBottom: "1px solid var(--borda)", cursor: "pointer", fontSize: 13.5 }}>
+                      <input type="checkbox" checked={!!lote.sel[a.id]} onChange={(e) => { const o = Object.assign({}, lote.sel); if (e.target.checked) o[a.id] = true; else delete o[a.id]; muda({ sel: o }); }} style={{ width: 18, height: 18 }} />
+                      <span style={{ flex: 1 }}>{a.vinculo.alunoNome || a.vinculo.alunoEmail}</span>
+                      <span style={{ fontSize: 11, color: "var(--cinza)" }}>{s.flags.length ? SITUACOES_ALUNO[s.flags[0]].texto : "em dia"}</span>
+                    </label>
+                  );
+                })}
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  <button onClick={() => setLote(null)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
+                  <button disabled={!marcados.length} onClick={() => muda({ revisar: true })} style={{ ...S.btn, flex: 2 }}>Revisar o envio</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 13.5, lineHeight: 1.55, marginTop: 6 }}>
+                  <b>{pg ? pg.pg.nome : "Treino"}</b> · {lote.dias ? "vale " + lote.dias + " dias" : "sem prazo"}{lote.recado ? " · recado: \"" + lote.recado.slice(0, 80) + (lote.recado.length > 80 ? "…" : "") + "\"" : ""}
+                </div>
+                <div style={{ ...rotuloProf, marginTop: 8 }}>Confira cada aluno ({marcados.length})</div>
+                {marcados.map((a) => {
+                  const atual = entregasAtivas(a.entregas)[0];
+                  return (
+                    <div key={a.id} style={{ ...blocoRelevo(null), padding: "8px 10px", marginTop: 6, fontSize: 12.5, lineHeight: 1.45 }}>
+                      <b>{a.vinculo.alunoNome || a.vinculo.alunoEmail}</b>
+                      <div style={{ color: "var(--cinza)" }}>{atual ? "Hoje com: " + atual.nome + (atual.validade ? " (até " + fmtDataProf(atual.validade) + ")" : "") + ". O novo fica por cima; o de antes continua no histórico." : "Ainda sem treino seu."}</div>
+                    </div>
+                  );
+                })}
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  <button onClick={() => muda({ revisar: false })} style={{ ...S.btnGhost, flex: 1 }}>Voltar</button>
+                  <button onClick={enviarLote} disabled={indo} style={{ ...S.btn, flex: 2 }}>{indo ? "Enviando…" : "📤 Enviar para " + marcados.length}</button>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
       <div style={S.card}>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <div style={{ ...S.label, flex: 1 }}>👥 Alunos · {lista.length}</div>

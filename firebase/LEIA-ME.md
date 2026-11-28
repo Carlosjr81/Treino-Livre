@@ -38,6 +38,13 @@ abre como sempre. Ele liga quando a chave do projeto entra no `index.html`
    não dão acesso a nada: quem protege são as regras do passo 6) e entram no
    `index.html`.
 
+## Regras novas (versão 9, 28/11/2026): os recados
+
+Os recados entre o profissional e o aluno precisam da versão 9 (ela já leva a
+8). Mesmo passo: Firestore Database › Regras › apague tudo › cole o
+`firebase/firestore.rules` inteiro › Publicar. Até publicar, o recado é
+recusado com o aviso "publique as regras versão 9"; o resto continua igual.
+
 ## Regras novas (versão 8, 28/11/2026): o profissional e os alunos
 
 A área do profissional de Educação Física e a do aluno (pedido do dono)

@@ -2782,7 +2782,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-28w";
+const VERSAO_APP = "2026-11-28x";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -6489,13 +6489,7 @@ function planoDoMacroNoDia(m, falta, tot, meta, agoraH, dorme) {
       .sort((x, y) => y.nota - x.nota);
     // um alimento que cubra a parte da refeição sozinho vem primeiro; o segundo
     // só entra para completar uma falta que valha a pena (nada de "+7 g")
-    const porcao = (a2, quanto) => {
-      let q = qtdAlimento(a2, Math.min(quanto / (numB(a2[m]) / a2.gr), a2.gr * 3));
-      // a unidade arredondada para cima não pode passar muito da parte da refeição
-      if (a2.un && a2.unG > 0 && q.gramas > a2.unG && alimentoEm(a2, q.gramas)[m] > quanto * 1.2) q = qtdAlimento(a2, q.gramas - a2.unG);
-      const e = alimentoEm(a2, q.gramas);
-      return { a: a2, gramas: q.gramas, texto: q.texto, soma: { k: Math.round(e.k), p: Math.round(e.p), c: Math.round(e.c), g: Math.round(e.g) } };
-    };
+    const porcao = (a2, quanto) => porcaoDoMacro(a2, m, quanto);
     const itens = [];
     if (cand.length) {
       const prov = cand.map((c) => ({ c: c, o: porcao(c.a, alvo) }));
@@ -6512,6 +6506,60 @@ function planoDoMacroNoDia(m, falta, tot, meta, agoraH, dorme) {
     return Object.assign({}, r, { alvo: alvo, itens: itens, soma: soma });
   });
   return { refeicoes: refeicoes, tarde: false };
+}
+// A porção de um alimento que soma "quanto" gramas do macro (até 3 porções).
+// A unidade arredondada para cima não pode passar muito do que se pediu.
+function porcaoDoMacro(a2, m, quanto, maxG) {
+  // com maxG (pote, copo): até maxG, ou uma porção se ela for maior; o pó (suplemento) fica em 3 doses
+  const teto = maxG && a2.cat !== "suplemento" ? Math.max(a2.gr, maxG) : a2.gr * 3;
+  let q = qtdAlimento(a2, Math.min(quanto / (numB(a2[m]) / a2.gr), teto));
+  if (a2.un && a2.unG > 0 && q.gramas > a2.unG && alimentoEm(a2, q.gramas)[m] > quanto * 1.2) q = qtdAlimento(a2, q.gramas - a2.unG);
+  const e = alimentoEm(a2, q.gramas);
+  return { a: a2, gramas: q.gramas, texto: q.texto, soma: { k: Math.round(e.k), p: Math.round(e.p), c: Math.round(e.c), g: Math.round(e.g) } };
+}
+// As trocas por textura (2026-11-28x, pedido do dono: "botões de trocas para
+// atender todos os paladares: sólidas, líquidas e pastosas"). Cada sugestão
+// pode virar outra que soma o mesmo do macro, do jeito que a pessoa prefere.
+const TEXTURAS_ALIMENTO = [
+  { id: "solido", nome: "Sólido", ic: "\u{1F37D}\uFE0F" },
+  { id: "liquido", nome: "Líquido", ic: "\u{1F964}" },
+  { id: "pastoso", nome: "Pastoso", ic: "\u{1F963}" },
+];
+function texturaAlimento(a) {
+  const t = semAcento((a && (a.id + " " + a.nome)) || "");
+  if (/(^| )(iogurte|cottage|pure|mingau|creme|requeijao|ricota|pudim|acai|abacate|pasta|papa|vitamina de abacate)|pasta-amendoim|pasta de amendoim/.test(t)) return "pastoso";
+  const n = semAcento((a && a.nome) || "");
+  if (a.liq || a.cat === "bebida" || /^(leite|shake|suco|vitamina)/.test(n) || /whey|caseina|albumina|proteina vegetal|maltodextrina|dextrose|waxy|palatinose|isotonico/.test(t)) return "liquido";
+  return "solido";
+}
+// Na troca entram também os líquidos de carbo (suco, malto) que a lista principal deixa de fora
+function serveDeTroca(a, m) {
+  if (serveDeOpcao(a, m)) return true;
+  const t = semAcento(a.id + " " + a.nome);
+  if (a.cat === "suplemento") return m === "c" && /malto|dextrose|waxy|palatinose/.test(t);
+  if (a.cat === "bebida") return m !== "g" && !/refriger|energet|cerveja|vinho|refri|cola|guarana|com acucar|industrializ|tonica|refresco|cha |mate|caixinha|nectar/.test(t);
+  if (a.cat === "prato" || a.cat === "doce") return /mingau|pure|vitamina|acai|cuscuz/.test(t) && !/brigadeiro|pudim/.test(t);
+  return false;
+}
+const FONTE_TROCA = { p: 0.22, c: 0.5, g: 0.55 };
+// As opções de troca, por textura: até 4 de cada, que somam pelo menos 60% do que se pediu
+function trocasPorTextura(m, quanto, excluir, tot, meta) {
+  if (!(quanto > 0) || !NOMES_MACRO[m]) return {};
+  const parte = (a) => (numB(a[m]) * KCAL_MACRO[m]) / Math.max(1, a.k);
+  const l = ALIMENTOS_BR.filter((a) => a.id !== excluir && a.gr > 0 && a.k > 15 && !a.alc && numB(a[m]) > 0 && parte(a) >= FONTE_TROCA[m] && serveDeTroca(a, m))
+    // pastoso e líquido vêm em pote e copo: até 300 g ou ml, e podem cobrir só parte (a tela diz quanto)
+    .map((a) => ({ o: porcaoDoMacro(a, m, quanto, texturaAlimento(a) === "solido" ? 0 : 300), nota: notaOpcao(a, m, tot || { p: 0, c: 0, g: 0 }, meta || { p: 1e9, c: 1e9, g: 1e9 }) + (FONTES_PREFERIDAS[m].indexOf(a.id) >= 0 ? 0.3 : 0) - (a.cat === "suplemento" && m === "c" ? 0.3 : 0) }))
+    .filter((x) => x.o.soma[m] >= quanto * (texturaAlimento(x.o.a) === "solido" ? 0.6 : 0.35))
+    .sort((x, y) => y.nota - x.nota);
+  const out = {}, fams = {};
+  l.forEach((x) => {
+    const tx = texturaAlimento(x.o.a), fam = familiaAlimento(x.o.a);
+    out[tx] = out[tx] || [];
+    if (out[tx].length >= 4 || fams[tx + fam]) return;
+    fams[tx + fam] = 1;
+    out[tx].push(x.o);
+  });
+  return out;
 }
 // A troca clássica do carbo do prato: metade por verdura
 const VERDURAS_TROCA = ["abobrinha", "couve-flor", "brocolis", "salada"];
@@ -39955,6 +40003,56 @@ function BarraMacro({ nome, cor, v, meta, un, leitura, aberto, onToque, ativo })
     </div>
   );
 }
+// Um alimento sugerido, com o ⇄ que troca por outro sólido, líquido ou pastoso
+// que soma o mesmo do macro (2026-11-28x).
+function ItemTrocavel({ o, m, cor, tot, meta, onAnotar, extra, compacto }) {
+  const [alt, setAlt] = useState(null);
+  const [aberto, setAberto] = useState(false);
+  const [tex, setTex] = useState(null);
+  const quanto = o.soma[m];
+  const atual = alt ? porcaoDoMacro(alt, m, quanto) : o;
+  const opcoes = useMemo(() => aberto ? trocasPorTextura(m, quanto, atual.a.id, tot, meta) : {}, [aberto, m, quanto, atual.a.id]); // eslint-disable-line
+  const disp = TEXTURAS_ALIMENTO.filter((t) => (opcoes[t.id] || []).length);
+  const texAtual = tex && opcoes[tex] && opcoes[tex].length ? tex : (disp.find((t) => t.id !== texturaAlimento(atual.a)) || disp[0] || {}).id;
+  const chip = (on) => ({ padding: "5px 9px", borderRadius: 9, fontSize: 11.5, fontWeight: 800, cursor: "pointer", border: "1px solid " + (on ? cor : "var(--borda2)"), background: on ? cor + "22" : "transparent", color: on ? cor : "var(--texto)" });
+  return (
+    <div style={{ borderRadius: 10, background: "var(--superficie)", border: "1px solid " + (aberto ? cor + "77" : "var(--borda)"), marginBottom: compacto ? 4 : 5 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: compacto ? "6px 8px" : "7px 8px" }}>
+        <span style={{ fontSize: compacto ? 18 : 20 }}>{atual.a.ic || "🍽"}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 700, fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{atual.a.nome}</div>
+          <div style={{ fontSize: 11, color: "var(--cinza)" }}>{atual.texto} · <b style={{ color: cor }}>+{atual.soma[m]} g</b> · {atual.soma.k} kcal{extra ? extra(atual) : ""}</div>
+        </div>
+        <button onClick={(e) => { e.stopPropagation(); setAberto(!aberto); }} aria-label="Trocar por outro alimento"
+          style={{ ...S.btnGhost, width: "auto", flex: "none", padding: "6px 9px", fontSize: 11.5, fontWeight: 800, color: aberto ? cor : "var(--texto)", borderColor: aberto ? cor : "var(--borda2)" }}>⇄</button>
+        {onAnotar && <button onClick={(e) => { e.stopPropagation(); onAnotar(atual.a, atual.gramas); }} style={{ ...S.btnGhost, width: "auto", flex: "none", padding: "6px 10px", fontSize: 11.5, fontWeight: 800 }}>+ Anotar</button>}
+      </div>
+      {aberto && (
+        <div onClick={(e) => e.stopPropagation()} style={{ padding: "0 8px 8px" }}>
+          <div style={{ fontSize: 11, color: "var(--cinza)", marginBottom: 6 }}>Trocar por outro que soma ~{quanto} g de {NOMES_MACRO[m]}:</div>
+          <div style={{ display: "flex", gap: 6, marginBottom: 7 }}>
+            {TEXTURAS_ALIMENTO.map((t) => {
+              const n = (opcoes[t.id] || []).length;
+              return <button key={t.id} disabled={!n} onClick={() => setTex(t.id)} style={{ ...chip(texAtual === t.id), flex: 1, opacity: n ? 1 : 0.35 }}>{t.ic} {t.nome}</button>;
+            })}
+          </div>
+          {texAtual && (opcoes[texAtual] || []).map((x) => (
+            <button key={x.a.id} onClick={() => { setAlt(x.a); setAberto(false); }}
+              style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, textAlign: "left", padding: "6px 8px", marginBottom: 4, borderRadius: 9, cursor: "pointer", border: "1px solid var(--borda2)", background: "transparent", color: "var(--texto)" }}>
+              <span style={{ fontSize: 17 }}>{x.a.ic || "🍽"}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontWeight: 700, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.a.nome}</span>
+                <span style={{ fontSize: 10.5, color: "var(--cinza)" }}>{x.texto} · +{x.soma[m]} g · {x.soma.k} kcal{x.soma[m] < quanto * 0.85 ? " · cobre " + Math.round((x.soma[m] / quanto) * 100) + "%" : ""}</span>
+              </span>
+            </button>
+          ))}
+          {!disp.length && <div style={{ fontSize: 11.5, color: "var(--cinza)" }}>Não achei no catálogo outra fonte que some o mesmo.</div>}
+          {alt && <button onClick={() => { setAlt(null); setAberto(false); }} style={{ ...S.btnGhost, width: "100%", padding: "5px", fontSize: 11, fontWeight: 800 }}>↩ Voltar para {o.a.nome}</button>}
+        </div>
+      )}
+    </div>
+  );
+}
 // O painel de um macro (2026-11-28v): o que falta e como chegar, ou o que passou e as trocas
 function PainelMacro({ m, cor, tot, meta, objetivo, itens, kcalFrac, onAnotar, agoraH, dorme }) {
   const [maisOpcoes, setMaisOpcoes] = useState(false);
@@ -39981,19 +40079,12 @@ function PainelMacro({ m, cor, tot, meta, objetivo, itens, kcalFrac, onAnotar, a
                 <span style={{ marginLeft: "auto", fontSize: 11.5, fontWeight: 800, color: cor }}>~{r.alvo} g</span>
               </div>
               {r.itens.map((o) => (
-                <div key={o.a.id} style={{ ...linha, marginBottom: 4, padding: "6px 8px" }}>
-                  <span style={{ fontSize: 18 }}>{o.a.ic || "🍽"}</span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.a.nome}</div>
-                    <div style={{ fontSize: 11, color: "var(--cinza)" }}>{o.texto} · <b style={{ color: cor }}>+{o.soma[m]} g</b> · {o.soma.k} kcal</div>
-                  </div>
-                  {onAnotar && r.agora && <button onClick={(e) => { e.stopPropagation(); onAnotar(o.a, o.gramas); }} style={{ ...S.btnGhost, width: "auto", flex: "none", padding: "6px 10px", fontSize: 11.5, fontWeight: 800 }}>+ Anotar</button>}
-                </div>
+                <ItemTrocavel key={r.id + o.a.id} o={o} m={m} cor={cor} tot={tot} meta={meta} compacto onAnotar={onAnotar && r.agora ? onAnotar : null} />
               ))}
               {!r.itens.length && <div style={{ fontSize: 11.5, color: "var(--cinza)" }}>Nenhuma fonte do catálogo cabe aqui sem passar das outras metas.</div>}
             </div>
           ))}
-          <div style={{ fontSize: 11, color: "var(--cinza)", lineHeight: 1.4 }}>Somando: ~{plano.refeicoes.reduce((x, r) => x + r.soma.v, 0)} g de {NOMES_MACRO[m]} e ~{plano.refeicoes.reduce((x, r) => x + r.soma.k, 0)} kcal até a hora de dormir. O "+ Anotar" aparece na refeição de agora; as outras você anota quando comer.</div>
+          <div style={{ fontSize: 11, color: "var(--cinza)", lineHeight: 1.4 }}>Somando: ~{plano.refeicoes.reduce((x, r) => x + r.soma.v, 0)} g de {NOMES_MACRO[m]} e ~{plano.refeicoes.reduce((x, r) => x + r.soma.k, 0)} kcal até a hora de dormir. O ⇄ troca por outro sólido, líquido ou pastoso; o "+ Anotar" aparece na refeição de agora.</div>
         </div>
       )}
       {pn.tipo === "falta" && plano && (
@@ -40002,14 +40093,8 @@ function PainelMacro({ m, cor, tot, meta, objetivo, itens, kcalFrac, onAnotar, a
         </button>
       )}
       {pn.tipo === "falta" && (!plano || maisOpcoes) && (pn.opcoes.length ? pn.opcoes.map((o) => (
-        <div key={o.a.id} style={linha}>
-          <span style={{ fontSize: 20 }}>{o.a.ic || "🍽"}</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.a.nome}</div>
-            <div style={{ fontSize: 11, color: "var(--cinza)" }}>{o.texto} · <b style={{ color: cor }}>+{o.soma[m]} g</b> · {o.soma.k} kcal{o.cobre < 100 ? " · cobre " + o.cobre + "%" : ""}{o.passaKcal ? " · passa das calorias de hoje" : ""}</div>
-          </div>
-          {onAnotar && <button onClick={(e) => { e.stopPropagation(); onAnotar(o.a, o.gramas); }} style={{ ...S.btnGhost, width: "auto", flex: "none", padding: "6px 10px", fontSize: 11.5, fontWeight: 800 }}>+ Anotar</button>}
-        </div>
+        <ItemTrocavel key={o.a.id} o={o} m={m} cor={cor} tot={tot} meta={meta} onAnotar={onAnotar}
+          extra={(x) => (x.soma[m] < pn.falta ? " · cobre " + Math.round((x.soma[m] / pn.falta) * 100) + "%" : "") + (meta && x.soma.k > Math.max(0, meta.k - tot.k) + 30 ? " · passa das calorias de hoje" : "")} />
       )) : <div style={{ fontSize: 12, color: "var(--cinza)" }}>Nenhuma fonte do catálogo cabe sem passar das outras metas hoje.</div>)}
       {pn.tipo !== "falta" && pn.fontes.length > 0 && (
         <div style={{ marginBottom: pn.tipo === "passou" ? 8 : 0 }}>

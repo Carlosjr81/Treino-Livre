@@ -30,7 +30,7 @@ eval(pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
   pedaco("const GPS_ESPERA_MS", "function TelaPercurso(") +
   "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
   " minutosParaGastar, compensacaoDeHoje, planoCompensacao, tendenciaPeso, gastoPeloCorpo, faseReal, sonoDoDia, conselhoSono, resumoDias, itensDoPrato, itemDeAlimento, quantidadeComida, itemEditado, plUnidade, abreEmUnidades, contasDoBalance, resumoBalanceDia, SUBSTANCIAS_PREPARO, prontidaoCorpo," +
-  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam };");
+  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento };");
 const B = globalThis.B;
 B.semAcentoT = (t) => semAcento(t);
 
@@ -1279,6 +1279,20 @@ console.log("--- o que falta, repartido nas refeições que restam (2026-11-28w)
   const pouco = B.planoDoMacroNoDia("p", 20, tot, meta, 10, 23);
   teste("pouca falta não se espalha: uma refeição só", 1, pouco.refeicoes.length);
   teste("sem refeição pela frente: o plano diz", true, B.planoDoMacroNoDia("p", 50, tot, meta, 24.2, 23).tarde);
+}
+
+console.log("--- as trocas por textura: sólido, líquido e pastoso (2026-11-28x) ---");
+{
+  const A = (id) => B.ALIMENTOS_BR.find((a) => a.id === id);
+  teste("texturas", ["solido", "liquido", "pastoso", "pastoso", "solido"], ["frango", "whey", "iogurte-grego", "pasta-amendoim", "pao-leite"].map((id) => A(id) ? B.texturaAlimento(A(id)) : "solido"));
+  const tot = { p: 89, c: 100, g: 30, k: 1200 }, meta = { k: 2300, p: 216, c: 117, g: 66 };
+  const tp = B.trocasPorTextura("p", 52, "peixe", tot, meta);
+  teste("proteína: as três texturas", true, ["solido", "liquido", "pastoso"].every((x) => (tp[x] || []).length > 0));
+  teste("cada textura no máximo 4, sem o que está sendo trocado", true, Object.values(tp).every((l) => l.length <= 4 && l.every((o) => o.a.id !== "peixe")));
+  teste("cada troca soma uma boa parte do mesmo", true, Object.values(tp).every((l) => l.every((o) => o.soma.p >= 52 * 0.35)));
+  const tc = B.trocasPorTextura("c", 40, "arroz", tot, meta);
+  teste("carbo líquido sem refrigerante nem bebida com açúcar", true, (tc.liquido || []).every((o) => !/refri|com açúcar|cola|tônica|refresco/i.test(o.a.nome)));
+  teste("líquido em copo, não em litros", true, (tc.liquido || []).every((o) => o.gramas <= Math.max(300, o.a.gr)));
 }
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

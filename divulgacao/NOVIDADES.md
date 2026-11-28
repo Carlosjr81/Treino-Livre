@@ -16,6 +16,35 @@
 
 ---
 
+## 2026-11-28x — Trocar a sugestão por sólido, líquido ou pastoso
+
+**Em uma frase:** cada alimento que o painel dos macros sugere tem um botão ⇄
+que troca por outro do jeito que você prefere: sólido, líquido ou pastoso.
+
+**O que mudou:** no plano do dia (e nas outras opções), tocar no ⇄ de uma
+sugestão, como o peixe grelhado do jantar, abre três abas: 🍽 Sólido (frango,
+carne, atum), 🥤 Líquido (whey, caseína, proteína vegetal; no carbo, suco
+integral, caldo de cana, água de coco) e 🥣 Pastoso (cottage, iogurte proteico,
+ricota; no carbo, purê, açaí; na gordura, pasta de amendoim, abacate). Cada
+opção já vem na quantidade que soma o mesmo do macro, e diz quanto cobre
+quando não cobre tudo. Um toque troca, e "Voltar" desfaz. Bebida com açúcar,
+refrigerante e refresco não aparecem.
+
+**Por que importa para quem treina:** nem todo mundo janta peixe, e no
+lanche corrido um shake ou um iogurte resolve melhor. A meta continua a
+mesma, do jeito que cada um consegue.
+
+**Como usar:** Balance › Hoje › Macros do dia › toque no macro › ⇄ no
+alimento.
+
+**Ideias de vídeo:** trocar o peixe do jantar por cottage; o mesmo carbo em
+banana, purê ou suco integral.
+
+**Não prometer:** sugestões do catálogo do app, valores médios de tabela,
+informação geral e não plano alimentar.
+
+---
+
 ## 2026-11-28w — O que falta, repartido nas refeições que ainda restam
 
 **Em uma frase:** quando falta proteína, carboidrato ou gordura, o painel

@@ -7476,6 +7476,18 @@ DOS MACROS** (antes do `DIF_MACRO`), coberto por `teste-balance.js`.
   com cada horário), um que cubra a parte sozinho e um segundo só se faltar
   algo que valha a pena; a unidade arredondada não passa muito da parte. O
   "+ Anotar" fica na refeição de agora; a lista solta vira "Outras opções".
+- **O ⇄ de cada sugestão** (`ItemTrocavel`, `trocasPorTextura`,
+  `texturaAlimento`, `porcaoDoMacro`, 2026-11-28x, pedido do dono: "botões
+  de trocas para todos os paladares: sólidas, líquidas e pastosas, em todos os
+  locais que der"). No plano do dia e nas outras opções: três abas
+  (`TEXTURAS_ALIMENTO`), até 4 em cada, na quantidade que soma o mesmo do
+  macro (pastoso e líquido até 300 g ou ml, o pó em até 3 doses, e a tela diz
+  quanto cobre quando é menos), "Voltar" desfaz. Líquido é `liq`, bebida,
+  nome que começa por leite/shake/suco/vitamina e os pós (whey, caseína,
+  malto...); pastoso é iogurte, cottage, purê, mingau, requeijão, ricota,
+  açaí, abacate e pasta de amendoim. `serveDeTroca` abre também suco
+  integral, água de coco e malto no carbo, e barra bebida com açúcar,
+  refrigerante, refresco, chá e néctar.
 - "+ Anotar" em cada opção (só hoje), pelo `anotarDoCatalogo`.
 - **Nada manda comer**: o teste procura "coma", "deve", "dieta", "prescri".
 - No navegador: proteína faltando (6 opções), carbo que passou (o que pesou e 3

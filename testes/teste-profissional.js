@@ -21,7 +21,7 @@ function pedaco(de, ate) {
 eval(pedaco("const CONDICOES_PROFISSIONAL = {", "const GUIA_CONECTAR = [") +
   pedaco("// ---------------- PROFISSIONAL E ALUNOS: AS CONTAS", "// ---------------- FIM DE PROFISSIONAL E ALUNOS") +
   "\nglobalThis.P = { CONDICOES_PROFISSIONAL, CONSENTIMENTO_ALUNO, UFS_BR, normalizarCref, novoCodigoConvite, lerCodigoConvite, LETRAS_CONVITE, pacoteParaAluno, lerPacoteAluno," +
-  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto };");
+  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf };");
 const P = globalThis.P;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -129,6 +129,26 @@ teste("nada de \"personal\" nem de \"prescrição\" no que o app diz", false, /p
 teste("as condições citam a lei do profissional", true, /9\.696/.test(JSON.stringify(P.CONDICOES_PROFISSIONAL)));
 const falso = fs.readFileSync(path.join(__dirname, "firebase-falso.js"), "utf8");
 teste("o Firebase de mentira conhece as cinco coleções", true, /"profissionais", "convites", "vinculos", "entregas", "progresso"/.test(falso));
+
+console.log("--- os planos do profissional ---");
+teste("a sugestão: quatro planos, do menor ao sem limite", [5, 20, 50, 0], P.lerPlanosProf({}).map((p) => p.alunos));
+teste("o anual sai mais barato que 12 mensalidades", true, P.PLANOS_PROF_PADRAO.every((p) => p.ano < p.mes * 12));
+teste("o preço por aluno cai com o plano maior", true, P.PLANOS_PROF_PADRAO[0].mes / 5 > P.PLANOS_PROF_PADRAO[1].mes / 20 && P.PLANOS_PROF_PADRAO[1].mes / 20 > P.PLANOS_PROF_PADRAO[2].mes / 50);
+const cfgP = { planosProf: JSON.stringify([{ id: "pro", mes: 44.9, alunos: 25 }, { id: "start", mes: -3 }, { id: "x", mes: 1 }]) };
+teste("o dono muda o preço; valor torto volta à sugestão; plano que não existe não entra", [44.9, 25, 19.9, 4], [P.lerPlanosProf(cfgP)[1].mes, P.lerPlanosProf(cfgP)[1].alunos, P.lerPlanosProf(cfgP)[0].mes, P.lerPlanosProf(cfgP).length]);
+teste("texto torto na config: vale a sugestão", 39.9, P.lerPlanosProf({ planosProf: "{" })[1].mes);
+teste("o limite sai do plano; o posto à mão vence; sem limite é 0", [20, 12, 0], [P.limiteAlunosDoProf({ plano: "pro" }, {}), P.limiteAlunosDoProf({ plano: "pro", limite: 12 }, {}), P.limiteAlunosDoProf({ plano: "livre" }, { limiteAlunos: 30 })]);
+const ped = P.textoPedidoPlanoProf(P.lerPlanosProf({})[1], { nome: "Paula", cref: "012345-G/SP", email: "p@x.com" });
+teste("o pedido pela DM leva o plano, o preço e o CREF", true, /plano Pro/.test(ped) && /R\$ 39,90/.test(ped) && /012345-G\/SP/.test(ped));
+teste("nada de grátis nem gratuito nos planos", false, /gr[áa]tis|gratuit|de gra[çc]a/i.test(JSON.stringify(P.PLANOS_PROF_PADRAO) + ped));
+
+console.log("--- separado do app de quem treina sozinho ---");
+const app = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+teste("a chave geral do dono existe e desligada esconde tudo", true, /function areaProfLigada\(\)/.test(app) && /localStorage\.getItem\(CHAVE_MODO_PROF\) === "1"/.test(app));
+teste("os Ajustes só mostram a área com a chave ligada", true, /\{areaProfLigada\(\) && \(\s*<div id="aj-treinador"/.test(app));
+teste("a tela inicial só mostra o aviso do aluno com a chave ligada", true, /areaProfLigada\(\) && <AvisosAluno/.test(app));
+teste("o app só vai ao servidor com a chave ligada", true, /if \(!carregado \|\| !areaProfLigada\(\)\) return undefined;/.test(app));
+teste("a entrada pelo aluno no porteiro exige a chave geral", true, /cfg\.modoProf && cfg\.alunoViaProf/.test(app));
 
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

@@ -16,6 +16,39 @@
 
 ---
 
+## 2026-11-28zb — Planos para o profissional, e a área separada de quem treina sozinho
+
+**Em uma frase:** quem treina sozinho continua com o app igual, e a área do
+profissional e do aluno vira uma linha à parte nos Ajustes; o profissional
+ganha a tabela de planos (Start, Pro, Equipe e Sem limite).
+
+**O que mudou:**
+- **Separado**: quem não treina com um profissional vê só uma linha fechada nos
+  Ajustes ("🎓 Treina com um profissional de Educação Física?"). Nada muda na
+  tela inicial nem no treino dessa pessoa. Quem já é aluno ou profissional vê a
+  área aberta.
+- **Planos para o profissional**, na Área do profissional (💳 Seu plano de
+  profissional): Start até 5 alunos (R$ 19,90 por mês ou R$ 179,90 por ano), Pro
+  até 20 (R$ 39,90 ou R$ 359,90), Equipe até 50 (R$ 69,90 ou R$ 629,90) e Sem
+  limite (R$ 99,90 ou R$ 899,90). "Quero este plano" abre a conversa com o
+  criador do app com a mensagem pronta.
+
+**Por que importa para quem treina:** o aluno de um profissional recebe o
+treino dele e usa o app inteiro (Jarvis, câmera, relógio, Body Balance); quem
+treina sozinho não perde nada.
+
+**Como usar:** profissional: Ajustes › 🎓 Treina com um profissional? › Área do
+profissional › Ver os planos e os preços.
+
+**Ideias de vídeo:** a comparação "o seu aluno ganha o app inteiro, não um
+caderno de treino"; o preço por aluno no plano anual (a partir de R$ 1,05).
+
+**Não prometer:** preços podem mudar (o dono decide); não comparar com
+concorrentes pelo nome em vídeo sem conferir os preços deles no dia; não
+chamar o app de personal; nada de "últimas vagas" nem prazo inventado.
+
+---
+
 ## 2026-11-28za — Área do profissional de Educação Física e dos alunos
 
 **Em uma frase:** o profissional de Educação Física monta os treinos no app,

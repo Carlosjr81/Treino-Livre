@@ -56,6 +56,10 @@ O que a v8 garante:
 - o resumo do aluno só sobe com o consentimento dele, e ninguém mais lê;
 - o profissional não reativa um aluno que saiu.
 
+**Depois de publicar, ligue a área**: Painel de usuários › 🎓 Profissionais e
+alunos › "Área do profissional e do aluno ligada para todos". Desligada, só
+você vê a área (para testar), e o app fica para todo mundo como era antes dela.
+
 O limite de alunos por profissional é conferido no app, não nas regras: quem
 programa consegue passar dele na própria cópia (o mesmo limite de sempre).
 

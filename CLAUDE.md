@@ -814,8 +814,39 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
 - **Android e iPhone**: é o mesmo site (o app Android é o Chrome em tela cheia,
   o iPhone usa pela tela de início); nada nativo foi preciso. Aviso de treino
   novo chega quando o aluno abre o app: push de verdade precisa de servidor.
+- **Separado de quem treina sozinho** (2026-11-28zb, pedido do dono: "o app tem
+  de funcionar do jeito que estava, e ter agora essas funções; bem separadinho").
+  - **O ponto de volta**: o ramo `checkpoint-antes-profissional` no GitHub é o
+    app da versão 2026-11-28z, antes de tudo isto (a etiqueta, `git tag`, foi
+    recusada pelo proxy da sessão com 403; o ramo serve igual). Voltar:
+    `git checkout checkpoint-antes-profissional -- .`, subir as três versões
+    e publicar.
+  - **A chave geral** `config/acesso.modoProf` (`areaProfLigada`, guardada
+    pelo `Porteiro` em `treinolivre:modoProf`, com o evento
+    `treinolivre:modoProf` quando muda): desligada, nenhuma tela, nenhuma
+    leitura no servidor e nenhum acesso pelo profissional no porteiro; o dono
+    vê sempre, para testar. **Nasceu desligada**: o dono liga depois de publicar
+    as regras v8.
+  - Ligada, os Ajustes mostram `SecaoProfAluno`: uma linha fechada para quem não
+    usa a área (`usaAreaProf`: vínculo guardado, `treinolivre:souProf` ou
+    convite à espera), aberta para quem usa. Quem não usa confere o servidor uma
+    vez por dia (`treinolivre:profConferido`: o aluno ou o profissional num
+    aparelho novo), quem usa a cada volta ao app. A conferida também lê o
+    `profissionais/{uid}` dele.
+- **Os planos do profissional** (`PLANOS_PROF_PADRAO`, `lerPlanosProf`,
+  `CartaoPlanoProf`, `EditorPlanosProf`; o estudo de preço está em
+  `loja/PRECOS-PROFISSIONAL.md`): Start 5 alunos R$ 19,90/179,90, Pro 20
+  R$ 39,90/359,90, Equipe 50 R$ 69,90/629,90, Sem limite R$ 99,90/899,90. O
+  dono muda os preços no painel (`config/acesso.planosProf`, texto JSON) e
+  marca o plano de cada profissional (`plano`, `planoEm` em
+  `profissionais/`), que dá o limite de alunos (o posto à mão vence). O
+  profissional pede pela DM com a mensagem pronta (`textoPedidoPlanoProf`):
+  não há cobrança automática do profissional.
 - **Ainda não traduzido para o inglês** (como o painel do dono).
-- Coberto por `teste-profissional.js` (49 checagens). No navegador, com o
+- **Lição desta sessão**: nunca passe código com aspas simples dentro de
+  `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
+  Escreva o script num arquivo.
+- Coberto por `teste-profissional.js` (62 checagens). No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com

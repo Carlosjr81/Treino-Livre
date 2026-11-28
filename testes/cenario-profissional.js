@@ -32,9 +32,10 @@
     entregas: { ["uprof_ualuno_" + (agora - DIA)]: { prof: "uprof", aluno: "ualuno", profNome: "Paula Lima", nome: "Hipertrofia A/B", pacote: JSON.stringify(pac), em: agora - DIA, validade: agora + 29 * DIA, recado: "Foco na técnica esta semana!", fichas: 2 } },
     progresso: { uprof_ualuno: { prof: "uprof", aluno: "ualuno", dados: JSON.stringify(resumo), em: agora - DIA } },
   };
-  if (!localStorage.getItem("fb-falso")) localStorage.setItem("fb-falso", JSON.stringify({ contas: contas, docs: docs, col: col, config: { cobranca: false } }));
+  if (!localStorage.getItem("fb-falso")) localStorage.setItem("fb-falso", JSON.stringify({ contas: contas, docs: docs, col: col, config: { cobranca: false, modoProf: window.__modoProf !== false } }));
   const quem = { dono: "carlos.jr.81@hotmail.com", prof: "paula@x.com", aluno: "ana@x.com", novo: "bia@x.com", joao: "joao@x.com" }[window.__quem || "dono"];
   const c = contas[quem];
   localStorage.setItem("treinolivre:conta", JSON.stringify({ uid: c.uid, email: c.email, idToken: "tok:" + c.uid, refresh: "ref:" + c.uid, expira: agora + 3e6, status: "liberado", verificado: true, conferidoEm: agora, nome: docs[c.uid].nome }));
+  localStorage.setItem("treinolivre:modoProf", window.__modoProf === false ? "0" : "1");
   localStorage.setItem("treinolivre:prontidao", JSON.stringify({ v: "2026-11-02", em: agora, r: [false, false, false, false, false, false, false], d: "nao" }));
 })();

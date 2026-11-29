@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29c";
+const VERSAO_APP = "2026-11-29d";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -52134,14 +52134,30 @@ function EditorPlanosProf({ cfg, salvarCfg }) {
 // importante primeiro). Puro: o teste cobra a ordem.
 function proximoPassoDono(cfg, profs) {
   cfg = cfg || {}; profs = profs || [];
-  if (!cfg.modoProf) return { id: "ligar", titulo: "Ligue a área dos profissionais", texto: "Enquanto estiver desligada, ninguém vê nada disso e o app continua igual para todo mundo." };
-  if (!cfg.profTreino && !cfg.profNutri) return { id: "parte", titulo: "Escolha o que quer abrir", texto: "Treino (profissional de Educação Física, com CREF), nutrição (nutricionista, com CRN), ou os dois." };
+  if (modoDoDono(cfg) === "nenhum") return { id: "desligado" };
   const pend = profs.filter((p) => p.status === "pendente");
   if (pend.length) return { id: "aprovar", titulo: pend.length === 1 ? pend[0].nome + " está esperando você" : pend.length + " profissionais esperando você", texto: "Confira o registro no site do conselho e toque em Aprovar.", prof: pend[0] };
   const semPlano = profs.filter((p) => p.status === "aprovado" && !p.plano);
   if (semPlano.length) return { id: "plano", titulo: "Marque o plano de " + semPlano[0].nome, texto: "Depois que ele te pagar, escolha o plano: é ele que diz quantos alunos cabem.", prof: semPlano[0] };
   if (!profs.length) return { id: "divulgar", titulo: "Pronto! Agora é chamar os profissionais", texto: "Copie o convite e mande para os treinadores e nutricionistas que você conhece." };
   return { id: "ok", titulo: "Tudo em dia ✓", texto: "Nenhum pedido esperando. Quando chegar um, ele aparece aqui em cima." };
+}
+// O jeito do app: como sempre foi (sem profissionais, o padrão), com treinador,
+// com nutricionista ou com os dois. É a leitura das três chaves de config/acesso.
+const MODOS_DONO = [
+  { id: "nenhum", ic: "🏠", nome: "Como sempre foi", diz: "Sem treinador e sem nutricionista. O Jarvis monta o treino e o Body Balance calcula as metas, como sempre. Ninguém vê nada de profissionais.", padrao: true },
+  { id: "treino", ic: "🏋️", nome: "Com treinador", diz: "O aluno pode se ligar a um treinador (CREF), que acompanha e manda o treino. A alimentação continua no Body Balance, como sempre." },
+  { id: "nutri", ic: "🥗", nome: "Com nutricionista", diz: "O paciente pode se ligar a um nutricionista (CRN), que acompanha e manda as metas. O treino continua com o Jarvis, como sempre." },
+  { id: "ambos", ic: "🏋️🥗", nome: "Com treinador e nutricionista", diz: "Os dois juntos. A mesma pessoa pode ter um treinador e um nutricionista." },
+];
+function modoDoDono(cfg) {
+  cfg = cfg || {};
+  if (!cfg.modoProf || (!cfg.profTreino && !cfg.profNutri)) return "nenhum";
+  return cfg.profTreino && cfg.profNutri ? "ambos" : cfg.profTreino ? "treino" : "nutri";
+}
+function chavesDoModo(m, cfg) {
+  cfg = cfg || {};
+  return { modoProf: m !== "nenhum", profTreino: m === "treino" || m === "ambos", profNutri: m === "nutri" || m === "ambos", quemTreino: cfg.quemTreino || "prof", quemNutri: cfg.quemNutri || "prof" };
 }
 const TEXTO_CONVITE_PROF = "Oi! Você é profissional de Educação Física ou nutricionista? O Treino Livre agora tem uma área para você acompanhar seus alunos: você manda o treino (ou as metas de alimentação), vê o que cada aluno fez e conversa com ele pelo app.\n\nComo entrar:\n1. Abra " + LINK_APP + " e crie a sua conta.\n2. Vá em Ajustes › Tem treinador ou nutricionista? › Pedir o acesso.\n3. Coloque o seu CREF ou CRN. Eu confiro e libero.";
 
@@ -52184,6 +52200,16 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
   const r = resumoProfissionais(profs || [], vinculos);
   const por = alunosAtivosPorProf(vinculos);
   const passo = profs === null ? null : proximoPassoDono(cfg, profs);
+  const modo = modoDoDono(cfg);
+  const mudarModo = (m) => {
+    if (m === modo) return;
+    const nomeM = (MODOS_DONO.find((x) => x.id === m) || {}).nome;
+    const temGente = r.aprovado > 0 || r.alunos > 0;
+    const msg = m === "nenhum"
+      ? "Voltar ao app como sempre foi?\n\nOs treinadores, os nutricionistas e os alunos deles deixam de ver a área de profissionais. Nada é apagado: se abrir de novo, tudo volta como estava." + (temGente ? "\n\nHoje há " + r.aprovado + " " + plural(r.aprovado, "profissional aprovado", "profissionais aprovados") + " e " + r.alunos + " " + plural(r.alunos, "aluno", "alunos") + "." : "")
+      : "Mudar para \"" + nomeM + "\"?\n\n" + (MODOS_DONO.find((x) => x.id === m) || {}).diz + "\n\nQuem treina sozinho continua com o app igual.";
+    pedirConfirmacao({ positivo: m !== "nenhum", labelSim: m === "nenhum" ? "Voltar como sempre foi" : "Mudar", msg: msg }, () => salvarCfg(chavesDoModo(m, cfg), true));
+  };
   const pendentes = (profs || []).filter((p) => p.status === "pendente");
   const aprovados = (profs || []).filter((p) => p.status === "aprovado");
   const barrados = (profs || []).filter((p) => p.status === "recusado" || p.status === "bloqueado");
@@ -52260,17 +52286,29 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
   return (
     <div style={S.card}>
       <div style={S.label}>🎓 Treinadores e nutricionistas</div>
-      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "4px 0 10px" }}>Aqui o treinador (ou o nutricionista) usa o app para acompanhar os alunos dele, e paga um plano a você.</div>
-      {passo && (
+      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "4px 0 10px" }}>Escolha como o app funciona. Dá para mudar quando quiser: nada é apagado.</div>
+      <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+        {MODOS_DONO.map((m) => {
+          const ativo = modo === m.id;
+          return (
+            <button key={m.id} onClick={() => mudarModo(m.id)} aria-pressed={ativo}
+              style={{ ...blocoRelevo(ativo ? (m.id === "nenhum" ? "#4DEBFF" : "#4CD137") : null, ativo), display: "flex", gap: 10, alignItems: "flex-start", textAlign: "left", padding: "11px 12px", cursor: "pointer", color: "var(--texto)" }}>
+              <span style={{ display: "inline-flex", width: 22, height: 22, borderRadius: 11, flexShrink: 0, marginTop: 1, alignItems: "center", justifyContent: "center", border: "2px solid " + (ativo ? "var(--ok)" : "var(--borda2)"), background: ativo ? "var(--ok)" : "transparent", color: "#fff", fontSize: 12, fontWeight: 800 }}>{ativo ? "✓" : ""}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontWeight: 800, fontSize: 14.5 }}>{m.ic} {m.nome}{m.padrao ? <span style={{ fontSize: 11, fontWeight: 700, color: "var(--cinza)" }}> · padrão</span> : null}</span>
+                <span style={{ display: "block", fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, marginTop: 2 }}>{m.diz}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {modo === "nenhum" && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5 }}>Está como sempre foi. Quando quiser abrir para treinadores ou nutricionistas, toque numa das opções de cima: aí aparece aqui o passo a passo.</div>}
+      {modo !== "nenhum" && <>
+      {passo && passo.id !== "desligado" && (
         <div style={{ ...blocoRelevo(passo.id === "ok" ? "#4CD137" : "#E1306C"), padding: 14, marginBottom: 12 }}>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase" }}>👉 Faça isto agora</div>
           <div style={{ fontWeight: 800, fontSize: 16.5, margin: "4px 0" }}>{passo.titulo}</div>
           <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>{passo.texto}</div>
-          {passo.id === "ligar" && <button onClick={() => salvarCfg({ modoProf: true }, true)} style={{ ...S.btn, width: "100%", marginTop: 10 }}>Ligar a área</button>}
-          {passo.id === "parte" && <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-            {escolha(false, "#4CD137", "🏋️ Treino", "treinador (CREF)", () => salvarCfg({ profTreino: true, quemTreino: cfg.quemTreino || "prof" }, true))}
-            {escolha(false, "#4CD137", "🥗 Nutrição", "nutricionista", () => salvarCfg({ profNutri: true, quemNutri: cfg.quemNutri || "prof" }, true))}
-          </div>}
           {(passo.id === "aprovar" || passo.id === "plano") && passo.prof && cartaoProf(passo.prof)}
           {passo.id === "divulgar" && <button onClick={copiarConvite} style={{ ...S.btn, width: "100%", marginTop: 10 }}>📋 Copiar o convite para mandar</button>}
         </div>
@@ -52306,19 +52344,7 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
       {profs === null && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 10 }}>Carregando…</div>}
 
       <div style={{ ...S.label, marginTop: 18 }}>⚙ Como você quer que funcione</div>
-      {passoLinha(1, !!cfg.modoProf, "Área ligada",
-        <div style={{ display: "flex", gap: 6 }}>
-          {escolha(!!cfg.modoProf, "#4CD137", "Ligada", "", () => salvarCfg({ modoProf: true }, true))}
-          {escolha(!cfg.modoProf, "#8A8F9E", "Desligada", "ninguém vê", () => salvarCfg({ modoProf: false }, true))}
-        </div>)}
-      {passoLinha(2, !!(cfg.profTreino || cfg.profNutri), "O que fica aberto",
-        <div>
-          <div style={{ display: "flex", gap: 6 }}>
-            {escolha(!!cfg.profTreino, "#4CD137", "🏋️ Treino", cfg.profTreino ? "aberto · toque para fechar" : "fechado · toque para abrir", () => salvarCfg({ profTreino: !cfg.profTreino }, true))}
-            {escolha(!!cfg.profNutri, "#4CD137", "🥗 Nutrição", cfg.profNutri ? "aberta · toque para fechar" : "fechada · toque para abrir", () => salvarCfg({ profNutri: !cfg.profNutri }, true))}
-          </div>
-        </div>, !cfg.modoProf)}
-      {passoLinha(3, !!(cfg.profTreino || cfg.profNutri), "Quem monta o treino e as metas do aluno",
+      {passoLinha(1, true, "Quem monta o treino e as metas do aluno",
         <div>
           {[["quemTreino", "profTreino", "O treino", "treinador"], ["quemNutri", "profNutri", "As metas de alimentação", "nutricionista"]].filter(([, lig]) => cfg[lig]).map(([qk, lig, rot, quem]) => (
             <div key={qk} style={{ marginBottom: 8 }}>
@@ -52329,9 +52355,8 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
               </div>
             </div>
           ))}
-          {!cfg.profTreino && !cfg.profNutri && <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>Abra o treino ou a nutrição no passo 2.</div>}
-        </div>, !(cfg.profTreino || cfg.profNutri))}
-      {passoLinha(4, cfg.alunoViaProf !== undefined, "O aluno do treinador paga o app?",
+        </div>)}
+      {passoLinha(2, cfg.alunoViaProf !== undefined, "O aluno do profissional paga o app?",
         <div>
           <div style={{ display: "flex", gap: 6 }}>
             {escolha(!!cfg.alunoViaProf, "#4CD137", "Não paga", "o treinador já te paga (recomendado)", () => salvarCfg({ alunoViaProf: true }, true))}
@@ -52339,7 +52364,7 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
           </div>
           <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 5, lineHeight: 1.4 }}>Só faz diferença com a sua cobrança ligada.</div>
         </div>)}
-      {passoLinha(5, true, "Os preços dos planos",
+      {passoLinha(3, true, "Os preços dos planos",
         <div>
           <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, marginBottom: 6 }}>{cfg.planosProf ? "" : "Já vêm com preços sugeridos pelo estudo de mercado; mude se quiser. "}{planos.filter((p) => p.ativo !== false).map((p) => p.nome + " (" + (p.alunos ? p.alunos + " alunos" : "alunos sem limite") + "): R$ " + Number(p.mes || 0).toFixed(2).replace(".", ",") + "/mês").join(" · ")}</div>
           <EditorPlanosProf cfg={cfg} salvarCfg={salvarCfg} />
@@ -52355,6 +52380,7 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
         </div>
       </details>
       <button onClick={carregar} style={{ ...S.btnGhost, width: "100%", marginTop: 10, fontSize: 13 }}>🔄 Atualizar</button>
+      </>}
       {erro && <div style={{ color: "var(--perigo)", fontSize: 13, marginTop: 8 }}>{erro}</div>}
     </div>
   );

@@ -208,8 +208,14 @@ delete globalThis.quemMonta;
 {
   const fnP = pedaco("function proximoPassoDono(", "const TEXTO_CONVITE_PROF");
   const PP = new Function(fnP + "; return proximoPassoDono;")();
+  const MD = new Function(fnP + "; return [modoDoDono, chavesDoModo, MODOS_DONO];")();
+  teste("o padrão é como sempre foi (sem profissionais)", ["nenhum", "nenhum", "treino", "nutri", "ambos"],
+    [MD[0](undefined), MD[0]({ modoProf: true }), MD[0]({ modoProf: true, profTreino: true }), MD[0]({ modoProf: true, profNutri: true }), MD[0]({ modoProf: true, profTreino: true, profNutri: true })]);
+  teste("cada modo vira as chaves certas, e volta", ["nenhum", "treino", "nutri", "ambos"], ["nenhum", "treino", "nutri", "ambos"].map((m) => MD[0](MD[1](m, {}))));
+  teste("voltar como sempre foi não perde quem monta", "jarvis", MD[1]("nenhum", { quemTreino: "jarvis" }).quemTreino);
+  teste("as quatro opções, a primeira é o padrão", ["nenhum", true], [MD[2][0].id, !!MD[2][0].padrao]);
   const pend = { nome: "Paula", status: "pendente" }, apr = { nome: "João", status: "aprovado" };
-  teste("o painel do dono diz um passo de cada vez, o mais importante primeiro", ["ligar", "parte", "aprovar", "plano", "divulgar", "ok"], [
+  teste("o painel do dono diz um passo de cada vez, o mais importante primeiro", ["desligado", "desligado", "aprovar", "plano", "divulgar", "ok"], [
     PP({}, []).id, PP({ modoProf: true }, []).id, PP({ modoProf: true, profTreino: true }, [apr, pend]).id,
     PP({ modoProf: true, profTreino: true }, [apr]).id, PP({ modoProf: true, profNutri: true }, []).id,
     PP({ modoProf: true, profTreino: true }, [Object.assign({ plano: "start" }, apr)]).id]);

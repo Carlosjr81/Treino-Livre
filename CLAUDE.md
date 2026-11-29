@@ -909,11 +909,20 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   (área, o que fica aberto, quem monta, se o aluno paga, os preços). O convite
   pronto para os profissionais é `TEXTO_CONVITE_PROF`. Também no painel do
   dono a tela diz "treinador", nunca "personal" (o teste procura).
+- **O jeito do app, em quatro opções** (2026-11-29d, pedido do dono: "o sistema
+  já funcionava sem profissional; de padrão abre sem treinador e sem
+  nutricionista, e eu ligo quando precisar"). No topo do quadro, `MODOS_DONO`:
+  🏠 Como sempre foi (padrão), 🏋️ Com treinador, 🥗 Com nutricionista e
+  🏋️🥗 Com os dois. `modoDoDono(cfg)` lê as três chaves (área geral ligada sem
+  parte nenhuma também é "como sempre foi") e `chavesDoModo(m, cfg)` grava as
+  três de uma vez, sem mexer em quem monta. Cada troca pede confirmação (voltar
+  diz quantos profissionais e alunos deixam de ver a área, e que nada é
+  apagado). Com "como sempre foi", o resto do quadro some.
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (98 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
+- Coberto por `teste-profissional.js` (102 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com

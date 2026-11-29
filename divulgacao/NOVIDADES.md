@@ -16,6 +16,25 @@
 
 ---
 
+## 2026-11-29d — O jeito do app no painel do criador (não divulgar)
+
+**Em uma frase:** no painel do criador do app, quatro opções claras: como sempre
+foi (sem profissionais, o padrão), com treinador, com nutricionista, ou com os
+dois.
+
+**O que mudou:** só a tela do criador do app. O passo a passo dos profissionais
+só aparece quando ele abre para treinadores ou nutricionistas.
+
+**Por que importa para quem treina:** nada muda: o padrão é o app como sempre foi.
+
+**Como usar:** é só do criador do app.
+
+**Ideias de vídeo:** nenhuma (é interno).
+
+**Não prometer:** não anunciar a área dos profissionais antes de ela ser aberta.
+
+---
+
 ## 2026-11-29c — O painel do criador para os profissionais, mais fácil (não divulgar)
 
 **Em uma frase:** o quadro dos treinadores e nutricionistas no painel do criador

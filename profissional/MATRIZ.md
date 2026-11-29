@@ -26,7 +26,7 @@ não foi feita por conta própria.
 
 | Item | Estado | Observação |
 |---|---|---|
-| Perfil profissional com CREF, aprovação pelo dono | 🟡 | `profissionais/`, regras v8 (o dono publica) |
+| Perfil profissional com CREF, aprovação pelo dono | 🟡 | `profissionais/`, regras v10 publicadas em 29/11 e conferidas (`prova-regras-prof.js`) |
 | Nutricionista com CRN, parte de nutrição com chave própria | 🟡 | 2026-11-29a, regras v10 |
 | Quem monta cada parte: o Jarvis (o app) ou o profissional, chave do dono | ✅ | 2026-11-29b |
 | Aluno com vínculos separados com profissionais diferentes | 🟡 | `vinculos/{prof}_{aluno}` |

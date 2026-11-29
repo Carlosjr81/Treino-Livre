@@ -909,8 +909,12 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com
   45 dias; o dono aprova o João; com a cobrança ligada, zero dias de teste e a
   chave, a Ana entra e a Bia vê a tela de planos; a Bia entra com o código e o
-  resumo sobe; a Bia pede o acesso de profissional. **Não validado no Firebase
-  de verdade** (as regras v8 não foram publicadas) **nem num celular.**
+  resumo sobe; a Bia pede o acesso de profissional. **Regras v10 publicadas
+  pelo dono em 29/11/2026** e conferidas com `node testes/prova-regras-prof.js`
+  (conta descartável, apagada no fim: pedido de nutricionista e de treino aceito,
+  tipo errado, se aprovar, convite, entrega, vínculo e recado sem aprovação
+  recusados, config só leitura). O fluxo com um profissional aprovado de verdade
+  **não foi validado**, **nem num celular.**
 
 ## O app pago (`lerCobranca`, `TelaAssinatura`, `CartaoCobranca`, `pagamentos/`)
 

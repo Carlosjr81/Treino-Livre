@@ -124,7 +124,7 @@ teste("a planilha com ponto e vírgula e o BOM", true, csv.charCodeAt(0) === 0xF
 console.log("--- as regras e o texto ---");
 const regras = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
 teste("regras v8: as cinco coleções", true, ["profissionais", "convites", "vinculos", "entregas", "progresso"].every((c) => regras.indexOf("match /" + c + "/") >= 0));
-teste("o status do profissional só o dono muda", true, /match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\['nome', 'cref', 'uf', 'whats'\]\)/.test(regras));
+teste("o status do profissional só o dono muda", true, /match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm'\]\)/.test(regras));
 teste("o progresso exige o consentimento", true, /match \/progresso[\s\S]*?consente == true/.test(regras));
 teste("o profissional não reativa quem saiu", true, /resource\.data\.status != 'saiu'/.test(regras));
 const textos = JSON.stringify(P.CONDICOES_PROFISSIONAL) + JSON.stringify(P.CONSENTIMENTO_ALUNO) + pedaco("// ================= O PROFISSIONAL E OS ALUNOS: AS TELAS", "function TelaPainelUsuarios(");
@@ -230,6 +230,21 @@ delete globalThis.quemMonta;
     ["a", "b", "c", "d", "e", "p1", "n1", "x"].map((u) => U[0](u, vv, pp).id));
   teste("o selo diz com quem a pessoa está", "Paula", U[0]("a", vv, pp).com[0].nome);
   teste("os números somam o total de contas", { sempre: 4, treino: 1, nutri: 1, ambos: 1, prof: 2 }, U[1]("a b c d e p1 n1 x y".split(" ").map((u) => ({ uid: u })), vv, pp));
+}
+{
+  const M = new Function("INSTAGRAM", "localStorage", pedaco("const CHAVE_MARCA", "// ---------------- FIM DA MARCA DO PROFISSIONAL") + "; return { marcaValida, marcaDoProf, vinculosParaMarca, CREDITO_SISTEMA, CREDITO_CURTO };")("carlos.jr.81", { getItem: () => null, setItem() {}, removeItem() {} });
+  const LG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABAElEQVR4nO3SQQ6DMBBDUU7Sc/b2dIuqKArEM/YwtpQlSv4Tx+F5aTu/n3PlsN8J22rwq0BQ0eUwosNlIbLDpSDY8TQEdjAVgh1JRWDHURHYUVQEdgwVgR1BR2AHUAHYj6cibF8csUyE1gCQX08M4BZCawBIvCjAEoIBogGiv90BgMULA0wRDGCAxgDQeHGAIYIBDJAEsDMDGMAABjBAdQD0PSgAOIIwwDDeAAYwABZBFGAabwADABEEAZbiDYBCEAO4FW8ABIIQwKN42J9APlvxBiiOAImvigCNr4YQEl8FITReHSElXhEiPVwJgRp/Xdvw/7UNH61l9Gztgr0C+wFEBNPDr64sBQAAAABJRU5ErkJggg==";
+  teste("a marca: nome até 40 letras e logo só imagem pequena", [true, true, false, false, false],
+    [M.marcaValida({ nome: "Studio X", logo: LG }), M.marcaValida({ nome: "Studio X" }), M.marcaValida({ nome: "" }), M.marcaValida({ nome: "x".repeat(41) }), M.marcaValida({ nome: "X", logo: "javascript:alert(1)" })]);
+  teste("só profissional aprovado e com nome tem marca", [true, null, null], [!!M.marcaDoProf({ uid: "p", status: "aprovado", marca: "Studio X" }), M.marcaDoProf({ status: "pendente", marca: "X" }), M.marcaDoProf({ status: "aprovado", marca: "" })]);
+  teste("o treinador vem antes do nutricionista, só ativo e com a parte aberta", ["t1", "n1"],
+    M.vinculosParaMarca([{ prof: "n1", area: "nutri", status: "ativo" }, { prof: "t0", status: "saiu" }, { prof: "t1", status: "ativo" }], () => true).map((v) => v.prof));
+  teste("parte fechada não dá marca", [], M.vinculosParaMarca([{ prof: "n1", area: "nutri", status: "ativo" }], (a) => a === "treino"));
+  teste("o crédito do sistema diz quem desenvolveu", true, /desenvolvido por Carlos Jr\./.test(M.CREDITO_SISTEMA) && /Treino Livre/.test(M.CREDITO_CURTO));
+  teste("a vinheta, o topo, o resumo e o vídeo levam o crédito junto da marca", [true, true, true, true],
+    [/function AberturaMarca[\s\S]{0,4000}CREDITO_SISTEMA/.test(html), /CREDITO_CURTO\}<\/div>[\s\S]{0,200}<\/div>[\s\S]{0,40}<\/div>/.test(html), /function LogoBrilho[\s\S]{0,1200}CREDITO_CURTO/.test(html), /function videoLogo[\s\S]{0,900}CREDITO_CURTO/.test(html)]);
+  const r11 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
+  teste("regras v11: o profissional muda a própria marca, e o logo é imagem pequena", [true, true], [r11.indexOf("'whats', 'marca', 'marcaLogo', 'marcaEm'") > 0, r11.indexOf("d.marcaLogo.size() <= 200000") > 0]);
 }
 teste("cada parte tem a sua chave do dono", true, /function parteProfLigada\(area\)/.test(html) && /profTreino/.test(html) && /profNutri/.test(html));
 

@@ -26,7 +26,9 @@
     ultimos: [{ d: agora - 2 * DIA, n: "A - Peito", min: 58, s: 16, v: 5840, km: 0, ex: 5, exs: [{ e: "supino-reto", s: 4, top: 40 }] }] };
   const col = {
     profissionais: {
-      uprof: { nome: "Paula Lima", email: "paula@x.com", cref: "012345-G/SP", uf: "SP", whats: "11999990000", status: "aprovado", em: agora - 25 * DIA, condicoes: "2026-11-28" },
+      uprof: Object.assign({ nome: "Paula Lima", email: "paula@x.com", cref: "012345-G/SP", uf: "SP", whats: "11999990000", status: "aprovado", em: agora - 25 * DIA, condicoes: "2026-11-28" },
+        // window.__marca: a Paula com a marca dela (o logo de teste é um círculo laranja com um P)
+        window.__marca ? { marca: "Studio Paula Fit", marcaLogo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABAElEQVR4nO3SQQ6DMBBDUU7Sc/b2dIuqKArEM/YwtpQlSv4Tx+F5aTu/n3PlsN8J22rwq0BQ0eUwosNlIbLDpSDY8TQEdjAVgh1JRWDHURHYUVQEdgwVgR1BR2AHUAHYj6cibF8csUyE1gCQX08M4BZCawBIvCjAEoIBogGiv90BgMULA0wRDGCAxgDQeHGAIYIBDJAEsDMDGMAABjBAdQD0PSgAOIIwwDDeAAYwABZBFGAabwADABEEAZbiDYBCEAO4FW8ABIIQwKN42J9APlvxBiiOAImvigCNr4YQEl8FITReHSElXhEiPVwJgRp/Xdvw/7UNH61l9Gztgr0C+wFEBNPDr64sBQAAAABJRU5ErkJggg==", marcaEm: agora - DIA } : {}),
       unutri: { nome: "Nina Alves", email: "nina@x.com", cref: "CRN-3 45678/SP", uf: "SP", whats: "", status: "aprovado", em: agora - 30 * DIA, condicoes: "2026-11-28", tipo: "nutri" },
       ujoao: { nome: "João Reis", email: "joao@x.com", cref: "054321-G/RJ", uf: "RJ", whats: "", status: "pendente", em: agora - DIA, condicoes: "2026-11-28" },
     },

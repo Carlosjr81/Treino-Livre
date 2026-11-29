@@ -16,6 +16,39 @@
 
 ---
 
+## 2026-11-29f — Toque no "limite passado" e entenda o que passou; e a marca do treinador no app dos alunos
+
+**Em uma frase:** no Body Balance, o aviso de "limite passado" abre um painel
+que mostra de onde veio o excesso; e o treinador ou nutricionista pode pôr o
+nome e o logo dele no app dos alunos.
+
+**O que mudou:**
+- **O que passou da meta**: toque no aviso vermelho de "LIMITE PASSADO" e abre
+  um painel com cada macro contra a meta (quanto passou de proteína,
+  carboidrato e gordura), o que entrou depois de a meta encher, o que mais pesou
+  no dia, as refeições, e o que isso significa para o seu objetivo (no déficit,
+  se o dia continuou déficit; no ganho, se ficou dentro do normal).
+- **A marca do profissional** (área dos profissionais, ainda não aberta para
+  todos): o treinador, o nutricionista ou a academia põe o nome e o logo; os
+  alunos dele veem na vinheta de abertura, no topo da tela inicial, no resumo
+  animado, no vídeo e na imagem do story. A menção "Sistema Treino Livre,
+  desenvolvido por Carlos Jr." aparece sempre junto.
+
+**Por que importa para quem treina:** passar da meta deixa de ser só um número
+vermelho: você vê exatamente o que pesou e decide o que fazer amanhã.
+
+**Como usar:** Balance › Hoje › toque no "⚠ LIMITE PASSADO". Profissional:
+Área do profissional › 🎨 A sua marca no app dos seus alunos.
+
+**Ideias de vídeo:** o dia que passou da meta e o toque que mostra que foi a
+pizza da noite; a vinheta com o logo de um estúdio abrindo o app.
+
+**Não prometer:** o painel do excesso é leitura do que foi anotado, não dieta.
+A marca do profissional só aparece quando a área dos profissionais estiver
+aberta pelo criador do app; não anunciar antes.
+
+---
+
 ## 2026-11-29e — Cada pessoa no seu jeito, no painel do criador (não divulgar)
 
 **Em uma frase:** o painel do criador do app mostra como cada pessoa usa o app:

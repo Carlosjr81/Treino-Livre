@@ -126,7 +126,8 @@ não foi feita por conta própria.
 | Relógio, Conexão Saúde, cinta, esteira | ✅ (o relógio 🟡) |
 | Substituição por aparelho ocupado, pouco tempo | ✅ |
 | "Precisa de atenção hoje" com motivo | ✅ 2026-11-28zc |
-| Marca própria por organização | ⏳ |
+| Marca própria do profissional (nome e logo no app dos alunos, com o crédito do Treino Livre) | 🟡 2026-11-29f, regras v11 |
+| Marca própria por organização (academia com vários profissionais) | ⏳ |
 | Exportar e restaurar | ✅ backup em arquivo |
 
 ## O que destrava o resto

@@ -929,11 +929,32 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   a lista com `uso-<id>`), os chips na lista e o selo `SeloUso` em cada conta,
   com o nome do treinador e do nutricionista. O painel lê `profissionais/` e
   `vinculos/` sempre ao carregar (`pv`).
+- **A marca do profissional** (2026-11-29f, pedido do dono: "o personal, o
+  nutricionista ou a academia deixa personalizável a vinheta, o nome e o logo;
+  sempre com a menção de que fui eu que desenvolvi"). `profissionais/{uid}`
+  ganhou `marca` (até 40), `marcaLogo` (PNG quadrado de 256 px em data URL,
+  até 200 mil letras, `logoQuadrado`) e `marcaEm`, que só ele grava (regras
+  **v11**, o dono publica; o dono tira pelo painel: "🎨 Tirar a marca dele").
+  `CartaoMarcaProf` na área do profissional (nome, logo, a caixa "tenho o
+  direito de usar", "▶ Ver a vinheta"). O aluno: `sincronizarAluno` lê o
+  pedido de cada profissional ativo (`vinculosParaMarca`: o treinador antes do
+  nutricionista, só com a parte aberta; `marcaDoProf`: só aprovado e com nome)
+  e guarda em `treinolivre:marca` (`guardarMarcaParceiro`, evento
+  `treinolivre:marca`). `marcaAtiva()` só vale com `algumaParteProf()`.
+  Onde aparece: `Abertura` → `AberturaMarca` (a do vídeo virou
+  `AberturaVideo`), o topo da tela inicial (`Header` com `titulo` "Treino
+  Livre"), `LogoBrilho` (vinheta e fecho do resumo), `videoLogo` e o crédito
+  do vídeo do story, e a linha de crédito da imagem do story. **O crédito fica
+  sempre**: `CREDITO_SISTEMA` ("Sistema Treino Livre · desenvolvido por Carlos
+  Jr. (@…)") na vinheta e `CREDITO_CURTO` ("com Treino Livre · @…") nos
+  outros; o teste cobra. A arte do fundo do resumo (o dono) continua: o aluno
+  pode pôr a foto dele. **Não há tipo "academia"**: a academia entra pelo
+  profissional responsável (CREF); a organização com papéis continua na matriz.
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (105 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
+- Coberto por `teste-profissional.js` (112 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com
@@ -7663,7 +7684,7 @@ escolheu passa por tudo de uma vez". Fiz os dois.
   `sub`. As contas fora da tela (`contasDoBalance.completo`: resumo, missões,
   relógio) não exigem a categoria: os números de quem ainda não escolheu
   continuam aparecendo no resto do app.
-- Coberto por `teste-balance.js` (485). No navegador: a escolha com um perfil
+- Coberto por `teste-balance.js` (485; 538 em 2026-11-29f). No navegador: a escolha com um perfil
   antigo, a categoria abrindo o Hoje, e o Perfil com a silhueta e o aviso do
   palco. **Não validado num celular.**
 
@@ -7751,6 +7772,27 @@ sem treino), coberto por `teste-balance.js`.
   galera do desafio e no placar do Monster Run. **Quadro novo de números usa o
   `blocoRelevo`.**
 - No navegador, com 7 dias de dados: os três painéis. **Não validado num celular.**
+
+### O que passou da meta (`painelDoExcesso`, `PainelExcesso`, 2026-11-29f)
+
+Pedido do dono, com print do "⚠ LIMITE PASSADO": "quero clicar neste aviso e ele
+abrir um dashboard que explique o que ultrapassou a meta". Bloco puro **O QUE
+PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
+
+- O aviso vira botão (só quando passou; a "meta atingida" continua só aviso) e
+  abre o painel logo embaixo (`verExcesso`).
+- **O que mostra**: cada macro contra a meta (g, e a diferença), "Os macros
+  acima da meta" em kcal (`culpados`, maior primeiro), **o que entrou depois
+  de a meta encher** (pela hora `t` de cada item; do item que cruzou, só a
+  parte que passou; sem hora em algum item, não inventa), o que mais pesou no
+  dia, as refeições, e as leituras: quanto passou e em %, o macro que mais
+  passou, a proteína abaixo que compensou (por isso a soma dos macros pode ser
+  maior que o excesso), o que significa pelo objetivo (no déficit, se continuou
+  abaixo do gasto; no ganho, até 10% é normal e acima vira gordura, Garthe
+  2013; manter e recomposição, a média da semana) e a caminhada que gasta perto
+  disso (`compensacaoDeHoje`).
+- "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
+- Nada manda comer (o teste procura).
 
 ### Ajustes do Body Balance (2026-11-25k e 25l)
 

@@ -30,7 +30,7 @@ eval(pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
   pedaco("const GPS_ESPERA_MS", "function TelaPercurso(") +
   "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
   " minutosParaGastar, compensacaoDeHoje, planoCompensacao, tendenciaPeso, gastoPeloCorpo, faseReal, sonoDoDia, conselhoSono, resumoDias, itensDoPrato, itemDeAlimento, quantidadeComida, itemEditado, plUnidade, abreEmUnidades, contasDoBalance, resumoBalanceDia, SUBSTANCIAS_PREPARO, prontidaoCorpo," +
-  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco };");
+  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso };");
 const B = globalThis.B;
 B.semAcentoT = (t) => semAcento(t);
 
@@ -1317,6 +1317,30 @@ console.log("--- o painel do balanço do dia (2026-11-28z) ---");
   teste("qual desconhecido: nada", null, B.painelDoBalanco("xis", x, dias, "perder", false));
   const frases = [pg, pc, ps].flatMap((p) => p.ins.map((y) => y.t)).join(" ");
   teste("nada manda comer nem prescreve", false, /\bcoma\b|\bdeve\b|dieta|prescri/i.test(frases));
+}
+console.log("--- o que passou da meta (2026-11-29f) ---");
+{
+  const h0 = new Date(2026, 10, 29, 8, 0).getTime(), hr = 3600e3;
+  const itens = [
+    { n: "Arroz", k: 400, p: 8, c: 88, g: 1, q: 1, t: h0, r: "cafe" },
+    { n: "Frango", k: 500, p: 90, c: 0, g: 12, q: 1, t: h0 + 4 * hr, r: "almoco" },
+    { n: "Pizza", k: 900, p: 30, c: 100, g: 40, q: 1, t: h0 + 10 * hr, r: "jantar" },
+    { n: "Sorvete", k: 300, p: 4, c: 40, g: 14, q: 1, t: h0 + 12 * hr, r: "ceia" },
+  ];
+  const tot = B.totaisDoDia({ itens: itens });
+  const meta = { k: 1800, p: 140, c: 200, g: 60 };
+  const px = B.painelDoExcesso(tot, meta, itens, "perder", 2300, 80);
+  teste("o excesso é a diferença para a meta", [300, 17], [px.exc, px.pctExc]);
+  teste("o macro que mais passou vem primeiro (28 g de carbo contra 7 g de gordura)", "c", px.culpados[0].id);
+  teste("a pizza fecha a meta certinho: o que passou é o sorvete", [["Sorvete", 300]], px.depois.itens.map((y) => [y.n, y.v]));
+  teste("no cutting, comer menos que o gasto ainda é déficit", true, px.ins.some((y) => /continua déficit/.test(y.t)));
+  teste("as refeições somam o dia", 2100, px.refeicoes.reduce((s, r) => s + r.v, 0));
+  teste("dentro da meta: nada", null, B.painelDoExcesso(B.totaisDoDia({ itens: itens.slice(0, 2) }), meta, itens.slice(0, 2), "perder", 2300, 80));
+  const pg = B.painelDoExcesso(tot, meta, itens, "ganhar", 2300, 80);
+  teste("no ganho, mais de 10% acima fala da gordura", true, pg.ins.some((y) => /gordura/.test(y.t)));
+  const semHora = itens.map((x) => Object.assign({}, x, { t: 0 }));
+  teste("sem a hora dos itens, não inventa o depois", null, B.painelDoExcesso(tot, meta, semHora, "manter", 2300, 80).depois);
+  teste("nada manda comer nem prescreve", false, /\bcoma\b|\bdeve\b|dieta|prescri/i.test(px.ins.concat(pg.ins).map((y) => y.t).join(" ")));
 }
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

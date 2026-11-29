@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29e";
+const VERSAO_APP = "2026-11-29f";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -6142,6 +6142,74 @@ const KCAL_POR_KG_GORDURA = 7700;
 const CORES_GASTO = { repouso: "#4DEBFF", atividade: "#4CD137", digestao: "#FFB21A", ajuste: "#B05BFF" };
 function gastoDoDiaUsado(y) { return Math.round((y && (y.gastoUsado || (y.gasto && y.gasto.totalMeta))) || 0); }
 function anotadoNoDia(y) { return !!(y && y.tot && y.tot.itens >= 2 && y.comeu >= 300); }
+// ---------------- O QUE PASSOU DA META (2026-11-29f) ----------------
+// Pedido do dono: tocar no "LIMITE PASSADO" abre um painel que explica o que
+// passou. Sai do que foi anotado no dia e da meta do dia, sem conta nova: de
+// qual macro veio o excesso, o que entrou depois de a meta encher, o que mais
+// pesou, as refeições, e o que isso significa para o objetivo. Diz o que foi,
+// nunca manda comer.
+const NOMES_MACRO_EXC = { p: "Proteína", c: "Carboidrato", g: "Gordura", alc: "Álcool e outros" };
+function painelDoExcesso(t, meta, itens, obId, gasto, kg) {
+  if (!t || !meta || !(meta.k > 0)) return null;
+  const exc = Math.round(t.k - meta.k);
+  if (exc <= 0) return null;
+  const km = kcalMacros(t);
+  const fat = { p: 4, c: 4, g: 9 };
+  const macros = ["p", "c", "g"].map((m) => {
+    const dif = Math.round((t[m] || 0) - (meta[m] || 0));
+    return { id: m, n: NOMES_MACRO_EXC[m], g: Math.round(t[m] || 0), meta: Math.round(meta[m] || 0), dif: dif, kcal: Math.max(0, dif * fat[m]) };
+  });
+  if (km.alc >= 30) macros.push({ id: "alc", n: NOMES_MACRO_EXC.alc, g: 0, meta: 0, dif: 0, kcal: Math.round(km.alc) });
+  const somaAcima = macros.reduce((s, m) => s + m.kcal, 0);
+  const culpados = macros.filter((m) => m.kcal > 0).sort((a, b) => b.kcal - a.kcal)
+    .map((m) => Object.assign({}, m, { pct: somaAcima > 0 ? Math.round((m.kcal / somaAcima) * 100) : 0, v: m.kcal }));
+  const lista = (itens || []).map((it) => ({ it: it, v: valorItem(it) })).filter((x) => x.v.k > 0);
+  const total = lista.reduce((s, x) => s + x.v.k, 0) || 1;
+  const top = lista.slice().sort((a, b) => b.v.k - a.v.k).slice(0, 5)
+    .map((x) => ({ n: x.it.n || "Item", v: x.v.k, pct: Math.round((x.v.k / total) * 100) }));
+  // o que entrou depois de a meta encher (pela hora de cada item)
+  let depois = null;
+  const comHora = lista.filter((x) => x.it.t > 0);
+  if (comHora.length === lista.length && lista.length) {
+    const ord = comHora.slice().sort((a, b) => a.it.t - b.it.t);
+    let soma = 0, i0 = -1;
+    for (let i = 0; i < ord.length; i++) { soma += ord[i].v.k; if (soma > meta.k) { i0 = i; break; } }
+    if (i0 >= 0) {
+      const antes = ord.slice(0, i0).reduce((s, x) => s + x.v.k, 0);
+      depois = { hora: ord[i0].it.t, itens: ord.slice(i0).map((x, j) => ({ n: x.it.n || "Item", v: j === 0 ? x.v.k - Math.max(0, meta.k - antes) : x.v.k, inteiro: x.v.k, parte: j === 0 })) };
+    }
+  }
+  const porRef = {};
+  lista.forEach((x) => { const r = x.it.r || (x.it.t ? refeicaoDaHora(x.it.t) : "lanche"); porRef[r] = (porRef[r] || 0) + x.v.k; });
+  const coresRef = ["#FFD23F", "#FF8A3D", "#4DEBFF", "#B05BFF", "#FF4D6D"];
+  const refeicoes = REFEICOES_BALANCE.filter((r) => porRef[r.id] > 0)
+    .map((r, i) => ({ id: r.id, n: r.nome, ic: r.ic, v: Math.round(porRef[r.id]), pct: Math.round((porRef[r.id] / total) * 100), cor: coresRef[i % coresRef.length] }));
+  const comp = compensacaoDeHoje(t.k, meta, kg || 75);
+  const fk = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const ins = [];
+  const pctExc = Math.round((exc / meta.k) * 100);
+  ins.push({ ic: "📏", t: "Passou " + fk(exc) + " kcal da meta de " + fk(meta.k) + ", " + pctExc + "% a mais." + (pctExc <= 5 ? " É pouco: um dia assim não muda o resultado da semana." : "") });
+  if (culpados.length) {
+    const c0 = culpados[0];
+    ins.push({ ic: "🎯", t: c0.id === "alc" ? "A maior parte do que passou veio do álcool e do que foi anotado só em calorias (~" + fk(c0.kcal) + " kcal)."
+      : "O que mais passou foi " + c0.n.toLowerCase() + ": " + fk(c0.g) + " g de " + fk(c0.meta) + " g (+" + fk(c0.dif) + " g, ~" + fk(c0.kcal) + " kcal).", cor: "#FF4D6D" });
+    const abaixo = macros.filter((m) => m.dif < 0);
+    const kAbaixo = abaixo.reduce((s, m) => s + Math.abs(m.dif) * fat[m.id], 0);
+    if (kAbaixo >= 30 && somaAcima > exc) ins.push({ ic: "↕️", t: "Os macros acima da meta somam ~" + fk(somaAcima) + " kcal, mas " + abaixo.map((m) => m.n.toLowerCase() + " ficou " + fk(Math.abs(m.dif)) + " g abaixo").join(" e ") + " (~" + fk(kAbaixo) + " kcal): por isso o total passou " + fk(exc) + "." });
+    const p = culpados.find((m) => m.id === "p");
+    if (p) ins.push({ ic: "💪", t: "A proteína acima da meta conta nas calorias, mas não atrapalha o músculo." });
+  }
+  if (depois && depois.itens.length) ins.push({ ic: "⏰", t: "A meta encheu às " + new Date(depois.hora).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ". Depois disso entraram " + depois.itens.length + (depois.itens.length === 1 ? " item." : " itens.") });
+  const g = Math.round(gasto || 0);
+  if (obId === "perder" && g > 0) ins.push(t.k < g ? { ic: "📉", t: "Mesmo passando da meta, você comeu menos do que gastou (~" + fk(g) + " kcal): o déficit do dia ficou menor, mas continua déficit.", cor: "#4CD137" }
+    : { ic: "⚖️", t: "Hoje você comeu mais do que gastou (~" + fk(g) + " kcal): o dia virou superávit de ~" + fk(t.k - g) + " kcal." });
+  else if (obId === "ganhar") ins.push(pctExc <= 10 ? { ic: "📈", t: "No ganho, passar até uns 10% da meta não muda nada: é variação normal do dia.", cor: "#4CD137" }
+    : { ic: "📈", t: "No ganho, superávit bem maior que o planejado não faz mais músculo: o que sobra vira gordura (Garthe 2013)." });
+  else if (obId === "manter" || obId === "recomp") ins.push({ ic: "⚖️", t: "Um dia acima e outro abaixo se equilibram: o que conta é a média da semana." });
+  if (comp && comp.hojeMin > 0) ins.push({ ic: "🚶", t: "Para ter uma ideia: uma caminhada rápida de ~" + comp.hojeMin + " min gasta perto de " + fk(comp.excesso - comp.sobra) + " kcal." });
+  return { exc: exc, pctExc: pctExc, culpados: culpados, macros: macros, top: top, depois: depois, refeicoes: refeicoes, ins: ins };
+}
+// ---------------- FIM DO QUE PASSOU DA META ----------------
 function painelDoBalanco(qual, x, dias, obId, ehHoje) {
   if (!x || !x.gasto || !x.meta || ["gasto", "comeu", "saldo"].indexOf(qual) < 0) return null;
   const g = gastoDoDiaUsado(x), comeu = Math.round(x.comeu || 0), meta = x.meta.k, saldo = comeu - g;
@@ -14175,7 +14243,19 @@ function Header({ titulo, tema, onTema, onAjustes, onAjuda }) {
   return (
     <div style={{ ...S.header, position: "sticky" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <h1 style={{ ...S.logo, margin: 0, fontSize: tamanhoTitulo(titulo), lineHeight: 1.14, minWidth: 0 }}>{titulo}</h1>
+        {(() => {
+          const m = titulo === "Treino Livre" ? marcaAtiva() : null;
+          if (!m) return <h1 style={{ ...S.logo, margin: 0, fontSize: tamanhoTitulo(titulo), lineHeight: 1.14, minWidth: 0 }}>{titulo}</h1>;
+          return (
+            <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0, flex: 1, overflow: "hidden", marginRight: 8 }}>
+              {m.logo && <img src={m.logo} alt="" style={{ width: 38, height: 38, objectFit: "contain", flex: "none", borderRadius: 8 }} />}
+              <div style={{ minWidth: 0 }}>
+                <h1 style={{ ...S.logo, margin: 0, fontSize: m.nome.length > 18 ? 14 : m.nome.length > 12 ? 16 : m.nome.length > 8 ? 19 : 22, lineHeight: 1.1, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", wordBreak: "break-word" }}>{m.nome}</h1>
+                <div style={{ fontSize: 10.5, color: "var(--cinza)", fontWeight: 700, marginTop: 1 }}>{CREDITO_CURTO}</div>
+              </div>
+            </div>
+          );
+        })()}
         <div style={{ display: "flex", gap: 8, flex: "none" }}>
           {onAjuda && (
             <button onClick={onAjuda} title="Ajuda e dicas" aria-label="Abrir a ajuda e as dicas" style={BOTAO_TOPO}>
@@ -33415,6 +33495,16 @@ function GritoResumo({ texto, cor, atraso }) {
 // O logo do app (o mesmo do fim da vinheta de abertura), com o brilho
 // passando por cima: a máscara é o próprio logo, então o brilho só pinta o logo
 function LogoBrilho({ largura, atraso }) {
+  const marca = marcaAtiva();
+  if (marca) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: Math.max(largura, 180) }}>
+        {marca.logo ? <img src={marca.logo} alt={marca.nome} style={{ width: largura, height: largura, objectFit: "contain", filter: "drop-shadow(0 0 16px rgba(225,48,108,.5))" }} /> : null}
+        <div style={{ fontFamily: FONTE_JOGO, fontSize: 22, color: "#fff", textAlign: "center", marginTop: 8, lineHeight: 1.15, textShadow: "0 2px 0 #000, 0 0 12px rgba(0,0,0,.7)" }}>{marca.nome}</div>
+        <div style={{ fontSize: 11, color: "rgba(255,255,255,.75)", textAlign: "center", marginTop: 4, textShadow: "0 1px 3px #000" }}>{CREDITO_CURTO}</div>
+      </div>
+    );
+  }
   const mascara = { WebkitMaskImage: "url(" + LOGO_APP + ")", maskImage: "url(" + LOGO_APP + ")",
     WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" };
   return (
@@ -33911,10 +34001,22 @@ function carregarImagemVideo(url) {
 // o logo e a arte do fundo (o vídeo não sai com o fundo de reserva)
 function carregarLogoApp() {
   imagemMonstro(ARTE_RESUMO.fundo); imagemMonstro(ARTE_RESUMO.frente);
-  return Promise.all([carregarImagemVideo(LOGO_APP), carregarImagemVideo(ARTE_RESUMO.fundo), carregarImagemVideo(ARTE_RESUMO.frente),
+  const mk = marcaAtiva();
+  if (mk && mk.logo) imagemMonstro(mk.logo);
+  return Promise.all([carregarImagemVideo(LOGO_APP), carregarImagemVideo(ARTE_RESUMO.fundo), carregarImagemVideo(ARTE_RESUMO.frente), mk && mk.logo ? carregarImagemVideo(mk.logo) : true,
     carregarFotoResumo()]).then((r) => r[0]);
 }
 function videoLogo(c, cx, cy, larg, b) {
+  const marca = marcaAtiva();
+  if (marca) {
+    const lm = marca.logo ? imagemMonstro(marca.logo) : null;
+    const ty = lm ? cy + larg * 0.62 : cy;
+    if (lm) c.drawImage(lm, cx - larg / 2, cy - larg / 2, larg, larg);
+    c.textAlign = "center"; videoTexto(c, marca.nome, cx, ty, Math.round(larg / 5.2), "grad", 900, 980);
+    c.save(); c.font = "700 " + Math.max(22, Math.round(larg / 11)) + "px " + VIDEO_FONTE; c.fillStyle = "rgba(242,240,236,.85)"; c.textAlign = "center";
+    c.fillText(CREDITO_CURTO, cx, ty + Math.round(larg / 5)); c.restore();
+    return;
+  }
   const im = imagemMonstro(LOGO_APP);
   const alt = Math.round(larg * LOGO_APP_PROPORCAO);
   if (!im) {
@@ -34546,9 +34648,9 @@ function videoQuadro(c, cenas, durs, t) {
   // o crédito fica no vídeo inteiro: é o que leva o app para o feed de quem não o conhece
   // (na vinheta e no fecho o logo já diz o nome)
   c.textAlign = "center";
-  if (cena.tipo !== "vinheta" && cena.tipo !== "fecho") videoTexto(c, "Treino Livre", 540, 1730, 60, "grad", 900);
+  if (cena.tipo !== "vinheta" && cena.tipo !== "fecho") videoTexto(c, marcaAtiva() ? marcaAtiva().nome : "Treino Livre", 540, 1730, marcaAtiva() ? 50 : 60, "grad", 900, 1000);
   videoTexto(c, "@" + INSTAGRAM, 540, 1800, 52, "#F2F0EC", 900);
-  videoTexto(c, "carlosjr81.github.io/Treino-Livre", 540, 1856, 32, "#8a8a8a", 700);
+  videoTexto(c, marcaAtiva() ? "Sistema Treino Livre · carlosjr81.github.io/Treino-Livre" : "carlosjr81.github.io/Treino-Livre", 540, 1856, 32, "#8a8a8a", 700);
 }
 
 // Quanto cada cena fica no ar: a animação dela, ou a frase inteira mais um respiro
@@ -35621,7 +35723,7 @@ function desenharFotoNumeros(c, img, info, modelo) {
   // o crédito, sempre
   c.textAlign = "center";
   c.font = "800 32px " + VIDEO_FONTE; c.fillStyle = "#F2F0EC"; c.shadowColor = "#000"; c.shadowBlur = 8;
-  c.fillText("Treino Livre · @" + INSTAGRAM, 540, H - 50);
+  c.fillText(marcaAtiva() ? marcaAtiva().nome + " · com Treino Livre @" + INSTAGRAM : "Treino Livre · @" + INSTAGRAM, 540, H - 50);
   c.restore();
 }
 function FotoComNumeros({ info, onFechar, avisar }) {
@@ -40634,6 +40736,60 @@ function BarraPartes({ partes, titulo }) {
     </div>
   );
 }
+function PainelExcesso({ p }) {
+  if (!p) return null;
+  const cor = "#FF4D6D";
+  const coresMacro = { p: CORES_BALANCE.p, c: CORES_BALANCE.c, g: CORES_BALANCE.g, alc: CORES_BALANCE.alc || "#8A8F9E" };
+  const rotulo = (t) => <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", letterSpacing: 1, margin: "10px 0 5px" }}>{t}</div>;
+  return (
+    <div style={{ ...blocoRelevo(cor, true), transform: "none", padding: "12px 12px 10px", marginBottom: 10, textAlign: "left" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {p.macros.map((m) => (
+          <div key={m.id} style={{ ...blocoRelevo(m.kcal > 0 ? coresMacro[m.id] : null), flex: "1 1 30%", padding: "7px 6px", textAlign: "center" }}>
+            <div style={{ fontSize: 10, fontWeight: 800, color: coresMacro[m.id], textTransform: "uppercase" }}>{m.n}</div>
+            {m.id === "alc" ? <div style={{ fontFamily: FONTE_JOGO, fontSize: 15, marginTop: 2 }}>{fmtKcal(m.kcal)} kcal</div>
+              : <div style={{ fontFamily: FONTE_JOGO, fontSize: 15, marginTop: 2 }}>{m.g}<span style={{ fontSize: 11, color: "var(--cinza)", fontFamily: "inherit" }}> / {m.meta} g</span></div>}
+            <div style={{ fontSize: 11, fontWeight: 800, color: m.kcal > 0 ? cor : "#4CD137", marginTop: 2 }}>{m.id === "alc" ? "fora da meta" : m.dif > 0 ? "+" + m.dif + " g" : m.dif < 0 ? m.dif + " g" : "na meta"}</div>
+          </div>
+        ))}
+      </div>
+      {p.culpados.length > 0 && <BarraPartes titulo={"Os macros acima da meta: " + fmtKcal(p.culpados.reduce((s, m) => s + m.kcal, 0)) + " kcal"} partes={p.culpados.map((m) => Object.assign({}, m, { cor: coresMacro[m.id] }))} />}
+      {p.depois && p.depois.itens.length > 0 && (
+        <div>
+          {rotulo("O que entrou depois de a meta encher")}
+          {p.depois.itens.map((y, i) => (
+            <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, padding: "4px 8px", marginBottom: 4, ...blocoRelevo(null) }}>
+              <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{y.n}{y.parte ? <span style={{ color: "var(--cinza)", fontSize: 11 }}> (a parte que passou)</span> : null}</span>
+              <b style={{ color: cor }}>+{fmtKcal(y.v)}</b>
+            </div>
+          ))}
+        </div>
+      )}
+      {p.top.length > 0 && (
+        <div>
+          {rotulo("O que mais pesou no dia")}
+          {p.top.map((y, i) => (
+            <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, padding: "4px 8px", marginBottom: 4, ...blocoRelevo(null) }}>
+              <span style={{ fontFamily: FONTE_JOGO, color: cor, width: 16 }}>{i + 1}</span>
+              <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{y.n}</span>
+              <b>{fmtKcal(y.v)}</b><span style={{ color: "var(--cinza)", fontSize: 11.5 }}>{y.pct}%</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {p.refeicoes.length > 1 && <BarraPartes titulo="Por refeição" partes={p.refeicoes} />}
+      <div style={{ marginTop: 10 }}>
+        {p.ins.map((y, i) => (
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "7px 9px", marginBottom: 5, fontSize: 12.5, lineHeight: 1.45, ...blocoRelevo(y.cor || null) }}>
+            <span style={{ fontSize: 15, lineHeight: 1.2 }}>{y.ic}</span>
+            <span style={{ flex: 1, color: "var(--texto)" }}>{y.t}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 11, color: "var(--cinza2)", lineHeight: 1.4, marginTop: 4 }}>Leitura do que foi anotado, para você entender o dia. Não é orientação de dieta: essa é do nutricionista.</div>
+    </div>
+  );
+}
 function PainelBalanco({ p, cor }) {
   if (!p) return null;
   const coresMacro = { p: CORES_BALANCE.p, c: CORES_BALANCE.c, g: CORES_BALANCE.g, alc: CORES_BALANCE.alc || "#8A8F9E" };
@@ -43322,6 +43478,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
   const [macrosAberto, setMacrosAberto] = useState(false);
   const [macroPainel, setMacroPainel] = useState(null);
   const [balancoPainel, setBalancoPainel] = useState(null);
+  const [verExcesso, setVerExcesso] = useState(false);
   const [toast, setToast] = useState("");
   const toastT = useRef(null);
   const mostrar = (m) => { setToast(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(""), 2200); };
@@ -43570,11 +43727,15 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
 
               <div style={{ ...S.card, borderColor: passou ? "#FF4D6D" : "var(--borda)", position: "relative", overflow: "hidden" }}>
                 {meta && pct >= 0.98 && (
-                  <div className={passou ? "bb-pulsa" : ""} style={{ textAlign: "center", marginBottom: 10, padding: "8px 10px", borderRadius: 12, fontWeight: 800,
+                  <div onClick={passou ? () => setVerExcesso(!verExcesso) : undefined} role={passou ? "button" : undefined} aria-expanded={passou ? verExcesso : undefined}
+                    className={(passou && !verExcesso ? "bb-pulsa " : "") + (passou ? "vivo" : "")}
+                    style={{ textAlign: "center", marginBottom: 10, padding: "8px 10px", borderRadius: 12, fontWeight: 800, cursor: passou ? "pointer" : undefined,
                     background: passou ? "#FF4D6D22" : "#FFD23F22", border: "1px solid " + (passou ? "#FF4D6D" : "#FFD23F"), color: passou ? "#FF4D6D" : "#FFD23F" }}>
                     {passou ? "⚠ LIMITE PASSADO: +" + fmtKcal(t.k - meta.k) + " kcal acima da meta" : "🎯 META DO DIA ATINGIDA: a partir daqui, passa do objetivo"}
+                    {passou && <div style={{ fontSize: 11.5, fontWeight: 800, marginTop: 3, opacity: 0.9 }}>{verExcesso ? "▴ fechar" : "💡 toque para ver o que passou"}</div>}
                   </div>
                 )}
+                {passou && verExcesso && <PainelExcesso p={painelDoExcesso(t, meta, (nutricao.dias && nutricao.dias[diaVer] && nutricao.dias[diaVer].itens) || [], ob.id, gastoDoDiaUsado(atual), kg)} />}
                 <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
                   <CorpoBalance id="comida" cheio={pct} passou={passou} titulo="Comida" valor={fmtKcal(t.k) + " kcal"}
                     sub={meta ? (passou ? "meta " + fmtKcal(meta.k) : "faltam " + fmtKcal(meta.k - t.k)) : ""}
@@ -44450,6 +44611,41 @@ const VIDEO_ABERTURA = "abertura-v2.mp4";
 // abre, encerra a abertura em vez de prender alguém numa tela preta.
 // Movimento reduzido: sem abertura.
 function Abertura({ onFim }) {
+  const marca = useMemo(() => marcaAtiva(), []);
+  return marca ? <AberturaMarca marca={marca} onFim={onFim} /> : <AberturaVideo onFim={onFim} />;
+}
+// A vinheta com o nome e o logo do profissional: o logo bate de longe, o nome
+// sobe, e embaixo o crédito do sistema, sempre. Uns 3,4 s; um toque pula.
+function AberturaMarca({ marca, onFim }) {
+  const reduzido = useMemo(() => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }, []);
+  const acabou = useRef(false);
+  const fim = () => { if (acabou.current) return; acabou.current = true; onFim(); };
+  useEffect(() => { const t = setTimeout(fim, reduzido ? 1200 : 3400); return () => clearTimeout(t); }, []);
+  return (
+    <div onClick={fim} role="img" aria-label={marca.nome}
+      style={{ position: "fixed", inset: 0, zIndex: 90, cursor: "pointer", overflow: "hidden", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+        background: "radial-gradient(circle at 50% 42%, #2a0b2a 0%, #0b0418 55%, #060606 100%)", fontFamily: FONTE_TEXTO }}>
+      <style>{"@keyframes mkBate{0%{transform:scale(2.8);opacity:0;filter:blur(10px)}55%{transform:scale(.92);opacity:1;filter:blur(0)}75%{transform:scale(1.05)}100%{transform:scale(1)}}" +
+        "@keyframes mkSobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}" +
+        "@keyframes mkOnda{0%{transform:scale(.6);opacity:.7}100%{transform:scale(2.4);opacity:0}}" +
+        "@media (prefers-reduced-motion: reduce){.mk-a{animation:none!important;opacity:1!important}}"}</style>
+      <div style={{ position: "relative", width: 168, height: 168, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className="mk-a" style={{ position: "absolute", inset: 0, borderRadius: "50%", border: "3px solid #E1306C", animation: "mkOnda 1.4s .55s ease-out both" }} />
+        {marca.logo
+          ? <img className="mk-a" src={marca.logo} alt="" style={{ width: 168, height: 168, objectFit: "contain", filter: "drop-shadow(0 0 22px rgba(225,48,108,.55))", animation: "mkBate .9s .15s cubic-bezier(.2,.9,.3,1.2) both" }} />
+          : <div className="mk-a" style={{ fontSize: 86, fontFamily: FONTE_JOGO, color: "#fff", animation: "mkBate .9s .15s both" }}>{marca.nome.charAt(0).toUpperCase()}</div>}
+      </div>
+      <div className="mk-a" style={{ ...S.logo, fontFamily: FONTE_JOGO, fontSize: marca.nome.length > 18 ? 26 : 34, textAlign: "center", padding: "0 20px", marginTop: 22, lineHeight: 1.15,
+        animation: "mkSobe .6s .9s ease-out both" }}>{marca.nome}</div>
+      <div className="mk-a" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(46px + env(safe-area-inset-bottom))", textAlign: "center", padding: "0 20px", animation: "mkSobe .6s 1.5s ease-out both" }}>
+        <img src={LOGO_APP} alt="Treino Livre" style={{ height: 40, width: "auto", opacity: 0.9 }} />
+        <div style={{ color: "rgba(255,255,255,.7)", fontSize: 12, marginTop: 6, lineHeight: 1.4 }}>{CREDITO_SISTEMA}</div>
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: "calc(16px + env(safe-area-inset-bottom))", textAlign: "center", color: "rgba(255,255,255,.4)", fontSize: 11, letterSpacing: 1 }}>toque para pular</div>
+    </div>
+  );
+}
+function AberturaVideo({ onFim }) {
   const reduzido = useMemo(() => {
     try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
   }, []);
@@ -44961,6 +45157,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   const [alunoProf, setAlunoProf] = useState(null);
   const [souProf, setSouProf] = useState(() => { try { return localStorage.getItem(CHAVE_SOU_PROF) || ""; } catch (e) { return ""; } });
   const [modoProfV, setModoProfV] = useState(0);
+  const [marcaV, setMarcaV] = useState(0);
   const abrirRetrospectiva = () => {
     const r = retrospectivaAno(historico, anoDaRetrospectiva(Date.now()), exPorId);
     if (!r) { avisar("A retrospectiva aparece a partir de 3 treinos no ano."); return; }
@@ -47509,6 +47706,12 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     window.addEventListener("treinolivre:modoProf", f);
     return () => window.removeEventListener("treinolivre:modoProf", f);
   }, []);
+  useEffect(() => {
+    const f = () => setMarcaV((n) => n + 1);
+    window.addEventListener("treinolivre:marca", f);
+    return () => window.removeEventListener("treinolivre:marca", f);
+  }, []);
+  void marcaV;
   NUTRICAO_ATUAL = nutricao;
   const assinNutri = (() => { const d = (nutricao && nutricao.dias) || {}; const k = Object.keys(d).sort().slice(-2); return k.map((x) => x + ":" + ((d[x].itens || []).length) + ":" + (d[x].agua || 0)).join(","); })();
   useEffect(() => {
@@ -51140,6 +51343,49 @@ function quemMonta(area) {
 }
 function profMonta(area) { return parteProfLigada(area) && quemMonta(area) === "prof"; }
 let NUTRICAO_ATUAL = null;
+// ---------------- A MARCA DO PROFISSIONAL (2026-11-29f) ----------------
+// Pedido do dono: o treinador, o nutricionista ou a academia que usa o app põe
+// o nome e o logo dele onde está a marca do Treino Livre (a vinheta de
+// abertura, o topo da tela inicial, o resumo animado, o vídeo e a imagem do
+// story), e a menção de que o sistema é do Treino Livre, desenvolvido por
+// Carlos Jr., fica sempre. Só os alunos ligados a ele veem; quem treina
+// sozinho continua com a marca do app. O logo vem quadrado (256 px, PNG).
+const CHAVE_MARCA = "treinolivre:marca";
+const CREDITO_SISTEMA = "Sistema Treino Livre · desenvolvido por Carlos Jr. (@" + INSTAGRAM + ")";
+const CREDITO_CURTO = "com Treino Livre · @" + INSTAGRAM;
+function marcaValida(m) {
+  return !!(m && typeof m.nome === "string" && m.nome.trim() && m.nome.length <= 40
+    && (!m.logo || (typeof m.logo === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(m.logo) && m.logo.length <= 200000)));
+}
+function lerMarcaParceiro() {
+  try { const m = JSON.parse(localStorage.getItem(CHAVE_MARCA) || "null"); return marcaValida(m) ? m : null; } catch (e) { return null; }
+}
+let MARCA_PARCEIRO = lerMarcaParceiro();
+function guardarMarcaParceiro(m) {
+  const n = marcaValida(m) ? { nome: m.nome.trim(), logo: m.logo || "", prof: m.prof || "", em: m.em || 0 } : null;
+  const antes = JSON.stringify(MARCA_PARCEIRO);
+  MARCA_PARCEIRO = n;
+  try { if (n) localStorage.setItem(CHAVE_MARCA, JSON.stringify(n)); else localStorage.removeItem(CHAVE_MARCA); } catch (e) {}
+  if (antes !== JSON.stringify(n)) { try { window.dispatchEvent(new Event("treinolivre:marca")); } catch (e) {} }
+}
+// a marca de um pedido de profissional: só aprovado, e só com o nome
+function marcaDoProf(p) {
+  if (!p || p.status !== "aprovado" || !p.marca) return null;
+  const m = { nome: String(p.marca).trim(), logo: p.marcaLogo || "", prof: p.uid || "", em: p.marcaEm || 0 };
+  return marcaValida(m) ? m : null;
+}
+// a ordem para escolher a marca: o treinador vem antes do nutricionista
+function vinculosParaMarca(vs, ligada) {
+  return (vs || []).filter((v) => v.status === "ativo" && ligada(v.area === "nutri" ? "nutri" : "treino"))
+    .sort((a, b) => (a.area === "nutri" ? 1 : 0) - (b.area === "nutri" ? 1 : 0));
+}
+// a marca que vale agora: só com a área dos profissionais aberta
+function marcaAtiva() {
+  if (!MARCA_PARCEIRO) return null;
+  try { if (typeof algumaParteProf === "function" && !algumaParteProf()) return null; } catch (e) { return null; }
+  return MARCA_PARCEIRO;
+}
+// ---------------- FIM DA MARCA DO PROFISSIONAL ----------------
 function usaAreaProf() {
   if (!areaProfLigada()) return false;
   if (lerJsonLocal(CHAVE_VINCULOS_ALUNO, []).length) return true;
@@ -51157,6 +51403,15 @@ async function sincronizarAluno() {
   } catch (e) {}
   const vs = await contaApi.consultar("vinculos", "aluno", s.uid, s.idToken);
   gravarJsonLocal(CHAVE_VINCULOS_ALUNO, vs.map((v) => ({ uid: v.uid, prof: v.prof, profNome: v.profNome || "", status: v.status, consente: !!v.consente, area: v.area === "nutri" ? "nutri" : "treino" })));
+  try {
+    let marca = null;
+    for (const v of vinculosParaMarca(vs, parteProfLigada)) {
+      const p = await contaApi.lerEm("profissionais/" + v.prof, s.idToken).catch(() => null);
+      marca = marcaDoProf(p && Object.assign({}, p, { uid: v.prof }));
+      if (marca) break;
+    }
+    guardarMarcaParceiro(marca);
+  } catch (e) {}
   const es = vs.some((v) => v.status === "ativo") ? await contaApi.consultar("entregas", "aluno", s.uid, s.idToken) : [];
   // os recados precisam das regras versão 9: sem elas, o resto continua
   const rs = vs.some((v) => v.status === "ativo") ? await contaApi.consultar("recados", "aluno", s.uid, s.idToken).catch(() => []) : [];
@@ -51707,6 +51962,101 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
 }
 
 // A área do profissional: a carteira, os convites, o envio de treinos e o acompanhamento
+// O logo do profissional vira um quadrado de 256 px (PNG, com o fundo
+// transparente que a imagem tiver): pequeno para ir no documento dele.
+function logoQuadrado(arquivo) {
+  return new Promise((ok, erro) => {
+    const url = URL.createObjectURL(arquivo);
+    const im = new Image();
+    im.onload = () => {
+      const L = 256, c = document.createElement("canvas"); c.width = L; c.height = L;
+      const x = c.getContext("2d"); const e = Math.min(L / im.naturalWidth, L / im.naturalHeight);
+      const w = im.naturalWidth * e, hh = im.naturalHeight * e;
+      x.drawImage(im, (L - w) / 2, (L - hh) / 2, w, hh);
+      URL.revokeObjectURL(url);
+      let d = c.toDataURL("image/png");
+      if (d.length > 190000) d = c.toDataURL("image/webp", 0.85);
+      if (d.length > 190000 || !/^data:image\/(png|webp)/.test(d)) d = c.toDataURL("image/jpeg", 0.85);
+      ok(d);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Não deu para ler essa imagem.")); };
+    im.src = url;
+  });
+}
+function CartaoMarcaProf({ eu, avisar, onGravar }) {
+  const [aberto, setAberto] = useState(false);
+  const [nome, setNome] = useState((eu && eu.marca) || "");
+  const [logo, setLogo] = useState((eu && eu.marcaLogo) || "");
+  const [aceito, setAceito] = useState(false);
+  const [indo, setIndo] = useState(false);
+  const [previa, setPrevia] = useState(false);
+  if (!eu || eu.status !== "aprovado") return null;
+  const tem = !!eu.marca;
+  const salvar = async () => {
+    const n = nome.trim();
+    if (!n) { avisar("Escreva o nome que os seus alunos vão ver."); return; }
+    if (!aceito) { avisar("Marque a caixa dizendo que você tem o direito de usar esse nome e esse logo."); return; }
+    setIndo(true);
+    try { await onGravar({ marca: n.slice(0, 40), marcaLogo: logo || "", marcaEm: Date.now() }); avisar("🎨 Marca salva. Os seus alunos passam a ver na próxima vez que abrirem o app."); setAberto(false); }
+    catch (x) { avisar(erroDeConta(x.message) + (x.status === 403 ? " (O criador do app precisa publicar as regras versão 11 do Firebase.)" : "")); }
+    setIndo(false);
+  };
+  const tirar = async () => {
+    setIndo(true);
+    try { await onGravar({ marca: "", marcaLogo: "", marcaEm: Date.now() }); setNome(""); setLogo(""); avisar("Marca tirada: os seus alunos voltam a ver o Treino Livre."); }
+    catch (x) { avisar(erroDeConta(x.message)); }
+    setIndo(false);
+  };
+  return (
+    <div style={S.card}>
+      {previa && <AberturaMarca marca={{ nome: nome.trim() || "Seu nome", logo: logo }} onFim={() => setPrevia(false)} />}
+      <div style={S.label}>🎨 A sua marca no app dos seus alunos</div>
+      {!aberto ? (
+        <div>
+          {tem ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "8px 0" }}>
+              {eu.marcaLogo && <img src={eu.marcaLogo} alt="" style={{ width: 44, height: 44, objectFit: "contain", borderRadius: 8 }} />}
+              <div style={{ fontSize: 13.5, lineHeight: 1.45 }}><b>{eu.marca}</b><br /><span style={{ color: "var(--cinza)" }}>Os seus alunos veem esta marca.</span></div>
+            </div>
+          ) : <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "6px 0 8px" }}>Ponha o seu nome (ou o da sua academia) e o seu logo na abertura do app, no topo da tela inicial e no resumo animado dos seus alunos.</div>}
+          <button onClick={() => setAberto(true)} style={{ ...S.btnGhost, width: "100%" }}>{tem ? "✏️ Mudar a marca" : "🎨 Pôr a minha marca"}</button>
+        </div>
+      ) : (
+        <div style={{ marginTop: 8 }}>
+          <label style={{ fontSize: 13, fontWeight: 700, display: "block" }}>Nome que os alunos veem (até 40 letras)
+            <input value={nome} maxLength={40} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Studio Força Total" aria-label="Nome da marca" style={{ ...S.input, marginTop: 4 }} />
+          </label>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+            <div style={{ width: 64, height: 64, borderRadius: 12, ...blocoRelevo(null), display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flex: "none" }}>
+              {logo ? <img src={logo} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <span style={{ fontSize: 11, color: "var(--cinza)" }}>sem logo</span>}
+            </div>
+            <label style={{ ...S.btnGhost, flex: 1, textAlign: "center", cursor: "pointer", fontSize: 13 }}>
+              📷 {logo ? "Trocar o logo" : "Escolher o logo"}
+              <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => {
+                const f = e.target.files && e.target.files[0]; e.target.value = "";
+                if (!f) return;
+                try { setLogo(await logoQuadrado(f)); } catch (x) { avisar(x.message); }
+              }} />
+            </label>
+            {logo && <button onClick={() => setLogo("")} style={{ ...S.btnGhost, width: "auto", padding: "8px 10px", fontSize: 12 }}>Tirar</button>}
+          </div>
+          <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 6, lineHeight: 1.45 }}>Dica: logo quadrado, de preferência com fundo transparente (PNG).</div>
+          <div style={{ fontSize: 12.5, lineHeight: 1.5, marginTop: 10, padding: "8px 10px", ...blocoRelevo("#4DEBFF") }}>A menção <b>{CREDITO_SISTEMA}</b> continua aparecendo junto da sua marca.</div>
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.45, marginTop: 10, cursor: "pointer" }}>
+            <input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>Declaro que tenho o direito de usar este nome e este logo, e que respondo por eles.</span>
+          </label>
+          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+            <button onClick={() => setPrevia(true)} style={{ ...S.btnGhost, flex: "1 1 45%" }}>▶ Ver a vinheta</button>
+            <button onClick={salvar} disabled={indo} style={{ ...S.btn, flex: "1 1 45%" }}>{indo ? "Salvando…" : "Salvar"}</button>
+            {tem && <button onClick={tirar} disabled={indo} style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 12.5 }}>Tirar a marca (voltar ao Treino Livre)</button>}
+            <button onClick={() => setAberto(false)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12.5, cursor: "pointer", flex: "1 1 100%" }}>Fechar</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedirConfirmacao, onVoltar, onFichas }) {
   const [eu, setEu] = useState(undefined);
   const [cfg, setCfg] = useState({});
@@ -52038,6 +52388,11 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
           </>
         ) : <div style={{ fontSize: 13, color: "var(--cinza)" }}>Criando o seu código…</div>}
       </div>
+      <CartaoMarcaProf eu={eu} avisar={avisar} onGravar={async (campos) => {
+        const s = await sessao();
+        await contaApi.gravarEm("profissionais/" + s.uid, campos, s.idToken, "&currentDocument.exists=true");
+        setEu((e0) => Object.assign({}, e0, campos));
+      }} />
       <div style={S.card}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {!nutri && <button onClick={onFichas} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 13 }}>📋 Montar treinos (Fichas)</button>}
@@ -52301,6 +52656,7 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
         {p.status === "aprovado" && (
           <div style={{ marginTop: 8 }}>
             <div style={{ fontSize: 13.5, marginBottom: 6 }}>👥 <b>{n} {plural(n, "aluno", "alunos")}</b>{lim ? " de " + lim + " do plano" : ""}</div>
+            {p.marca && <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, marginBottom: 6 }}>{p.marcaLogo && <img src={p.marcaLogo} alt="" style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 6 }} />}<span>🎨 Os alunos dele veem a marca <b>{p.marca}</b></span></div>}
             <label style={{ fontSize: 12.5, fontWeight: 700, display: "block" }}>💳 Plano dele {!p.plano && <span style={{ color: "#FFB21A" }}>(marque depois que ele pagar)</span>}
               <select value={p.plano || ""} onChange={(e) => gravar(p, { plano: e.target.value, planoEm: Date.now() }, e.target.value ? "💳 Plano marcado." : "")} aria-label={"Plano de " + p.nome}
                 style={{ ...S.inputMini, width: "100%", fontSize: 13.5, marginTop: 4, padding: "9px" }}>
@@ -52316,6 +52672,7 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
                 <button onClick={() => { const m = window.prompt("Quantos alunos ele pode ter? (0 = o do plano)", String(p.limite || 0)); if (m !== null) gravar(p, { limite: Math.max(0, parseInt(m, 10) || 0) }, "Limite guardado."); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12 }}>👥 Outro limite de alunos</button>
                 <button onClick={() => { const m = window.prompt("Motivo do bloqueio (ele vê):", ""); if (m !== null) gravar(p, { status: "bloqueado", motivo: m.slice(0, 200), decididoEm: Date.now() }, "⛔ Bloqueado."); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, color: "var(--perigo)" }}>⛔ Bloquear</button>
+                {p.marca && <button onClick={() => pedirConfirmacao({ labelSim: "Tirar a marca", msg: "Tirar a marca \"" + p.marca + "\" do app dos alunos de " + p.nome + "? Eles voltam a ver o Treino Livre." }, () => gravar(p, { marca: "", marcaLogo: "", marcaEm: Date.now() }, "Marca tirada."))} style={{ ...S.btnGhost, flex: "1 1 100%", padding: "7px 6px", fontSize: 12 }}>🎨 Tirar a marca dele</button>}
               </div>
             )}
             {aberto === p.uid && meus.map((v) => (

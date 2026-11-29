@@ -38,6 +38,14 @@ abre como sempre. Ele liga quando a chave do projeto entra no `index.html`
    não dão acesso a nada: quem protege são as regras do passo 6) e entram no
    `index.html`.
 
+## Regras novas (versão 11, 29/11/2026): a marca do profissional
+
+O treinador, o nutricionista ou a academia pode pôr o nome e o logo dele no app
+dos alunos. Para isso a versão 11 (ela já leva a 10, a 9 e a 8). Mesmo passo:
+Firestore Database › Regras › apague tudo › cole o `firebase/firestore.rules`
+inteiro › Publicar. Sem ela, o profissional vê "publique as regras versão 11"
+ao salvar a marca, e o resto continua funcionando.
+
 ## Regras novas (versão 10, 29/11/2026): o nutricionista
 
 A parte de nutrição precisa da versão 10 (ela já leva a 9 e a 8). Mesmo passo:

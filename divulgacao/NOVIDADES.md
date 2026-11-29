@@ -16,6 +16,41 @@
 
 ---
 
+## 2026-11-29g — Troque de app sem perder o histórico: treinos, comida e alunos
+
+**Em uma frase:** dá para trazer o histórico de treinos, o diário de comida e a
+lista de alunos de outros apps para o Treino Livre, e levar os seus treinos
+numa planilha aberta.
+
+**O que mudou:**
+- **Treinos de outro app**: além do Strong, do Hevy e do FitNotes, agora o
+  JEFIT e as planilhas em português (data, treino, exercício, série, carga,
+  repetições). E a **planilha do Treino Livre**: um modelo aberto, uma linha por
+  série, que qualquer academia ou treinador consegue gerar no Excel ou no Google
+  Planilhas. O app também exporta os seus treinos nesse formato.
+- **Comida de outro app**: o diário exportado do MyFitnessPal, do Cronometer, do
+  Lose It, do FatSecret ou de uma planilha entra no Body Balance, dia por dia e
+  na refeição certa. Importar de novo não duplica, e dá para desfazer.
+- **O treinador que vem de outro sistema**: cola a lista dos alunos (nome,
+  telefone, e-mail) ou escolhe a planilha, e sai um convite pronto para cada um,
+  pelo WhatsApp ou por e-mail.
+
+**Por que importa para quem treina:** anos de treino não se perdem na troca:
+recordes, evolução e sugestão de carga continuam de onde estavam.
+
+**Como usar:** treinos em Ajustes › Vim de outro app; comida em Balance ›
+Perfil › Trazer a comida de outro app; treinador em Área do profissional ›
+Convide os seus alunos › Vim de outro sistema.
+
+**Ideias de vídeo:** "saí do app X e trouxe 3 anos de treino em 10 segundos";
+o diário de comida inteiro entrando no Body Balance.
+
+**Não prometer:** a importação é por arquivo exportado (CSV): o app não entra na
+conta de outro aplicativo. Ficha em papel ou print vai pela leitura da IA. A
+área do treinador ainda não está aberta para todos.
+
+---
+
 ## 2026-11-29f — Toque no "limite passado" e entenda o que passou; e a marca do treinador no app dos alunos
 
 **Em uma frase:** no Body Balance, o aviso de "limite passado" abre um painel

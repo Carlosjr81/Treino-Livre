@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29f";
+const VERSAO_APP = "2026-11-29g";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -3047,26 +3047,181 @@ function diaStr(x) { const dd = new Date(x); return dd.getFullYear() + "-" + (dd
 
 // Campo canônico -> como cada app o chama. Nome novo entra aqui, não num `if`.
 const COLUNAS_IMPORT = {
-  data: ["date", "start_time", "data", "workout date"],
-  treino: ["workout name", "title", "workout", "treino"],
-  exercicio: ["exercise name", "exercise_title", "exercise", "exercicio", "exercício"],
-  ordem: ["set order", "set_index", "set", "serie"],
-  reps: ["reps", "repetitions", "repeticoes", "repetições"],
-  segundos: ["seconds", "duration_seconds", "time", "tempo"],
-  tipo: ["set_type", "kind", "tipo"],
+  data: ["date", "start_time", "data", "workout date", "dia", "day", "data do treino"],
+  treino: ["workout name", "title", "workout", "treino", "workout_name", "rotina", "ficha", "routine"],
+  exercicio: ["exercise name", "exercise_title", "exercise", "exercicio", "exercício", "exercise_name", "nome do exercicio"],
+  ordem: ["set order", "set_index", "set", "serie", "set number", "series"],
+  reps: ["reps", "repetitions", "repeticoes", "repetições", "repeticao"],
+  segundos: ["seconds", "duration_seconds", "time", "tempo", "segundos"],
+  tipo: ["set_type", "kind", "tipo", "aquecimento", "iswarmup", "warmup"],
   unidade: ["weight unit", "unit", "unidade"],
-  duracao: ["duration"],
-  obs: ["notes", "exercise_notes", "observacao"],
+  duracao: ["duration", "duracao", "duracao (min)"],
+  obs: ["notes", "exercise_notes", "observacao", "obs", "nota"],
 };
+// O formato aberto do Treino Livre (2026-11-29g, pedido do dono: "algo
+// compatível entre esse tipo de aplicativo, ou algo novo que funcione"). Uma
+// planilha que qualquer app, academia ou profissional consegue gerar (Excel,
+// Google Planilhas), e que o próprio app exporta: entrar e sair sem perder o
+// histórico. Ponto e vírgula e vírgula decimal, o jeito do Excel em português.
+const CABECALHO_MODELO = ["data", "treino", "exercicio", "serie", "carga_kg", "repeticoes", "segundos", "aquecimento", "observacao"];
+const campoCsvModelo = (v) => { const t = String(v == null ? "" : v); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+function csvModeloTreinos(historico, nomeDe) {
+  const p2 = (n) => String(n).padStart(2, "0");
+  const linhas = [CABECALHO_MODELO.join(";")];
+  (historico || []).slice().sort((a, b) => (a.data || 0) - (b.data || 0)).forEach((tr) => {
+    const d = new Date(tr.data || 0);
+    const dt = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+    (tr.itens || []).forEach((it) => (it.series || []).forEach((s, i) => {
+      linhas.push([dt, tr.nome || "Treino", nomeDe(it.exercicioId) || it.nomeOriginal || it.exercicioId, i + 1,
+        s.peso ? String(s.peso).replace(".", ",") : "", s.reps || "", s.segundos || "", s.aquec ? "sim" : "", it.obs || ""].map(campoCsvModelo).join(";"));
+    }));
+  });
+  return "\uFEFF" + linhas.join("\r\n");
+}
+const MODELO_EXEMPLO = "\uFEFF" + CABECALHO_MODELO.join(";") + "\r\n2026-11-20 18:30;Treino A;Supino reto;1;40;12;;sim;\r\n2026-11-20 18:30;Treino A;Supino reto;2;60;10;;;banco 4\r\n2026-11-20 18:30;Treino A;Prancha;1;;;45;;\r\n";
 
 // As colunas de peso, e a unidade que o nome de cada uma já entrega.
 const PESOS_IMPORT = [
   { nome: "weight_kg", un: "kg" }, { nome: "weight (kg)", un: "kg" }, { nome: "peso (kg)", un: "kg" },
   { nome: "weight_lbs", un: "lb" }, { nome: "weight (lbs)", un: "lb" }, { nome: "weight_lb", un: "lb" },
+  { nome: "carga_kg", un: "kg" }, { nome: "carga (kg)", un: "kg" }, { nome: "peso_kg", un: "kg" }, { nome: "weight(kg)", un: "kg" }, { nome: "weight(lbs)", un: "lb" },
   { nome: "weight", un: null }, { nome: "peso", un: null }, { nome: "carga", un: null },
 ];
 
 const LB_EM_KG = 0.45359237;
+
+// ---------------- A COMIDA DE OUTRO APP (2026-11-29g) ----------------
+// O diário exportado do MyFitnessPal, do Cronometer, do Lose It, do FatSecret
+// ou de qualquer planilha com data e calorias vira itens do Body Balance. Pelo
+// NOME da coluna, como o dos treinos. Cada linha é um item (o alimento, ou a
+// refeição inteira quando o app só exporta o total da refeição), no dia e na
+// refeição certos; o id sai do conteúdo, e importar de novo não duplica.
+const COLUNAS_COMIDA = {
+  data: ["date", "data", "day", "dia"],
+  hora: ["time", "hora"],
+  refeicao: ["meal", "refeicao", "group", "type", "tipo", "meal name"],
+  nome: ["food name", "food", "name", "alimento", "descricao", "description", "item", "nome"],
+  kcal: ["calories", "energy (kcal)", "kcal", "calorias", "energia (kcal)", "energia", "calories (kcal)", "cals"],
+  kj: ["energy (kj)", "kj", "energia (kj)"],
+  p: ["protein (g)", "protein", "proteina", "proteinas", "proteina (g)", "proteinas (g)"],
+  c: ["carbohydrates (g)", "carbs (g)", "carbohydrate (g)", "carbs", "carbohydrates", "carbohydrate", "carboidratos", "carboidrato", "carboidratos (g)", "carb (g)"],
+  g: ["fat (g)", "fat", "total fat (g)", "total fat", "gordura", "gorduras", "gorduras totais", "gordura (g)", "gorduras totais (g)"],
+};
+const HORA_REFEICAO_IMPORT = { cafe: 8, almoco: 12.5, lanche: 16, jantar: 20, ceia: 22 };
+function refeicaoDoTexto(t, hora) {
+  const s = semAcento(String(t || "")).toLowerCase();
+  if (/breakfast|cafe|desjejum|manha|morning/.test(s)) return "cafe";
+  if (/lunch|almoc/.test(s)) return "almoco";
+  if (/dinner|jantar|janta|supper/.test(s)) return "jantar";
+  if (/ceia|late|night/.test(s)) return "ceia";
+  if (/snack|lanche|merenda|between/.test(s)) return hora >= 21 ? "ceia" : "lanche";
+  if (hora != null) return (REFEICOES_BALANCE.find((r) => hora < r.ate) || REFEICOES_BALANCE[REFEICOES_BALANCE.length - 1]).id;
+  return "lanche";
+}
+function interpretarCsvComida(texto) {
+  const sep = separadorCsv(texto);
+  const linhas = lerCsv(texto, sep);
+  if (linhas.length < 2) return { erro: "O arquivo está vazio ou não é um CSV." };
+  const cab = linhas[0].map(chaveColuna);
+  const col = {};
+  Object.keys(COLUNAS_COMIDA).forEach((campo) => {
+    for (const ap of COLUNAS_COMIDA[campo]) { const i = cab.indexOf(ap); if (i >= 0) { col[campo] = i; break; } }
+  });
+  if (col.data == null || (col.kcal == null && col.kj == null && col.p == null)) return { erro: "Não achei as colunas de data e de calorias. Confira se é o diário de comida exportado pelo outro app." };
+  let formato = "Planilha";
+  if (cab.indexOf("energy (kcal)") >= 0) formato = "Cronometer";
+  else if (cab.indexOf("meal") >= 0 && cab.indexOf("calories") >= 0 && col.nome == null) formato = "MyFitnessPal";
+  else if (cab.indexOf("name") >= 0 && cab.indexOf("type") >= 0) formato = "Lose It";
+  else if (cab.indexOf("calories") >= 0 && col.nome != null) formato = "FatSecret ou parecido";
+  const nomesRef = { cafe: "Café da manhã", almoco: "Almoço", lanche: "Lanche", jantar: "Jantar", ceia: "Ceia" };
+  const dias = {};
+  let itens = 0, ignoradas = 0, kcalTot = 0;
+  for (let r = 1; r < linhas.length; r++) {
+    const ln = linhas[r];
+    const quando = dataDoCsv(ln[col.data]);
+    const nome0 = col.nome != null ? String(ln[col.nome] || "").trim() : "";
+    if (quando == null || /^(total|totals|totais|daily total)$/i.test(nome0)) { ignoradas++; continue; }
+    const p = col.p != null ? numeroCsv(ln[col.p]) : 0, c = col.c != null ? numeroCsv(ln[col.c]) : 0, g = col.g != null ? numeroCsv(ln[col.g]) : 0;
+    let k = col.kcal != null ? numeroCsv(ln[col.kcal]) : col.kj != null ? numeroCsv(ln[col.kj]) / 4.184 : 0;
+    if (!k) k = p * 4 + c * 4 + g * 9;
+    if (!(k > 0) || k > 6000) { ignoradas++; continue; }
+    let hora = null;
+    if (col.hora != null) { const m = String(ln[col.hora] || "").match(/(\d{1,2}):(\d{2})/); if (m) hora = +m[1] + +m[2] / 60; }
+    const ref = refeicaoDoTexto(col.refeicao != null ? ln[col.refeicao] : "", hora);
+    const d0 = new Date(quando);
+    const hr = hora != null ? hora : HORA_REFEICAO_IMPORT[ref];
+    const t = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate(), Math.floor(hr), Math.round((hr % 1) * 60)).getTime();
+    const dia = diaLocal(t);
+    const n = nome0 || (nomesRef[ref] + " (importado)");
+    const item = { id: idDeImportacao("comida|" + ln.join("|") + "|" + r), n: n.slice(0, 80), k: Math.round(k), p: Math.round(p * 10) / 10, c: Math.round(c * 10) / 10, g: Math.round(g * 10) / 10, alc: 0, q: 1, t: t, r: ref, de: "importado" };
+    (dias[dia] = dias[dia] || []).push(item);
+    itens++; kcalTot += item.k;
+  }
+  const chaves = Object.keys(dias).sort();
+  if (!itens) return { erro: "Nenhuma linha com data e calorias para trazer." };
+  return { dias: dias, formato: formato, itens: itens, ignoradas: ignoradas, de: chaves[0], ate: chaves[chaves.length - 1], nDias: chaves.length, mediaKcal: Math.round(kcalTot / chaves.length) };
+}
+// Junta no diário sem repetir o que já está lá (o id), e devolve os ids novos para desfazer
+function juntarComidaImportada(nutricao, res) {
+  const n = Object.assign({}, nutricao || {}, { dias: Object.assign({}, (nutricao && nutricao.dias) || {}) });
+  const ids = [];
+  let repetidos = 0;
+  Object.keys(res.dias || {}).forEach((d) => {
+    const dia = Object.assign({ itens: [] }, n.dias[d] || {});
+    const ja = new Set((dia.itens || []).map((x) => x.id));
+    const novos = res.dias[d].filter((x) => { if (ja.has(x.id)) { repetidos++; return false; } return true; });
+    if (!novos.length) return;
+    dia.itens = (dia.itens || []).concat(novos);
+    n.dias[d] = dia;
+    novos.forEach((x) => ids.push(x.id));
+  });
+  return { nutricao: n, ids: ids, repetidos: repetidos };
+}
+function tirarComidaImportada(nutricao, ids) {
+  const fora = new Set(ids || []);
+  const dias = {};
+  Object.keys((nutricao && nutricao.dias) || {}).forEach((d) => {
+    const dia = nutricao.dias[d];
+    dias[d] = Object.assign({}, dia, { itens: (dia.itens || []).filter((x) => !fora.has(x.id)) });
+  });
+  return Object.assign({}, nutricao, { dias: dias });
+}
+// ---------------- FIM DA COMIDA DE OUTRO APP ----------------
+
+// ---------------- A LISTA DE ALUNOS DO PROFISSIONAL (2026-11-29g) ----------------
+// O profissional que vem de outro sistema tem a lista dos alunos numa planilha.
+// Ela vira um convite por aluno (WhatsApp com a mensagem pronta), sem servidor:
+// os treinos de cada aluno são dele, e cada um entra com o próprio código.
+function foneBr(t) {
+  let d = String(t || "").replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) d = "55" + d;
+  return d.length >= 12 && d.length <= 13 && d.indexOf("55") === 0 ? d : "";
+}
+function lerListaAlunos(texto) {
+  const linhas = String(texto || "").replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const out = [], vistos = new Set();
+  linhas.forEach((l, i) => {
+    const partes = l.split(/[;,\t]/).map((x) => x.trim()).filter(Boolean);
+    let nome = "", fone = "", email = "";
+    partes.forEach((x) => {
+      if (!email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)) email = x.toLowerCase();
+      else if (!fone && foneBr(x)) fone = foneBr(x);
+      else if (!nome && /[a-zà-ú]/i.test(x)) nome = x;
+    });
+    if (i === 0 && /^(nome|name|aluno)$/i.test(semAcento(nome)) && !fone && !email) return; // o cabeçalho
+    if (!nome && !fone && !email) return;
+    const chave = fone || email || nome.toLowerCase();
+    if (vistos.has(chave)) return;
+    vistos.add(chave);
+    out.push({ nome: nome.slice(0, 80), fone: fone, email: email });
+  });
+  return out.slice(0, 300);
+}
+function textoConviteAluno(nome, profNome, link, codigo, nutri) {
+  const pn = String(nome || "").split(" ")[0];
+  return "Oi" + (pn ? ", " + pn : "") + "! Agora " + (nutri ? "as suas metas de alimentação vão" : "os seus treinos vão") + " pelo Treino Livre. Toque no link, crie a sua conta e entre com o meu código " + codigo + ":\n" + link + (profNome ? "\n\n" + profNome : "");
+}
+// ---------------- FIM DA LISTA DE ALUNOS ----------------
 
 // RFC 4180: campo entre aspas pode ter o separador, quebra de linha e aspas
 // dobradas ("" vale uma aspa). Um `split(",")` simples parte o nome de um
@@ -3159,6 +3314,8 @@ function idDeImportacao(chave) {
 }
 
 const ehAquecimentoImport = (t) => /warm|aquec|^w$/i.test(String(t || "").trim());
+// Na coluna "aquecimento" da planilha, um sim basta (na de ordem, "1" é a série 1)
+const marcaAquecimento = (t) => ehAquecimentoImport(t) || /^(sim|s|x|true|1)$/i.test(String(t || "").trim());
 
 // `acharId(nome)` resolve o nome do exercício no catálogo daqui e devolve o id
 // ou null. Entra por parâmetro para esta função continuar pura — e para o
@@ -3189,6 +3346,7 @@ function interpretarCsvTreinos(texto, acharId, opcoes) {
   if (cab.indexOf("exercise_title") >= 0) formato = "Hevy";
   else if (cab.indexOf("exercise name") >= 0 && cab.indexOf("set order") >= 0) formato = "Strong";
   else if (cab.indexOf("exercise") >= 0 && cab.indexOf("category") >= 0) formato = "FitNotes";
+  else if (cab.indexOf("carga_kg") >= 0) formato = "Planilha do Treino Livre";
 
   // a unidade: a do nome da coluna manda; depois a coluna de unidade da
   // linha; e só então a que a pessoa escolheu na tela
@@ -3252,7 +3410,7 @@ function interpretarCsvTreinos(texto, acharId, opcoes) {
     // isometria e aeróbico vêm só com segundos; o resto é peso × reps — a
     // mesma distinção que `ehTempo` faz no resto do app
     const s = segs && !reps ? { segundos: segs } : { peso: peso, reps: reps };
-    if (col.tipo != null && ehAquecimentoImport(ln[col.tipo])) s.aquec = true;
+    if (col.tipo != null && marcaAquecimento(ln[col.tipo])) s.aquec = true;
     else if (col.ordem != null && ehAquecimentoImport(ln[col.ordem])) s.aquec = true;
     item.series.push(s);
     series++;
@@ -19533,7 +19691,13 @@ function CartaoRecursos() {
 // exercício criado aqui com `custom-imp-…`, então remover exatamente o que
 // entrou é uma linha. Era isso ou um aviso em vermelho dizendo que não tem
 // volta — e aviso não conserta dado nenhum.
-function ImportarDeOutroApp({ todos, onAplicar, onDesfazer, onBaixarBackup, avisar }) {
+function ImportarDeOutroApp({ todos, historico, onAplicar, onDesfazer, onBaixarBackup, avisar }) {
+  const baixarModelo = () => { baixarArquivo(new Blob([MODELO_EXEMPLO], { type: "text/csv;charset=utf-8" }), "treino-livre-planilha-modelo.csv"); avisar("📄 Planilha modelo baixada. Preencha uma linha por série e traga de volta aqui."); };
+  const exportar = () => {
+    const nomeDe = (id) => { const e = (todos || []).find((x) => x.id === id); return e ? e.nome : ""; };
+    baixarArquivo(new Blob([csvModeloTreinos(historico || [], nomeDe)], { type: "text/csv;charset=utf-8" }), "treino-livre-treinos.csv");
+    avisar("📤 Seus treinos foram baixados em planilha (abre no Excel e no Google Planilhas).");
+  };
   const [res, setRes] = useState(null);
   const [nomeArq, setNomeArq] = useState("");
   const [texto, setTexto] = useState("");
@@ -19612,9 +19776,12 @@ function ImportarDeOutroApp({ todos, onAplicar, onDesfazer, onBaixarBackup, avis
     <div style={S.card}>
       <div style={S.label}>Vim de outro app</div>
       <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.6, margin: "8px 0 12px" }}>
-        Já treinava com o <b>Strong</b>, o <b>Hevy</b> ou o <b>FitNotes</b>? Exporte o CSV
-        lá e traga para cá. Recorde, evolução e sugestão de carga saem do histórico —
-        sem ele, o app começa do zero com quem já tem anos de treino.
+        Já treinava com o <b>Strong</b>, o <b>Hevy</b>, o <b>FitNotes</b>, o <b>JEFIT</b> ou
+        anotava numa <b>planilha</b>? Exporte o CSV lá e traga para cá. Recorde, evolução
+        e sugestão de carga saem do histórico: você não perde nada ao trocar de app.
+      </div>
+      <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.55, margin: "0 0 12px" }}>
+        <b style={{ color: "var(--texto)" }}>O seu app não exporta?</b> Ficha no papel ou em print: Fichas › dentro de um treino › "Tenho a ficha no papel ou num print". Histórico em planilha: use a <b>planilha do Treino Livre</b> (uma linha por série), que qualquer academia ou treinador consegue gerar.
       </div>
 
       <input ref={entradaRef} type="file" accept=".csv,text/csv,text/plain" style={{ display: "none" }}
@@ -19625,6 +19792,12 @@ function ImportarDeOutroApp({ todos, onAplicar, onDesfazer, onBaixarBackup, avis
         <button style={S.btnGhost} onClick={() => entradaRef.current && entradaRef.current.click()}>
           📄 Escolher o arquivo CSV
         </button>
+      )}
+      {!res && (
+        <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+          <button style={{ ...S.btnGhost, flex: 1, minWidth: 140, fontSize: 12.5 }} onClick={baixarModelo}>⬇ Planilha modelo</button>
+          {(historico || []).length > 0 && <button style={{ ...S.btnGhost, flex: 1, minWidth: 140, fontSize: 12.5 }} onClick={exportar}>📤 Levar meus treinos (CSV)</button>}
+        </div>
       )}
 
       {feito && (
@@ -20140,7 +20313,7 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
         </div>
       </div>
 
-      <ImportarDeOutroApp todos={todos} onAplicar={onImportarCsv} onDesfazer={onDesfazerCsv}
+      <ImportarDeOutroApp todos={todos} historico={historico} onAplicar={onImportarCsv} onDesfazer={onDesfazerCsv}
         onBaixarBackup={onBaixarBackup} avisar={avisar} />
 
       <div id="aj-app" style={{ ...S.card, scrollMarginTop: 90 }}>
@@ -43468,6 +43641,64 @@ function EscolhaCategoria({ perfil, mudarPerfil }) {
     </div>
   );
 }
+// O diário de comida de outro app entra no Body Balance (2026-11-29g): o
+// arquivo é lido no aparelho, a prévia diz quantos dias e itens, e dá para
+// desfazer. Ninguém fica preso no app antigo por causa do histórico.
+function ImportarComidaDeOutroApp({ nutricao, setNutricao, avisar }) {
+  const [res, setRes] = useState(null);
+  const [nomeArq, setNomeArq] = useState("");
+  const [feito, setFeito] = useState(null);
+  const entradaRef = useRef(null);
+  const escolher = (arq) => {
+    if (!arq) return;
+    setFeito(null);
+    setNomeArq(arq.name || "arquivo.csv");
+    const fr = new FileReader();
+    fr.onload = () => { const r = interpretarCsvComida(String(fr.result || "")); if (r.erro) { avisar(r.erro); setRes(null); return; } setRes(r); };
+    fr.onerror = () => avisar("Não consegui ler esse arquivo.");
+    fr.readAsText(arq);
+  };
+  const aplicar = () => {
+    const j = juntarComidaImportada(nutricao, res);
+    setNutricao(j.nutricao);
+    setFeito({ novos: j.ids.length, repetidos: j.repetidos, ids: j.ids });
+    setRes(null);
+  };
+  const dt = (d) => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+  return (
+    <div style={S.card}>
+      <div style={{ ...S.label, marginBottom: 6 }}>📥 Trazer a comida de outro app</div>
+      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.55, marginBottom: 10 }}>
+        Anotava no <b>MyFitnessPal</b>, no <b>Cronometer</b>, no <b>Lose It</b>, no <b>FatSecret</b> ou numa planilha? Exporte o diário em CSV (com data e calorias; proteína, carboidrato e gordura se houver) e traga para cá: cada dia entra no Body Balance, e o gasto pelo corpo já começa a aprender com ele.
+      </div>
+      <input ref={entradaRef} type="file" accept=".csv,text/csv,text/plain" style={{ display: "none" }} aria-hidden="true" tabIndex={-1}
+        onChange={(e) => { const a = e.target.files && e.target.files[0]; e.target.value = ""; escolher(a); }} />
+      {!res && <button style={{ ...S.btnGhost, width: "100%" }} onClick={() => entradaRef.current && entradaRef.current.click()}>📄 Escolher o arquivo CSV</button>}
+      {res && (
+        <div>
+          <div style={{ background: "var(--input)", border: "1px solid var(--borda)", borderRadius: 12, padding: 12, marginBottom: 10, fontSize: 13, lineHeight: 1.6 }}>
+            <b>{res.formato === "Planilha" ? "Planilha" : "Arquivo do " + res.formato}</b> · {nomeArq}<br />
+            <b>{res.nDias} {plural(res.nDias, "dia", "dias")}</b> · {res.itens} {plural(res.itens, "item", "itens")} · média de {fmtKcal(res.mediaKcal)} kcal por dia<br />
+            de {dt(res.de)} a {dt(res.ate)}
+            {res.ignoradas > 0 && <span><br />{res.ignoradas} {plural(res.ignoradas, "linha ficou", "linhas ficaram")} de fora (sem data ou sem calorias, ou a linha de total)</span>}
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button style={{ ...S.btn, flex: 2 }} onClick={aplicar}>✓ Trazer para o Body Balance</button>
+            <button style={{ ...S.btnGhost, flex: 1 }} onClick={() => setRes(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {feito && (
+        <div style={{ background: "var(--ok-bg)", border: "1px solid var(--ok)", borderRadius: 12, padding: 12, marginTop: 10 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ok)" }}>✓ {feito.novos} {plural(feito.novos, "item entrou", "itens entraram")} no seu diário</div>
+          {feito.repetidos > 0 && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 4 }}>{feito.repetidos} já {plural(feito.repetidos, "estava", "estavam")} aqui e {plural(feito.repetidos, "ficou", "ficaram")} de fora.</div>}
+          <button style={{ ...S.btnGhost, marginTop: 10, fontSize: 13 }} onClick={() => { const ids = feito.ids; setNutricao((n) => tirarComidaImportada(n, ids)); setFeito(null); avisar("↩ Importação desfeita."); }}>↩ Desfazer esta importação</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pesoCorporal, medidas, corredor, sessao, avisar, pedirConfirmacao, onPercurso, onEsteira, sincronizarRelogio, onResumoDia, onJuntar }) {
   const [secao, setSecao] = useState("hoje");
   const [janela, setJanela] = useState(null);
@@ -44091,6 +44322,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                 onAplicar={(tipo) => { mudarDia(hoje, (d) => Object.assign({}, d, { insulina: (d.insulina || []).concat([{ t: Date.now(), tipo: tipo }]).slice(-20) })); mostrar("💉 Aplicação marcada"); mandarDepois.current = true; }}
                 onTirarAplicacao={(t) => { mudarDia(hoje, (d) => Object.assign({}, d, { insulina: (d.insulina || []).filter((x) => x.t !== t) })); mandarDepois.current = true; }}
                 onHipo={() => mudarDia(hoje, (d) => Object.assign({}, d, { hipo: (d.hipo || []).concat([{ t: Date.now() }]).slice(-20) }))} />}
+              <ImportarComidaDeOutroApp nutricao={nutricao} setNutricao={setNutricao} avisar={avisar} />
               {sincronizarRelogio && (
                 <div style={S.card}>
                   <div style={{ ...S.label, marginBottom: 6 }}>⌚ No relógio</div>
@@ -52057,6 +52289,46 @@ function CartaoMarcaProf({ eu, avisar, onGravar }) {
     </div>
   );
 }
+// Vindo de outro sistema, o profissional tem os alunos numa planilha: cola a
+// lista (ou escolhe o CSV) e sai um convite pronto por aluno, no WhatsApp de
+// cada um. Os treinos e os registros de cada aluno continuam sendo dele: cada
+// um traz o próprio histórico pelos Ajustes › Vim de outro app.
+function ConviteEmLote({ link, codigo, profNome, nutri, copiar }) {
+  const [aberto, setAberto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [enviados, setEnviados] = useState({});
+  const entradaRef = useRef(null);
+  const lista = lerListaAlunos(texto);
+  if (!aberto) return <button onClick={() => setAberto(true)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>👥 Vim de outro sistema: convidar vários de uma vez</button>;
+  return (
+    <div style={{ marginTop: 10, borderTop: "1px solid var(--borda)", paddingTop: 10 }}>
+      <div style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 8 }}>Cole a lista dos seus alunos (uma pessoa por linha: <b>nome; telefone; e-mail</b>), ou escolha a planilha exportada do sistema antigo em CSV. Sai um convite pronto para cada um.</div>
+      <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={5} placeholder={"Ana Souza; (11) 98888-7777\nBruno Lima; bruno@email.com"} style={{ ...S.input, width: "100%", fontSize: 13, resize: "vertical" }} />
+      <input ref={entradaRef} type="file" accept=".csv,text/csv,text/plain" style={{ display: "none" }} aria-hidden="true" tabIndex={-1}
+        onChange={(e) => { const a = e.target.files && e.target.files[0]; e.target.value = ""; if (!a) return; const fr = new FileReader(); fr.onload = () => setTexto(String(fr.result || "")); fr.readAsText(a); }} />
+      <button onClick={() => entradaRef.current && entradaRef.current.click()} style={{ ...S.btnGhost, width: "100%", marginTop: 6, fontSize: 13 }}>📄 Escolher a planilha (CSV)</button>
+      {lista.length > 0 && <div style={{ ...S.label, margin: "12px 0 6px" }}>{lista.length} {plural(lista.length, "aluno", "alunos")} · {Object.keys(enviados).length} {plural(Object.keys(enviados).length, "convidado", "convidados")}</div>}
+      {lista.map((a, i) => {
+        const msg = textoConviteAluno(a.nome, profNome, link, codigo, nutri);
+        const chave = a.fone || a.email || a.nome;
+        const marcar = () => setEnviados((e) => Object.assign({}, e, { [chave]: true }));
+        return (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid var(--borda)" }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13.5, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{enviados[chave] ? "✓ " : ""}{a.nome || a.email || a.fone}</div>
+              <div style={{ fontSize: 11.5, color: "var(--cinza)" }}>{a.fone ? "+" + a.fone : a.email || "sem contato"}</div>
+            </div>
+            {a.fone && <a href={"https://wa.me/" + a.fone + "?text=" + encodeURIComponent(msg)} target="_blank" rel="noopener noreferrer" onClick={marcar} style={{ ...S.btnGhost, width: "auto", padding: "8px 10px", fontSize: 12.5, textDecoration: "none" }}>WhatsApp</a>}
+            {!a.fone && a.email && <a href={"mailto:" + a.email + "?subject=" + encodeURIComponent("Convite para o Treino Livre") + "&body=" + encodeURIComponent(msg)} onClick={marcar} style={{ ...S.btnGhost, width: "auto", padding: "8px 10px", fontSize: 12.5, textDecoration: "none" }}>E-mail</a>}
+            <button onClick={() => { copiar(msg, "Convite copiado."); marcar(); }} style={{ ...S.btnGhost, width: "auto", padding: "8px 10px", fontSize: 12.5 }}>Copiar</button>
+          </div>
+        );
+      })}
+      <div style={{ fontSize: 11.5, color: "var(--cinza2)", marginTop: 8, lineHeight: 1.45 }}>A lista fica só no seu aparelho, nada vai para o servidor. Cada aluno traz o próprio histórico de treinos em Ajustes › Vim de outro app, e a comida em Balance › Perfil.</div>
+    </div>
+  );
+}
+
 function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedirConfirmacao, onVoltar, onFichas }) {
   const [eu, setEu] = useState(undefined);
   const [cfg, setCfg] = useState({});
@@ -52385,6 +52657,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
               <button onClick={mandarConvite} style={{ ...S.btn, flex: 2 }}>📤 Mandar o convite</button>
               <button onClick={() => copiar(link, "Link copiado.")} style={{ ...S.btnGhost, flex: 1 }}>Copiar link</button>
             </div>
+            <ConviteEmLote link={link} codigo={convite.uid} profNome={(eu && eu.nome) || ""} nutri={nutri} copiar={copiar} />
           </>
         ) : <div style={{ fontSize: 13, color: "var(--cinza)" }}>Criando o seu código…</div>}
       </div>

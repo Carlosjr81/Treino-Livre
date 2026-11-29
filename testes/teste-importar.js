@@ -328,5 +328,44 @@ console.log("--- 12. o grupo do exercicio que o catalogo nao tem ---");
     I.grupoPalpiteImport(buscar3, "Hammer Strength Supino Machine", "pernas").grupo);
 }
 
+// ---- A planilha aberta do Treino Livre, a comida de outro app e a lista de alunos (2026-11-29g) ----
+{
+  const M = new Function("html", "semAcento", "numeroCsv", "lerCsv", "separadorCsv", "dataDoCsv", "idDeImportacao", "interpretarCsvTreinos", "chaveColuna",
+    "const diaLocal = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };" +
+    "const REFEICOES_BALANCE = [{ id: 'cafe', ate: 10.5 }, { id: 'almoco', ate: 15 }, { id: 'lanche', ate: 18.5 }, { id: 'jantar', ate: 21.5 }, { id: 'ceia', ate: 24 }];" +
+    pedaco("// O formato aberto do Treino Livre", "// As colunas de peso") +
+    pedaco("// ---------------- A COMIDA DE OUTRO APP", "// ---------------- FIM DA LISTA DE ALUNOS") +
+    "return { csvModeloTreinos, MODELO_EXEMPLO, interpretarCsvComida, juntarComidaImportada, tirarComidaImportada, lerListaAlunos, foneBr, textoConviteAluno, refeicaoDoTexto };"
+  )(html, semAcento, I.numeroCsv, I.lerCsv, I.separadorCsv, I.dataDoCsv, I.idDeImportacao, I.interpretarCsvTreinos, (s) => semAcento(String(s || "")).toLowerCase().trim());
+  const achar = (n) => /supino/i.test(n) ? "supino-reto" : /prancha/i.test(n) ? "prancha" : null;
+  const r = I.interpretarCsvTreinos(M.MODELO_EXEMPLO, achar, {});
+  teste("a planilha modelo é reconhecida", "Planilha do Treino Livre", r.formato);
+  teste("a planilha modelo: aquecimento pelo sim, carga em kg, isometria em segundos",
+    [{ peso: 40, reps: 12, aquec: true }, { peso: 60, reps: 10 }, { segundos: 45 }],
+    r.treinos[0].itens[0].series.concat(r.treinos[0].itens[1].series));
+  const hist = [{ id: "h1", nome: "Treino; A", data: new Date(2026, 10, 20, 18, 30).getTime(), itens: [{ exercicioId: "supino-reto", obs: "banco 4", series: [{ peso: 82.5, reps: 8 }, { peso: 60, reps: 12, aquec: true }] }] }];
+  const csv = M.csvModeloTreinos(hist, (id) => id === "supino-reto" ? "Supino reto" : "");
+  teste("exportar com vírgula decimal e ponto e vírgula protegido", true, csv.indexOf('"Treino; A";Supino reto;1;82,5;8') > 0);
+  const volta = I.interpretarCsvTreinos(csv, achar, {});
+  teste("o que sai do app volta igual", [[{ peso: 82.5, reps: 8 }, { peso: 60, reps: 12, aquec: true }], "Treino; A", "banco 4"],
+    [volta.treinos[0].itens[0].series, volta.treinos[0].nome, volta.treinos[0].itens[0].obs]);
+  const mfp = "Date,Meal,Calories,Fat (g),Carbohydrates (g),Protein (g)\n2026-11-20,Breakfast,450,12,50,30\n2026-11-20,Lunch,800,25,90,45\n2026-11-21,Dinner,700,20,60,50\n";
+  const c = M.interpretarCsvComida(mfp);
+  teste("o diário do MyFitnessPal: dias, refeições e macros", ["MyFitnessPal", 2, ["cafe", "almoco"], 800, 45], [c.formato, c.nDias, c.dias["2026-11-20"].map((x) => x.r), c.dias["2026-11-20"][1].k, c.dias["2026-11-20"][1].p]);
+  const cr = "Day,Time,Group,Food Name,Amount,Energy (kcal),Protein (g),Carbs (g),Fat (g)\n2026-11-20,07:30,Breakfast,\"Ovo, cozido\",2 un,150,12,1,10\n2026-11-20,,,Total,,150,12,1,10\n";
+  const c2 = M.interpretarCsvComida(cr);
+  teste("Cronometer: o nome com vírgula, a hora, e a linha de total de fora", ["Cronometer", "Ovo, cozido", 7, 1], [c2.formato, c2.dias["2026-11-20"][0].n, new Date(c2.dias["2026-11-20"][0].t).getHours(), c2.ignoradas]);
+  teste("kJ vira kcal, e sem kcal saem dos macros", [239, 272], [M.interpretarCsvComida("Data;Energia (kJ)\n20/11/2026;1000\n").dias["2026-11-20"][0].k, M.interpretarCsvComida("Data;Proteína;Carboidrato;Gordura\n20/11/2026;20;30;8\n").dias["2026-11-20"][0].k]);
+  teste("sem data ou sem calorias, diz o porquê", true, !!M.interpretarCsvComida("Nome;Peso\nArroz;100\n").erro);
+  const j1 = M.juntarComidaImportada({ dias: { "2026-11-20": { itens: [{ id: "meu", k: 100 }], agua: 500 } } }, c);
+  const j2 = M.juntarComidaImportada(j1.nutricao, c);
+  teste("importar de novo não duplica, e o que já estava fica", [3, 0, 3, 3, 500], [j1.ids.length, j2.ids.length, j2.repetidos, j1.nutricao.dias["2026-11-20"].itens.length, j1.nutricao.dias["2026-11-20"].agua]);
+  teste("desfazer tira só o que entrou", ["meu"], M.tirarComidaImportada(j1.nutricao, j1.ids).dias["2026-11-20"].itens.map((x) => x.id));
+  const L = M.lerListaAlunos("Nome;Telefone;Email\nAna Souza;(11) 98888-7777;ana@x.com\nBia;bia@x.com\nAna Souza;11988887777\nCarlos,+55 21 3333-4444\n");
+  teste("a lista de alunos: cabeçalho fora, telefone com 55, repetido fora", [["Ana Souza", "5511988887777"], ["Bia", ""], ["Carlos", "552133334444"]], L.map((x) => [x.nome, x.fone]));
+  const msg = M.textoConviteAluno("Ana Souza", "Paula", "https://x/#aluno=ABC", "ABC", false);
+  teste("o convite leva o primeiro nome, o código e o link, sem 'personal'", true, /Oi, Ana!/.test(msg) && /ABC:\nhttps:\/\/x\/#aluno=ABC/.test(msg) && !/personal/i.test(msg));
+}
+
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

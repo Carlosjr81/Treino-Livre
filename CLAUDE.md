@@ -2423,7 +2423,42 @@ As decisões que protegem o histórico de quem importa:
    com dois arquivos que se cruzam, desfazer o segundo levava junto os
    treinos do primeiro.
 
-Coberto por `teste-importar.js` (80 checagens).
+Coberto por `teste-importar.js` (92 checagens).
+
+### Trocar de app sem perder nada (2026-11-29g)
+
+Pedido do dono: "opções para importar dados de usuários vindos de outros
+aplicativos, para o personal, o nutricionista, as academias e os usuários
+normais; algo compatível ou algo novo; ninguém me dá a desculpa de não trocar".
+
+- **A avaliação, dita ao dono**: nenhum app de treino ou dieta abre a conta para
+  outro ler (sem servidor nem parceria, não há entrada 100% automática). O que
+  existe é o CSV exportado, e por isso o caminho é semiautomático: exporta lá,
+  escolhe aqui. Ficha em papel ou print vai pela leitura da IA (`LerFichaIA`).
+  **O próximo passo automático** é a comida e a água pela Conexão Saúde no app
+  Android (`NutritionRecord`, `HydrationRecord`: o MyFitnessPal e o Samsung
+  Health gravam lá), que pede permissões novas e um APK novo.
+- **A planilha do Treino Livre** (`CABECALHO_MODELO`, `csvModeloTreinos`,
+  `MODELO_EXEMPLO`): o formato aberto, ponto e vírgula e vírgula decimal (o
+  Excel em português), uma linha por série. "⬇ Planilha modelo" e "📤 Levar meus
+  treinos (CSV)" em Ajustes › Vim de outro app; o que sai volta igual (o teste
+  cobra). Mais nomes de coluna em `COLUNAS_IMPORT` e `PESOS_IMPORT`
+  (português, JEFIT, `carga_kg`). Na coluna de aquecimento, "sim", "x" e "1"
+  valem (`marcaAquecimento`); na de ordem não (lá "1" é a série 1).
+- **A comida de outro app** (`interpretarCsvComida`, `COLUNAS_COMIDA`,
+  `refeicaoDoTexto`, `juntarComidaImportada`, `tirarComidaImportada`,
+  `ImportarComidaDeOutroApp` em Balance › Perfil): MyFitnessPal (o total por
+  refeição), Cronometer (o alimento com a hora), Lose It, FatSecret e planilha.
+  kJ vira kcal, sem kcal saem dos macros, a linha de total fica de fora. Cada
+  item com id do conteúdo (`imp-…`, `de: "importado"`): importar de novo não
+  duplica, e o desfazer tira só o que entrou.
+- **O profissional que vem de outro sistema** (`lerListaAlunos`, `foneBr`,
+  `textoConviteAluno`, `ConviteEmLote` no "📨 Convide os seus alunos"):
+  cola a lista ou escolhe o CSV (nome, telefone, e-mail, em qualquer ordem),
+  e sai um convite por aluno (WhatsApp, e-mail ou copiar). A lista fica no
+  aparelho. O histórico de cada aluno é dele: cada um importa o seu.
+- No navegador: os botões nos Ajustes e os convites da Paula para dois alunos.
+  **Não validado num celular** (nem com arquivos de verdade desses apps).
 
 ## Evolução por exercício (`EvolucaoExercicio`)
 

@@ -129,6 +129,7 @@ não foi feita por conta própria.
 | Marca própria do profissional (nome e logo no app dos alunos, com o crédito do Treino Livre) | 🟡 2026-11-29f, regras v11 |
 | Marca própria por organização (academia com vários profissionais) | ⏳ |
 | Exportar e restaurar | ✅ backup em arquivo |
+| Importar de outro sistema (alunos em lote, treinos e comida em CSV, planilha aberta do Treino Livre) | 🟡 2026-11-29g, semiautomático (arquivo) |
 
 ## O que destrava o resto
 

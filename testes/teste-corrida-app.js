@@ -198,5 +198,14 @@ contem("o tempo e o ritmo", img, "13:00 · 13:00 /km");
 contem("o gasto", img, "62 kcal");
 contem("menos de 1 km sai em metros", C.linhasStoryCardio({ nome: "x", cardio: { min: 4, km: 0.45, kcal: 0, perfil: "rua-corrida" } }).map((x) => x.t).join(" | "), "450 m | de corrida");
 
+// Calar o Jarvis (2026-11-29k): com o app conduzindo a corrida, calado não fala nada
+{
+  let rel = 1e12;
+  const mc = C.criarCorridaApp({ codigo: "ABCDE1", broker: 1, meta: META3K, atividade: "corrida", ambiente: "esteira", nome: "Carlos", id: "pcal", kmh: 12, comeca: rel, calado: true },
+    { agora: () => rel, conectar: () => ({ publicar() {}, fechar() {}, manter() {} }) });
+  let falas = 0, rodou = 0;
+  for (let i = 0; i < 400; i++) { rel += 1000; const r = mc.tick(); if (r && r.falas) falas += r.falas.length; if (r && r.km > 0) rodou++; }
+  teste("calado: a corrida anda e nada é falado", [true, 0], [rodou > 0, falas]);
+}
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

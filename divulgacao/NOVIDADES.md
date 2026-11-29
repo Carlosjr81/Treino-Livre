@@ -16,6 +16,34 @@
 
 ---
 
+## 2026-11-29k — Um toque cala o Jarvis na corrida e na esteira
+
+**Em uma frase:** durante a corrida, a caminhada e a esteira aparece o botão
+"🔊 Calar o Jarvis": um toque e ele para de falar até você ligar de novo.
+
+**O que mudou:**
+- Enquanto um aeróbico está rodando (percurso na rua, desafio, intervalado,
+  Monster Run, e o ▶ ou a esteira conectada no treino), um botão fica no canto
+  de baixo da tela. Tocou, vira "🔇 Jarvis calado": nada de boletim, aviso de
+  quilômetro ou narração.
+- Os bipes continuam (são aviso, não fala), e os números continuam na tela.
+- A escolha fica guardada: na próxima corrida ele já começa calado, e o mesmo
+  botão liga de novo.
+- Fora do aeróbico, o Jarvis fala como sempre (a musculação não muda).
+
+**Por que importa para quem treina:** quem corre com música ou podcast às
+vezes quer só os números na tela, sem ninguém falando por cima.
+
+**Como usar:** comece a corrida ou a esteira e toque em "🔊 Calar o Jarvis",
+no canto de baixo. Toque de novo para ele voltar a falar.
+
+**Ideias de vídeo:** correndo com fone, um toque e só a música fica.
+
+**Não prometer:** num desafio conduzido pelo app com a tela travada, a escolha
+vale a partir da largada (mudar no meio da prova só vale na seguinte).
+
+---
+
 ## 2026-11-29j — Permissões de cada profissional, no painel do criador do app (não divulgar)
 
 **Em uma frase:** o criador do app decide, profissional por profissional, quem

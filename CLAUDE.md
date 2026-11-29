@@ -2641,6 +2641,31 @@ Então os números que a tela mostra também são ditos:
   `falarRef` (Jarvis ouvindo → resposta dele; senão → `narrarVoz`). Antes, a
   "metade" da prancha só era dita com o Jarvis ligado.
 
+### Calar o Jarvis na corrida e na esteira (`BotaoCalarCardio`, `CARDIO_ATIVO`, 2026-11-29k)
+
+Pedido do dono: "um botão que desligue as falas do Jarvis durante a corrida e a
+esteira".
+
+- **Só vale com aeróbico rodando**: cada tela registra em `CARDIO_ATIVO`
+  (`marcarCardioAtivo`): percurso rodando ou pausado, desafio na corrida,
+  intervalado e Monster Run na sessão, e na `TelaSessao` o ▶ de uma série
+  aeróbica ou a esteira conduzindo (`cardioNaSessao`). Fora disso o Jarvis
+  fala como sempre: a musculação não muda.
+- **A chave** `treinolivre:calarCardio` (`jarvisCaladoCardio`,
+  `mudarCalarCardio`), lembrada entre as corridas. Com ela,
+  `calarNaCardioAgora()` faz o `jarvisFalar` devolver false (quem espera o
+  fim da fala segue pelo relógio) e a gravação do Monster Run não toca. Calar
+  no meio de uma fala corta a fala. **Bipes continuam** (são aviso).
+- **O botão** (`BotaoCalarCardio`, no raiz, junto do `PainelJarvis`)
+  aparece sozinho quando há aeróbico, no canto de baixo à esquerda (à direita
+  se o microfone foi posto à esquerda), e some no resumo animado.
+- **O Android**: calado, o ▶ da esteira não passa ao `BolsoService` (ele
+  falaria sozinho); a corrida conduzida pelo app leva `cl` na largada, e o
+  `criarCorridaApp` com `calado` não devolve falas. Mudar no meio da prova
+  conduzida pelo app só vale na seguinte (o app não recebe aviso no meio).
+- Coberto em `teste-corrida-app.js` (65). No navegador: o percurso rodando
+  com o botão, e o toque virando "🔇 Jarvis calado". **Não validado num celular.**
+
 ### O boletim de tempo em tempo (`boletimCardio`, `voz.boletim`)
 
 Pedido do dono: "feedback mais frequente, com os dados da prova". Além do

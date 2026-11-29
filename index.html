@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29j";
+const VERSAO_APP = "2026-11-29k";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -12456,6 +12456,27 @@ function textoParaFala(t) {
 // fala sem ninguém segurando é recolhida pela memória no meio, e o "onend"
 // dela nunca chega — e quem esperava o fim para seguir fica parado.
 let jarvisFalaAtual = null;
+// Calar o Jarvis na corrida e na esteira (2026-11-29k, pedido do dono: "um
+// botão que desligue as falas do Jarvis durante a corrida e a esteira"). Vale
+// só enquanto uma tela de aeróbico está rodando (CARDIO_ATIVO: percurso,
+// desafio, intervalado, Monster Run, e o ▶ ou a esteira conectada no treino);
+// fora delas o Jarvis fala como sempre. Bipes continuam: são aviso, não fala.
+const CHAVE_CALAR_CARDIO = "treinolivre:calarCardio";
+const CARDIO_ATIVO = new Set();
+function jarvisCaladoCardio() {
+  try { return localStorage.getItem(CHAVE_CALAR_CARDIO) === "1"; } catch (e) { return false; }
+}
+function calarNaCardioAgora() { return CARDIO_ATIVO.size > 0 && jarvisCaladoCardio(); }
+function mudarCalarCardio(calar) {
+  try { if (calar) localStorage.setItem(CHAVE_CALAR_CARDIO, "1"); else localStorage.removeItem(CHAVE_CALAR_CARDIO); } catch (e) {}
+  if (calar && CARDIO_ATIVO.size) { try { window.speechSynthesis.cancel(); } catch (e) {} try { if (audioNarracao) audioNarracao.pause(); } catch (e) {} }
+  try { window.dispatchEvent(new Event("treinolivre:cardioAtivo")); } catch (e) {}
+}
+function marcarCardioAtivo(chave, ativo) {
+  const tinha = CARDIO_ATIVO.has(chave);
+  if (ativo) CARDIO_ATIVO.add(chave); else CARDIO_ATIVO.delete(chave);
+  if (tinha !== !!ativo) { try { window.dispatchEvent(new Event("treinolivre:cardioAtivo")); } catch (e) {} }
+}
 // cfg.aoTerminar é chamado uma vez, quando a fala acaba (ou falha). Devolve
 // se a fala começou: sem voz, quem chamou precisa seguir pelo relógio.
 function jarvisFalar(texto, cfg) {
@@ -12464,6 +12485,7 @@ function jarvisFalar(texto, cfg) {
   // barulho logo depois da resposta viram comando.
   jarvisFalandoAte = Date.now() + 500;
   if (!cfg || !cfg.falar || !VOZ_FALA) return false;
+  if (calarNaCardioAgora()) return false;
   try {
     // Em fila, o comentário do técnico entra DEPOIS do número em vez de
     // cortá-lo no meio. Sem isto, "sete" virava "se-" e o resto se perdia.
@@ -25639,6 +25661,8 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   bpm, onConectarCardio, corredor, onPainel, onZumbi, onIntervalado, onDesafio }) {
   const [modo, setModo] = useState("corrida-rua");
   const [fase, setFase] = useState("preparo");     // preparo | rodando | pausado | fim
+  useEffect(() => { marcarCardioAtivo("percurso", fase === "rodando" || fase === "pausado"); }, [fase]);
+  useEffect(() => () => marcarCardioAtivo("percurso", false), []);
   const [erroMapa, setErroMapa] = useState("");
   const [erroGps, setErroGps] = useState("");
   const [gps, setGps] = useState(null);             // precisão da última leitura
@@ -27320,8 +27344,8 @@ function TelaZumbi({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onVivo
     blocos: [{ tipo: "forte", seg: 90 }, { tipo: "leve", seg: 120 }],
   });
   const [etapa, setEtapa] = useState("config");   // config, plano, sessao, fim
-  useEffect(() => { if (onVivo) onVivo(etapa === "sessao"); }, [etapa]);
-  useEffect(() => () => { if (onVivo) onVivo(false); }, []);
+  useEffect(() => { if (onVivo) onVivo(etapa === "sessao"); marcarCardioAtivo("zumbi", etapa === "sessao"); }, [etapa]);
+  useEffect(() => () => { if (onVivo) onVivo(false); marcarCardioAtivo("zumbi", false); }, []);
   const [vol, setVol] = useState({ voz: 1, ambiente: 0.6, ameaca: 0.8, mono: false });
   const [, setTique] = useState(0);
   const [legenda, setLegenda] = useState("");
@@ -27405,7 +27429,7 @@ function TelaZumbi({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onVivo
     const emo = EMOCOES_FALA[(f && f.emocao) || "narracao"] || EMOCOES_FALA.narracao;
     const dizer = (t, depois) => falarComEmocao(t, emo, { vozNome: vozCfg && vozCfg.vozNome, genero: (f && f.genero) || generoDaMissao(missaoR.current),
       velocidade: (vozCfg && vozCfg.velocidade) || 1.05, volume: vol.voz }, depois);
-    if (f && f.gravada && gravadasR.current.has(f.gravada) && vozCfg && vozCfg.falar !== false) {
+    if (f && f.gravada && gravadasR.current.has(f.gravada) && vozCfg && vozCfg.falar !== false && !calarNaCardioAgora()) {
       calarJarvis();
       const a = new Audio("vozes/" + f.gravada + ".mp3");
       a.volume = Math.max(0, Math.min(1, vol.voz));
@@ -28372,8 +28396,8 @@ function usarEsteira() {
 function TelaIntervalado({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onPainel, onVivo }) {
   const [cfg, setCfg] = useState({ modelo: "tiros", atividade: "corrida", ambiente: "rua", reps: null, blocos: [{ nivel: "forte", seg: 90 }, { nivel: "leve", seg: 120 }], semente: Date.now() % 100000 });
   const [etapa, setEtapa] = useState("config");   // config, sessao, fim
-  useEffect(() => { if (onVivo) onVivo(etapa === "sessao"); }, [etapa]);
-  useEffect(() => () => { if (onVivo) onVivo(false); }, []);
+  useEffect(() => { if (onVivo) onVivo(etapa === "sessao"); marcarCardioAtivo("intervalado", etapa === "sessao"); }, [etapa]);
+  useEffect(() => () => { if (onVivo) onVivo(false); marcarCardioAtivo("intervalado", false); }, []);
   const [, setTique] = useState(0);
   const [legenda, setLegenda] = useState("");
   const [salvo, setSalvo] = useState(false);
@@ -29585,7 +29609,7 @@ function criarCorridaApp(cfg, deps) {
       if (ag - ultPub >= 3000 || e.fim) { ultPub = ag; publicar(); }
       if (sala && sala.manter) sala.manter();
       const eu = linhas.find((l) => l.p.eu) || { pos: 1 };
-      return { falas: falas.sort((a, b) => b.prioridade - a.prioridade), fim: !!e.fim, pos: eu.pos, total: linhas.length, km: e.d / 1000, t: e.t, pausado: e.pausado,
+      return { falas: cfg.calado ? [] : falas.sort((a, b) => b.prioridade - a.prioridade), fim: !!e.fim, pos: eu.pos, total: linhas.length, km: e.d / 1000, t: e.t, pausado: e.pausado,
         linha: linhas.filter((l) => !l.p.eu).slice(0, 3).map((l) => l.p.nome + " " + (l.d > eu.d ? Math.round(l.d - eu.d) + " m à frente" : Math.round(eu.d - l.d) + " m atrás")).join(" · ") };
     },
     // o que a página precisa para voltar a mostrar esta corrida (a notificação)
@@ -30862,8 +30886,8 @@ function TelaDesafio({ vozCfg, som, corredor, setCorredor, convite, onConviteUsa
   const esteira = cfg.ambiente === "esteira" || demo;
   useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [etapa]);
   // com a prova correndo, a tela fica montada mesmo fora da aba (ver PROVA_VIVA)
-  useEffect(() => { if (onVivo) onVivo(etapa === "corrida"); }, [etapa]);
-  useEffect(() => () => { if (onVivo) onVivo(false); }, []);
+  useEffect(() => { if (onVivo) onVivo(etapa === "corrida"); marcarCardioAtivo("desafio", etapa === "corrida"); }, [etapa]);
+  useEffect(() => () => { if (onVivo) onVivo(false); marcarCardioAtivo("desafio", false); }, []);
   useEffect(() => () => { if (conRef.current) conRef.current.fechar(); desligarTravaTela(); }, []);
 
   // ---- conexão ----
@@ -31020,7 +31044,7 @@ function TelaDesafio({ vozCfg, som, corredor, setCorredor, convite, onConviteUsa
       const comeca = Date.now() + 3200;
       cond = { dt: new Date(comeca).toISOString(), comeca: comeca };
       mandarApp({ d: padraoParaB64Url(b64Codificar(JSON.stringify({ c: sala.codigo, b: sala.broker, mt: meta.tipo === "tempo" ? "t" : "d", al: meta.alvo,
-        at: cfg.atividade, am: cfg.ambiente, n: cfg.nome.trim(), i: meuId, k: kmh, co: comeca, bl: regraBoletimDesafio(vozCfg) }))) });
+        at: cfg.atividade, am: cfg.ambiente, n: cfg.nome.trim(), i: meuId, k: kmh, co: comeca, bl: regraBoletimDesafio(vozCfg), cl: jarvisCaladoCardio() ? 1 : 0 }))) });
     }
     condR.current = cond; setConduzido(cond);
     let n = 3;
@@ -36691,7 +36715,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     setCrono({ ei, si, inicio: inicioCrono, fim: inicioCrono + seg * 1000 });
     const sC = sessao.itens[ei].series[si];
     const eC = exPorId(sessao.itens[ei].exercicioId);
-    if (bolsoAuto && ehCardio(sC)) {
+    if (bolsoAuto && ehCardio(sC) && !jarvisCaladoCardio()) {
       const kmhC = numDe(sC.vel) || (numDe(sC.km) ? numDe(sC.km) / (seg / 3600) : 0);
       const umMin = medirCardio({ segundos: "60", vel: String(kmhC || ""), incl: sC.incl || "", watts: sC.watts || "", mod: sC.mod || (eC && eC.cardio) }, pesoCorporal, eC && eC.cardio);
       cronoNoBolso.current = inicioCrono;
@@ -37150,6 +37174,9 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   // dela (desde a última anotação), os minutos da ficha viram meta, e não
   // existe ▶ à parte. Sem esteira conectada, o ▶ continua sendo o relógio.
   const esteiraConduz = !!(btSessao.est.confirmada && btSessao.est.ligada) || quedaBloqueio;
+  const cardioNaSessao = esteiraConduz || !!(crono && sessao.itens[crono.ei] && sessao.itens[crono.ei].series[crono.si] && ehCardio(sessao.itens[crono.ei].series[crono.si]));
+  useEffect(() => { marcarCardioAtivo("sessao", cardioNaSessao); }, [cardioNaSessao]);
+  useEffect(() => () => marcarCardioAtivo("sessao", false), []);
   useEffect(() => {
     if (esteiraConduz && crono && ehEsteiraItem(crono.ei)) setCrono(null);
   }, [esteiraConduz, crono]);
@@ -48527,6 +48554,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         pos={botaoVoz} onMover={setBotaoVoz}
         onAlternar={() => (vozAtiva ? desligarVoz() : ligarVoz())}
         onAjuda={() => setAjudaVoz(true)} />
+      <BotaoCalarCardio escondido={!!resumoAnim} direita={!!(botaoVoz && botaoVoz.lado === "esq")} />
 
       {avisoToque && (
         <div role="status" style={{ position: "fixed", left: 12, right: 12, zIndex: 46,
@@ -48743,6 +48771,7 @@ if (MODO_CORRIDA) {
         atividade: c.at === "caminhada" ? "caminhada" : "corrida", ambiente: c.am === "esteira" ? "esteira" : "rua",
         nome: String(c.n || "").slice(0, 24), id: String(c.i || ""), kmh: Number(c.k) || 9, comeca: Number(c.co) || Date.now(),
         boletim: c.bl && (c.bl.tipo === "tempo" ? c.bl.s > 0 : c.bl.m > 0) ? { tipo: c.bl.tipo === "distancia" ? "distancia" : "tempo", s: Number(c.bl.s) || 0, m: Number(c.bl.m) || 0 } : null,
+        calado: c.cl === 1,
       }, {
         agora: () => Date.now(),
         conectar: (o) => criarSalaAoVivo({ url: urlBroker(o.broker), codigo: o.codigo, id: o.id, aoEstado: () => {}, aoParticipante: o.aoParticipante }),
@@ -51816,6 +51845,30 @@ const rotuloProf = { fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", te
 // numa linha que diz o que é (as telas que os alunos e os treinadores veem, para
 // testar) e leva ao lugar dele de controlar, o Painel de usuários. Aberta, uma
 // faixa no topo lembra que é só a visão deles.
+// O botão de calar o Jarvis aparece sozinho enquanto há aeróbico rodando,
+// no canto de baixo à esquerda (o microfone do Jarvis fica à direita).
+function BotaoCalarCardio({ escondido, direita }) {
+  const [, setV] = useState(0);
+  useEffect(() => {
+    const f = () => setV((x) => x + 1);
+    window.addEventListener("treinolivre:cardioAtivo", f);
+    return () => window.removeEventListener("treinolivre:cardioAtivo", f);
+  }, []);
+  if (escondido || !CARDIO_ATIVO.size) return null;
+  const calado = jarvisCaladoCardio();
+  return (
+    <button onClick={() => mudarCalarCardio(!calado)} aria-pressed={calado}
+      aria-label={calado ? "Ligar as falas do Jarvis" : "Calar o Jarvis durante a corrida e a esteira"}
+      style={{ position: "fixed", [direita ? "right" : "left"]: 12, bottom: "calc(88px + env(safe-area-inset-bottom, 0px))", zIndex: 60, display: "flex", alignItems: "center", gap: 6,
+        padding: "9px 14px", borderRadius: 999, border: "1px solid " + (calado ? "var(--perigo)" : "var(--borda2)"),
+        background: calado ? "var(--aviso-bg)" : "var(--superficie2)", color: "var(--texto)", fontWeight: 700, fontSize: 13,
+        boxShadow: "0 6px 18px rgba(0,0,0,.35)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", cursor: "pointer" }}>
+      <span aria-hidden="true" style={{ fontSize: 16 }}>{calado ? "🔇" : "🔊"}</span>
+      {calado ? "Jarvis calado" : "Calar o Jarvis"}
+    </button>
+  );
+}
+
 function SecaoProfAluno({ children, usa, dono, onPainel }) {
   const [aberto, setAberto] = useState(() => !dono && usaAreaProf());
   useEffect(() => { if (usa && !dono) setAberto(true); }, [usa, dono]);

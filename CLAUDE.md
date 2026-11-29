@@ -859,11 +859,39 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
     sem treinar 4-5, sem treino 4...), o cartão "🔔 Precisa de atenção hoje".
   - Envio em lote (`enviarPara`, `enviarLote`): cada aluno ganha um
     documento novo; o treino de antes não é reescrito (a versão recebida fica).
+- **As duas partes, cada uma com a chave do dono** (2026-11-29a, pedido do dono:
+  "ligar profissional e aluno, e depois a parte de treino, ligada ao personal,
+  e a de nutrição, ligada a outro profissional; eu controlo o uso"):
+  `config/acesso.modoProf` (a geral), `profTreino` e `profNutri`, guardadas
+  pelo `Porteiro` em `treinolivre:modoProf` e `treinolivre:profPartes`
+  ("t", "n"); `parteProfLigada(area)` e `algumaParteProf()` (o dono vê
+  sempre). Parte desligada esconde o pedido, os vínculos, os avisos e a área.
+  **Nasceram desligadas.**
+- **O nutricionista** (`tipo: "nutri"` em `profissionais/`, regras **v10**):
+  CRN (`normalizarCrn`: número, região 1 a 11, UF; vai no campo `cref`),
+  `CONDICOES_NUTRI` (Lei 8.234/1991), `CONSENTIMENTO_NUTRI`, conferir no CFN
+  (`LINK_CFN`). O vínculo e a entrega levam `area`. Na `TelaProfissional`
+  (`nutri`): `ResumoNutriProf` (o dia a dia e `aderenciaMetas`, até 10%
+  das kcal), `FormMetas` → `enviarMetas` (`metasParaPacote`: k, p, c, g,
+  água, texto até 3000), sem Fichas e sem lote; os números e os selos falam de
+  metas (`TEXTOS_SITUACAO_NUTRI`), e `atencaoHoje(..., nutri)` fala de
+  anotar a comida. O resumo do paciente é `resumoNutriAluno` (só os totais de
+  cada dia, nunca os nomes dos alimentos), publicado pelo mesmo
+  `publicarProgressoAluno` (lê o `NUTRICAO_ATUAL`, ponteiro posto pelo
+  raiz) quando o vínculo é de nutrição.
+- **As metas entram no Body Balance**: "Usar no meu Body Balance" grava
+  `perfil.metasNutri` ({k, p, c, g, agua, texto, nome, desde, ate}), e
+  `metaDoDia(…, dia)` usa `metasNutriNoDia` no lugar da conta do app, só nos
+  dias entre `desde` e `ate` (o passado não muda). O cartão "🥗 Metas do seu
+  nutricionista" no Hoje mostra a orientação e "Voltar à conta do app". Número
+  vazio fica com a conta do app. Com as metas valendo, o "espaço do treino"
+  some (a meta não depende mais do gasto). O retorno do treino é só do
+  profissional de treino.
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (80 checagens). No navegador, com o
+- Coberto por `teste-profissional.js` (94 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com

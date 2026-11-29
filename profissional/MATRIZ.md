@@ -27,6 +27,7 @@ não foi feita por conta própria.
 | Item | Estado | Observação |
 |---|---|---|
 | Perfil profissional com CREF, aprovação pelo dono | 🟡 | `profissionais/`, regras v8 (o dono publica) |
+| Nutricionista com CRN, parte de nutrição com chave própria | 🟡 | 2026-11-29a, regras v10 |
 | Aluno com vínculos separados com profissionais diferentes | 🟡 | `vinculos/{prof}_{aluno}` |
 | Convite seguro, sem duplicar vínculo | ✅ | código de 6 letras; id do vínculo é prof_aluno |
 | Isolamento: cada um vê só o que é seu | 🟡 | regras v8/v9 + `firebase-falso.js` que as imita |
@@ -81,7 +82,7 @@ não foi feita por conta própria.
 | Foto lida pela IA, editável, com incerteza | ✅ | Gemini pelo Firebase AI Logic |
 | Rótulo pela foto | ✅ | |
 | Código de barras | 🟡 | 2026-11-28zc, Open Food Facts (não alcançado pela sessão na nuvem) |
-| Plano alimentar do nutricionista com autoria | ⏳ | cabe como "entrega" de nutricionista quando houver organização |
+| Metas e orientação do nutricionista, com autoria e validade | 🟡 | 2026-11-29a: entram no Body Balance do paciente; parte com chave própria; regras v10 |
 | Sono, recuperação, hábitos | ✅ | Conexão Saúde, nota do dia |
 
 ## 7. Comunicação e agenda

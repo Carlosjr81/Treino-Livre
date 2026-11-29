@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-11-28zc**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-11-29a**.
 
 ---
 
@@ -63,6 +63,7 @@
 - **Área do profissional de Educação Física e do aluno** (novo em 2026-11-28za): o profissional pede o acesso com o CREF (o dono do app confere), convida os alunos por um código ou link, manda os treinos com validade e recado, e acompanha a carteira (em dia, treino vencido, vencendo, sem treino, sumidos, plano do aluno vencendo), com a ficha de cada aluno, a planilha e um resumo para colar no ChatGPT ou no Claude. O aluno entra com o código, escolhe se compartilha os registros e recebe o treino na tela inicial. O app é a ferramenta: quem orienta é o profissional. Não chamar o app de personal.
   - **Separada de quem treina sozinho** (2026-11-28zb): só uma linha fechada nos Ajustes para quem não usa; o dono liga e desliga a área inteira. **Planos do profissional**: Start até 5 alunos (R$ 19,90/mês ou R$ 179,90/ano), Pro até 20 (R$ 39,90 ou R$ 359,90), Equipe até 50 (R$ 69,90 ou R$ 629,90), Sem limite (R$ 99,90 ou R$ 899,90); os valores podem mudar.
   - **Recados, retorno e atenção** (2026-11-28zc): recados de texto entre o profissional e o aluno; o aluno conta como foi o treino (fácil, na medida, pesado, senti dor); o profissional vê "Precisa de atenção hoje" com o motivo de cada aluno e envia um treino para vários alunos de uma vez, revisando cada um. Sem notificação com o app fechado.
+  - **O nutricionista** (2026-11-29a): pede o acesso com o CRN; manda ao paciente as metas (calorias, macros, água) e uma orientação em texto, com validade; o paciente toca em "Usar no meu Body Balance" e as metas valem no lugar da conta do app; o nutricionista vê o dia a dia anotado e quantos dias ficaram perto da meta. O criador do app liga a parte de treino e a de nutrição separadamente. O app não monta dieta: quem orienta é o nutricionista (Lei 8.234/1991).
 - **Código de barras no Balance** (2026-11-28zc, para todo mundo): Anotar › Manual › digitar os números ou ler com a câmera (Android); os valores vêm da base aberta Open Food Facts e são conferidos com o rótulo antes de anotar.
 - **Categorias do Balance** (novo em 2026-11-28s): dentro de cada objetivo, a pessoa escolhe a categoria (Modo praia, Corredor de rua, Modo atleta, Modo open no ganho de massa, e as categorias de campeonato: Men's Physique, Classic Physique, Bodybuilding (Open), Biquíni, Wellness, Figure, Women's Physique), cada uma com um corpo em músculos, de frente e de costas, no estilo das pranchas de anatomia (desde 2026-11-28u: cada músculo em feixes, o volume pela categoria, a gordura cobrindo e as veias aparecendo conforme o percentual de gordura, e a régua da gordura). Ela muda o ritmo de partida e os macros. A silhueta não é promessa de resultado, e o app não conduz preparação de campeonato.
 - **Jarvis Body Balance** (novo em 2026-11-25a): a aba **Balance** controla comida, água e o balanço de energia. Dois corpos

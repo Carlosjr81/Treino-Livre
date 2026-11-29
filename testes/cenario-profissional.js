@@ -12,6 +12,7 @@
     "joao@x.com": { uid: "ujoao", email: "joao@x.com", senha: "123456", verificado: true },
     "ana@x.com": { uid: "ualuno", email: "ana@x.com", senha: "123456", verificado: true },
     "bia@x.com": { uid: "unovo", email: "bia@x.com", senha: "123456", verificado: true },
+    "nina@x.com": { uid: "unutri", email: "nina@x.com", senha: "123456", verificado: true },
   };
   const docs = {
     udono: { email: "carlos.jr.81@hotmail.com", nome: "Carlos", status: "liberado", criadoEm: agora - 90 * DIA },
@@ -19,23 +20,29 @@
     ujoao: { email: "joao@x.com", nome: "João Reis", status: "liberado", criadoEm: agora - 5 * DIA },
     ualuno: { email: "ana@x.com", nome: "Ana Paula Souza", status: "liberado", criadoEm: agora - 20 * DIA },
     unovo: { email: "bia@x.com", nome: "Bia Costa", status: "liberado", criadoEm: agora - 2 * DIA },
+    unutri: { email: "nina@x.com", nome: "Nina Alves", status: "liberado", criadoEm: agora - 40 * DIA, cortesia: true },
   };
   const resumo = { v: 1, em: agora - DIA, ult: agora - 2 * DIA, t7: 3, t30: 11, total: 25, semanas: [2, 3, 3, 3], peso: { kg: 63.4, em: agora - 3 * DIA, dif30: -1.2 },
     ultimos: [{ d: agora - 2 * DIA, n: "A - Peito", min: 58, s: 16, v: 5840, km: 0, ex: 5, exs: [{ e: "supino-reto", s: 4, top: 40 }] }] };
   const col = {
     profissionais: {
       uprof: { nome: "Paula Lima", email: "paula@x.com", cref: "012345-G/SP", uf: "SP", whats: "11999990000", status: "aprovado", em: agora - 25 * DIA, condicoes: "2026-11-28" },
+      unutri: { nome: "Nina Alves", email: "nina@x.com", cref: "CRN-3 45678/SP", uf: "SP", whats: "", status: "aprovado", em: agora - 30 * DIA, condicoes: "2026-11-28", tipo: "nutri" },
       ujoao: { nome: "João Reis", email: "joao@x.com", cref: "054321-G/RJ", uf: "RJ", whats: "", status: "pendente", em: agora - DIA, condicoes: "2026-11-28" },
     },
-    convites: { K7MP4Q: { prof: "uprof", profNome: "Paula Lima", em: agora - 25 * DIA } },
-    vinculos: { uprof_ualuno: { prof: "uprof", aluno: "ualuno", codigo: "K7MP4Q", alunoNome: "Ana Paula Souza", alunoEmail: "ana@x.com", profNome: "Paula Lima", status: "ativo", em: agora - 20 * DIA, consente: true, consenteEm: agora - 20 * DIA } },
-    entregas: { ["uprof_ualuno_" + (agora - DIA)]: { prof: "uprof", aluno: "ualuno", profNome: "Paula Lima", nome: "Hipertrofia A/B", pacote: JSON.stringify(pac), em: agora - DIA, validade: agora + 29 * DIA, recado: "Foco na técnica esta semana!", fichas: 2 } },
+    convites: { K7MP4Q: { prof: "uprof", profNome: "Paula Lima", em: agora - 25 * DIA }, N8TR4X: { prof: "unutri", profNome: "Nina Alves", em: agora - 25 * DIA } },
+    vinculos: { unutri_ualuno: { prof: "unutri", aluno: "ualuno", codigo: "N8TR4X", alunoNome: "Ana Paula Souza", alunoEmail: "ana@x.com", profNome: "Nina Alves", status: "ativo", em: agora - 15 * DIA, consente: true, consenteEm: agora - 15 * DIA, area: "nutri" },
+      uprof_ualuno: { prof: "uprof", aluno: "ualuno", codigo: "K7MP4Q", alunoNome: "Ana Paula Souza", alunoEmail: "ana@x.com", profNome: "Paula Lima", status: "ativo", em: agora - 20 * DIA, consente: true, consenteEm: agora - 20 * DIA } },
+    entregas: { ["unutri_ualuno_" + (agora - 2 * DIA)]: { prof: "unutri", aluno: "ualuno", profNome: "Nina Alves", nome: "Metas de 26/11", area: "nutri", fichas: 0, em: agora - 2 * DIA, validade: agora + 28 * DIA, recado: "Capriche na proteína do café da manhã.",
+        pacote: JSON.stringify({ v: 1, tipo: "metas", k: 1800, p: 130, c: 190, g: 55, agua: 2800, texto: "Café da manhã com ovos ou iogurte.\n2 frutas por dia." }) },
+      ["uprof_ualuno_" + (agora - DIA)]: { prof: "uprof", aluno: "ualuno", profNome: "Paula Lima", nome: "Hipertrofia A/B", pacote: JSON.stringify(pac), em: agora - DIA, validade: agora + 29 * DIA, recado: "Foco na técnica esta semana!", fichas: 2 } },
     progresso: { uprof_ualuno: { prof: "uprof", aluno: "ualuno", dados: JSON.stringify(resumo), em: agora - DIA } },
   };
-  if (!localStorage.getItem("fb-falso")) localStorage.setItem("fb-falso", JSON.stringify({ contas: contas, docs: docs, col: col, config: { cobranca: false, modoProf: window.__modoProf !== false } }));
-  const quem = { dono: "carlos.jr.81@hotmail.com", prof: "paula@x.com", aluno: "ana@x.com", novo: "bia@x.com", joao: "joao@x.com" }[window.__quem || "dono"];
+  if (!localStorage.getItem("fb-falso")) localStorage.setItem("fb-falso", JSON.stringify({ contas: contas, docs: docs, col: col, config: { cobranca: false, modoProf: window.__modoProf !== false, profTreino: window.__profTreino !== false, profNutri: window.__profNutri !== false } }));
+  const quem = { nutri: "nina@x.com", dono: "carlos.jr.81@hotmail.com", prof: "paula@x.com", aluno: "ana@x.com", novo: "bia@x.com", joao: "joao@x.com" }[window.__quem || "dono"];
   const c = contas[quem];
   localStorage.setItem("treinolivre:conta", JSON.stringify({ uid: c.uid, email: c.email, idToken: "tok:" + c.uid, refresh: "ref:" + c.uid, expira: agora + 3e6, status: "liberado", verificado: true, conferidoEm: agora, nome: docs[c.uid].nome }));
   localStorage.setItem("treinolivre:modoProf", window.__modoProf === false ? "0" : "1");
+  localStorage.setItem("treinolivre:profPartes", (window.__profTreino === false ? "" : "t") + (window.__profNutri === false ? "" : "n"));
   localStorage.setItem("treinolivre:prontidao", JSON.stringify({ v: "2026-11-02", em: agora, r: [false, false, false, false, false, false, false], d: "nao" }));
 })();

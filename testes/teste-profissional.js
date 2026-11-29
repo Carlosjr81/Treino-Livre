@@ -21,7 +21,8 @@ function pedaco(de, ate) {
 eval(pedaco("const CONDICOES_PROFISSIONAL = {", "const GUIA_CONECTAR = [") +
   pedaco("// ---------------- PROFISSIONAL E ALUNOS: AS CONTAS", "// ---------------- FIM DE PROFISSIONAL E ALUNOS") +
   "\nglobalThis.P = { CONDICOES_PROFISSIONAL, CONSENTIMENTO_ALUNO, UFS_BR, normalizarCref, novoCodigoConvite, lerCodigoConvite, LETRAS_CONVITE, pacoteParaAluno, lerPacoteAluno," +
-  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido };");
+  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido, normalizarCrn, areaDoProf, metasParaPacote, lerPacoteMetas, resumoNutriAluno, aderenciaMetas, CONDICOES_NUTRI, CONSENTIMENTO_NUTRI, AREAS_PROF };");
+eval(pedaco("function metasNutriNoDia(", "function metaDoDia(") + "\nglobalThis.MN = metasNutriNoDia;");
 eval(pedaco("// O código de barras (2026-11-28zc)", "// FIM DO CÓDIGO DE BARRAS") + "\nglobalThis.CB = { rotuloDoOpenFood, codigoBarrasValido };");
 const CB = globalThis.CB;
 const P = globalThis.P;
@@ -175,6 +176,32 @@ teste("o Firebase de mentira conhece os recados", true, /"progresso", "recados"/
 const textosNovos = JSON.stringify(P.RETORNO_TREINO) + JSON.stringify(at);
 teste("nada de \"personal\" nem de \"prescrição\" nos textos novos", false, /personal|prescri/i.test(textosNovos));
 
+console.log("--- a parte de nutrição (2026-11-28zd) ---");
+teste("CRN com região, número e estado", ["CRN-3 12345/SP", "CRN-10 4567/SC", null, null],
+  [(P.normalizarCrn("12345", "3", "SP") || {}).texto, (P.normalizarCrn("CRN-10 4567", "", "SC") || {}).texto, P.normalizarCrn("12345", "12", "SP"), P.normalizarCrn("abc", "3", "SP")]);
+teste("o tipo do profissional: sem tipo é treino", ["treino", "nutri"], [P.areaDoProf({}), P.areaDoProf({ tipo: "nutri" })]);
+const pm = P.metasParaPacote({ k: "1800", p: 130, c: -5, g: 99999, agua: 2800, texto: "<b>ovos</b>" });
+teste("as metas: número fora da faixa vira vazio, texto sem tag", [1800, 130, 0, 0, 2800, false], [pm.k, pm.p, pm.c, pm.g, pm.agua, /</.test(pm.texto)]);
+teste("o pacote de metas lido de volta; outro pacote não", [1800, null, null], [P.lerPacoteMetas(JSON.stringify(pm)).k, P.lerPacoteMetas(JSON.stringify({ v: 3, pn: "x" })), P.lerPacoteMetas("{")]);
+const totF = (d) => ({ k: d.k, p: d.p, c: 0, g: 0, agua: d.agua || 0, itens: (d.itens || []).length });
+const nutF = { perfil: { objetivo: "perder", metasNutri: { k: 1800, p: 130, agua: 2800 } }, dias: {
+  "2026-11-27": { itens: [1, 2], k: 1750, p: 120, agua: 2500 }, "2026-11-26": { itens: [1], k: 2300, p: 90 }, "2026-11-25": { itens: [], agua: 0 }, "lixo": { itens: [1] } } };
+const rn = P.resumoNutriAluno(nutF, [{ data: "2026-11-20", peso: 80 }], agora, totF);
+teste("o resumo da nutrição: só dias anotados, o mais novo primeiro, com as metas", ["nutri", 2, "2026-11-27", 1800], [rn.area, rn.dias.length, rn.dias[0].d, rn.metas.k]);
+teste("o resumo da nutrição nunca leva os nomes dos alimentos nem a localização", false, /lat|lng|nome/.test(JSON.stringify(rn.dias)));
+teste("perto da meta: até 10% das kcal", { dias: 2, perto: 1, k: 2025, p: 105, agua: 1250 }, P.aderenciaMetas(rn.dias, rn.metas));
+const atN = P.atencaoHoje([{ id: "n_x", vinculo: { status: "ativo", prof: "n", aluno: "x", consente: true, em: agora - 60 * DIA, alunoNome: "X" }, entregas: [], progresso: { area: "nutri", ult: agora - 5 * DIA, dias: [], metas: null } }], agora, [], {}, true);
+teste("na nutrição a atenção fala de metas e de anotar a comida", [true, true], [/Sem metas enviadas/.test(JSON.stringify(atN)), /Não anota a comida há 5 dias/.test(JSON.stringify(atN))]);
+teste("as metas valem de quando chegaram até a validade", [null, true, true, null],
+  [MN({ metasNutri: { k: 1800, desde: "2026-11-20", ate: "2026-12-20" } }, "2026-11-19"), !!MN({ metasNutri: { k: 1800, desde: "2026-11-20", ate: "2026-12-20" } }, "2026-11-20"), !!MN({ metasNutri: { k: 1800, desde: "2026-11-20", ate: "" } }, "2027-05-01"), MN({}, "2026-11-20")]);
+teste("a meta do Balance usa as metas do nutricionista no dia", true, /const mn = metasNutriNoDia\(perfil, dia\);/.test(html) && /deNutri: mn\.nome/.test(html));
+teste("as condições do nutricionista citam a lei dele", true, /8\.234/.test(JSON.stringify(P.CONDICOES_NUTRI)));
+teste("nada de \"personal\" nem de \"prescrição\" na nutrição", false, /personal|prescri/i.test(JSON.stringify(P.CONDICOES_NUTRI) + JSON.stringify(P.CONSENTIMENTO_NUTRI) + JSON.stringify(P.AREAS_PROF)));
+const r10 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
+teste("regras v10: o tipo do profissional e a área do vínculo e da entrega", [true, true, true],
+  [r10.indexOf("d.tipo in ['treino', 'nutri']") > 0, r10.indexOf("'consente', 'consenteEm', 'area'") > 0, r10.indexOf("'recado', 'fichas', 'area'") > 0]);
+teste("cada parte tem a sua chave do dono", true, /function parteProfLigada\(area\)/.test(html) && /profTreino/.test(html) && /profNutri/.test(html));
+
 console.log("--- o código de barras (Open Food Facts) ---");
 teste("o código: só números, de 8 a 14", ["7891000100103", "", ""], [CB.codigoBarrasValido("789 1000 100103"), CB.codigoBarrasValido("123"), CB.codigoBarrasValido("1".repeat(15))]);
 const off = (n, extra) => ({ status: 1, product: Object.assign({ product_name: "Achocolatado", brands: "Marca X,Outra", nutriments: n }, extra || {}) });
@@ -189,8 +216,8 @@ teste("conta que não fecha é avisada", false, CB.rotuloDoOpenFood(off({ "energ
 console.log("--- separado do app de quem treina sozinho ---");
 const app = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 teste("a chave geral do dono existe e desligada esconde tudo", true, /function areaProfLigada\(\)/.test(app) && /localStorage\.getItem\(CHAVE_MODO_PROF\) === "1"/.test(app));
-teste("os Ajustes só mostram a área com a chave ligada", true, /\{areaProfLigada\(\) && \(\s*<div id="aj-treinador"/.test(app));
-teste("a tela inicial só mostra o aviso do aluno com a chave ligada", true, /areaProfLigada\(\) && <AvisosAluno/.test(app));
+teste("os Ajustes só mostram a área com a chave ligada", true, /\{algumaParteProf\(\) && \(\s*<div id="aj-treinador"/.test(app));
+teste("a tela inicial só mostra o aviso do aluno com a chave ligada", true, /algumaParteProf\(\) && <AvisosAluno/.test(app));
 teste("o app só vai ao servidor com a chave ligada", true, /if \(!carregado \|\| !areaProfLigada\(\)\) return undefined;/.test(app));
 teste("a entrada pelo aluno no porteiro exige a chave geral", true, /cfg\.modoProf && cfg\.alunoViaProf/.test(app));
 

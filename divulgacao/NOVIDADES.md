@@ -16,6 +16,44 @@
 
 ---
 
+## 2026-11-29a — O nutricionista no app, com as metas indo direto ao Body Balance
+
+**Em uma frase:** além do profissional de Educação Física, o app agora atende o
+nutricionista: ele manda as metas e a orientação ao paciente, que passam a valer
+no Body Balance, e acompanha o que o paciente anota.
+
+**O que mudou:**
+- **O nutricionista pede o acesso com o CRN** (Ajustes › Tem treinador ou
+  nutricionista?), e o criador do app confere e libera.
+- **Na área dele**: os pacientes, o convite, o que cada um anotou dia a dia
+  (calorias, proteína, carboidrato, gordura, água, peso), quantos dias ficaram
+  perto da meta, os recados, e **🥗 Enviar as metas** (calorias, macros, água,
+  uma orientação em texto, e a validade).
+- **No paciente**: "🥗 Metas novas do seu nutricionista" na tela inicial; um
+  toque em **Usar no meu Body Balance** e as metas dele valem no lugar da conta
+  do app (o corpo que enche, a água, o balanço do dia), com a orientação para
+  ler e a opção de voltar à conta do app.
+- **O criador do app liga cada parte separada**: a área geral, a parte de
+  treino e a parte de nutrição.
+
+**Por que importa para quem treina:** treino e alimentação no mesmo app, cada um
+acompanhado pelo seu profissional, e o paciente anota a comida onde já anota o
+treino.
+
+**Como usar:** nutricionista: Ajustes › Tem treinador ou nutricionista? › Pedir
+o acesso › 🥗 Nutricionista. Paciente: o código ou o link de convite do
+nutricionista.
+
+**Ideias de vídeo:** a nutricionista manda 1.800 kcal e a meta do Body Balance
+do paciente muda na hora; o dia a dia do paciente na tela da nutricionista.
+
+**Não prometer:** o app não monta dieta: as metas e a orientação são do
+nutricionista com CRN (Lei 8.234/1991). Não dizer que o app avalia nem que
+substitui consulta. Funciona quando a parte de nutrição estiver ligada pelo
+criador do app.
+
+---
+
 ## 2026-11-28zc — Recados com o treinador, "como foi o treino" e o código de barras no Balance
 
 **Em uma frase:** o aluno e o profissional de Educação Física trocam recados

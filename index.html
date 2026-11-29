@@ -1305,6 +1305,26 @@ const CONSENTIMENTO_ALUNO = {
   versao: "2026-11-28",
   texto: "Autorizo o meu treinador a ver o resumo do que eu registro no Treino Livre: os treinos (dia, exercícios, séries, cargas e tempo) e o peso que eu anotar. Posso desligar isso ou sair do vínculo quando quiser, aqui nos Ajustes.",
 };
+// O nutricionista (2026-11-28zd): a parte de nutrição, com chave própria do dono
+const CONDICOES_NUTRI = {
+  versao: "2026-11-28",
+  itens: [
+    "Sou nutricionista com registro ativo no CRN, e o número que informei é meu.",
+    "As metas e as orientações que eu mandar aos meus pacientes pelo Treino Livre são minhas, sob a minha responsabilidade profissional (Lei 8.234/1991). O app é a ferramenta de registro e de envio: ele não confere nem revisa o que eu mando.",
+    "Só vinculo quem me contratou. Cada paciente decide, no próprio app, se compartilha comigo o que anota, e pode parar quando quiser. Uso esses dados só para o acompanhamento nutricional dele (LGPD).",
+    "A avaliação e o acompanhamento dos meus pacientes são feitos por mim, pelos meios da minha profissão.",
+    "O criador do app pode conferir o meu registro no conselho e suspender o meu acesso a qualquer momento, se o registro não estiver regular ou se houver uso indevido.",
+  ],
+};
+const CONSENTIMENTO_NUTRI = {
+  versao: "2026-11-28",
+  texto: "Autorizo o meu nutricionista a ver o resumo do que eu anoto no Body Balance: o que comi em cada dia (calorias, proteína, carboidrato, gordura), a água e o peso que eu anotar. Posso desligar isso ou sair do vínculo quando quiser, aqui nos Ajustes.",
+};
+const LINK_CFN = "https://www.cfn.org.br/";
+const AREAS_PROF = {
+  treino: { nome: "Treino", quem: "Profissional de Educação Física", conselho: "CREF", ic: "🏋️" },
+  nutri: { nome: "Nutrição", quem: "Nutricionista", conselho: "CRN", ic: "🥗" },
+};
 const UFS_BR = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
 const LINK_CONFEF = "https://www.confef.org.br/confef/registrados/";
 const VALIDADES_TREINO = [30, 45, 60, 90];
@@ -2857,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-28zc";
+const VERSAO_APP = "2026-11-29a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4915,7 +4935,15 @@ function ritmoDaCategoria(cat, obId) {
   const r = cat && cat.ritmo && typeof cat.ritmo[obId] === "number" ? cat.ritmo[obId] : ob.ritmo;
   return ob.ritmos.indexOf(r) >= 0 ? r : ob.ritmo;
 }
-function metaDoDia(perfil, gasto, kg, treinoMin) {
+// As metas do nutricionista valem do dia em que chegaram até o fim da validade
+function metasNutriNoDia(perfil, d) {
+  const m = perfil && perfil.metasNutri;
+  if (!m || !d || !(m.k > 0 || m.p > 0 || m.agua > 0)) return null;
+  if (m.desde && d < m.desde) return null;
+  if (m.ate && d > m.ate) return null;
+  return m;
+}
+function metaDoDia(perfil, gasto, kg, treinoMin, dia) {
   const ob = OBJETIVOS_BALANCE.find((o) => o.id === (perfil && perfil.objetivo)) || OBJETIVOS_BALANCE[0];
   if (!gasto || !kg) return null;
   const cat = categoriaDoPerfil(perfil);
@@ -4936,6 +4964,12 @@ function metaDoDia(perfil, gasto, kg, treinoMin) {
   const g = Math.round(Math.max(0.6 * kg, (gpct * k) / 9));
   const c = Math.max(0, Math.round((k - p * 4 - g * 9) / 4));
   const agua = Math.round((35 * kg + (numB(treinoMin) / 60) * 500) / 50) * 50;
+  const mn = metasNutriNoDia(perfil, dia);
+  if (mn) {
+    const kk = mn.k > 0 ? mn.k : k;
+    return { k: kk, p: mn.p > 0 ? mn.p : p, c: mn.c > 0 ? mn.c : c, g: mn.g > 0 ? mn.g : g, agua: mn.agua > 0 ? mn.agua : agua,
+      delta: Math.round(kk - gasto), noPiso: false, objetivo: ob.id, sub: cat ? cat.id : null, deNutri: mn.nome || "seu nutricionista" };
+  }
   return { k: k, p: p, c: c, g: g, agua: agua, delta: Math.round(k - gasto), noPiso: noPiso, objetivo: ob.id, sub: cat ? cat.id : null };
 }
 // ---------------- O ESPAÇO QUE O TREINO ABRE ----------------
@@ -5666,7 +5700,7 @@ function contasDoBalance(o) {
     return l.map(calcDia);
   })();
   const corpo = (() => {
-    const pre = ultimos.slice(0, -1).map((x) => { const m = x.gasto ? metaDoDia(perfil, x.gasto.totalMeta, kg, x.treino.min) : null; return Object.assign({}, x, { meta: m, status: statusDoDia(x.comeu, m, perfil.objetivo, x.tot.itens) }); });
+    const pre = ultimos.slice(0, -1).map((x) => { const m = x.gasto ? metaDoDia(perfil, x.gasto.totalMeta, kg, x.treino.min, x.d) : null; return Object.assign({}, x, { meta: m, status: statusDoDia(x.comeu, m, perfil.objetivo, x.tot.itens) }); });
     const c = gastoPeloCorpo(pre.slice(-28), pesos);
     if (!c) return null;
     // o viés da conta: quanto o corpo gastou a mais (ou a menos) que a conta,
@@ -5685,7 +5719,7 @@ function contasDoBalance(o) {
   })();
   const corpoPrep = (() => {
     if (!inicioPrep) return null;
-    const pre = ultimos.slice(0, -1).filter((x) => x.d >= inicioPrep).map((x) => { const m = x.gasto ? metaDoDia(perfil, x.gasto.totalMeta, kg, x.treino.min) : null; return Object.assign({}, x, { meta: m, status: statusDoDia(x.comeu, m, perfil.objetivo, x.tot.itens) }); });
+    const pre = ultimos.slice(0, -1).filter((x) => x.d >= inicioPrep).map((x) => { const m = x.gasto ? metaDoDia(perfil, x.gasto.totalMeta, kg, x.treino.min, x.d) : null; return Object.assign({}, x, { meta: m, status: statusDoDia(x.comeu, m, perfil.objetivo, x.tot.itens) }); });
     const pre28 = pre.slice(-28);
     const pron = prontidaoCorpo(pre28, pesos);
     const c = gastoPeloCorpo(pre28, pesos);
@@ -5713,8 +5747,8 @@ function contasDoBalance(o) {
     const diuretico = diureticos.indexOf(x.d) >= 0;
     const apetite = usosNoDia(x.d).some((u) => u.apetite);
     const g = x.gasto.totalMeta + ajuste;
-    const m = metaDoDia(perfil, g, kg, x.treino.min);
-    const mSem = x.gastoSem ? metaDoDia(perfil, x.gastoSem.totalMeta + ajuste, kg, 0) : null;
+    const m = metaDoDia(perfil, g, kg, x.treino.min, x.d);
+    const mSem = x.gastoSem ? metaDoDia(perfil, x.gastoSem.totalMeta + ajuste, kg, 0, x.d) : null;
     // As janelas do dia (ver AS JANELAS DOS NUTRIENTES). O dia que já passou
     // é medido inteiro; o de hoje, até a hora de agora.
     // Declarado sem treino, o horário de sempre não vale: as janelas presas ao
@@ -5773,6 +5807,58 @@ function normalizarCref(txt, uf) {
   if (UFS_BR.indexOf(ufTxt) < 0) return null;
   const numero = num.padStart(6, "0");
   return { numero: numero, letra: letra, uf: ufTxt, texto: numero + "-" + letra + "/" + ufTxt };
+}
+// O CRN: a região (1 a 11), o número e o estado. Ex.: CRN-3 12345/SP
+function normalizarCrn(txt, regiao, uf) {
+  const s = String(txt || "").toUpperCase();
+  const num = (s.replace(/CRN\s*-?\s*\d{1,2}/, " ").match(/\d{3,7}/) || [])[0];
+  const reg = parseInt(regiao || (s.match(/CRN\s*-?\s*(\d{1,2})/) || [])[1], 10);
+  const u = String(uf || "").toUpperCase();
+  if (!num || !(reg >= 1 && reg <= 11) || UFS_BR.indexOf(u) < 0) return null;
+  return { numero: num, regiao: reg, uf: u, texto: "CRN-" + reg + " " + num + "/" + u };
+}
+function areaDoProf(p) { return p && p.tipo === "nutri" ? "nutri" : "treino"; }
+// As metas do nutricionista que vão ao paciente (o pacote é texto JSON)
+function metasParaPacote(m) {
+  const n = (x, mx) => { const v = Math.round(+x || 0); return v > 0 && v <= mx ? v : 0; };
+  return { v: 1, tipo: "metas", k: n(m.k, 9000), p: n(m.p, 600), c: n(m.c, 1500), g: n(m.g, 500), agua: n(m.agua, 10000),
+    texto: String(m.texto || "").replace(/[<>]/g, "").slice(0, 3000) };
+}
+function lerPacoteMetas(txt) {
+  let j = null;
+  try { j = JSON.parse(txt); } catch (e) { return null; }
+  if (!j || j.tipo !== "metas") return null;
+  const m = metasParaPacote(j);
+  return m.k || m.p || m.c || m.g || m.agua || m.texto ? m : null;
+}
+// O resumo do que o paciente anota no Body Balance, para o nutricionista (só
+// com o consentimento): os últimos 30 dias anotados e as metas que valem.
+function resumoNutriAluno(nutricao, medidas, agora, fnTot) {
+  const tot = fnTot || totaisDoDia;
+  const n = nutricao || {}, dias = n.dias || {};
+  const lista = Object.keys(dias).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && dias[d] && ((dias[d].itens || []).length || +dias[d].agua > 0)).sort().reverse().slice(0, 30);
+  const out = lista.map((d) => { const t = tot(dias[d]); return { d: d, k: Math.round(t.k), p: Math.round(t.p), c: Math.round(t.c), g: Math.round(t.g), agua: Math.round(t.agua), n: t.itens }; });
+  const ult = lista.length ? new Date(lista[0] + "T12:00:00").getTime() : 0;
+  const dentro = (dd) => lista.filter((d) => agora - new Date(d + "T12:00:00").getTime() < dd * DIA_MS_PROF).length;
+  const pesos = (medidas || []).filter((m) => m && +m.peso > 0).map((m) => ({ t: new Date(m.data).getTime(), kg: +m.peso })).sort((a, b) => a.t - b.t);
+  let peso = null;
+  if (pesos.length) {
+    const atual = pesos[pesos.length - 1];
+    const antes = pesos.filter((p) => atual.t - p.t >= 25 * DIA_MS_PROF).pop();
+    peso = { kg: atual.kg, em: atual.t, dif30: antes ? Math.round((atual.kg - antes.kg) * 10) / 10 : null };
+  }
+  const per = n.perfil || {};
+  const mn = per.metasNutri && per.metasNutri.k > 0 ? { k: per.metasNutri.k, p: per.metasNutri.p, c: per.metasNutri.c, g: per.metasNutri.g, agua: per.metasNutri.agua } : null;
+  return { v: 1, area: "nutri", em: agora, ult: ult, t7: dentro(7), t30: dentro(30), total: lista.length, dias: out, peso: peso, metas: mn, objetivo: per.objetivo || "" };
+}
+// Quanto o paciente ficou perto das metas: dias com as kcal até 10% da meta
+function aderenciaMetas(dias, metas) {
+  if (!metas || !(metas.k > 0)) return null;
+  const ds = (dias || []).filter((x) => x.k > 0).slice(0, 7);
+  if (!ds.length) return null;
+  const perto = ds.filter((x) => Math.abs(x.k - metas.k) <= 0.1 * metas.k).length;
+  const media = (c) => Math.round(ds.reduce((a, x) => a + (x[c] || 0), 0) / ds.length);
+  return { dias: ds.length, perto: perto, k: media("k"), p: media("p"), agua: media("agua") };
 }
 function novoCodigoConvite(rnd) {
   const r = rnd || Math.random;
@@ -6008,22 +6094,24 @@ function retornoValido(fb) {
 }
 // Quem precisa de atenção hoje: regras explicáveis, cada motivo com o seu peso
 // (a lista vem na ordem da soma). Só alunos com o vínculo ativo.
-function atencaoHoje(alunos, agora, recados, vistos) {
+function atencaoHoje(alunos, agora, recados, vistos, nutri) {
   const dia = DIA_MS_PROF, out = [];
+  const obj = nutri ? "Metas" : "Treino", sem = nutri ? "Sem metas enviadas" : "Sem treino enviado";
   const pl = (n, s, p) => n + " " + (n === 1 ? s : p);
   (alunos || []).forEach((a) => {
     const v = a.vinculo || {};
     if (v.status !== "ativo") return;
     const m = [];
     const atual = entregasAtivas(a.entregas || [])[0];
-    if (!atual) m.push({ ic: "📭", t: "Sem treino enviado", p: 4 });
-    else if (atual.validade && atual.validade < agora) m.push({ ic: "⛔", t: "Treino venceu há " + pl(Math.max(1, Math.floor((agora - atual.validade) / dia)), "dia", "dias"), p: 5 });
-    else if (atual.validade && atual.validade - agora < 7 * dia) m.push({ ic: "⏳", t: "Treino vence em " + pl(Math.max(0, Math.ceil((atual.validade - agora) / dia)), "dia", "dias"), p: 2 });
-    if (atual && !atual.recebidaEm && agora - (atual.em || 0) > 3 * dia) m.push({ ic: "📥", t: "Ainda não abriu o treino enviado", p: 2 });
+    if (!atual) m.push({ ic: "📭", t: sem, p: 4 });
+    else if (atual.validade && atual.validade < agora) m.push({ ic: "⛔", t: obj + (nutri ? " venceram há " : " venceu há ") + pl(Math.max(1, Math.floor((agora - atual.validade) / dia)), "dia", "dias"), p: 5 });
+    else if (atual.validade && atual.validade - agora < 7 * dia) m.push({ ic: "⏳", t: obj + (nutri ? " vencem em " : " vence em ") + pl(Math.max(0, Math.ceil((atual.validade - agora) / dia)), "dia", "dias"), p: 2 });
+    if (atual && !atual.recebidaEm && agora - (atual.em || 0) > 3 * dia) m.push({ ic: "📥", t: nutri ? "Ainda não recebeu as metas enviadas" : "Ainda não abriu o treino enviado", p: 2 });
     const pr = a.progresso;
-    if (v.consente && pr && pr.ult) { const d = Math.floor((agora - pr.ult) / dia); if (d >= 7) m.push({ ic: "💤", t: "Não treina há " + d + " dias", p: d >= 14 ? 5 : 4 }); }
+    if (v.consente && pr && pr.ult) { const d = Math.floor((agora - pr.ult) / dia); if (d >= (nutri ? 3 : 7)) m.push({ ic: "💤", t: (nutri ? "Não anota a comida há " : "Não treina há ") + d + " dias", p: d >= 14 ? 5 : 4 }); }
     else if (v.consente && !pr && agora - (v.em || 0) > 7 * dia) m.push({ ic: "📝", t: "Nenhum registro chegou", p: 2 });
     const ul = (pr && pr.ultimos) || [];
+    if (nutri && pr && pr.metas && pr.dias) { const ad = aderenciaMetas(pr.dias, pr.metas); if (ad && ad.dias >= 3 && ad.perto / ad.dias < 0.4) m.push({ ic: "🎯", t: "Perto das metas em só " + ad.perto + " de " + ad.dias + " dias", p: 3 }); }
     const dor = ul.find((t) => t.fb && t.fb.n === "dor" && agora - t.d < 7 * dia);
     if (dor) m.push({ ic: "🤕", t: "Disse que sentiu dor em " + dor.n + (dor.fb.c ? ": \"" + dor.fb.c + "\"" : ""), p: 6 });
     else if (ul.length >= 2 && ul[0].fb && ul[1].fb && ul[0].fb.n === "pesado" && ul[1].fb.n === "pesado") m.push({ ic: "😓", t: "Achou pesados os dois últimos treinos", p: 3 });
@@ -19575,7 +19663,7 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
   // O índice: a página tem onze cartões, e quem veio trocar o tema ou baixar o
   // backup não devia rolar por todos para achar.
   const pular = (id) => { const el = document.getElementById("aj-" + id); if (el) { try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { el.scrollIntoView(); } } };
-  const indice = [["conta", "👤 Conta"]].concat(areaProfLigada() ? [["treinador", "🎓 Profissional e aluno"]] : []).concat([["pref", "🎨 Preferências"], ["voz", "🎤 Jarvis"], ["aparelhos", "🔌 Aparelhos"], ["dados", "💾 Backup"], ["app", "📱 Este app"], ["termos", "📜 Termos"]]);
+  const indice = [["conta", "👤 Conta"]].concat(algumaParteProf() ? [["treinador", "🎓 Profissionais"]] : []).concat([["pref", "🎨 Preferências"], ["voz", "🎤 Jarvis"], ["aparelhos", "🔌 Aparelhos"], ["dados", "💾 Backup"], ["app", "📱 Este app"], ["termos", "📜 Termos"]]);
   return (
     <div style={{ padding: "0 18px" }}>
       <button style={S.voltar} onClick={onVoltar}>← Voltar</button>
@@ -19598,7 +19686,7 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
       </div>
 
       <div id="aj-conta" style={{ scrollMarginTop: 90 }}><CartaoConta onPainel={onPainelUsuarios} /></div>
-      {areaProfLigada() && (
+      {algumaParteProf() && (
         <div id="aj-treinador" style={{ scrollMarginTop: 90 }}>
           <SecaoProfAluno usa={usaAreaProf() || !!(alunoProf && alunoProf.vinculos && alunoProf.vinculos.length)}>
             <CartaoMeuTreinador dados={alunoProf} onSincronizar={onSincronizarAluno || (async () => {})} historico={historico} medidas={medidas || []} avisar={avisar} />
@@ -43456,6 +43544,19 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
             {abaSec("hoje", "Hoje")}{abaSec("semana", "Semana")}{abaSec("mes", "Mês")}{abaSec("perfil", "Perfil")}
           </div>
 
+          {secao === "hoje" && metasNutriNoDia(perfilG, diaVer) && (() => {
+            const mn = metasNutriNoDia(perfilG, diaVer);
+            return (
+              <div style={{ ...S.card, borderColor: "#4CD13788" }}>
+                <div style={S.label}>🥗 Metas do seu nutricionista</div>
+                <div style={{ fontSize: 13, lineHeight: 1.5, marginTop: 4 }}><b>{mn.nome || "Nutricionista"}</b>{mn.ate ? " · valem até " + new Date(mn.ate + "T12:00:00").toLocaleDateString("pt-BR") : ""}. Elas valem no lugar da conta automática do app.</div>
+                <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 4 }}>{[mn.k ? mn.k + " kcal" : "", mn.p ? "P " + mn.p + " g" : "", mn.c ? "C " + mn.c + " g" : "", mn.g ? "G " + mn.g + " g" : "", mn.agua ? "💧 " + (mn.agua / 1000).toLocaleString("pt-BR") + " L" : ""].filter(Boolean).join(" · ")}</div>
+                {mn.texto && <details style={{ marginTop: 6 }}><summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 700, color: "var(--marca)" }}>Ver a orientação</summary><div style={{ whiteSpace: "pre-wrap", fontSize: 13.5, lineHeight: 1.55, marginTop: 6 }}>{mn.texto}</div></details>}
+                <button onClick={() => pedirConfirmacao({ labelSim: "Voltar à conta do app", msg: "Parar de usar as metas de " + (mn.nome || "seu nutricionista") + " e voltar à conta automática do app? Para usar de novo, peça ao nutricionista para mandar outra vez." }, () => mudarPerfil({ metasNutri: null }))}
+                  style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, marginTop: 6, cursor: "pointer", padding: 0, textDecoration: "underline" }}>Voltar à conta do app</button>
+              </div>
+            );
+          })()}
           {secao === "hoje" && (
             <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
@@ -47094,6 +47195,20 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     setModal({ msg: "Copie o link e envie. Quem abrir recebe o treino completo:", texto: url });
   };
 
+  // As metas do nutricionista entram no Body Balance: valem de hoje até a validade
+  const receberMetas = async (e) => {
+    const m = lerPacoteMetas(e.pacote);
+    if (!m) { avisar("Não deu para ler estas metas. Peça ao seu nutricionista para mandar de novo."); return; }
+    setNutricao((n) => Object.assign({}, n, { perfil: Object.assign({}, n.perfil || {}, { metasNutri: Object.assign({}, m, {
+      nome: (e.profNome || "").slice(0, 80), desde: diaLocal(Date.now()), ate: e.validade ? diaLocal(e.validade) : "", entrega: e.uid, prof: e.prof, em: Date.now() }) }) }));
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const agoraR = Date.now();
+      await contaApi.gravarEm("entregas/" + e.uid, { recebidaEm: agoraR }, s.idToken, "&currentDocument.exists=true");
+      setAlunoProf((d) => d && Object.assign({}, d, { entregas: d.entregas.map((x) => (x.uid === e.uid ? Object.assign({}, x, { recebidaEm: agoraR }) : x)) }));
+    } catch (x) {}
+    avisar("🥗 Metas de " + ((e.profNome || "seu nutricionista").split(" ")[0]) + " no seu Body Balance. Elas valem no lugar da conta do app" + (e.validade ? " até " + fmtDataProf(e.validade) : "") + ".");
+  };
   const receberEntrega = async (e) => {
     const p = lerPacoteAluno(e.pacote);
     if (!p) { avisar("Não deu para ler este treino. Peça ao seu treinador para mandar de novo."); return; }
@@ -47391,11 +47506,13 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     window.addEventListener("treinolivre:modoProf", f);
     return () => window.removeEventListener("treinolivre:modoProf", f);
   }, []);
+  NUTRICAO_ATUAL = nutricao;
+  const assinNutri = (() => { const d = (nutricao && nutricao.dias) || {}; const k = Object.keys(d).sort().slice(-2); return k.map((x) => x + ":" + ((d[x].itens || []).length) + ":" + (d[x].agua || 0)).join(","); })();
   useEffect(() => {
     if (!carregado || !alunoProf) return undefined;
     const t = setTimeout(() => { publicarProgressoAluno(historico, medidas).catch(() => {}); }, 3000);
     return () => clearTimeout(t);
-  }, [carregado, alunoProf, historico.length, medidas.length]);
+  }, [carregado, alunoProf, historico.length, medidas.length, assinNutri]);
   if (!carregado) {
     return <div style={{ ...S.app, display: "flex", alignItems: "center", justifyContent: "center" }}>Carregando...</div>;
   }
@@ -47437,9 +47554,9 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         {[["desafio", "🏁 Desafio em andamento"], ["intervalado", "⏱ Intervalado em andamento"], ["zumbi", "🧟 Missão em andamento"]].filter((v) => vivos[v[0]] && aba !== v[0]).map((v) => (
           <button key={v[0]} onClick={() => setAba(v[0])} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>{v[1]} · voltar para ela ▶</button>
         ))}
-        {aba === "inicio" && areaProfLigada() && <AvisosAluno dados={alunoProf} onReceber={receberEntrega}
+        {aba === "inicio" && algumaParteProf() && <AvisosAluno dados={alunoProf} onReceber={receberEntrega} onReceberMetas={receberMetas}
           onRecados={() => { setAba("ajustes"); setTimeout(() => { const el = document.getElementById("aj-treinador"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, 400); }} />}
-        {aba === "inicio" && souProf === "aprovado" && areaProfLigada() && (
+        {aba === "inicio" && souProf === "aprovado" && algumaParteProf() && (
           <div style={{ padding: "0 18px" }}>
             <button onClick={() => setAba("profissional")} style={{ ...blocoRelevo("#4DEBFF"), width: "100%", padding: "11px 14px", marginBottom: 12, cursor: "pointer", color: "var(--texto)", fontWeight: 800, fontSize: 14, textAlign: "left" }}>
               🎓 Área do profissional: os seus alunos ›
@@ -47816,7 +47933,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
                 reabrirTreino(reg);
               }}>↩ Reabrir treino (ainda não acabei)</button>
             )}
-            {modal.resumoRegistro && areaProfLigada() && (
+            {modal.resumoRegistro && parteProfLigada("treino") && (
               <RetornoTreinador registro={modal.resumoRegistro} dados={alunoProf} onSalvar={(fb) => {
                 const id = modal.resumoRegistro.id;
                 const novo = historico.map((t) => (t.id === id ? Object.assign({}, t, { fb: fb }) : t));
@@ -49163,8 +49280,13 @@ function Porteiro({ children }) {
       try { cfg = await contaApi.lerConfig(s.idToken); } catch (x) { cfg = undefined; }
       const cob = cfg === undefined ? (s.cob || lerCobranca(null)) : lerCobranca(cfg);
       if (cfg !== undefined) {
-        const m = cfg && cfg.modoProf ? "1" : "0";
-        let antes = null; try { antes = localStorage.getItem("treinolivre:modoProf"); localStorage.setItem("treinolivre:modoProf", m); } catch (x) {}
+        const m = (cfg && cfg.modoProf ? "1" : "0") + "|" + (cfg && cfg.profTreino ? "t" : "") + (cfg && cfg.profNutri ? "n" : "");
+        let antes = null;
+        try {
+          antes = localStorage.getItem("treinolivre:modoProf") + "|" + (localStorage.getItem("treinolivre:profPartes") || "");
+          localStorage.setItem("treinolivre:modoProf", m.split("|")[0]);
+          localStorage.setItem("treinolivre:profPartes", m.split("|")[1]);
+        } catch (x) {}
         if (antes !== m) { try { window.dispatchEvent(new Event("treinolivre:modoProf")); } catch (x) {} }
       }
       if (!d) {
@@ -50947,6 +51069,14 @@ function areaProfLigada() {
 }
 // Usa a área de verdade (tem vínculo, é profissional ou tem um convite à espera):
 // só então o app vai ao servidor buscar treinos e vínculos.
+// As partes, cada uma com a chave do dono (config/acesso.profTreino e .profNutri)
+function parteProfLigada(area) {
+  if (!areaProfLigada()) return false;
+  if (CONTA_ATUAL && CONTA_ATUAL.dono) return true;
+  try { return (localStorage.getItem("treinolivre:profPartes") || "").indexOf(area === "nutri" ? "n" : "t") >= 0; } catch (e) { return false; }
+}
+function algumaParteProf() { return parteProfLigada("treino") || parteProfLigada("nutri"); }
+let NUTRICAO_ATUAL = null;
 function usaAreaProf() {
   if (!areaProfLigada()) return false;
   if (lerJsonLocal(CHAVE_VINCULOS_ALUNO, []).length) return true;
@@ -50963,7 +51093,7 @@ async function sincronizarAluno() {
     if (p && p.status) localStorage.setItem(CHAVE_SOU_PROF, p.status); else localStorage.removeItem(CHAVE_SOU_PROF);
   } catch (e) {}
   const vs = await contaApi.consultar("vinculos", "aluno", s.uid, s.idToken);
-  gravarJsonLocal(CHAVE_VINCULOS_ALUNO, vs.map((v) => ({ uid: v.uid, prof: v.prof, profNome: v.profNome || "", status: v.status, consente: !!v.consente })));
+  gravarJsonLocal(CHAVE_VINCULOS_ALUNO, vs.map((v) => ({ uid: v.uid, prof: v.prof, profNome: v.profNome || "", status: v.status, consente: !!v.consente, area: v.area === "nutri" ? "nutri" : "treino" })));
   const es = vs.some((v) => v.status === "ativo") ? await contaApi.consultar("entregas", "aluno", s.uid, s.idToken) : [];
   // os recados precisam das regras versão 9: sem elas, o resto continua
   const rs = vs.some((v) => v.status === "ativo") ? await contaApi.consultar("recados", "aluno", s.uid, s.idToken).catch(() => []) : [];
@@ -50976,11 +51106,15 @@ async function publicarProgressoAluno(historico, medidas, forcar) {
   const vs = lerJsonLocal(CHAVE_VINCULOS_ALUNO, []).filter((v) => v.status === "ativo" && v.consente);
   if (!vs.length) return;
   const dados = resumoProgressoAluno(historico, medidas, Date.now());
-  const assin = vs.map((v) => v.uid).join(",") + "|" + dados.total + "|" + dados.ult + "|" + (dados.peso ? dados.peso.kg : "");
+  const nut = vs.some((v) => v.area === "nutri") && NUTRICAO_ATUAL ? resumoNutriAluno(NUTRICAO_ATUAL, medidas, Date.now()) : null;
+  const assin = vs.map((v) => v.uid).join(",") + "|" + dados.total + "|" + dados.ult + "|" + (dados.peso ? dados.peso.kg : "") + "|" + (nut ? JSON.stringify(nut.dias.slice(0, 2)) : "");
   const ult = lerJsonLocal("treinolivre:progEnviado", {});
   if (!forcar && ult.assin === assin && Date.now() - (ult.em || 0) < 6 * 3600e3) return;
   const s = await tokenValido(lerSessaoConta());
-  for (const v of vs) await contaApi.gravarEm("progresso/" + v.uid, { prof: v.prof, aluno: s.uid, dados: JSON.stringify(dados), em: Date.now() }, s.idToken, "");
+  for (const v of vs) {
+    if (v.area === "nutri" && !nut) continue;
+    await contaApi.gravarEm("progresso/" + v.uid, { prof: v.prof, aluno: s.uid, dados: JSON.stringify(v.area === "nutri" ? nut : dados), em: Date.now() }, s.idToken, "");
+  }
   gravarJsonLocal("treinolivre:progEnviado", { assin: assin, em: Date.now() });
 }
 const rotuloProf = { fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", letterSpacing: 1 };
@@ -50995,8 +51129,8 @@ function SecaoProfAluno({ children, usa }) {
       style={{ ...S.card, width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left", color: "var(--texto)", font: "inherit" }}>
       <span style={{ fontSize: 26 }}>🎓</span>
       <span style={{ flex: 1 }}>
-        <span style={{ display: "block", fontWeight: 800, fontSize: 14.5 }}>Treina com um profissional de Educação Física?</span>
-        <span style={{ display: "block", fontSize: 12.5, color: "var(--cinza)", marginTop: 2, lineHeight: 1.45 }}>Para aluno com código de convite e para o profissional que acompanha alunos. Quem treina sozinho não precisa de nada aqui.</span>
+        <span style={{ display: "block", fontWeight: 800, fontSize: 14.5 }}>Tem treinador ou nutricionista?</span>
+        <span style={{ display: "block", fontSize: 12.5, color: "var(--cinza)", marginTop: 2, lineHeight: 1.45 }}>Para quem tem o código de convite de um profissional de Educação Física ou de um nutricionista, e para o profissional que acompanha alunos. Quem treina sozinho não precisa de nada aqui.</span>
       </span>
       <span style={{ color: "var(--cinza)", fontSize: 20 }}>›</span>
     </button>
@@ -51098,7 +51232,7 @@ function ConversaRecados({ recados, v, eu, nomeOutro, onEnviar, vazio }) {
 // Depois do treino, para quem treina com um profissional: como foi, e um
 // comentário curto. Opcional: dá para fechar sem responder.
 function RetornoTreinador({ registro, dados, onSalvar }) {
-  const ativos = ((dados && dados.vinculos) || []).filter((v) => v.status === "ativo" && v.consente);
+  const ativos = ((dados && dados.vinculos) || []).filter((v) => v.status === "ativo" && v.consente && v.area !== "nutri");
   const [n, setN] = useState((registro && registro.fb && registro.fb.n) || "");
   const [c, setC] = useState((registro && registro.fb && registro.fb.c) || "");
   const [feito, setFeito] = useState(!!(registro && registro.fb));
@@ -51121,26 +51255,112 @@ function RetornoTreinador({ registro, dados, onSalvar }) {
     </div>
   );
 }
-function ChipSituacao({ id }) {
+// O que o paciente anotou, para o nutricionista
+function ResumoNutriProf({ v, pr, agora }) {
+  const ad = pr && aderenciaMetas(pr.dias, pr.metas);
+  return (
+    <div style={S.card}>
+      <div style={S.label}>🥗 O que o paciente anotou</div>
+      {!v.consente ? <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6, lineHeight: 1.5 }}>O paciente não liberou o compartilhamento. Ele liga em Ajustes › Meus profissionais.</div>
+        : !pr || pr.area !== "nutri" ? <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Ainda não chegou nenhuma anotação. Ela aparece quando o paciente abrir o app.</div>
+        : (
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, margin: "8px 0" }}>
+              {[[pr.t7, "dias anotados em 7", "#4DEBFF"], [ad ? ad.perto + "/" + ad.dias : "—", "dias perto da meta", "#4CD137"], [pr.ult ? diasDesde(pr.ult, agora) + " d" : "—", "desde a última", "#FFD23F"]].map(([n, r, c]) => (
+                <div key={r} style={{ ...blocoRelevo(c), padding: "10px 4px", textAlign: "center" }}>
+                  <div style={{ fontFamily: FONTE_JOGO, fontSize: 20, color: c, textShadow: "var(--num-sombra)" }}>{n}</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--cinza)", textTransform: "uppercase" }}>{r}</div>
+                </div>
+              ))}
+            </div>
+            {pr.metas && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginBottom: 6 }}>Metas em uso: {pr.metas.k || "—"} kcal · P {pr.metas.p || "—"} g · C {pr.metas.c || "—"} g · G {pr.metas.g || "—"} g · água {pr.metas.agua ? (pr.metas.agua / 1000).toLocaleString("pt-BR") + " L" : "—"}</div>}
+            {ad && <div style={{ fontSize: 12.5, marginBottom: 6 }}>Média dos últimos {ad.dias} dias: <b>{ad.k} kcal</b> · {ad.p} g de proteína · {(ad.agua / 1000).toLocaleString("pt-BR")} L</div>}
+            {pr.peso && <div style={{ fontSize: 13, marginBottom: 8 }}>⚖️ Peso: <b>{String(pr.peso.kg).replace(".", ",")} kg</b> em {fmtDataProf(pr.peso.em)}{pr.peso.dif30 != null ? " (" + (pr.peso.dif30 > 0 ? "+" : "") + String(pr.peso.dif30).replace(".", ",") + " kg em 30 dias)" : ""}</div>}
+            <div style={rotuloProf}>Dia a dia</div>
+            {(pr.dias || []).slice(0, 10).map((x) => {
+              const longe = pr.metas && pr.metas.k > 0 && Math.abs(x.k - pr.metas.k) > 0.1 * pr.metas.k;
+              return (
+                <div key={x.d} style={{ ...blocoRelevo(longe ? "#FFB21A" : null), padding: "7px 10px", marginTop: 6, fontSize: 12.5, display: "flex", gap: 8 }}>
+                  <b style={{ minWidth: 74 }}>{new Date(x.d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })}</b>
+                  <span style={{ flex: 1, color: "var(--cinza)" }}>{x.k} kcal · P {x.p} · C {x.c} · G {x.g} · 💧 {(x.agua / 1000).toLocaleString("pt-BR")} L · {x.n} {x.n === 1 ? "item" : "itens"}</span>
+                </div>
+              );
+            })}
+            <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 6 }}>Atualizado em {fmtDataProf(pr.em)}. Os valores saem da tabela do app e do que o paciente anotou.</div>
+          </>
+        )}
+    </div>
+  );
+}
+// O formulário das metas do nutricionista
+function FormMetas({ envio, setEnvio, indo, onEnviar }) {
+  const muda = (c) => setEnvio(Object.assign({}, envio, c));
+  const campo = (k, rot, un) => (
+    <label key={k} style={{ fontSize: 11.5, color: "var(--cinza)", fontWeight: 700 }}>{rot}
+      <input value={envio[k] || ""} onChange={(e) => muda({ [k]: e.target.value.replace(/[^0-9]/g, "") })} inputMode="numeric" placeholder={un} aria-label={rot} style={{ ...S.input, marginTop: 3 }} />
+    </label>
+  );
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div style={{ ...rotuloProf }}>As metas por dia</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 4 }}>
+        {campo("k", "Calorias", "kcal")}{campo("p", "Proteína", "g")}{campo("c", "Carboidrato", "g")}{campo("g", "Gordura", "g")}{campo("agua", "Água", "ml")}
+      </div>
+      <div style={{ fontSize: 11.5, color: "var(--cinza2)", marginTop: 4 }}>Campo vazio: o paciente continua com a conta do app naquele número.</div>
+      <div style={{ ...rotuloProf, marginTop: 10 }}>Orientação (opcional)</div>
+      <textarea value={envio.texto || ""} onChange={(e) => muda({ texto: e.target.value })} rows={4} maxLength={3000} placeholder="Ex.: café da manhã com proteína; 2 frutas por dia; evitar frituras" aria-label="Orientação" style={{ ...S.input, marginTop: 4, resize: "vertical" }} />
+      <div style={{ ...rotuloProf, marginTop: 10 }}>Valem por</div>
+      <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
+        {VALIDADES_TREINO.concat([0]).map((d) => (
+          <button key={d} onClick={() => muda({ dias: d })} style={{ ...blocoRelevo(envio.dias === d ? "#4DEBFF" : null, envio.dias === d), flex: "1 1 18%", padding: "8px 4px", fontWeight: 800, fontSize: 12.5, color: "var(--texto)", cursor: "pointer" }}>{d ? d + " dias" : "Sem prazo"}</button>
+        ))}
+      </div>
+      <div style={{ ...rotuloProf, marginTop: 10 }}>Recado (opcional)</div>
+      <textarea value={envio.recado || ""} onChange={(e) => muda({ recado: e.target.value })} rows={2} maxLength={1000} style={{ ...S.input, marginTop: 4, resize: "vertical" }} />
+      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <button onClick={() => setEnvio(null)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
+        <button onClick={onEnviar} disabled={indo} style={{ ...S.btn, flex: 2 }}>{indo ? "Enviando…" : "🥗 Enviar as metas"}</button>
+      </div>
+    </div>
+  );
+}
+const TEXTOS_SITUACAO_NUTRI = { vencido: "Metas vencidas", semTreino: "Sem metas enviadas", sumido: "Sem anotar há 7+ dias", vence: "Metas vencem em 7 dias", semRegistro: "Ainda não anotou a comida" };
+function ChipSituacao({ id, nutri }) {
   const s = SITUACOES_ALUNO[id] || SITUACOES_ALUNO.emDia;
-  return <span style={{ display: "inline-block", fontSize: 11, fontWeight: 800, color: s.cor, border: "1px solid currentColor", borderRadius: 99, padding: "1px 8px", margin: "2px 4px 2px 0", whiteSpace: "nowrap" }}>{s.ic} {s.texto}</span>;
+  const texto = (nutri && TEXTOS_SITUACAO_NUTRI[id]) || s.texto;
+  return <span style={{ display: "inline-block", fontSize: 11, fontWeight: 800, color: s.cor, border: "1px solid currentColor", borderRadius: 99, padding: "1px 8px", margin: "2px 4px 2px 0", whiteSpace: "nowrap" }}>{s.ic} {texto}</span>;
 }
 
 // Na tela inicial do aluno: o treino que o treinador mandou, e o que venceu
-function AvisosAluno({ dados, onReceber, onRecados }) {
+function AvisosAluno({ dados, onReceber, onRecados, onReceberMetas }) {
   const [fechado, setFechado] = useState(() => { try { return localStorage.getItem("treinolivre:vencidoVisto") === new Date().toDateString(); } catch (e) { return false; } });
   if (!dados) return null;
   const ativos = {};
-  (dados.vinculos || []).filter((v) => v.status === "ativo").forEach((v) => { ativos[v.prof] = v; });
-  const novas = (dados.entregas || []).filter((e) => !e.recebidaEm && !e.arquivada && ativos[e.prof]).sort((a, b) => (b.em || 0) - (a.em || 0));
-  const ultima = entregasAtivas((dados.entregas || []).filter((e) => e.recebidaEm && ativos[e.prof]))[0];
+  (dados.vinculos || []).filter((v) => v.status === "ativo" && parteProfLigada(v.area === "nutri" ? "nutri" : "treino")).forEach((v) => { ativos[v.prof] = v; });
+  const ehNutri = (e) => e.area === "nutri";
+  const todasNovas = (dados.entregas || []).filter((e) => !e.recebidaEm && !e.arquivada && ativos[e.prof]).sort((a, b) => (b.em || 0) - (a.em || 0));
+  const novasMetas = todasNovas.filter(ehNutri).slice(0, 1);
+  const novas = todasNovas.filter((e) => !ehNutri(e));
+  const ultima = entregasAtivas((dados.entregas || []).filter((e) => e.recebidaEm && ativos[e.prof] && !ehNutri(e)))[0];
   const venceu = !novas.length && ultima && ultima.validade > 0 && ultima.validade < Date.now() && !fechado ? ultima : null;
   const eu = (CONTA_ATUAL && CONTA_ATUAL.uid) || "";
   const vistos = lerJsonLocal(CHAVE_RECADOS_VISTOS, {});
   const comRecado = Object.keys(ativos).map((p) => ativos[p]).filter((v) => novosRecados(dados.recados, v.uid, eu, vistos[v.uid]) > 0);
-  if (!novas.length && !venceu && !comRecado.length) return null;
+  if (!novas.length && !venceu && !comRecado.length && !novasMetas.length) return null;
   return (
     <div style={{ padding: "0 18px" }}>
+      {novasMetas.map((e) => {
+        const m = lerPacoteMetas(e.pacote) || {};
+        return (
+          <div key={e.uid} style={{ ...S.card, borderColor: "#4CD13788" }}>
+            <div style={S.label}>🥗 Metas novas do seu nutricionista</div>
+            <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "6px 0" }}>{e.profNome || "Seu nutricionista"} mandou em {fmtDataProf(e.em)}{e.validade ? " · valem até " + fmtDataProf(e.validade) : ""}</div>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>{[m.k ? m.k + " kcal" : "", m.p ? "P " + m.p + " g" : "", m.c ? "C " + m.c + " g" : "", m.g ? "G " + m.g + " g" : "", m.agua ? "💧 " + (m.agua / 1000).toLocaleString("pt-BR") + " L" : ""].filter(Boolean).join(" · ")}</div>
+            {e.recado && <div style={{ fontSize: 13.5, lineHeight: 1.5, marginTop: 8, padding: "8px 10px", ...blocoRelevo(null) }}>💬 {e.recado}</div>}
+            <button onClick={() => onReceberMetas && onReceberMetas(e)} style={{ ...blocoRelevo("#4CD137"), width: "100%", marginTop: 10, padding: "12px", cursor: "pointer", color: "var(--texto)", fontWeight: 800, fontSize: 15 }}>🥗 Usar no meu Body Balance</button>
+          </div>
+        );
+      })}
       {comRecado.slice(0, 2).map((v) => {
         const ult = (dados.recados || []).filter((r) => r.v === v.uid && r.de !== eu).sort((a, b) => b.em - a.em)[0];
         return (
@@ -51178,7 +51398,7 @@ function AvisosAluno({ dados, onReceber, onRecados }) {
 function CartaoProfissional({ onAbrir }) {
   const ligado = contaProfLigada();
   const [p, setP] = useState(undefined);
-  const [f, setF] = useState({ nome: (CONTA_ATUAL && CONTA_ATUAL.nome) || "", cref: "", uf: "SP", whats: "", aceite: false });
+  const [f, setF] = useState({ nome: (CONTA_ATUAL && CONTA_ATUAL.nome) || "", cref: "", uf: "SP", whats: "", aceite: false, tipo: parteProfLigada("treino") ? "treino" : "nutri", regiao: "3" });
   const [form, setForm] = useState(false);
   const [erro, setErro] = useState("");
   const [indo, setIndo] = useState(false);
@@ -51191,39 +51411,45 @@ function CartaoProfissional({ onAbrir }) {
     } catch (x) { setP(null); setErro(erroDeConta(x.message)); }
   };
   useEffect(() => { if (ligado) carregar(); }, []);
-  if (!ligado) return null;
+  if (!ligado || !algumaParteProf()) return null;
+  const nutriF = f.tipo === "nutri";
+  const AR = AREAS_PROF[nutriF ? "nutri" : "treino"];
+  const minha = p ? AREAS_PROF[areaDoProf(p)] : AR;
   const enviar = async () => {
     setErro("");
-    const c = normalizarCref(f.cref, f.uf);
-    if (f.nome.trim().length < 3) { setErro("Escreva o seu nome completo, como está no CREF."); return; }
-    if (!c) { setErro("Confira o número do CREF e o estado (ex.: 012345-G/SP)."); return; }
+    if (!parteProfLigada(f.tipo)) { setErro("Essa parte do app ainda não está ligada."); return; }
+    const c = nutriF ? normalizarCrn(f.cref, f.regiao, f.uf) : normalizarCref(f.cref, f.uf);
+    if (f.nome.trim().length < 3) { setErro("Escreva o seu nome completo, como está no " + AR.conselho + "."); return; }
+    if (!c) { setErro(nutriF ? "Confira o número do CRN, a região e o estado (ex.: CRN-3 12345/SP)." : "Confira o número do CREF e o estado (ex.: 012345-G/SP)."); return; }
     if (!f.aceite) { setErro("Marque a caixa das condições para pedir o acesso."); return; }
     setIndo(true);
     try {
       const s = await tokenValido(lerSessaoConta());
       if (p) await contaApi.apagarEm("profissionais/" + s.uid, s.idToken);
       await contaApi.gravarEm("profissionais/" + s.uid, { nome: f.nome.trim().slice(0, 120), email: s.email, cref: c.texto, uf: c.uf,
-        whats: f.whats.replace(/[^0-9+]/g, "").slice(0, 20), status: "pendente", em: Date.now(), condicoes: CONDICOES_PROFISSIONAL.versao }, s.idToken, "&currentDocument.exists=false");
+        whats: f.whats.replace(/[^0-9+]/g, "").slice(0, 20), status: "pendente", em: Date.now(), condicoes: (nutriF ? CONDICOES_NUTRI : CONDICOES_PROFISSIONAL).versao, tipo: f.tipo }, s.idToken, "&currentDocument.exists=false");
       setForm(false);
       await carregar();
-    } catch (x) { setErro(erroDeConta(x.message) + (x.status === 403 ? " (O dono do app ainda precisa publicar as regras versão 8 do Firebase.)" : "")); }
+    } catch (x) { setErro(erroDeConta(x.message) + (x.status === 403 ? " (O dono do app ainda precisa publicar as regras versão 10 do Firebase.)" : "")); }
     setIndo(false);
   };
   const st = p && p.status;
+  const parteDele = p ? parteProfLigada(areaDoProf(p)) : true;
   return (
     <div style={{ ...S.card, borderColor: st === "aprovado" ? "#4DEBFF88" : undefined }}>
-      <div style={S.label}>🎓 Sou profissional de Educação Física</div>
+      <div style={S.label}>🎓 Sou profissional{p ? ": " + minha.quem : " (Educação Física ou Nutrição)"}</div>
       {p === undefined && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Conferindo…</div>}
       {p === null && !form && (
         <div>
           <div style={{ fontSize: 13.5, lineHeight: 1.55, margin: "6px 0 10px" }}>
-            Monte os treinos aqui, mande para os seus alunos com validade, e acompanhe quem está em dia, quem sumiu e quem precisa de treino novo.
-            Precisa do registro no CREF: o acesso é liberado depois que o dono do app confere.
+            {parteProfLigada("treino") && <>🏋️ <b>Educação Física</b>: monte os treinos, mande aos seus alunos com validade e acompanhe quem está em dia. </>}
+            {parteProfLigada("nutri") && <>🥗 <b>Nutrição</b>: mande as metas e a orientação aos seus pacientes e acompanhe o que eles anotam no Body Balance. </>}
+            O acesso é liberado depois que o dono do app confere o registro no conselho.
           </div>
           <button onClick={() => setForm(true)} style={{ ...S.btnGhost, width: "100%", fontWeight: 800 }}>🎓 Pedir o acesso de profissional</button>
         </div>
       )}
-      {st === "pendente" && <div style={{ fontSize: 13.5, lineHeight: 1.55, marginTop: 6 }}>⏳ Pedido enviado em {fmtDataProf(p.em)} com o CREF <b>{p.cref}</b>. O dono do app confere o registro e libera. Volte aqui depois.</div>}
+      {st === "pendente" && <div style={{ fontSize: 13.5, lineHeight: 1.55, marginTop: 6 }}>⏳ Pedido enviado em {fmtDataProf(p.em)} com o {areaDoProf(p) === "nutri" ? "registro" : "CREF"} <b>{p.cref}</b>. O dono do app confere o registro e libera. Volte aqui depois.</div>}
       {(st === "recusado" || st === "bloqueado") && !form && (
         <div style={{ fontSize: 13.5, lineHeight: 1.55, marginTop: 6 }}>
           {st === "bloqueado" ? "⛔ O seu acesso de profissional está suspenso." : "✋ O seu pedido não foi aprovado."}{p.motivo ? " Motivo: " + p.motivo : ""}
@@ -51232,17 +51458,29 @@ function CartaoProfissional({ onAbrir }) {
       )}
       {st === "aprovado" && (
         <div>
-          <div style={{ fontSize: 13.5, lineHeight: 1.55, margin: "6px 0 10px" }}>✅ Aprovado · CREF {p.cref}. Os seus alunos, os convites e os treinos enviados ficam na área do profissional.</div>
-          <button onClick={onAbrir} style={{ ...S.btn, width: "100%" }}>🎓 Abrir a área do profissional</button>
+          <div style={{ fontSize: 13.5, lineHeight: 1.55, margin: "6px 0 10px" }}>✅ Aprovado · {areaDoProf(p) === "nutri" ? "" : "CREF "}{p.cref}. {areaDoProf(p) === "nutri" ? "Os seus pacientes, os convites e as metas enviadas" : "Os seus alunos, os convites e os treinos enviados"} ficam na área do profissional.</div>
+          {parteDele ? <button onClick={onAbrir} style={{ ...S.btn, width: "100%" }}>🎓 Abrir a área do profissional</button>
+            : <div style={{ fontSize: 13, color: "#FFB21A", lineHeight: 1.5 }}>A parte de {minha.nome.toLowerCase()} está desligada no app por enquanto.</div>}
         </div>
       )}
       {form && (
         <div style={{ marginTop: 8 }}>
-          <label style={{ fontSize: 12.5, fontWeight: 700 }}>Nome completo (como no CREF)
+          <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+            {["treino", "nutri"].filter((a) => parteProfLigada(a)).map((a) => (
+              <button key={a} onClick={() => setF(Object.assign({}, f, { tipo: a, cref: "" }))} style={{ ...blocoRelevo(f.tipo === a ? "#4DEBFF" : null, f.tipo === a), flex: 1, padding: "9px 4px", cursor: "pointer", color: "var(--texto)", fontWeight: 800, fontSize: 13 }}>
+                {AREAS_PROF[a].ic} {AREAS_PROF[a].quem}
+              </button>
+            ))}
+          </div>
+          <label style={{ fontSize: 12.5, fontWeight: 700 }}>Nome completo (como no {AR.conselho})
             <input value={f.nome} onChange={(e) => setF(Object.assign({}, f, { nome: e.target.value }))} style={{ ...S.input, marginTop: 4 }} /></label>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <label style={{ flex: 2, fontSize: 12.5, fontWeight: 700 }}>Número do CREF
-              <input value={f.cref} onChange={(e) => setF(Object.assign({}, f, { cref: e.target.value }))} placeholder="012345-G" style={{ ...S.input, marginTop: 4 }} /></label>
+            <label style={{ flex: 2, fontSize: 12.5, fontWeight: 700 }}>Número do {AR.conselho}
+              <input value={f.cref} onChange={(e) => setF(Object.assign({}, f, { cref: e.target.value }))} placeholder={nutriF ? "12345" : "012345-G"} style={{ ...S.input, marginTop: 4 }} /></label>
+            {nutriF && <label style={{ flex: 1, fontSize: 12.5, fontWeight: 700 }}>Região
+              <select value={f.regiao} onChange={(e) => setF(Object.assign({}, f, { regiao: e.target.value }))} style={{ ...S.input, marginTop: 4 }}>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((r) => <option key={r} value={String(r)}>CRN-{r}</option>)}
+              </select></label>}
             <label style={{ flex: 1, fontSize: 12.5, fontWeight: 700 }}>Estado
               <select value={f.uf} onChange={(e) => setF(Object.assign({}, f, { uf: e.target.value }))} style={{ ...S.input, marginTop: 4 }}>
                 {UFS_BR.map((u) => <option key={u} value={u}>{u}</option>)}
@@ -51251,11 +51489,11 @@ function CartaoProfissional({ onAbrir }) {
           <label style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginTop: 8 }}>WhatsApp (opcional, para o dono falar com você)
             <input value={f.whats} onChange={(e) => setF(Object.assign({}, f, { whats: e.target.value }))} inputMode="tel" placeholder="(11) 99999-9999" style={{ ...S.input, marginTop: 4 }} /></label>
           <div style={{ marginTop: 10, padding: "10px 12px", ...blocoRelevo(null), fontSize: 12.5, lineHeight: 1.5 }}>
-            {CONDICOES_PROFISSIONAL.itens.map((t, i) => <div key={i} style={{ marginBottom: 5 }}>• {t}</div>)}
+            {(nutriF ? CONDICOES_NUTRI : CONDICOES_PROFISSIONAL).itens.map((t, i) => <div key={i} style={{ marginBottom: 5 }}>• {t}</div>)}
           </div>
           <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 10, fontSize: 13.5, lineHeight: 1.45, cursor: "pointer" }}>
             <input type="checkbox" checked={f.aceite} onChange={(e) => setF(Object.assign({}, f, { aceite: e.target.checked }))} style={{ width: 20, height: 20, flex: "0 0 20px", accentColor: "var(--marca)" }} />
-            <span>Li e aceito as condições do profissional.</span>
+            <span>Li e aceito as condições {nutriF ? "do nutricionista" : "do profissional"}.</span>
           </label>
           {erro && <div style={{ color: "var(--perigo)", fontSize: 13, marginTop: 8 }}>{erro}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -51294,6 +51532,7 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
       const p = await contaApi.lerEm("profissionais/" + cv.prof, s.idToken);
       if (!p || p.status !== "aprovado") { setErro("Esse treinador não está com o acesso ativo no momento."); setIndo(false); return; }
       if (cv.prof === s.uid) { setErro("Esse é o seu próprio código: mande para os seus alunos."); setIndo(false); return; }
+      if (!parteProfLigada(areaDoProf(p))) { setErro("A parte de " + AREAS_PROF[areaDoProf(p)].nome.toLowerCase() + " ainda não está ligada no app."); setIndo(false); return; }
       setAchado({ codigo: c, prof: cv.prof, p: p });
     } catch (x) { setErro(erroDeConta(x.message)); }
     setIndo(false);
@@ -51323,7 +51562,7 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
       const nome = (CONTA_ATUAL && CONTA_ATUAL.nome) || s.nome || "";
       try {
         await contaApi.gravarEm("vinculos/" + id, { prof: achado.prof, aluno: s.uid, codigo: achado.codigo, alunoNome: nome.slice(0, 120), alunoEmail: s.email,
-          profNome: (achado.p.nome || "").slice(0, 120), status: "ativo", em: agora, consente: consente, consenteEm: agora }, s.idToken, "&currentDocument.exists=false");
+          profNome: (achado.p.nome || "").slice(0, 120), status: "ativo", em: agora, consente: consente, consenteEm: agora, area: areaDoProf(achado.p) }, s.idToken, "&currentDocument.exists=false");
       } catch (x) {
         if (!/ALREADY_EXISTS/.test(x.message) && x.status !== 409) throw x;
         await contaApi.gravarEm("vinculos/" + id, { status: "ativo", consente: consente, consenteEm: agora }, s.idToken, "&currentDocument.exists=true");
@@ -51344,21 +51583,21 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
       if (campos.consente === true) publicarProgressoAluno(historico, medidas, true).catch(() => {});
     } catch (x) { avisar(erroDeConta(x.message)); }
   };
-  const visiveis = vinculos.filter((v) => v.status === "ativo" || v.status === "pausado" || v.status === "encerrado");
+  const visiveis = vinculos.filter((v) => (v.status === "ativo" || v.status === "pausado" || v.status === "encerrado") && parteProfLigada(v.area === "nutri" ? "nutri" : "treino"));
   return (
     <div style={S.card}>
-      <div style={S.label}>👨‍🏫 Meu treinador</div>
+      <div style={S.label}>👨‍🏫 Meus profissionais</div>
       {visiveis.map((v) => {
         const p = profs[v.prof];
         return (
           <div key={v.uid} style={{ ...blocoRelevo(v.status === "ativo" ? "#4DEBFF" : null), padding: "10px 12px", marginTop: 8 }}>
-            <div style={{ fontWeight: 800, fontSize: 14.5 }}>{v.profNome || (p && p.nome) || "Treinador"}</div>
+            <div style={{ fontWeight: 800, fontSize: 14.5 }}>{AREAS_PROF[v.area === "nutri" ? "nutri" : "treino"].ic} {v.profNome || (p && p.nome) || "Profissional"}</div>
             <div style={{ fontSize: 12, color: "var(--cinza)" }}>{p && p.cref ? "CREF " + p.cref + " · " : ""}desde {fmtDataProf(v.em)}{v.status !== "ativo" ? " · " + (v.status === "pausado" ? "pausado pelo treinador" : "encerrado pelo treinador") : ""}</div>
             {v.status === "ativo" && (
               <>
                 <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 8, fontSize: 12.5, lineHeight: 1.45, cursor: "pointer" }}>
                   <input type="checkbox" checked={!!v.consente} onChange={(e) => mudar(v, { consente: e.target.checked, consenteEm: Date.now() }, !e.target.checked)} style={{ width: 18, height: 18, flex: "0 0 18px" }} />
-                  <span>Compartilhar o resumo dos meus treinos e do peso. {v.consente ? "" : "(desligado: o treinador vê só que você está vinculado)"}</span>
+                  <span>{v.area === "nutri" ? "Compartilhar o resumo do que anoto no Body Balance (comida, água) e do peso." : "Compartilhar o resumo dos meus treinos e do peso."} {v.consente ? "" : "(desligado: o profissional vê só que você está vinculado)"}</span>
                 </label>
                 {(() => { const n = novosRecados(dados && dados.recados, v.uid, meuUid, vistosR[v.uid]); return (
                   <button onClick={() => setConversa(conversa === v.uid ? null : v.uid)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13, fontWeight: 800 }}>
@@ -51376,7 +51615,7 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
       {!achado && (
         <div style={{ marginTop: visiveis.length ? 12 : 6 }}>
           <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, marginBottom: 8 }}>
-            {visiveis.length ? "Tem outro treinador? Digite o código de convite." : "Treina com um profissional de Educação Física que usa o Treino Livre? Peça o código ou o link de convite dele e digite aqui."}
+            {visiveis.length ? "Tem outro profissional? Digite o código de convite." : "Treina com um profissional de Educação Física ou é acompanhado por um nutricionista que usa o Treino Livre? Peça o código ou o link de convite e digite aqui."}
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder="Código (6 letras)" maxLength={40}
@@ -51388,14 +51627,14 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
       {achado && (
         <div style={{ ...blocoRelevo("#4DEBFF", true), transform: "none", padding: "12px", marginTop: 10 }}>
           <div style={{ fontWeight: 800, fontSize: 15 }}>{achado.p.nome}</div>
-          <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>Profissional de Educação Física · CREF {achado.p.cref}</div>
+          <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{areaDoProf(achado.p) === "nutri" ? "Nutricionista · " + achado.p.cref : "Profissional de Educação Física · CREF " + achado.p.cref}</div>
           <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 10, fontSize: 12.5, lineHeight: 1.45, cursor: "pointer" }}>
             <input type="checkbox" checked={consente} onChange={(e) => setConsente(e.target.checked)} style={{ width: 18, height: 18, flex: "0 0 18px" }} />
-            <span>{CONSENTIMENTO_ALUNO.texto}</span>
+            <span>{areaDoProf(achado.p) === "nutri" ? CONSENTIMENTO_NUTRI.texto : CONSENTIMENTO_ALUNO.texto}</span>
           </label>
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button onClick={() => setAchado(null)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
-            <button onClick={entrar} disabled={indo} style={{ ...S.btn, flex: 2 }}>{indo ? "Entrando…" : "Treinar com " + (achado.p.nome || "").split(" ")[0]}</button>
+            <button onClick={entrar} disabled={indo} style={{ ...S.btn, flex: 2 }}>{indo ? "Entrando…" : (areaDoProf(achado.p) === "nutri" ? "Ser acompanhado por " : "Treinar com ") + (achado.p.nome || "").split(" ")[0]}</button>
           </div>
         </div>
       )}
@@ -51423,6 +51662,8 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const [lote, setLote] = useState(null); // { prog, dias, recado, sel, revisar }
   const [, setVistoV] = useState(0);
   const agora = Date.now();
+  const nutri = !!(eu && eu.tipo === "nutri");
+  const R = (t) => (!nutri ? t : ({ "treino vencido": "metas vencidas", "sem treino": "sem metas", "vence em 7 dias": "vencem em 7 dias" }[t] || t));
   const sessao = async () => tokenValido(lerSessaoConta());
   const carregar = async () => {
     setErro("");
@@ -51508,6 +51749,23 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
     } catch (x) { avisar(x.status ? erroDeConta(x.message) : x.message); }
     setIndo(false);
   };
+  const enviarMetas = async (a) => {
+    const pac = metasParaPacote(envio);
+    if (!(pac.k || pac.p || pac.agua || pac.texto)) { avisar("Preencha pelo menos as calorias, a proteína, a água ou a orientação."); return; }
+    setIndo(true);
+    try {
+      const s = await sessao();
+      const em = Date.now();
+      const campos = { prof: s.uid, aluno: a.vinculo.aluno, profNome: (eu.nome || "").slice(0, 120), nome: "Metas de " + new Date(em).toLocaleDateString("pt-BR"), pacote: JSON.stringify(pac),
+        em: em, validade: envio.dias ? fimDoDia(em + envio.dias * 864e5) : 0, recado: (envio.recado || "").slice(0, 1000), fichas: 0, area: "nutri" };
+      const id = s.uid + "_" + a.vinculo.aluno + "_" + em;
+      await contaApi.gravarEm("entregas/" + id, campos, s.idToken, "&currentDocument.exists=false");
+      setEntregas((l) => l.concat([Object.assign({ uid: id }, campos)]));
+      setEnvio(null);
+      avisar("🥗 Metas enviadas a " + (a.vinculo.alunoNome || "o paciente") + ". O paciente vê na tela inicial e toca em Usar no meu Body Balance.");
+    } catch (x) { avisar(erroDeConta(x.message) + (x.status === 403 ? " (Publique as regras versão 10 do Firebase.)" : "")); }
+    setIndo(false);
+  };
   const enviarLote = async () => {
     const quem = alunos.filter((a) => lote.sel[a.id] && a.vinculo.status === "ativo");
     setIndo(true);
@@ -51525,6 +51783,12 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
     catch (x) { avisar(erroRecado(x)); return false; }
   };
   if (eu === undefined) return <div style={{ ...S.card, textAlign: "center", color: "var(--cinza)" }}>Carregando a sua carteira…</div>;
+  if (eu && eu.status === "aprovado" && !parteProfLigada(nutri ? "nutri" : "treino")) return (
+    <div>
+      <button style={S.voltar} onClick={onVoltar}>← Voltar</button>
+      <div style={S.card}><div style={{ fontSize: 13.5, lineHeight: 1.55 }}>A parte de {nutri ? "nutrição" : "treino"} está desligada no app por enquanto. Os seus dados continuam guardados.</div></div>
+    </div>
+  );
   if (!eu || eu.status !== "aprovado") return (
     <div>
       <button style={S.voltar} onClick={onVoltar}>← Voltar</button>
@@ -51545,8 +51809,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
         <div style={S.card}>
           <div style={{ fontWeight: 800, fontSize: 18 }}>{v.alunoNome || "Aluno"}</div>
           <div style={{ fontSize: 12.5, color: "var(--cinza)", wordBreak: "break-all" }}>{v.alunoEmail} · com você desde {fmtDataProf(v.em)}</div>
-          <div style={{ marginTop: 6 }}>{(st.id === "inativo" ? ["inativo"] : st.flags.length ? st.flags : ["emDia"]).map((f) => <ChipSituacao key={f} id={f} />)}</div>
+          <div style={{ marginTop: 6 }}>{(st.id === "inativo" ? ["inativo"] : st.flags.length ? st.flags : ["emDia"]).map((f) => <ChipSituacao key={f} id={f} nutri={nutri} />)}</div>
         </div>
+        {nutri ? <ResumoNutriProf v={v} pr={pr} agora={agora} /> : (
         <div style={S.card}>
           <div style={S.label}>📈 O que o aluno registrou</div>
           {!v.consente ? <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6, lineHeight: 1.5 }}>O aluno não liberou o compartilhamento dos registros. Ele liga em Ajustes › 👨‍🏫 Meu treinador.</div>
@@ -51583,6 +51848,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
               </>
             )}
         </div>
+        )}
         <div style={S.card}>
           <div style={S.label}>💬 Recados</div>
           {v.status === "ativo"
@@ -51590,7 +51856,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
             : <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Os recados valem só com o vínculo ativo.</div>}
         </div>
         <div style={S.card}>
-          <div style={S.label}>📤 Treinos enviados</div>
+          <div style={S.label}>{nutri ? "🥗 Metas enviadas" : "📤 Treinos enviados"}</div>
           {!ents.length && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Nenhum ainda.</div>}
           {ents.map((e) => (
             <div key={e.uid} style={{ ...blocoRelevo(e.validade && e.validade < agora ? "#FF4D6D" : null), padding: "9px 10px", marginTop: 8, fontSize: 12.5 }}>
@@ -51602,8 +51868,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
               </div>
             </div>
           ))}
-          {v.status === "ativo" && !envio && <button onClick={() => setEnvio({ prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "" })} style={{ ...S.btn, width: "100%", marginTop: 12 }}>📤 Enviar um treino</button>}
-          {envio && (
+          {v.status === "ativo" && !envio && <button onClick={() => setEnvio(nutri ? Object.assign({ dias: 30, recado: "", texto: "" }, (pr && pr.metas) || {}) : { prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "" })} style={{ ...S.btn, width: "100%", marginTop: 12 }}>{nutri ? "🥗 Enviar as metas" : "📤 Enviar um treino"}</button>}
+          {envio && nutri && <FormMetas envio={envio} setEnvio={setEnvio} indo={indo} onEnviar={() => enviarMetas(sel)} />}
+          {envio && !nutri && (
             <div style={{ marginTop: 12 }}>
               {!progsComFichas.length ? <div style={{ fontSize: 13, lineHeight: 1.5 }}>Monte primeiro o treino nas suas Fichas (pode ser um treino só para este aluno). <button onClick={onFichas} style={{ ...S.btnGhost, width: "100%", marginTop: 8 }}>Ir para as Fichas</button></div> : (
                 <>
@@ -51659,14 +51926,14 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
       <div style={{ ...S.card, borderColor: "#4DEBFF88" }}>
         <div style={S.label}>🎓 Área do profissional</div>
         <div style={{ fontWeight: 800, fontSize: 17, marginTop: 4 }}>{eu.nome}</div>
-        <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>CREF {eu.cref} · {rc.ativos} {plural(rc.ativos, "aluno ativo", "alunos ativos")}{lim ? " de " + lim + " do seu plano" : ""}</div>
+        <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{nutri ? "🥗 Nutricionista · " : "CREF "}{eu.cref} · {rc.ativos} {nutri ? plural(rc.ativos, "paciente ativo", "pacientes ativos") : plural(rc.ativos, "aluno ativo", "alunos ativos")}{lim ? " de " + lim + " do seu plano" : ""}</div>
         {lim > 0 && rc.ativos >= lim && <div style={{ fontSize: 12.5, color: "#FFB21A", marginTop: 6 }}>Você chegou ao limite de alunos. Para mais, fale com o dono do app.</div>}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginTop: 10 }}>
           {tile(rc.ativos, "ativos", "ativos", "#4DEBFF")}
           {tile(rc.emDia, "em dia", "emDia", "#4CD137")}
-          {tile(rc.vencido, "treino vencido", "vencido", "#FF4D6D")}
-          {tile(rc.vence, "vence em 7 dias", "vence", "#FFB21A")}
-          {tile(rc.semTreino, "sem treino", "semTreino", "#FFB21A")}
+          {tile(rc.vencido, R("treino vencido"), "vencido", "#FF4D6D")}
+          {tile(rc.vence, R("vence em 7 dias"), "vence", "#FFB21A")}
+          {tile(rc.semTreino, R("sem treino"), "semTreino", "#FFB21A")}
           {tile(rc.sumido, "sumidos 7+ dias", "sumido", "#FFD23F")}
           {tile(rc.planoVence + rc.planoVencido, "plano vencendo", "planoVence", "#B05BFF")}
           {tile(rc.semDados, "sem registros", "semDados", "#8A8F9E")}
@@ -51674,7 +51941,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
         </div>
       </div>
       {(() => {
-        const at = atencaoHoje(alunos, agora, recados, lerJsonLocal(CHAVE_RECADOS_VISTOS, {}));
+        const at = atencaoHoje(alunos, agora, recados, lerJsonLocal(CHAVE_RECADOS_VISTOS, {}), nutri);
         if (!alunos.some((a) => a.vinculo.status === "ativo")) return null;
         return (
           <div style={{ ...S.card, borderColor: at.length ? "#FFB21A88" : undefined }}>
@@ -51708,8 +51975,8 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
       </div>
       <div style={S.card}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button onClick={onFichas} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 13 }}>📋 Montar treinos (Fichas)</button>
-          {alunos.some((a) => a.vinculo.status === "ativo") && <button onClick={() => setLote({ prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "", sel: {}, revisar: false })} style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 13 }}>📤 Enviar um treino para vários alunos</button>}
+          {!nutri && <button onClick={onFichas} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 13 }}>📋 Montar treinos (Fichas)</button>}
+          {!nutri && alunos.some((a) => a.vinculo.status === "ativo") && <button onClick={() => setLote({ prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "", sel: {}, revisar: false })} style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 13 }}>📤 Enviar um treino para vários alunos</button>}
           <button onClick={baixarPlanilha} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 13 }}>⬇ Planilha dos alunos</button>
           <button onClick={() => copiar(textoCarteiraParaIA(alunos, agora), "Resumo copiado. Cole no ChatGPT ou no Claude e peça ajuda para organizar a semana.")}
             style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 13 }}>🤖 Copiar a carteira para o ChatGPT ou o Claude</button>
@@ -51799,7 +52066,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
                 <span style={{ fontSize: 11.5, color: "var(--cinza)" }}>{a.progresso && a.progresso.ult ? "treinou há " + diasDesde(a.progresso.ult, agora) + " d" : ""}</span>
               </div>
               <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 2 }}>{ent ? ent.nome + (ent.validade ? " · até " + fmtDataProf(ent.validade) : "") : "sem treino enviado"}</div>
-              <div style={{ marginTop: 4 }}>{(s.id === "inativo" ? ["inativo"] : s.flags.length ? s.flags.slice(0, 3) : ["emDia"]).map((f) => <ChipSituacao key={f} id={f} />)}</div>
+              <div style={{ marginTop: 4 }}>{(s.id === "inativo" ? ["inativo"] : s.flags.length ? s.flags.slice(0, 3) : ["emDia"]).map((f) => <ChipSituacao key={f} id={f} nutri={nutri} />)}</div>
             </button>
           );
         })}
@@ -51880,9 +52147,18 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
       <div style={S.label}>🎓 Profissionais e alunos</div>
       <label style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "8px 0 10px", padding: 10, borderRadius: 12, cursor: "pointer", fontSize: 13.5, lineHeight: 1.5, border: "1px solid " + (cfg.modoProf ? "var(--ok)" : "var(--borda2)") }}>
         <input type="checkbox" checked={!!cfg.modoProf} onChange={(e) => salvarCfg({ modoProf: e.target.checked }, true)} style={{ marginTop: 3 }} />
-        <span><b>Área do profissional e do aluno ligada para todos.</b> {cfg.modoProf ? "Ligada: os Ajustes mostram a linha \"Treina com um profissional?\" e os convites funcionam. Quem treina sozinho continua com o app igual." : "Desligada: ninguém vê nada disso, e o app fica exatamente como era (só você vê, para testar). Ligue depois de publicar as regras versão 8."}</span>
+        <span><b>1. Área do profissional e do aluno ligada para todos.</b> {cfg.modoProf ? "Ligada: os Ajustes mostram a linha \"Treina com um profissional?\" e os convites funcionam. Quem treina sozinho continua com o app igual." : "Desligada: ninguém vê nada disso, e o app fica exatamente como era (só você vê, para testar). Ligue depois de publicar as regras versão 8."}</span>
       </label>
-      <div style={{ fontSize: 12.5, color: "var(--cinza)", margin: "4px 0 10px", lineHeight: 1.5 }}>Quem pede o acesso de profissional espera você conferir o CREF. O aluno entra no app pelo código do profissional.</div>
+      <div style={{ opacity: cfg.modoProf ? 1 : 0.55 }}>
+        {[["profTreino", "2. Parte de treino", "profissional de Educação Física (CREF) manda treinos aos alunos"], ["profNutri", "3. Parte de nutrição", "nutricionista (CRN) manda metas e orientação, que entram no Body Balance do paciente"]].map(([k, t, d]) => (
+          <label key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "0 0 8px 14px", padding: 9, borderRadius: 12, cursor: "pointer", fontSize: 13, lineHeight: 1.5, border: "1px solid " + (cfg[k] ? "var(--ok)" : "var(--borda2)") }}>
+            <input type="checkbox" checked={!!cfg[k]} onChange={(e) => salvarCfg({ [k]: e.target.checked }, true)} style={{ marginTop: 3 }} />
+            <span><b>{t}</b> {cfg[k] ? "ligada" : "desligada"}: {d}.</span>
+          </label>
+        ))}
+        {cfg.modoProf && !cfg.profTreino && !cfg.profNutri && <div style={{ fontSize: 12, color: "#FFB21A", margin: "0 0 8px 14px" }}>Com a área ligada e as duas partes desligadas, ninguém vê nada ainda: ligue a parte que quer começar.</div>}
+      </div>
+      <div style={{ fontSize: 12.5, color: "var(--cinza)", margin: "4px 0 10px", lineHeight: 1.5 }}>Quem pede o acesso espera você conferir o registro (CREF no CONFEF, CRN no conselho de nutricionistas). O aluno entra no app pelo código do profissional.</div>
       <EditorPlanosProf cfg={cfg} salvarCfg={salvarCfg} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>
         {[[r.pendente, "esperando", "#FFB21A"], [r.aprovado, "aprovados", "#4CD137"], [r.bloqueado + r.recusado, "barrados", "#8A8F9E"], [r.alunos, "alunos ativos", "#4DEBFF"]].map(([n, rot, c]) => (
@@ -51912,11 +52188,11 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
               <b style={{ flex: 1, minWidth: 0 }}>{p.nome}</b>
               <span style={{ fontSize: 11, fontWeight: 800, color: cor, textTransform: "uppercase" }}>{p.status}</span>
             </div>
-            <div style={{ fontSize: 12, color: "var(--cinza)", wordBreak: "break-all", lineHeight: 1.5 }}>CREF {p.cref} · {p.email}{p.whats ? " · WhatsApp " + p.whats : ""} · pediu em {fmtDataProf(p.em)}</div>
+            <div style={{ fontSize: 12, color: "var(--cinza)", wordBreak: "break-all", lineHeight: 1.5 }}>{AREAS_PROF[areaDoProf(p)].ic} {areaDoProf(p) === "nutri" ? "" : "CREF "}{p.cref} · {p.email}{p.whats ? " · WhatsApp " + p.whats : ""} · pediu em {fmtDataProf(p.em)}</div>
             <div style={{ fontSize: 12.5, marginTop: 3 }}>👥 {n} {plural(n, "aluno ativo", "alunos ativos")}{lim ? " de " + lim : ""}{p.motivo ? " · motivo: " + p.motivo : ""}</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-              <a href={LINK_CONFEF} target="_blank" rel="noreferrer" onClick={() => { try { navigator.clipboard.writeText(p.cref); } catch (x) {} }}
-                style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>🔎 Conferir no CONFEF</a>
+              <a href={areaDoProf(p) === "nutri" ? LINK_CFN : LINK_CONFEF} target="_blank" rel="noreferrer" onClick={() => { try { navigator.clipboard.writeText(p.cref); } catch (x) {} }}
+                style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>🔎 Conferir no {areaDoProf(p) === "nutri" ? "CFN/CRN" : "CONFEF"}</a>
               {p.status !== "aprovado" && <button onClick={() => pedirConfirmacao({ positivo: true, labelSim: "Aprovar", msg: "Aprovar " + p.nome + " (CREF " + p.cref + ") como profissional?\n\nConfira antes o registro no site do CONFEF (o CREF foi copiado)." }, () => gravar(p, { status: "aprovado", motivo: "", decididoEm: Date.now() }))} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, color: "var(--ok)" }}>✅ Aprovar</button>}
               {p.status === "pendente" && <button onClick={() => { const m = window.prompt("Motivo da recusa (a pessoa vê):", "CREF não encontrado no CONFEF"); if (m !== null) gravar(p, { status: "recusado", motivo: m.slice(0, 200), decididoEm: Date.now() }); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12 }}>✋ Recusar</button>}
               {p.status === "aprovado" && <button onClick={() => { const m = window.prompt("Motivo do bloqueio (a pessoa vê):", ""); if (m !== null) gravar(p, { status: "bloqueado", motivo: m.slice(0, 200), decididoEm: Date.now() }); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, color: "var(--perigo)" }}>⛔ Bloquear</button>}

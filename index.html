@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29b";
+const VERSAO_APP = "2026-11-29c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -52130,130 +52130,230 @@ function EditorPlanosProf({ cfg, salvarCfg }) {
     </div>
   );
 }
+// O que o dono faz agora na área dos profissionais (um passo de cada vez, o mais
+// importante primeiro). Puro: o teste cobra a ordem.
+function proximoPassoDono(cfg, profs) {
+  cfg = cfg || {}; profs = profs || [];
+  if (!cfg.modoProf) return { id: "ligar", titulo: "Ligue a área dos profissionais", texto: "Enquanto estiver desligada, ninguém vê nada disso e o app continua igual para todo mundo." };
+  if (!cfg.profTreino && !cfg.profNutri) return { id: "parte", titulo: "Escolha o que quer abrir", texto: "Treino (profissional de Educação Física, com CREF), nutrição (nutricionista, com CRN), ou os dois." };
+  const pend = profs.filter((p) => p.status === "pendente");
+  if (pend.length) return { id: "aprovar", titulo: pend.length === 1 ? pend[0].nome + " está esperando você" : pend.length + " profissionais esperando você", texto: "Confira o registro no site do conselho e toque em Aprovar.", prof: pend[0] };
+  const semPlano = profs.filter((p) => p.status === "aprovado" && !p.plano);
+  if (semPlano.length) return { id: "plano", titulo: "Marque o plano de " + semPlano[0].nome, texto: "Depois que ele te pagar, escolha o plano: é ele que diz quantos alunos cabem.", prof: semPlano[0] };
+  if (!profs.length) return { id: "divulgar", titulo: "Pronto! Agora é chamar os profissionais", texto: "Copie o convite e mande para os treinadores e nutricionistas que você conhece." };
+  return { id: "ok", titulo: "Tudo em dia ✓", texto: "Nenhum pedido esperando. Quando chegar um, ele aparece aqui em cima." };
+}
+const TEXTO_CONVITE_PROF = "Oi! Você é profissional de Educação Física ou nutricionista? O Treino Livre agora tem uma área para você acompanhar seus alunos: você manda o treino (ou as metas de alimentação), vê o que cada aluno fez e conversa com ele pelo app.\n\nComo entrar:\n1. Abra " + LINK_APP + " e crie a sua conta.\n2. Vá em Ajustes › Tem treinador ou nutricionista? › Pedir o acesso.\n3. Coloque o seu CREF ou CRN. Eu confiro e libero.";
+
 function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
   const [profs, setProfs] = useState(null);
   const [vinculos, setVinculos] = useState([]);
   const [aberto, setAberto] = useState(null);
+  const [mais, setMais] = useState(null);
   const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
   const [limTxt, setLimTxt] = useState("");
+  const [verBarrados, setVerBarrados] = useState(false);
   const token = async () => (await tokenValido(lerSessaoConta())).idToken;
   const carregar = async () => {
     setErro("");
     try {
       const t = await token();
       const [p, v] = await Promise.all([contaApi.listarColecao("profissionais", t), contaApi.listarColecao("vinculos", t)]);
-      const peso = { pendente: 0, aprovado: 1, bloqueado: 2, recusado: 3 };
-      setProfs(p.sort((a, b) => (peso[a.status] - peso[b.status]) || (b.em || 0) - (a.em || 0)));
+      setProfs(p.sort((a, b) => (b.em || 0) - (a.em || 0)));
       setVinculos(v);
-    } catch (x) { setProfs([]); setErro(erroDeConta(x.message) + (x.status === 403 ? " (Publique as regras versão 8 do Firebase: firebase/firestore.rules.)" : "")); }
+    } catch (x) { setProfs([]); setErro(erroDeConta(x.message) + (x.status === 403 ? " (Publique as regras do Firebase: firebase/firestore.rules.)" : "")); }
   };
   useEffect(() => { carregar(); }, []);
   const cfg = cfgBruta || {};
   useEffect(() => { setLimTxt(cfg.limiteAlunos ? String(cfg.limiteAlunos) : ""); }, [cfgBruta]);
   const gravar = async (p, campos, msg) => {
     try { await contaApi.gravarEm("profissionais/" + p.uid, campos, await token(), "&currentDocument.exists=true");
-      setProfs((l) => l.map((x) => (x.uid === p.uid ? Object.assign({}, x, campos) : x))); }
+      setProfs((l) => l.map((x) => (x.uid === p.uid ? Object.assign({}, x, campos) : x)));
+      if (msg) setAviso(msg); }
     catch (x) { setErro(erroDeConta(x.message)); }
   };
+  const copiarConvite = async () => {
+    try { await navigator.clipboard.writeText(TEXTO_CONVITE_PROF); setAviso("📋 Convite copiado. Cole no WhatsApp ou no Instagram."); }
+    catch (e) { setAviso("Não deu para copiar: o texto está logo abaixo, segure para copiar."); setMais("convite"); }
+  };
+  const nomeReg = (p) => (areaDoProf(p) === "nutri" ? "CRN" : "CREF");
+  const aprovar = (p) => pedirConfirmacao({ positivo: true, labelSim: "Aprovar", msg: "Aprovar " + p.nome + " (" + p.cref + ")?\n\nAntes, confira se o registro existe no site do conselho (botão 🔎 Conferir)." },
+    () => gravar(p, { status: "aprovado", motivo: "", decididoEm: Date.now() }, "✅ " + p.nome + " aprovado. Agora, quando ele te pagar, marque o plano dele."));
+  const recusar = (p) => { const m = window.prompt("Por que não aprovou? (a pessoa vê)", nomeReg(p) + " não encontrado no conselho"); if (m !== null) gravar(p, { status: "recusado", motivo: m.slice(0, 200), decididoEm: Date.now() }, "Pedido recusado."); };
   const r = resumoProfissionais(profs || [], vinculos);
   const por = alunosAtivosPorProf(vinculos);
-  return (
-    <div style={S.card}>
-      <div style={S.label}>🎓 Profissionais e alunos</div>
-      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "8px 0 10px", padding: 10, borderRadius: 12, cursor: "pointer", fontSize: 13.5, lineHeight: 1.5, border: "1px solid " + (cfg.modoProf ? "var(--ok)" : "var(--borda2)") }}>
-        <input type="checkbox" checked={!!cfg.modoProf} onChange={(e) => salvarCfg({ modoProf: e.target.checked }, true)} style={{ marginTop: 3 }} />
-        <span><b>1. Área do profissional e do aluno ligada para todos.</b> {cfg.modoProf ? "Ligada: os Ajustes mostram a linha \"Tem treinador ou nutricionista?\" e os convites funcionam. Quem treina sozinho continua com o app igual." : "Desligada: ninguém vê nada disso, e o app fica exatamente como era (só você vê, para testar). Ligue depois de publicar as regras versão 8."}</span>
-      </label>
-      <div style={{ opacity: cfg.modoProf ? 1 : 0.55 }}>
-        {[["profTreino", "2. Parte de treino", "liga o aluno ao profissional de Educação Física (CREF)"], ["profNutri", "3. Parte de nutrição", "liga o paciente ao nutricionista (CRN)"]].map(([k, t, d]) => (
-          <label key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "0 0 8px 14px", padding: 9, borderRadius: 12, cursor: "pointer", fontSize: 13, lineHeight: 1.5, border: "1px solid " + (cfg[k] ? "var(--ok)" : "var(--borda2)") }}>
-            <input type="checkbox" checked={!!cfg[k]} onChange={(e) => salvarCfg({ [k]: e.target.checked }, true)} style={{ marginTop: 3 }} />
-            <span><b>{t}</b> {cfg[k] ? "ligada" : "desligada"}: {d}.</span>
-          </label>
-        )).map((el, i) => {
-          const qk = i === 0 ? "quemTreino" : "quemNutri";
-          const jv = cfg[qk] === "jarvis";
-          const lig = i === 0 ? cfg.profTreino : cfg.profNutri;
-          return (
-            <div key={qk}>
-              {el}
-              <div style={{ margin: "-2px 0 10px 28px", opacity: lig ? 1 : 0.55 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", marginBottom: 5 }}>Quem monta {i === 0 ? "o treino" : "as metas"}?</div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  {[["jarvis", "🤖 Jarvis", i === 0 ? "o app monta e ajusta, como hoje" : "a conta do Body Balance, como hoje"], ["prof", "👨‍🏫 Profissional", i === 0 ? "ele manda o treino ao aluno" : "ele manda as metas ao paciente"]].map(([val, rot, ex]) => {
-                    const ativo = val === "jarvis" ? jv : !jv;
-                    return (
-                      <button key={val} onClick={() => salvarCfg({ [qk]: val }, true)} aria-pressed={ativo}
-                        style={{ ...blocoRelevo(ativo ? (val === "jarvis" ? "#4DEBFF" : "#4CD137") : null, ativo), flex: 1, padding: "8px 6px", cursor: "pointer", color: "var(--texto)", textAlign: "center" }}>
-                        <div style={{ fontWeight: 800, fontSize: 13 }}>{ativo ? "✓ " : ""}{rot}</div>
-                        <div style={{ fontSize: 11, color: "var(--cinza)", lineHeight: 1.35, marginTop: 2 }}>{ex}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div style={{ fontSize: 11.5, color: "var(--cinza)", lineHeight: 1.4, marginTop: 5 }}>{jv ? "Com o Jarvis, o profissional continua ligado ao aluno: acompanha e conversa pelos recados, mas não manda " + (i === 0 ? "treino." : "metas.") : "Com o profissional, " + (i === 0 ? "o treino que ele manda não é reajustado pelo Jarvis." : "as metas dele valem no Body Balance no lugar da conta do app.")}</div>
-              </div>
-            </div>
-          );
-        })}
-        {cfg.modoProf && !cfg.profTreino && !cfg.profNutri && <div style={{ fontSize: 12, color: "#FFB21A", margin: "0 0 8px 14px" }}>Com a área ligada e as duas partes desligadas, ninguém vê nada ainda: ligue a parte que quer começar.</div>}
+  const passo = profs === null ? null : proximoPassoDono(cfg, profs);
+  const pendentes = (profs || []).filter((p) => p.status === "pendente");
+  const aprovados = (profs || []).filter((p) => p.status === "aprovado");
+  const barrados = (profs || []).filter((p) => p.status === "recusado" || p.status === "bloqueado");
+  const planos = lerPlanosProf(cfg);
+  const feito = (ok) => <span style={{ display: "inline-flex", width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 13, fontWeight: 800, background: ok ? "var(--ok)" : "transparent", border: "2px solid " + (ok ? "var(--ok)" : "var(--borda2)"), color: ok ? "#fff" : "var(--cinza)" }}>{ok ? "✓" : ""}</span>;
+  const escolha = (ativo, cor, rot, ex, onClick) => (
+    <button onClick={onClick} aria-pressed={ativo} style={{ ...blocoRelevo(ativo ? cor : null, ativo), flex: 1, padding: "9px 6px", cursor: "pointer", color: "var(--texto)", textAlign: "center" }}>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>{ativo ? "✓ " : ""}{rot}</div>
+      {ex && <div style={{ fontSize: 11, color: "var(--cinza)", lineHeight: 1.35, marginTop: 2 }}>{ex}</div>}
+    </button>
+  );
+  const passoLinha = (n, ok, titulo, conteudo, apagado) => (
+    <div style={{ display: "flex", gap: 10, padding: "12px 0", borderTop: "1px solid var(--borda)", opacity: apagado ? 0.5 : 1 }}>
+      {feito(ok)}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 800, fontSize: 14.5, marginBottom: 6 }}>{n}. {titulo}</div>
+        {conteudo}
       </div>
-      <div style={{ fontSize: 12.5, color: "var(--cinza)", margin: "4px 0 10px", lineHeight: 1.5 }}>Quem pede o acesso espera você conferir o registro (CREF no CONFEF, CRN no conselho de nutricionistas). O aluno entra no app pelo código do profissional.</div>
-      <EditorPlanosProf cfg={cfg} salvarCfg={salvarCfg} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>
-        {[[r.pendente, "esperando", "#FFB21A"], [r.aprovado, "aprovados", "#4CD137"], [r.bloqueado + r.recusado, "barrados", "#8A8F9E"], [r.alunos, "alunos ativos", "#4DEBFF"]].map(([n, rot, c]) => (
-          <div key={rot} style={{ ...blocoRelevo(c), padding: "8px 2px", textAlign: "center" }}>
-            <div style={{ fontFamily: FONTE_JOGO, fontSize: 18, color: c, textShadow: "var(--num-sombra)" }}>{n}</div>
-            <div style={{ fontSize: 9.5, fontWeight: 800, color: "var(--cinza)", textTransform: "uppercase" }}>{rot}</div>
+    </div>
+  );
+  const cartaoProf = (p) => {
+    const n = por[p.uid] || 0, lim = limiteAlunosDoProf(p, cfg), meus = vinculos.filter((v) => v.prof === p.uid);
+    const nutriP = areaDoProf(p) === "nutri";
+    return (
+      <div key={p.uid} style={{ ...blocoRelevo(p.status === "pendente" ? "#FFB21A" : p.status === "aprovado" ? "#4CD137" : "#8A8F9E"), padding: "12px", marginTop: 10 }}>
+        <div style={{ fontWeight: 800, fontSize: 15 }}>{AREAS_PROF[areaDoProf(p)].ic} {p.nome}</div>
+        <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, wordBreak: "break-word" }}>{nutriP ? "Nutricionista" : "Profissional de Educação Física"} · {p.cref}{p.whats ? " · WhatsApp " + p.whats : ""}<br />{p.email} · pediu em {fmtDataProf(p.em)}</div>
+        {p.status === "pendente" && (
+          <div>
+            <div style={{ fontSize: 13, lineHeight: 1.5, margin: "8px 0" }}><b>1º</b> toque em Conferir: abre o site do conselho e o {nomeReg(p)} já vai copiado, é só colar na busca. <b>2º</b> achou o nome dele lá? Toque em Aprovar.</div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <a href={nutriP ? LINK_CFN : LINK_CONFEF} target="_blank" rel="noreferrer" onClick={() => { try { navigator.clipboard.writeText(p.cref); } catch (x) {} }}
+                style={{ ...S.btnGhost, flex: "1 1 45%", padding: "10px 6px", fontSize: 13.5, textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>🔎 Conferir</a>
+              <button onClick={() => aprovar(p)} style={{ ...blocoRelevo("#4CD137"), flex: "1 1 45%", padding: "10px 6px", fontSize: 13.5, fontWeight: 800, cursor: "pointer", color: "var(--texto)" }}>✅ Aprovar</button>
+              <button onClick={() => recusar(p)} style={{ ...S.btnGhost, flex: "1 1 100%", padding: "7px 6px", fontSize: 12.5 }}>Não achei o registro: recusar</button>
+            </div>
           </div>
-        ))}
-      </div>
-      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 12, cursor: "pointer", fontSize: 13.5, lineHeight: 1.5 }}>
-        <input type="checkbox" checked={!!cfg.alunoViaProf} onChange={(e) => salvarCfg({ alunoViaProf: e.target.checked }, true)} style={{ marginTop: 3 }} />
-        <span><b>Aluno de profissional aprovado entra sem pagar.</b> {cfg.alunoViaProf ? "Ligado: com a cobrança ligada, o aluno vinculado a um profissional aprovado entra pelo vínculo (o profissional é quem paga o plano dele)." : "Desligado: o aluno paga o próprio plano como qualquer conta."}</span>
-      </label>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
-        <span style={{ fontSize: 13, flex: 1 }}>Limite de alunos por profissional (vazio = sem limite)</span>
-        <input value={limTxt} onChange={(e) => setLimTxt(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" style={{ ...S.inputMini, width: 64 }} />
-        <button onClick={() => salvarCfg({ limiteAlunos: +limTxt || 0 }, true)} style={{ ...S.btnGhost, width: "auto", padding: "8px 10px", fontSize: 12.5 }}>Salvar</button>
-      </div>
-      {profs === null && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 10 }}>Carregando…</div>}
-      {profs && !profs.length && !erro && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 10 }}>Ninguém pediu o acesso de profissional ainda. Ele é pedido em Ajustes › 🎓 Sou profissional de Educação Física.</div>}
-      {(profs || []).map((p) => {
-        const n = por[p.uid] || 0, lim = limiteAlunosDoProf(p, cfg), meus = vinculos.filter((v) => v.prof === p.uid);
-        const cor = p.status === "aprovado" ? "#4CD137" : p.status === "pendente" ? "#FFB21A" : "#8A8F9E";
-        return (
-          <div key={p.uid} style={{ ...blocoRelevo(cor), padding: "10px 12px", marginTop: 10 }}>
-            <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-              <b style={{ flex: 1, minWidth: 0 }}>{p.nome}</b>
-              <span style={{ fontSize: 11, fontWeight: 800, color: cor, textTransform: "uppercase" }}>{p.status}</span>
+        )}
+        {p.status === "aprovado" && (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ fontSize: 13.5, marginBottom: 6 }}>👥 <b>{n} {plural(n, "aluno", "alunos")}</b>{lim ? " de " + lim + " do plano" : ""}</div>
+            <label style={{ fontSize: 12.5, fontWeight: 700, display: "block" }}>💳 Plano dele {!p.plano && <span style={{ color: "#FFB21A" }}>(marque depois que ele pagar)</span>}
+              <select value={p.plano || ""} onChange={(e) => gravar(p, { plano: e.target.value, planoEm: Date.now() }, e.target.value ? "💳 Plano marcado." : "")} aria-label={"Plano de " + p.nome}
+                style={{ ...S.inputMini, width: "100%", fontSize: 13.5, marginTop: 4, padding: "9px" }}>
+                <option value="">Ainda não pagou</option>
+                {planos.map((pl) => <option key={pl.id} value={pl.id}>{pl.nome}: {pl.alunos ? "até " + pl.alunos + " alunos" : "alunos sem limite"} · R$ {Number(pl.mes || 0).toFixed(2).replace(".", ",")}/mês</option>)}
+              </select>
+            </label>
+            <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+              {meus.length > 0 && <button onClick={() => setAberto(aberto === p.uid ? null : p.uid)} style={{ ...S.btnGhost, flex: 1, padding: "7px 6px", fontSize: 12.5 }}>{aberto === p.uid ? "▴ Esconder alunos" : "👥 Ver alunos"}</button>}
+              <button onClick={() => setMais(mais === p.uid ? null : p.uid)} style={{ ...S.btnGhost, flex: 1, padding: "7px 6px", fontSize: 12.5 }}>⋯ Mais</button>
             </div>
-            <div style={{ fontSize: 12, color: "var(--cinza)", wordBreak: "break-all", lineHeight: 1.5 }}>{AREAS_PROF[areaDoProf(p)].ic} {areaDoProf(p) === "nutri" ? "" : "CREF "}{p.cref} · {p.email}{p.whats ? " · WhatsApp " + p.whats : ""} · pediu em {fmtDataProf(p.em)}</div>
-            <div style={{ fontSize: 12.5, marginTop: 3 }}>👥 {n} {plural(n, "aluno ativo", "alunos ativos")}{lim ? " de " + lim : ""}{p.motivo ? " · motivo: " + p.motivo : ""}</div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-              <a href={areaDoProf(p) === "nutri" ? LINK_CFN : LINK_CONFEF} target="_blank" rel="noreferrer" onClick={() => { try { navigator.clipboard.writeText(p.cref); } catch (x) {} }}
-                style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>🔎 Conferir no {areaDoProf(p) === "nutri" ? "CFN/CRN" : "CONFEF"}</a>
-              {p.status !== "aprovado" && <button onClick={() => pedirConfirmacao({ positivo: true, labelSim: "Aprovar", msg: "Aprovar " + p.nome + " (CREF " + p.cref + ") como profissional?\n\nConfira antes o registro no site do CONFEF (o CREF foi copiado)." }, () => gravar(p, { status: "aprovado", motivo: "", decididoEm: Date.now() }))} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, color: "var(--ok)" }}>✅ Aprovar</button>}
-              {p.status === "pendente" && <button onClick={() => { const m = window.prompt("Motivo da recusa (a pessoa vê):", "CREF não encontrado no CONFEF"); if (m !== null) gravar(p, { status: "recusado", motivo: m.slice(0, 200), decididoEm: Date.now() }); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12 }}>✋ Recusar</button>}
-              {p.status === "aprovado" && <button onClick={() => { const m = window.prompt("Motivo do bloqueio (a pessoa vê):", ""); if (m !== null) gravar(p, { status: "bloqueado", motivo: m.slice(0, 200), decididoEm: Date.now() }); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, color: "var(--perigo)" }}>⛔ Bloquear</button>}
-              {p.status === "aprovado" && <button onClick={() => { const m = window.prompt("Limite de alunos deste profissional (0 = o do plano):", String(p.limite || 0)); if (m !== null) gravar(p, { limite: Math.max(0, parseInt(m, 10) || 0) }); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12 }}>👥 Limite à mão</button>}
-              {p.status === "aprovado" && (
-                <select value={p.plano || ""} onChange={(e) => gravar(p, { plano: e.target.value, planoEm: Date.now() })} aria-label={"Plano de " + p.nome}
-                  style={{ ...S.inputMini, flex: "1 1 100%", fontSize: 12.5 }}>
-                  <option value="">💳 Sem plano marcado</option>
-                  {lerPlanosProf(cfg).map((pl) => <option key={pl.id} value={pl.id}>💳 {pl.nome} ({pl.alunos ? "até " + pl.alunos : "sem limite"})</option>)}
-                </select>
-              )}
-              {meus.length > 0 && <button onClick={() => setAberto(aberto === p.uid ? null : p.uid)} style={{ ...S.btnGhost, flex: "1 1 100%", padding: "7px 6px", fontSize: 12 }}>{aberto === p.uid ? "▴ Esconder os alunos" : "▾ Ver os alunos (" + meus.length + ")"}</button>}
-            </div>
+            {mais === p.uid && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                <button onClick={() => { const m = window.prompt("Quantos alunos ele pode ter? (0 = o do plano)", String(p.limite || 0)); if (m !== null) gravar(p, { limite: Math.max(0, parseInt(m, 10) || 0) }, "Limite guardado."); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12 }}>👥 Outro limite de alunos</button>
+                <button onClick={() => { const m = window.prompt("Motivo do bloqueio (ele vê):", ""); if (m !== null) gravar(p, { status: "bloqueado", motivo: m.slice(0, 200), decididoEm: Date.now() }, "⛔ Bloqueado."); }} style={{ ...S.btnGhost, flex: "1 1 45%", padding: "7px 6px", fontSize: 12, color: "var(--perigo)" }}>⛔ Bloquear</button>
+              </div>
+            )}
             {aberto === p.uid && meus.map((v) => (
               <div key={v.uid} style={{ fontSize: 12.5, marginTop: 6, paddingTop: 6, borderTop: "1px solid var(--borda)" }}>
-                <b>{v.alunoNome || "(sem nome)"}</b> · {v.alunoEmail} · {v.status}{v.consente ? " · compartilha" : ""} · desde {fmtDataProf(v.em)}
+                <b>{v.alunoNome || "(sem nome)"}</b> · {v.status === "ativo" ? "ativo" : v.status}{v.consente ? " · compartilha os treinos" : ""} · desde {fmtDataProf(v.em)}
               </div>
             ))}
           </div>
-        );
-      })}
+        )}
+        {(p.status === "recusado" || p.status === "bloqueado") && (
+          <div style={{ marginTop: 6, fontSize: 12.5 }}>{p.status === "recusado" ? "✋ Recusado" : "⛔ Bloqueado"}{p.motivo ? ": " + p.motivo : ""}
+            <button onClick={() => aprovar(p)} style={{ ...S.btnGhost, width: "100%", marginTop: 6, padding: "7px", fontSize: 12.5 }}>✅ Aprovar mesmo assim</button>
+          </div>
+        )}
+      </div>
+    );
+  };
+  return (
+    <div style={S.card}>
+      <div style={S.label}>🎓 Treinadores e nutricionistas</div>
+      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "4px 0 10px" }}>Aqui o treinador (ou o nutricionista) usa o app para acompanhar os alunos dele, e paga um plano a você.</div>
+      {passo && (
+        <div style={{ ...blocoRelevo(passo.id === "ok" ? "#4CD137" : "#E1306C"), padding: 14, marginBottom: 12 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase" }}>👉 Faça isto agora</div>
+          <div style={{ fontWeight: 800, fontSize: 16.5, margin: "4px 0" }}>{passo.titulo}</div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>{passo.texto}</div>
+          {passo.id === "ligar" && <button onClick={() => salvarCfg({ modoProf: true }, true)} style={{ ...S.btn, width: "100%", marginTop: 10 }}>Ligar a área</button>}
+          {passo.id === "parte" && <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+            {escolha(false, "#4CD137", "🏋️ Treino", "treinador (CREF)", () => salvarCfg({ profTreino: true, quemTreino: cfg.quemTreino || "prof" }, true))}
+            {escolha(false, "#4CD137", "🥗 Nutrição", "nutricionista", () => salvarCfg({ profNutri: true, quemNutri: cfg.quemNutri || "prof" }, true))}
+          </div>}
+          {(passo.id === "aprovar" || passo.id === "plano") && passo.prof && cartaoProf(passo.prof)}
+          {passo.id === "divulgar" && <button onClick={copiarConvite} style={{ ...S.btn, width: "100%", marginTop: 10 }}>📋 Copiar o convite para mandar</button>}
+        </div>
+      )}
+      {aviso && <div style={{ fontSize: 13, lineHeight: 1.5, margin: "0 0 10px", padding: "8px 10px", ...blocoRelevo("#4CD137") }}>{aviso}</div>}
+      {mais === "convite" && <div style={{ fontSize: 12.5, whiteSpace: "pre-wrap", lineHeight: 1.5, padding: 10, marginBottom: 10, ...blocoRelevo(null), userSelect: "text" }}>{TEXTO_CONVITE_PROF}</div>}
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginBottom: 6 }}>
+        {[[r.pendente, "esperando você", "#FFB21A"], [r.aprovado, "aprovados", "#4CD137"], [r.alunos, "alunos deles", "#4DEBFF"]].map(([n, rot, c]) => (
+          <div key={rot} style={{ ...blocoRelevo(c), padding: "8px 2px", textAlign: "center" }}>
+            <div style={{ fontFamily: FONTE_JOGO, fontSize: 20, color: c, textShadow: "var(--num-sombra)" }}>{n}</div>
+            <div style={{ fontSize: 10, fontWeight: 800, color: "var(--cinza)", textTransform: "uppercase" }}>{rot}</div>
+          </div>
+        ))}
+      </div>
+
+      <details style={{ margin: "10px 0" }}>
+        <summary style={{ cursor: "pointer", fontWeight: 800, fontSize: 14, padding: "8px 0" }}>❓ Como funciona? (1 minuto)</summary>
+        <div style={{ fontSize: 13.5, lineHeight: 1.6 }}>
+          <div style={{ ...blocoRelevo("#E1306C"), padding: 10, marginTop: 6 }}><b>👨‍🏫 O treinador</b><br />Cria a conta no app e pede o acesso com o CREF. Depois que você aprova, ele te paga o plano, recebe um código de convite, manda para os alunos e, pelo app, manda o treino, vê quem treinou e conversa com eles.</div>
+          <div style={{ ...blocoRelevo("#FFB21A"), padding: 10, marginTop: 6 }}><b>👑 Você</b><br />Confere o registro e aprova. Quando ele pagar, marca o plano (é o plano que diz quantos alunos cabem). Só isso.</div>
+          <div style={{ ...blocoRelevo("#4DEBFF"), padding: 10, marginTop: 6 }}><b>🏋️ Os alunos</b><br />Abrem o link do treinador, criam a conta e tocam em "Receber o treino". Treinam no app como qualquer pessoa, e o treinador vê.</div>
+          <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 6 }}>O treinador cobra os alunos dele por fora do app. Quem treina sozinho não vê nada disso.</div>
+        </div>
+      </details>
+
+      {pendentes.length > (passo && passo.id === "aprovar" ? 1 : 0) && <div style={{ ...S.label, marginTop: 6 }}>⏳ Esperando você</div>}
+      {pendentes.filter((p) => !(passo && passo.prof && passo.prof.uid === p.uid)).map(cartaoProf)}
+      {aprovados.length > 0 && <div style={{ ...S.label, marginTop: 14 }}>✅ Aprovados</div>}
+      {aprovados.filter((p) => !(passo && passo.id === "plano" && passo.prof && passo.prof.uid === p.uid)).map(cartaoProf)}
+      {barrados.length > 0 && <button onClick={() => setVerBarrados(!verBarrados)} style={{ ...S.btnGhost, width: "100%", marginTop: 10, fontSize: 12.5 }}>{verBarrados ? "▴ Esconder recusados e bloqueados" : "Recusados e bloqueados (" + barrados.length + ")"}</button>}
+      {verBarrados && barrados.map(cartaoProf)}
+      {profs === null && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 10 }}>Carregando…</div>}
+
+      <div style={{ ...S.label, marginTop: 18 }}>⚙ Como você quer que funcione</div>
+      {passoLinha(1, !!cfg.modoProf, "Área ligada",
+        <div style={{ display: "flex", gap: 6 }}>
+          {escolha(!!cfg.modoProf, "#4CD137", "Ligada", "", () => salvarCfg({ modoProf: true }, true))}
+          {escolha(!cfg.modoProf, "#8A8F9E", "Desligada", "ninguém vê", () => salvarCfg({ modoProf: false }, true))}
+        </div>)}
+      {passoLinha(2, !!(cfg.profTreino || cfg.profNutri), "O que fica aberto",
+        <div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {escolha(!!cfg.profTreino, "#4CD137", "🏋️ Treino", cfg.profTreino ? "aberto · toque para fechar" : "fechado · toque para abrir", () => salvarCfg({ profTreino: !cfg.profTreino }, true))}
+            {escolha(!!cfg.profNutri, "#4CD137", "🥗 Nutrição", cfg.profNutri ? "aberta · toque para fechar" : "fechada · toque para abrir", () => salvarCfg({ profNutri: !cfg.profNutri }, true))}
+          </div>
+        </div>, !cfg.modoProf)}
+      {passoLinha(3, !!(cfg.profTreino || cfg.profNutri), "Quem monta o treino e as metas do aluno",
+        <div>
+          {[["quemTreino", "profTreino", "O treino", "treinador"], ["quemNutri", "profNutri", "As metas de alimentação", "nutricionista"]].filter(([, lig]) => cfg[lig]).map(([qk, lig, rot, quem]) => (
+            <div key={qk} style={{ marginBottom: 8 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>{rot}:</div>
+              <div style={{ display: "flex", gap: 6 }}>
+                {escolha(cfg[qk] !== "jarvis", "#4CD137", "👨‍🏫 O " + quem, "ele manda", () => salvarCfg({ [qk]: "prof" }, true))}
+                {escolha(cfg[qk] === "jarvis", "#4DEBFF", "🤖 O Jarvis", "o app, como sempre; o " + quem + " só acompanha", () => salvarCfg({ [qk]: "jarvis" }, true))}
+              </div>
+            </div>
+          ))}
+          {!cfg.profTreino && !cfg.profNutri && <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>Abra o treino ou a nutrição no passo 2.</div>}
+        </div>, !(cfg.profTreino || cfg.profNutri))}
+      {passoLinha(4, cfg.alunoViaProf !== undefined, "O aluno do treinador paga o app?",
+        <div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {escolha(!!cfg.alunoViaProf, "#4CD137", "Não paga", "o treinador já te paga (recomendado)", () => salvarCfg({ alunoViaProf: true }, true))}
+            {escolha(cfg.alunoViaProf === false, "#FFB21A", "Paga", "como qualquer pessoa", () => salvarCfg({ alunoViaProf: false }, true))}
+          </div>
+          <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 5, lineHeight: 1.4 }}>Só faz diferença com a sua cobrança ligada.</div>
+        </div>)}
+      {passoLinha(5, true, "Os preços dos planos",
+        <div>
+          <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, marginBottom: 6 }}>{cfg.planosProf ? "" : "Já vêm com preços sugeridos pelo estudo de mercado; mude se quiser. "}{planos.filter((p) => p.ativo !== false).map((p) => p.nome + " (" + (p.alunos ? p.alunos + " alunos" : "alunos sem limite") + "): R$ " + Number(p.mes || 0).toFixed(2).replace(".", ",") + "/mês").join(" · ")}</div>
+          <EditorPlanosProf cfg={cfg} salvarCfg={salvarCfg} />
+        </div>)}
+
+      <details style={{ marginTop: 6 }}>
+        <summary style={{ cursor: "pointer", fontSize: 13, color: "var(--cinza)", padding: "6px 0" }}>Mais opções</summary>
+        <button onClick={copiarConvite} style={{ ...S.btnGhost, width: "100%", marginTop: 6, fontSize: 13 }}>📋 Copiar convite para profissionais</button>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+          <span style={{ fontSize: 13, flex: 1 }}>Limite de alunos de quem não tem plano marcado (vazio = sem limite)</span>
+          <input value={limTxt} onChange={(e) => setLimTxt(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="Limite padrão de alunos" style={{ ...S.inputMini, width: 64 }} />
+          <button onClick={() => salvarCfg({ limiteAlunos: +limTxt || 0 }, true)} style={{ ...S.btnGhost, width: "auto", padding: "8px 10px", fontSize: 12.5 }}>Salvar</button>
+        </div>
+      </details>
       <button onClick={carregar} style={{ ...S.btnGhost, width: "100%", marginTop: 10, fontSize: 13 }}>🔄 Atualizar</button>
       {erro && <div style={{ color: "var(--perigo)", fontSize: 13, marginTop: 8 }}>{erro}</div>}
     </div>

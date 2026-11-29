@@ -205,6 +205,16 @@ teste("quem monta: Jarvis ou o profissional, uma chave por parte", [true, true, 
 globalThis.quemMonta = (a) => (a === "nutri" ? "jarvis" : "prof");
 teste("com o Jarvis montando a nutrição, as metas do nutricionista não valem (ficam guardadas)", null, MN({ metasNutri: { k: 1800, desde: "2026-11-20", ate: "" } }, "2026-11-25"));
 delete globalThis.quemMonta;
+{
+  const fnP = pedaco("function proximoPassoDono(", "const TEXTO_CONVITE_PROF");
+  const PP = new Function(fnP + "; return proximoPassoDono;")();
+  const pend = { nome: "Paula", status: "pendente" }, apr = { nome: "João", status: "aprovado" };
+  teste("o painel do dono diz um passo de cada vez, o mais importante primeiro", ["ligar", "parte", "aprovar", "plano", "divulgar", "ok"], [
+    PP({}, []).id, PP({ modoProf: true }, []).id, PP({ modoProf: true, profTreino: true }, [apr, pend]).id,
+    PP({ modoProf: true, profTreino: true }, [apr]).id, PP({ modoProf: true, profNutri: true }, []).id,
+    PP({ modoProf: true, profTreino: true }, [Object.assign({ plano: "start" }, apr)]).id]);
+  teste("o convite para profissionais não fala em personal nem em grátis", false, /personal|grátis|gratuito|de graça/i.test(html.slice(html.indexOf("const TEXTO_CONVITE_PROF"), html.indexOf("const TEXTO_CONVITE_PROF") + 700)));
+}
 teste("cada parte tem a sua chave do dono", true, /function parteProfLigada\(area\)/.test(html) && /profTreino/.test(html) && /profNutri/.test(html));
 
 console.log("--- o código de barras (Open Food Facts) ---");

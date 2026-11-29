@@ -899,11 +899,21 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   vínculo, o acompanhamento e os recados continuam. Com o profissional: o
   "Atualizar sozinho pela ciência" some do programa que veio dele (`deProf`):
   quem ajusta é ele. Sem regra nova no Firebase.
+- **O quadro do dono é um passo a passo** (2026-11-29c, pedido do dono: "nunca
+  usei essa parte; deixe tudo muito sugestivo, muito fácil"). `CartaoProfissionaisDono`:
+  no topo "👉 Faça isto agora" (`proximoPassoDono`, puro: ligar, escolher a
+  parte, aprovar quem espera, marcar o plano, divulgar, tudo em dia), com o
+  botão que resolve ali mesmo; "❓ Como funciona?" em três quadros (treinador,
+  você, alunos); os pedidos separados (esperando, aprovados, e os barrados
+  atrás de um botão); e "⚙ Como você quer que funcione" em 5 passos com ✓
+  (área, o que fica aberto, quem monta, se o aluno paga, os preços). O convite
+  pronto para os profissionais é `TEXTO_CONVITE_PROF`. Também no painel do
+  dono a tela diz "treinador", nunca "personal" (o teste procura).
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (96 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
+- Coberto por `teste-profissional.js` (98 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com

@@ -16,6 +16,26 @@
 
 ---
 
+## 2026-11-29c — O painel do criador para os profissionais, mais fácil (não divulgar)
+
+**Em uma frase:** o quadro dos treinadores e nutricionistas no painel do criador
+do app virou um passo a passo, com "faça isto agora" em cima.
+
+**O que mudou:** só a tela do criador do app: o próximo passo em destaque
+(ligar, escolher a parte, aprovar quem espera, marcar o plano, chamar os
+profissionais), "como funciona" em três quadros, os pedidos separados entre
+esperando e aprovados, e um convite pronto para mandar aos profissionais.
+
+**Por que importa para quem treina:** nada muda para quem treina.
+
+**Como usar:** é só do criador do app.
+
+**Ideias de vídeo:** nenhuma (é interno).
+
+**Não prometer:** não anunciar a área dos profissionais antes de ela ser ligada.
+
+---
+
 ## 2026-11-29b — Ajuste na área dos profissionais (não divulgar ainda)
 
 **Em uma frase:** o criador do app escolhe, para o treino e para a nutrição, se

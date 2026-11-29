@@ -52,6 +52,11 @@ na ordem que quiser:
 3. **Parte de nutrição** (nutricionista, CRN).
 Com a geral ligada e as duas partes desligadas, ninguém vê nada ainda.
 
+Embaixo de cada parte, **Quem monta?** (2026-11-29b): **🤖 Jarvis** (o app monta
+o treino e calcula as metas do Body Balance, como antes; o profissional fica
+ligado ao aluno, acompanha e conversa pelos recados, mas não manda treino nem
+metas) ou **👨‍🏫 Profissional** (ele manda). Não precisa de regra nova.
+
 ## Regras novas (versão 9, 28/11/2026): os recados
 
 Os recados entre o profissional e o aluno precisam da versão 9 (ela já leva a

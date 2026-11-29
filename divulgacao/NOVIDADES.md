@@ -16,6 +16,27 @@
 
 ---
 
+## 2026-11-29b — Ajuste na área dos profissionais (não divulgar ainda)
+
+**Em uma frase:** o criador do app escolhe, para o treino e para a nutrição, se
+quem monta é o Jarvis (o app, como sempre foi) ou o profissional.
+
+**O que mudou:** no painel do criador, embaixo de cada parte, "Quem monta?":
+🤖 Jarvis ou 👨‍🏫 Profissional. Com o Jarvis, o aluno continua ligado ao
+profissional, que acompanha e conversa pelos recados, mas o treino e as metas
+são os do app.
+
+**Por que importa para quem treina:** nada muda para quem treina sozinho.
+
+**Como usar:** é uma chave do criador do app; quem usa não precisa fazer nada.
+
+**Ideias de vídeo:** nenhuma por enquanto (é ajuste interno).
+
+**Não prometer:** não anunciar a área dos profissionais antes de o criador do app
+ligá-la.
+
+---
+
 ## 2026-11-29a — O nutricionista no app, com as metas indo direto ao Body Balance
 
 **Em uma frase:** além do profissional de Educação Física, o app agora atende o

@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29a";
+const VERSAO_APP = "2026-11-29b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4939,6 +4939,8 @@ function ritmoDaCategoria(cat, obId) {
 function metasNutriNoDia(perfil, d) {
   const m = perfil && perfil.metasNutri;
   if (!m || !d || !(m.k > 0 || m.p > 0 || m.agua > 0)) return null;
+  // com o Jarvis montando a nutrição, vale a conta do app (as metas ficam guardadas)
+  if (typeof quemMonta === "function" && quemMonta("nutri") === "jarvis") return null;
   if (m.desde && d < m.desde) return null;
   if (m.ate && d > m.ate) return null;
   return m;
@@ -21827,7 +21829,8 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
               {fichas.length ? fichas.length + " " + plural(fichas.length, "ficha", "fichas") + ": " + fichas.map((f) => f.nome).join(" · ")
                 : "Nenhuma ficha ainda: abra e toque em + Nova ficha."}
             </div>
-            {onAutoAjuste && fichas.length > 0 && (
+            {p.deProf && quemMonta("treino") === "prof" && parteProfLigada("treino") && fichas.length > 0 && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, margin: "-4px 0 10px" }}>👨‍🏫 Treino de {p.deProf}: quem ajusta é o seu profissional.</div>}
+            {onAutoAjuste && fichas.length > 0 && !(p.deProf && quemMonta("treino") === "prof" && parteProfLigada("treino")) && (
               // o liga e desliga já no cartão do treino (pedido do dono, com print):
               // sem precisar abrir as fichas para achar
               <button onClick={() => onAutoAjuste(p, !p.autoAjuste)} aria-pressed={!!p.autoAjuste}
@@ -49286,6 +49289,8 @@ function Porteiro({ children }) {
           antes = localStorage.getItem("treinolivre:modoProf") + "|" + (localStorage.getItem("treinolivre:profPartes") || "");
           localStorage.setItem("treinolivre:modoProf", m.split("|")[0]);
           localStorage.setItem("treinolivre:profPartes", m.split("|")[1]);
+          const q = (cfg && cfg.quemTreino === "jarvis" ? "T" : "") + (cfg && cfg.quemNutri === "jarvis" ? "N" : "");
+          if ((localStorage.getItem("treinolivre:profQuem") || "") !== q) { localStorage.setItem("treinolivre:profQuem", q); antes = null; }
         } catch (x) {}
         if (antes !== m) { try { window.dispatchEvent(new Event("treinolivre:modoProf")); } catch (x) {} }
       }
@@ -51076,6 +51081,14 @@ function parteProfLigada(area) {
   try { return (localStorage.getItem("treinolivre:profPartes") || "").indexOf(area === "nutri" ? "n" : "t") >= 0; } catch (e) { return false; }
 }
 function algumaParteProf() { return parteProfLigada("treino") || parteProfLigada("nutri"); }
+// Quem monta cada parte (config/acesso.quemTreino e .quemNutri, chave do dono):
+// "prof" (o profissional manda o treino ou as metas) ou "jarvis" (o app monta
+// como antes, e o profissional só acompanha e conversa). Vale para todos, o dono
+// inclusive, para ele testar os dois jeitos.
+function quemMonta(area) {
+  try { return (localStorage.getItem("treinolivre:profQuem") || "").indexOf(area === "nutri" ? "N" : "T") >= 0 ? "jarvis" : "prof"; } catch (e) { return "prof"; }
+}
+function profMonta(area) { return parteProfLigada(area) && quemMonta(area) === "prof"; }
 let NUTRICAO_ATUAL = null;
 function usaAreaProf() {
   if (!areaProfLigada()) return false;
@@ -51338,7 +51351,7 @@ function AvisosAluno({ dados, onReceber, onRecados, onReceberMetas }) {
   const ativos = {};
   (dados.vinculos || []).filter((v) => v.status === "ativo" && parteProfLigada(v.area === "nutri" ? "nutri" : "treino")).forEach((v) => { ativos[v.prof] = v; });
   const ehNutri = (e) => e.area === "nutri";
-  const todasNovas = (dados.entregas || []).filter((e) => !e.recebidaEm && !e.arquivada && ativos[e.prof]).sort((a, b) => (b.em || 0) - (a.em || 0));
+  const todasNovas = (dados.entregas || []).filter((e) => !e.recebidaEm && !e.arquivada && ativos[e.prof] && quemMonta(e.area === "nutri" ? "nutri" : "treino") === "prof").sort((a, b) => (b.em || 0) - (a.em || 0));
   const novasMetas = todasNovas.filter(ehNutri).slice(0, 1);
   const novas = todasNovas.filter((e) => !ehNutri(e));
   const ultima = entregasAtivas((dados.entregas || []).filter((e) => e.recebidaEm && ativos[e.prof] && !ehNutri(e)))[0];
@@ -51663,6 +51676,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const [, setVistoV] = useState(0);
   const agora = Date.now();
   const nutri = !!(eu && eu.tipo === "nutri");
+  const jarvisMonta = quemMonta(nutri ? "nutri" : "treino") === "jarvis";
   const R = (t) => (!nutri ? t : ({ "treino vencido": "metas vencidas", "sem treino": "sem metas", "vence em 7 dias": "vencem em 7 dias" }[t] || t));
   const sessao = async () => tokenValido(lerSessaoConta());
   const carregar = async () => {
@@ -51868,7 +51882,8 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
               </div>
             </div>
           ))}
-          {v.status === "ativo" && !envio && <button onClick={() => setEnvio(nutri ? Object.assign({ dias: 30, recado: "", texto: "" }, (pr && pr.metas) || {}) : { prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "" })} style={{ ...S.btn, width: "100%", marginTop: 12 }}>{nutri ? "🥗 Enviar as metas" : "📤 Enviar um treino"}</button>}
+          {v.status === "ativo" && jarvisMonta && <div style={{ ...blocoRelevo("#4DEBFF"), padding: "10px 12px", marginTop: 12, fontSize: 13, lineHeight: 1.5 }}>🤖 Nesta fase {nutri ? "as metas do Body Balance são calculadas" : "o treino é montado"} pelo Jarvis, o assistente do app. Você acompanha {nutri ? "o que o paciente anota" : "os registros"} e conversa pelos recados.</div>}
+          {v.status === "ativo" && !envio && !jarvisMonta && <button onClick={() => setEnvio(nutri ? Object.assign({ dias: 30, recado: "", texto: "" }, (pr && pr.metas) || {}) : { prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "" })} style={{ ...S.btn, width: "100%", marginTop: 12 }}>{nutri ? "🥗 Enviar as metas" : "📤 Enviar um treino"}</button>}
           {envio && nutri && <FormMetas envio={envio} setEnvio={setEnvio} indo={indo} onEnviar={() => enviarMetas(sel)} />}
           {envio && !nutri && (
             <div style={{ marginTop: 12 }}>
@@ -51976,7 +51991,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
       <div style={S.card}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {!nutri && <button onClick={onFichas} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 13 }}>📋 Montar treinos (Fichas)</button>}
-          {!nutri && alunos.some((a) => a.vinculo.status === "ativo") && <button onClick={() => setLote({ prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "", sel: {}, revisar: false })} style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 13 }}>📤 Enviar um treino para vários alunos</button>}
+          {!nutri && !jarvisMonta && alunos.some((a) => a.vinculo.status === "ativo") && <button onClick={() => setLote({ prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "", sel: {}, revisar: false })} style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 13 }}>📤 Enviar um treino para vários alunos</button>}
           <button onClick={baixarPlanilha} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 13 }}>⬇ Planilha dos alunos</button>
           <button onClick={() => copiar(textoCarteiraParaIA(alunos, agora), "Resumo copiado. Cole no ChatGPT ou no Claude e peça ajuda para organizar a semana.")}
             style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 13 }}>🤖 Copiar a carteira para o ChatGPT ou o Claude</button>
@@ -52147,15 +52162,40 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
       <div style={S.label}>🎓 Profissionais e alunos</div>
       <label style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "8px 0 10px", padding: 10, borderRadius: 12, cursor: "pointer", fontSize: 13.5, lineHeight: 1.5, border: "1px solid " + (cfg.modoProf ? "var(--ok)" : "var(--borda2)") }}>
         <input type="checkbox" checked={!!cfg.modoProf} onChange={(e) => salvarCfg({ modoProf: e.target.checked }, true)} style={{ marginTop: 3 }} />
-        <span><b>1. Área do profissional e do aluno ligada para todos.</b> {cfg.modoProf ? "Ligada: os Ajustes mostram a linha \"Treina com um profissional?\" e os convites funcionam. Quem treina sozinho continua com o app igual." : "Desligada: ninguém vê nada disso, e o app fica exatamente como era (só você vê, para testar). Ligue depois de publicar as regras versão 8."}</span>
+        <span><b>1. Área do profissional e do aluno ligada para todos.</b> {cfg.modoProf ? "Ligada: os Ajustes mostram a linha \"Tem treinador ou nutricionista?\" e os convites funcionam. Quem treina sozinho continua com o app igual." : "Desligada: ninguém vê nada disso, e o app fica exatamente como era (só você vê, para testar). Ligue depois de publicar as regras versão 8."}</span>
       </label>
       <div style={{ opacity: cfg.modoProf ? 1 : 0.55 }}>
-        {[["profTreino", "2. Parte de treino", "profissional de Educação Física (CREF) manda treinos aos alunos"], ["profNutri", "3. Parte de nutrição", "nutricionista (CRN) manda metas e orientação, que entram no Body Balance do paciente"]].map(([k, t, d]) => (
+        {[["profTreino", "2. Parte de treino", "liga o aluno ao profissional de Educação Física (CREF)"], ["profNutri", "3. Parte de nutrição", "liga o paciente ao nutricionista (CRN)"]].map(([k, t, d]) => (
           <label key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "0 0 8px 14px", padding: 9, borderRadius: 12, cursor: "pointer", fontSize: 13, lineHeight: 1.5, border: "1px solid " + (cfg[k] ? "var(--ok)" : "var(--borda2)") }}>
             <input type="checkbox" checked={!!cfg[k]} onChange={(e) => salvarCfg({ [k]: e.target.checked }, true)} style={{ marginTop: 3 }} />
             <span><b>{t}</b> {cfg[k] ? "ligada" : "desligada"}: {d}.</span>
           </label>
-        ))}
+        )).map((el, i) => {
+          const qk = i === 0 ? "quemTreino" : "quemNutri";
+          const jv = cfg[qk] === "jarvis";
+          const lig = i === 0 ? cfg.profTreino : cfg.profNutri;
+          return (
+            <div key={qk}>
+              {el}
+              <div style={{ margin: "-2px 0 10px 28px", opacity: lig ? 1 : 0.55 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", marginBottom: 5 }}>Quem monta {i === 0 ? "o treino" : "as metas"}?</div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {[["jarvis", "🤖 Jarvis", i === 0 ? "o app monta e ajusta, como hoje" : "a conta do Body Balance, como hoje"], ["prof", "👨‍🏫 Profissional", i === 0 ? "ele manda o treino ao aluno" : "ele manda as metas ao paciente"]].map(([val, rot, ex]) => {
+                    const ativo = val === "jarvis" ? jv : !jv;
+                    return (
+                      <button key={val} onClick={() => salvarCfg({ [qk]: val }, true)} aria-pressed={ativo}
+                        style={{ ...blocoRelevo(ativo ? (val === "jarvis" ? "#4DEBFF" : "#4CD137") : null, ativo), flex: 1, padding: "8px 6px", cursor: "pointer", color: "var(--texto)", textAlign: "center" }}>
+                        <div style={{ fontWeight: 800, fontSize: 13 }}>{ativo ? "✓ " : ""}{rot}</div>
+                        <div style={{ fontSize: 11, color: "var(--cinza)", lineHeight: 1.35, marginTop: 2 }}>{ex}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{ fontSize: 11.5, color: "var(--cinza)", lineHeight: 1.4, marginTop: 5 }}>{jv ? "Com o Jarvis, o profissional continua ligado ao aluno: acompanha e conversa pelos recados, mas não manda " + (i === 0 ? "treino." : "metas.") : "Com o profissional, " + (i === 0 ? "o treino que ele manda não é reajustado pelo Jarvis." : "as metas dele valem no Body Balance no lugar da conta do app.")}</div>
+              </div>
+            </div>
+          );
+        })}
         {cfg.modoProf && !cfg.profTreino && !cfg.profNutri && <div style={{ fontSize: 12, color: "#FFB21A", margin: "0 0 8px 14px" }}>Com a área ligada e as duas partes desligadas, ninguém vê nada ainda: ligue a parte que quer começar.</div>}
       </div>
       <div style={{ fontSize: 12.5, color: "var(--cinza)", margin: "4px 0 10px", lineHeight: 1.5 }}>Quem pede o acesso espera você conferir o registro (CREF no CONFEF, CRN no conselho de nutricionistas). O aluno entra no app pelo código do profissional.</div>

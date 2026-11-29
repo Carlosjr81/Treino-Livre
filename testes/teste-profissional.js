@@ -200,6 +200,11 @@ teste("nada de \"personal\" nem de \"prescrição\" na nutrição", false, /pers
 const r10 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
 teste("regras v10: o tipo do profissional e a área do vínculo e da entrega", [true, true, true],
   [r10.indexOf("d.tipo in ['treino', 'nutri']") > 0, r10.indexOf("'consente', 'consenteEm', 'area'") > 0, r10.indexOf("'recado', 'fichas', 'area'") > 0]);
+teste("quem monta: Jarvis ou o profissional, uma chave por parte", [true, true, true, true],
+  [/function quemMonta\(area\)/.test(html), /quemTreino/.test(html) && /quemNutri/.test(html), /quemMonta\("nutri"\) === "jarvis"\) return null/.test(html), /quemMonta\(e\.area === "nutri" \? "nutri" : "treino"\) === "prof"/.test(html)]);
+globalThis.quemMonta = (a) => (a === "nutri" ? "jarvis" : "prof");
+teste("com o Jarvis montando a nutrição, as metas do nutricionista não valem (ficam guardadas)", null, MN({ metasNutri: { k: 1800, desde: "2026-11-20", ate: "" } }, "2026-11-25"));
+delete globalThis.quemMonta;
 teste("cada parte tem a sua chave do dono", true, /function parteProfLigada\(area\)/.test(html) && /profTreino/.test(html) && /profNutri/.test(html));
 
 console.log("--- o código de barras (Open Food Facts) ---");

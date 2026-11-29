@@ -887,11 +887,23 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   vazio fica com a conta do app. Com as metas valendo, o "espaço do treino"
   some (a meta não depende mais do gasto). O retorno do treino é só do
   profissional de treino.
+- **Quem monta: o Jarvis ou o profissional** (2026-11-29b, pedido do dono: "o
+  Jarvis, que é o ponto antes do profissional, ou o profissional; tem de ser uma
+  chave"). `config/acesso.quemTreino` e `.quemNutri` ("jarvis" ou "prof";
+  sem valor é "prof"), guardadas pelo `Porteiro` em `treinolivre:profQuem`
+  ("T", "N" = Jarvis). `quemMonta(area)` vale para todos, o dono inclusive (para
+  testar os dois). Com o Jarvis: o profissional não vê "Enviar um treino", "as
+  metas" nem o lote (um aviso diz que nesta fase quem monta é o Jarvis), o aluno
+  não recebe entregas novas daquela área, e `metasNutriNoDia` devolve nada (as
+  metas guardadas voltam a valer quando a chave voltar ao profissional). O
+  vínculo, o acompanhamento e os recados continuam. Com o profissional: o
+  "Atualizar sozinho pela ciência" some do programa que veio dele (`deProf`):
+  quem ajusta é ele. Sem regra nova no Firebase.
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (94 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
+- Coberto por `teste-profissional.js` (96 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com

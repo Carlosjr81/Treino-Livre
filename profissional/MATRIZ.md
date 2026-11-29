@@ -28,6 +28,7 @@ não foi feita por conta própria.
 |---|---|---|
 | Perfil profissional com CREF, aprovação pelo dono | 🟡 | `profissionais/`, regras v8 (o dono publica) |
 | Nutricionista com CRN, parte de nutrição com chave própria | 🟡 | 2026-11-29a, regras v10 |
+| Quem monta cada parte: o Jarvis (o app) ou o profissional, chave do dono | ✅ | 2026-11-29b |
 | Aluno com vínculos separados com profissionais diferentes | 🟡 | `vinculos/{prof}_{aluno}` |
 | Convite seguro, sem duplicar vínculo | ✅ | código de 6 letras; id do vínculo é prof_aluno |
 | Isolamento: cada um vê só o que é seu | 🟡 | regras v8/v9 + `firebase-falso.js` que as imita |

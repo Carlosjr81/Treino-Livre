@@ -966,6 +966,9 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   `CORES_PREVIA` é a prévia do profissional ("👀 Ver o app com estas cores
   agora"), só no aparelho dele. **Ficam com as cores de sempre**: o que tem
   #E1306C escrito direto numa tela (ainda há uns 280) e a arte do resumo animado.
+  **Regras v12 publicadas pelo dono em 29/11/2026** e conferidas com
+  `node testes/prova-regras-prof.js` (22 de 22: grava marca, logo e 3 ou 5
+  cores; recusa 6 cores, cor que não é código e logo que não é imagem).
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).

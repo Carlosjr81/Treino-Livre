@@ -1,4 +1,4 @@
-// Prova as regras da área dos profissionais (firebase/firestore.rules, v8 a v10)
+// Prova as regras da área dos profissionais (firebase/firestore.rules, v8 a v12)
 // no Firebase DE VERDADE, com uma conta descartável apagada no fim. Rode depois de
 // publicar regras novas:   node testes/prova-regras-prof.js
 // O que depende de um profissional aprovado (convite, vínculo, entrega) só dá para
@@ -35,6 +35,13 @@ const campos = (o) => { const f = {}; for (const k in o) f[k] = typeof o[k] === 
     prova("NÃO lista os vínculos de todos", false, (await j(DOCS + "/vinculos", { headers: H })).s);
     prova("a regra das contas (config) continua legível", true, (await j(DOCS + "/config/acesso", { headers: H })).s);
     prova("NÃO muda a config do dono", false, (await j(DOCS + "/config/acesso?updateMask.fieldPaths=quemTreino", { method: "PATCH", headers: H, body: JSON.stringify({ fields: campos({ quemTreino: "jarvis" }) }) })).s);
+    const muda = (o) => j(DOCS + "/profissionais/" + uid + "?" + Object.keys(o).map((k) => "updateMask.fieldPaths=" + k).join("&"), { method: "PATCH", headers: H, body: JSON.stringify({ fields: campos(o) }) });
+    prova("v11/v12: grava a própria marca com logo e 3 cores", true, (await muda({ marca: "Studio Teste", marcaLogo: "data:image/png;base64,iVBORw0KGgo=", marcaCores: "#1E88E5,#00ACC1,#43A047", marcaEm: em })).s);
+    prova("v12: 5 cores são aceitas", true, (await muda({ marcaCores: "#111111,#222222,#333333,#444444,#555555" })).s);
+    prova("v12: 6 cores são recusadas", false, (await muda({ marcaCores: "#111111,#222222,#333333,#444444,#555555,#666666" })).s);
+    prova("v12: cor que não é código é recusada", false, (await muda({ marcaCores: "azul" })).s);
+    prova("v11: logo que não é imagem é recusado", false, (await muda({ marcaLogo: "javascript:alert(1)" })).s);
+    prova("v12: tirar as cores (vazio) é aceito", true, (await muda({ marcaCores: "" })).s);
     prova("a pessoa apaga o próprio pedido", true, (await j(DOCS + "/profissionais/" + uid, { method: "DELETE", headers: H })).s);
   } finally {
     await j(DOCS + "/profissionais/" + uid, { method: "DELETE", headers: H });

@@ -21,7 +21,7 @@ function pedaco(de, ate) {
 eval(pedaco("const CONDICOES_PROFISSIONAL = {", "const GUIA_CONECTAR = [") +
   pedaco("// ---------------- PROFISSIONAL E ALUNOS: AS CONTAS", "// ---------------- FIM DE PROFISSIONAL E ALUNOS") +
   "\nglobalThis.P = { CONDICOES_PROFISSIONAL, CONSENTIMENTO_ALUNO, UFS_BR, normalizarCref, novoCodigoConvite, lerCodigoConvite, LETRAS_CONVITE, pacoteParaAluno, lerPacoteAluno," +
-  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido, normalizarCrn, areaDoProf, metasParaPacote, lerPacoteMetas, resumoNutriAluno, aderenciaMetas, CONDICOES_NUTRI, CONSENTIMENTO_NUTRI, AREAS_PROF };");
+  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, permissoesDoProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido, normalizarCrn, areaDoProf, metasParaPacote, lerPacoteMetas, resumoNutriAluno, aderenciaMetas, CONDICOES_NUTRI, CONSENTIMENTO_NUTRI, AREAS_PROF };");
 eval(pedaco("function metasNutriNoDia(", "function metaDoDia(") + "\nglobalThis.MN = metasNutriNoDia;");
 eval(pedaco("// O código de barras (2026-11-28zc)", "// FIM DO CÓDIGO DE BARRAS") + "\nglobalThis.CB = { rotuloDoOpenFood, codigoBarrasValido };");
 const CB = globalThis.CB;
@@ -107,6 +107,12 @@ const vs = [{ prof: "p1", status: "ativo" }];
 teste("com a chave e o profissional aprovado: entra", true, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado" } }, { alunoViaProf: true }));
 teste("sem a chave do dono: não", false, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado" } }, {}));
 teste("profissional pendente ou bloqueado: não", [false, false], ["pendente", "bloqueado"].map((s) => P.alunoLiberadoPorProf(vs, { p1: { status: s } }, { alunoViaProf: true })));
+teste("a ficha do profissional vence o padrão: alunos dele entram, os do outro pagam", [true, false],
+  [P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", alunoGratis: true } }, { alunoViaProf: false }), P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", alunoGratis: false } }, { alunoViaProf: true })]);
+teste("sem ficha, segue o padrão do dono", [{ monta: "jarvis", gratis: true, marca: false }, { monta: "prof", gratis: false, marca: true }],
+  [P.permissoesDoProf({}, { quemTreino: "jarvis", alunoViaProf: true, marcaProf: false }), P.permissoesDoProf({ tipo: "nutri" }, { quemTreino: "jarvis" })].map((x) => ({ monta: x.monta, gratis: x.gratis, marca: x.marca })));
+teste("cada um com o seu: um monta, o outro só acompanha", ["prof", "jarvis"], [P.permissoesDoProf({ monta: "prof" }, { quemTreino: "jarvis" }).monta, P.permissoesDoProf({ monta: "jarvis" }, {}).monta]);
+teste("o que é dele e o que é padrão", { monta: true, gratis: false, marca: true }, P.permissoesDoProf({ monta: "jarvis", alunoGratis: null, podeMarca: false }, {}).proprio);
 teste("vínculo pausado: não", false, P.alunoLiberadoPorProf([{ prof: "p1", status: "pausado" }], { p1: { status: "aprovado" } }, { alunoViaProf: true }));
 teste("o limite: o do profissional vence o padrão; 0 é sem limite", [15, 30, 0], [P.limiteAlunosDoProf({ limite: 15 }, { limiteAlunos: 30 }), P.limiteAlunosDoProf({}, { limiteAlunos: 30 }), P.limiteAlunosDoProf({}, {})]);
 teste("alunos ativos por profissional", { p1: 2 }, P.alunosAtivosPorProf([{ prof: "p1", status: "ativo" }, { prof: "p1", status: "ativo" }, { prof: "p2", status: "encerrado" }]));
@@ -201,9 +207,12 @@ const r10 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.ru
 teste("regras v10: o tipo do profissional e a área do vínculo e da entrega", [true, true, true],
   [r10.indexOf("d.tipo in ['treino', 'nutri']") > 0, r10.indexOf("'consente', 'consenteEm', 'area'") > 0, r10.indexOf("'recado', 'fichas', 'area'") > 0]);
 teste("quem monta: Jarvis ou o profissional, uma chave por parte", [true, true, true, true],
-  [/function quemMonta\(area\)/.test(html), /quemTreino/.test(html) && /quemNutri/.test(html), /quemMonta\("nutri"\) === "jarvis"\) return null/.test(html), /quemMonta\(e\.area === "nutri" \? "nutri" : "treino"\) === "prof"/.test(html)]);
+  [/function quemMonta\(area\)/.test(html), /quemTreino/.test(html) && /quemNutri/.test(html), /quemMontaProf\("nutri", m\.prof\) === "jarvis"\) return null/.test(html), /quemMontaProf\(e\.area === "nutri" \? "nutri" : "treino", e\.prof\) === "prof"/.test(html)]);
 globalThis.quemMonta = (a) => (a === "nutri" ? "jarvis" : "prof");
+globalThis.quemMontaProf = (a, u) => (u === "nina" ? "prof" : globalThis.quemMonta(a));
 teste("com o Jarvis montando a nutrição, as metas do nutricionista não valem (ficam guardadas)", null, MN({ metasNutri: { k: 1800, desde: "2026-11-20", ate: "" } }, "2026-11-25"));
+teste("com a ficha da nutricionista dizendo que ela manda, as metas dela valem mesmo com o padrão no Jarvis", 1800, (MN({ metasNutri: { k: 1800, desde: "2026-11-20", ate: "", prof: "nina" } }, "2026-11-25") || {}).k);
+delete globalThis.quemMontaProf;
 delete globalThis.quemMonta;
 {
   const fnP = pedaco("function proximoPassoDono(", "const TEXTO_CONVITE_PROF");
@@ -281,7 +290,7 @@ teste("a chave geral do dono existe e desligada esconde tudo", true, /function a
 teste("os Ajustes só mostram a área com a chave ligada", true, /\{algumaParteProf\(\) && \(\s*<div id="aj-treinador"/.test(app));
 teste("a tela inicial só mostra o aviso do aluno com a chave ligada", true, /algumaParteProf\(\) && <AvisosAluno/.test(app));
 teste("o app só vai ao servidor com a chave ligada", true, /if \(!carregado \|\| !areaProfLigada\(\)\) return undefined;/.test(app));
-teste("a entrada pelo aluno no porteiro exige a chave geral", true, /cfg\.modoProf && cfg\.alunoViaProf/.test(app));
+teste("a entrada pelo aluno no porteiro exige a chave geral (e a ficha de cada um decide)", true, /cfg && cfg\.modoProf && situacaoConta\(d, agora, cob\) === "pagar"/.test(app));
 
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

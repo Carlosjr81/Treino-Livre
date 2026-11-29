@@ -950,6 +950,24 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   outros; o teste cobra. A arte do fundo do resumo (o dono) continua: o aluno
   pode pôr a foto dele. **Não há tipo "academia"**: a academia entra pelo
   profissional responsável (CREF); a organização com papéis continua na matriz.
+- **As permissões de cada profissional** (2026-11-29j, pedido do dono: "deveria
+  ser específico por treinador e nutricionista"). A porta (`MODOS_DONO`)
+  continua geral: é se a área existe. O resto virou **por profissional**, em
+  `profissionais/{uid}`, que só o dono grava (as regras já deixavam; sem regra
+  nova): `monta` ("prof" ou "jarvis"), `alunoGratis` e `podeMarca`. Campo
+  ausente (ou null, o "↩ voltar ao padrão") segue o **padrão do dono**
+  (`quemTreino`/`quemNutri`, `alunoViaProf` e o novo `marcaProf` em
+  `config/acesso`), que vale para os novos e para quem ele não mexeu.
+  `permissoesDoProf(p, cfg, area)` é a régua (com `proprio` e `padrao`);
+  `alunoLiberadoPorProf` usa ela (o Porteiro confere o aluno sempre que a área
+  está ligada, não só com `alunoViaProf`). No aluno, `sincronizarAluno` guarda
+  a ficha de cada profissional ativo em `treinolivre:profInfo`, e
+  `quemMontaProf(area, uid)` vence o `quemMonta` (entregas, metas pelo
+  `metasNutri.prof`, e o programa pelo `deProfUid`). A marca: `marcaDoProf`
+  barra `podeMarca === false`, e sem a ficha olha `treinolivre:marcaProf` (o
+  Porteiro guarda o padrão). No painel: "🔑 O que ele pode fazer" em cada
+  aprovado ("segue o seu padrão" ou "só dele"), e o "⚙ Como você quer que
+  funcione" virou os padrões (com o passo da marca).
 - **O dono não vê as telas dos alunos por engano** (2026-11-29i, relato do
   dono com print dos Ajustes: "essas frases me confundem, parece que é para os
   professores e os usuários, e não para mim"). `SecaoProfAluno` com `dono`:
@@ -980,7 +998,7 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (121 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
+- Coberto por `teste-profissional.js` (126 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com

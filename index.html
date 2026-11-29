@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29i";
+const VERSAO_APP = "2026-11-29j";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5098,7 +5098,7 @@ function metasNutriNoDia(perfil, d) {
   const m = perfil && perfil.metasNutri;
   if (!m || !d || !(m.k > 0 || m.p > 0 || m.agua > 0)) return null;
   // com o Jarvis montando a nutrição, vale a conta do app (as metas ficam guardadas)
-  if (typeof quemMonta === "function" && quemMonta("nutri") === "jarvis") return null;
+  if (typeof quemMontaProf === "function" && quemMontaProf("nutri", m.prof) === "jarvis") return null;
   if (m.desde && d < m.desde) return null;
   if (m.ate && d > m.ate) return null;
   return m;
@@ -6186,9 +6186,29 @@ function csvAlunos(alunos, agora) {
 }
 // O aluno entra pelo profissional? Só com a chave do dono ligada e um vínculo
 // ativo com um profissional aprovado (a mesma régua no aparelho e no painel).
+// As permissões de cada profissional (2026-11-29j, pedido do dono: "deveria ser
+// específico por treinador e nutricionista"). Ficam no pedido dele, e só o dono
+// grava (as regras já deixavam: o profissional muda só nome, registro e marca).
+// Campo ausente = segue o padrão do dono (config/acesso): quemTreino/quemNutri,
+// alunoViaProf e marcaProf. Assim o padrão vale para os novos e para quem o dono
+// nunca mexeu, e a ficha de cada um vence.
+function permissoesDoProf(p, cfg, area) {
+  const nutri = area ? area === "nutri" : !!(p && p.tipo === "nutri");
+  const quem = cfg ? (nutri ? cfg.quemNutri : cfg.quemTreino) : "";
+  const padrao = { monta: quem === "jarvis" ? "jarvis" : "prof", gratis: !!(cfg && cfg.alunoViaProf), marca: !(cfg && cfg.marcaProf === false) };
+  return {
+    monta: p && (p.monta === "jarvis" || p.monta === "prof") ? p.monta : padrao.monta,
+    gratis: p && typeof p.alunoGratis === "boolean" ? p.alunoGratis : padrao.gratis,
+    marca: p && typeof p.podeMarca === "boolean" ? p.podeMarca : padrao.marca,
+    proprio: { monta: !!(p && (p.monta === "jarvis" || p.monta === "prof")), gratis: !!(p && typeof p.alunoGratis === "boolean"), marca: !!(p && typeof p.podeMarca === "boolean") },
+    padrao: padrao,
+  };
+}
+// O aluno entra pelo profissional? Vínculo ativo com um profissional aprovado
+// cujos alunos o dono deixou entrar sem pagar (na ficha dele, ou pelo padrão).
 function alunoLiberadoPorProf(vinculos, profs, cfg) {
-  if (!cfg || !cfg.alunoViaProf) return false;
-  return (vinculos || []).some((v) => v && v.status === "ativo" && profs && profs[v.prof] && profs[v.prof].status === "aprovado");
+  return (vinculos || []).some((v) => v && v.status === "ativo" && profs && profs[v.prof] && profs[v.prof].status === "aprovado"
+    && permissoesDoProf(profs[v.prof], cfg, v.area === "nutri" ? "nutri" : "treino").gratis);
 }
 function alunosAtivosPorProf(vinculos) {
   const r = {};
@@ -22085,8 +22105,8 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
               {fichas.length ? fichas.length + " " + plural(fichas.length, "ficha", "fichas") + ": " + fichas.map((f) => f.nome).join(" · ")
                 : "Nenhuma ficha ainda: abra e toque em + Nova ficha."}
             </div>
-            {p.deProf && quemMonta("treino") === "prof" && parteProfLigada("treino") && fichas.length > 0 && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, margin: "-4px 0 10px" }}>👨‍🏫 Treino de {p.deProf}: quem ajusta é o seu profissional.</div>}
-            {onAutoAjuste && fichas.length > 0 && !(p.deProf && quemMonta("treino") === "prof" && parteProfLigada("treino")) && (
+            {p.deProf && quemMontaProf("treino", p.deProfUid) === "prof" && parteProfLigada("treino") && fichas.length > 0 && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, margin: "-4px 0 10px" }}>👨‍🏫 Treino de {p.deProf}: quem ajusta é o seu profissional.</div>}
+            {onAutoAjuste && fichas.length > 0 && !(p.deProf && quemMontaProf("treino", p.deProfUid) === "prof" && parteProfLigada("treino")) && (
               // o liga e desliga já no cartão do treino (pedido do dono, com print):
               // sem precisar abrir as fichas para achar
               <button onClick={() => onAutoAjuste(p, !p.autoAjuste)} aria-pressed={!!p.autoAjuste}
@@ -47647,7 +47667,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   const receberEntrega = async (e) => {
     const p = lerPacoteAluno(e.pacote);
     if (!p) { avisar("Não deu para ler este treino. Peça ao seu treinador para mandar de novo."); return; }
-    aceitarProgramaRecebido(p, { profNome: e.profNome || "", validade: e.validade || 0, entrega: e.uid });
+    aceitarProgramaRecebido(p, { profNome: e.profNome || "", validade: e.validade || 0, entrega: e.uid, prof: e.prof || "" });
     try {
       const s = await tokenValido(lerSessaoConta());
       const agoraR = Date.now();
@@ -47661,7 +47681,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     setCustomEx((prev) => [...prev, ...novosCustom.filter((e) => !prev.some((x) => x.id === e.id))]);
     const pid = "prog-" + Date.now();
     const nomeProg = (p.pn || "Treino recebido") + (deProf && deProf.profNome ? " · " + deProf.profNome.split(" ")[0] : "");
-    setProgramas((prev) => [...prev, Object.assign({ id: pid, nome: nomeProg }, deProf ? { deProf: deProf.profNome, validade: deProf.validade || 0, entrega: deProf.entrega } : {})]);
+    setProgramas((prev) => [...prev, Object.assign({ id: pid, nome: nomeProg }, deProf ? { deProf: deProf.profNome, deProfUid: deProf.prof || "", validade: deProf.validade || 0, entrega: deProf.entrega } : {})]);
     const idsValidos = {};
     EXERCICIOS.forEach((e) => { idsValidos[e.id] = true; });
     customEx.forEach((e) => { idsValidos[e.id] = true; });
@@ -49729,6 +49749,8 @@ function Porteiro({ children }) {
           localStorage.setItem("treinolivre:profPartes", m.split("|")[1]);
           const q = (cfg && cfg.quemTreino === "jarvis" ? "T" : "") + (cfg && cfg.quemNutri === "jarvis" ? "N" : "");
           if ((localStorage.getItem("treinolivre:profQuem") || "") !== q) { localStorage.setItem("treinolivre:profQuem", q); antes = null; }
+          // o padrão do dono para a marca dos profissionais (2026-11-29j)
+          localStorage.setItem("treinolivre:marcaProf", cfg && cfg.marcaProf === false ? "0" : "1");
         } catch (x) {}
         if (antes !== m) { try { window.dispatchEvent(new Event("treinolivre:modoProf")); } catch (x) {} }
       }
@@ -49748,7 +49770,7 @@ function Porteiro({ children }) {
       // O aluno de um profissional aprovado entra pelo vínculo, com a chave do
       // dono ligada (config/acesso.alunoViaProf). Só é conferido quando a conta
       // seria barrada pela cobrança: é uma leitura a mais, e só para quem precisa.
-      if (!dono && d && cfg && cfg.modoProf && cfg.alunoViaProf && situacaoConta(d, agora, cob) === "pagar") {
+      if (!dono && d && cfg && cfg.modoProf && situacaoConta(d, agora, cob) === "pagar") {
         try {
           const vs = await contaApi.consultar("vinculos", "aluno", s.uid, s.idToken);
           const profs = {};
@@ -51577,6 +51599,16 @@ function quemMonta(area) {
   try { return (localStorage.getItem("treinolivre:profQuem") || "").indexOf(area === "nutri" ? "N" : "T") >= 0 ? "jarvis" : "prof"; } catch (e) { return "prof"; }
 }
 function profMonta(area) { return parteProfLigada(area) && quemMonta(area) === "prof"; }
+// O que vale para um profissional do aluno: a ficha dele (guardada na sincronia,
+// treinolivre:profInfo), senão o padrão do dono.
+const CHAVE_PROF_INFO = "treinolivre:profInfo";
+function quemMontaProf(area, profUid) {
+  try {
+    const i = (JSON.parse(localStorage.getItem(CHAVE_PROF_INFO) || "{}") || {})[profUid];
+    if (i && (i.monta === "jarvis" || i.monta === "prof")) return i.monta;
+  } catch (e) {}
+  return quemMonta(area);
+}
 let NUTRICAO_ATUAL = null;
 // ---------------- A MARCA DO PROFISSIONAL (2026-11-29f) ----------------
 // Pedido do dono: o treinador, o nutricionista ou a academia que usa o app põe
@@ -51693,6 +51725,8 @@ function guardarMarcaParceiro(m) {
 // a marca de um pedido de profissional: só aprovado, e só com o nome
 function marcaDoProf(p) {
   if (!p || p.status !== "aprovado" || !p.marca) return null;
+  if (p.podeMarca === false) return null;
+  if (p.podeMarca !== true) { try { if (localStorage.getItem("treinolivre:marcaProf") === "0") return null; } catch (e) {} }
   const m = { nome: String(p.marca).trim(), logo: p.marcaLogo || "", cores: coresDoTexto(p.marcaCores), prof: p.uid || "", em: p.marcaEm || 0 };
   return marcaValida(m) ? m : null;
 }
@@ -51735,9 +51769,17 @@ async function sincronizarAluno() {
   const vs = await contaApi.consultar("vinculos", "aluno", s.uid, s.idToken);
   gravarJsonLocal(CHAVE_VINCULOS_ALUNO, vs.map((v) => ({ uid: v.uid, prof: v.prof, profNome: v.profNome || "", status: v.status, consente: !!v.consente, area: v.area === "nutri" ? "nutri" : "treino" })));
   try {
+    const info = {}, lidos = {};
+    for (const v of vs.filter((x) => x.status === "ativo").slice(0, 6)) {
+      if (lidos[v.prof] !== undefined) continue;
+      const p = await contaApi.lerEm("profissionais/" + v.prof, s.idToken).catch(() => null);
+      lidos[v.prof] = p;
+      if (p) info[v.prof] = { monta: p.monta || "", podeMarca: typeof p.podeMarca === "boolean" ? p.podeMarca : null };
+    }
+    try { localStorage.setItem(CHAVE_PROF_INFO, JSON.stringify(info)); } catch (e) {}
     let marca = null;
     for (const v of vinculosParaMarca(vs, parteProfLigada)) {
-      const p = await contaApi.lerEm("profissionais/" + v.prof, s.idToken).catch(() => null);
+      const p = lidos[v.prof];
       marca = marcaDoProf(p && Object.assign({}, p, { uid: v.prof }));
       if (marca) break;
     }
@@ -51830,7 +51872,7 @@ function CartaoPlanoProf({ eu, cfg, avisar }) {
     <div style={S.card}>
       <div style={S.label}>💳 Seu plano de profissional</div>
       <div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{meu ? meu.nome + " · " + (meu.alunos ? "até " + meu.alunos + " alunos" : "alunos sem limite") : "Ainda sem plano"}</div>
-      {cfg && cfg.alunoViaProf && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 4, lineHeight: 1.5 }}>Os seus alunos vinculados usam o app pelo seu plano, sem precisar assinar o plano individual.</div>}
+      {permissoesDoProf(eu, cfg).gratis && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 4, lineHeight: 1.5 }}>Os seus alunos vinculados usam o app pelo seu plano, sem precisar assinar o plano individual.</div>}
       <button onClick={() => setAberto(!aberto)} style={{ ...S.btnGhost, width: "100%", marginTop: 10, fontSize: 13 }}>{aberto ? "▴ Esconder os planos" : "▾ Ver os planos e os preços"}</button>
       {aberto && (
         <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
@@ -52015,7 +52057,7 @@ function AvisosAluno({ dados, onReceber, onRecados, onReceberMetas }) {
   const ativos = {};
   (dados.vinculos || []).filter((v) => v.status === "ativo" && parteProfLigada(v.area === "nutri" ? "nutri" : "treino")).forEach((v) => { ativos[v.prof] = v; });
   const ehNutri = (e) => e.area === "nutri";
-  const todasNovas = (dados.entregas || []).filter((e) => !e.recebidaEm && !e.arquivada && ativos[e.prof] && quemMonta(e.area === "nutri" ? "nutri" : "treino") === "prof").sort((a, b) => (b.em || 0) - (a.em || 0));
+  const todasNovas = (dados.entregas || []).filter((e) => !e.recebidaEm && !e.arquivada && ativos[e.prof] && quemMontaProf(e.area === "nutri" ? "nutri" : "treino", e.prof) === "prof").sort((a, b) => (b.em || 0) - (a.em || 0));
   const novasMetas = todasNovas.filter(ehNutri).slice(0, 1);
   const novas = todasNovas.filter((e) => !ehNutri(e));
   const ultima = entregasAtivas((dados.entregas || []).filter((e) => e.recebidaEm && ativos[e.prof] && !ehNutri(e)))[0];
@@ -52358,6 +52400,14 @@ function CartaoMarcaProf({ eu, avisar, onGravar }) {
     return () => { CORES_PREVIA = null; reaplicarCoresMarca(); };
   }, [aberto, verNoApp, cores.join(",")]);
   if (!eu || eu.status !== "aprovado") return null;
+  let podeMarca = eu.podeMarca;
+  if (typeof podeMarca !== "boolean") { try { podeMarca = localStorage.getItem("treinolivre:marcaProf") !== "0"; } catch (e) { podeMarca = true; } }
+  if (!podeMarca) return (
+    <div style={S.card}>
+      <div style={S.label}>🎨 A sua marca no app dos seus alunos</div>
+      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, marginTop: 6 }}>A marca própria (nome, logo e cores) ainda não foi liberada para a sua conta. Fale com @{INSTAGRAM} se quiser usar.</div>
+    </div>
+  );
   const tem = !!eu.marca;
   const kc = coresDaMarca(cores);
   const PALETA_CORES = ["#E53935", "#FB8C00", "#FDD835", "#43A047", "#00ACC1", "#1E88E5", "#3949AB", "#8E24AA", "#D81B60", "#6D4C41", "#212121", "#FFFFFF"];
@@ -52531,7 +52581,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const [, setVistoV] = useState(0);
   const agora = Date.now();
   const nutri = !!(eu && eu.tipo === "nutri");
-  const jarvisMonta = quemMonta(nutri ? "nutri" : "treino") === "jarvis";
+  const jarvisMonta = eu && (eu.monta === "jarvis" || eu.monta === "prof") ? eu.monta === "jarvis" : quemMonta(nutri ? "nutri" : "treino") === "jarvis";
   const R = (t) => (!nutri ? t : ({ "treino vencido": "metas vencidas", "sem treino": "sem metas", "vence em 7 dias": "vencem em 7 dias" }[t] || t));
   const sessao = async () => tokenValido(lerSessaoConta());
   const carregar = async () => {
@@ -53120,6 +53170,29 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
                 {planos.map((pl) => <option key={pl.id} value={pl.id}>{pl.nome}: {pl.alunos ? "até " + pl.alunos + " alunos" : "alunos sem limite"} · R$ {Number(pl.mes || 0).toFixed(2).replace(".", ",")}/mês</option>)}
               </select>
             </label>
+            {(() => {
+              const pm = permissoesDoProf(p, cfg);
+              const linha = (rot, campo, valor, op1, op2, ehPadrao, explica) => (
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>{rot} <span style={{ fontWeight: 400, color: "var(--cinza)" }}>{ehPadrao ? "· segue o seu padrão" : "· só dele"}</span></div>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {escolha(valor === op1[0], "#4CD137", op1[1], op1[2], () => gravar(p, { [campo]: op1[0] }, "🔑 " + rot + ": " + op1[1] + " (" + p.nome.split(" ")[0] + ")."))}
+                    {escolha(valor === op2[0], "#4DEBFF", op2[1], op2[2], () => gravar(p, { [campo]: op2[0] }, "🔑 " + rot + ": " + op2[1] + " (" + p.nome.split(" ")[0] + ")."))}
+                  </div>
+                  {!ehPadrao && <button onClick={() => gravar(p, { [campo]: null }, "↩ Voltou ao seu padrão.")} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 11.5, cursor: "pointer", padding: "4px 0", textDecoration: "underline" }}>↩ voltar ao padrão</button>}
+                  {explica && <div style={{ fontSize: 11, color: "var(--cinza)", lineHeight: 1.35, marginTop: 2 }}>{explica}</div>}
+                </div>
+              );
+              return (
+                <details style={{ ...blocoRelevo(null), padding: "8px 10px", marginBottom: 8 }}>
+                  <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 800 }}>🔑 O que {p.nome.split(" ")[0]} pode fazer
+                    <span style={{ fontWeight: 400, color: "var(--cinza)" }}> · {pm.monta === "prof" ? (nutriP ? "manda as metas" : "monta os treinos") : "só acompanha"} · alunos {pm.gratis ? "sem pagar" : "pagam"} · {pm.marca ? "com marca" : "sem marca"}</span></summary>
+                  {linha(nutriP ? "Quem monta as metas" : "Quem monta os treinos", "monta", pm.monta, ["prof", nutriP ? "🥗 Ele" : "🏋️ Ele", "ele manda"], ["jarvis", "🤖 O Jarvis", "ele só acompanha"], !pm.proprio.monta)}
+                  {linha("Os alunos dele pagam o app?", "alunoGratis", pm.gratis, [true, "Não pagam", "entram pelo plano dele"], [false, "Pagam", "como qualquer pessoa"], !pm.proprio.gratis, "Só faz diferença com a sua cobrança ligada.")}
+                  {linha("Pode pôr a marca e as cores dele", "podeMarca", pm.marca, [true, "Pode", "nome, logo e cores"], [false, "Não pode", "os alunos veem o Treino Livre"], !pm.proprio.marca)}
+                </details>
+              );
+            })()}
             <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
               {meus.length > 0 && <button onClick={() => setAberto(aberto === p.uid ? null : p.uid)} style={{ ...S.btnGhost, flex: 1, padding: "7px 6px", fontSize: 12.5 }}>{aberto === p.uid ? "▴ Esconder alunos" : "👥 Ver alunos"}</button>}
               <button onClick={() => setMais(mais === p.uid ? null : p.uid)} style={{ ...S.btnGhost, flex: 1, padding: "7px 6px", fontSize: 12.5 }}>⋯ Mais</button>
@@ -53210,7 +53283,8 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
       {profs === null && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 10 }}>Carregando…</div>}
 
       <div style={{ ...S.label, marginTop: 18 }}>⚙ Como você quer que funcione</div>
-      {passoLinha(1, true, "Quem monta o treino e as metas do aluno",
+      <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginTop: 4 }}>Estes são os seus <b style={{ color: "var(--texto)" }}>padrões</b>: valem para os profissionais novos e para quem você não mexeu. Para mudar um profissional só, abra "🔑 O que ele pode fazer" no cartão dele, lá em cima.</div>
+      {passoLinha(1, true, "Padrão: quem monta o treino e as metas",
         <div>
           {[["quemTreino", "profTreino", "O treino", "treinador"], ["quemNutri", "profNutri", "As metas de alimentação", "nutricionista"]].filter(([, lig]) => cfg[lig]).map(([qk, lig, rot, quem]) => (
             <div key={qk} style={{ marginBottom: 8 }}>
@@ -53222,7 +53296,7 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
             </div>
           ))}
         </div>)}
-      {passoLinha(2, cfg.alunoViaProf !== undefined, "O aluno do profissional paga o app?",
+      {passoLinha(2, cfg.alunoViaProf !== undefined, "Padrão: o aluno do profissional paga o app?",
         <div>
           <div style={{ display: "flex", gap: 6 }}>
             {escolha(!!cfg.alunoViaProf, "#4CD137", "Não paga", "o treinador já te paga (recomendado)", () => salvarCfg({ alunoViaProf: true }, true))}
@@ -53230,7 +53304,12 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
           </div>
           <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 5, lineHeight: 1.4 }}>Só faz diferença com a sua cobrança ligada.</div>
         </div>)}
-      {passoLinha(3, true, "Os preços dos planos",
+      {passoLinha(3, true, "Padrão: o profissional pode pôr a marca e as cores dele?",
+        <div style={{ display: "flex", gap: 6 }}>
+          {escolha(cfg.marcaProf !== false, "#4CD137", "Pode", "nome, logo e cores", () => salvarCfg({ marcaProf: true }, true))}
+          {escolha(cfg.marcaProf === false, "#FFB21A", "Não pode", "só quem você liberar", () => salvarCfg({ marcaProf: false }, true))}
+        </div>)}
+      {passoLinha(4, true, "Os preços dos planos",
         <div>
           <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, marginBottom: 6 }}>{cfg.planosProf ? "" : "Já vêm com preços sugeridos pelo estudo de mercado; mude se quiser. "}{planos.filter((p) => p.ativo !== false).map((p) => p.nome + " (" + (p.alunos ? p.alunos + " alunos" : "alunos sem limite") + "): R$ " + Number(p.mes || 0).toFixed(2).replace(".", ",") + "/mês").join(" · ")}</div>
           <EditorPlanosProf cfg={cfg} salvarCfg={salvarCfg} />
@@ -53285,7 +53364,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
         const [pf0, vv0] = await Promise.all([contaApi.listarColecao("profissionais", t), contaApi.listarColecao("vinculos", t)]);
         setPv({ profs: pf0, vinculos: vv0 });
       } catch (x) {}
-      if (cfg0 && cfg0.alunoViaProf) {
+      if (cfg0 && cfg0.modoProf) {
         try {
           const [pf, vv] = await Promise.all([contaApi.listarColecao("profissionais", t), contaApi.listarColecao("vinculos", t)]);
           const profs = {};

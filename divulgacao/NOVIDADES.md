@@ -16,6 +16,24 @@
 
 ---
 
+## 2026-11-29j — Permissões de cada profissional, no painel do criador do app (não divulgar)
+
+**Em uma frase:** o criador do app decide, profissional por profissional, quem
+monta os treinos ou as metas, se os alunos dele pagam o app e se ele pode pôr a
+marca e as cores.
+
+**O que mudou:** só no painel do criador do app. Para quem treina, nada muda.
+
+**Por que importa para quem treina:** nada muda para quem treina.
+
+**Como usar:** não se aplica.
+
+**Ideias de vídeo:** nenhuma.
+
+**Não prometer:** nada; não divulgar.
+
+---
+
 ## 2026-11-29i — Ajuste no painel do criador do app (não divulgar)
 
 **Em uma frase:** nos Ajustes do criador do app, a área de treinadores e

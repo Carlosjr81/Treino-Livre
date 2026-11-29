@@ -16,6 +16,28 @@
 
 ---
 
+## 2026-11-29e — Cada pessoa no seu jeito, no painel do criador (não divulgar)
+
+**Em uma frase:** o painel do criador do app mostra como cada pessoa usa o app:
+como sempre foi, com treinador, com nutricionista, com os dois, ou se é
+profissional.
+
+**O que mudou:** só a tela do criador do app: o quadro "Como cada pessoa usa o
+app" com os números de cada jeito (um toque mostra quem é), o selo em cada
+conta, e a chave dos profissionais virou "a porta" (fechada ou aberta), que não
+muda ninguém sozinha.
+
+**Por que importa para quem treina:** nada muda: quem não se liga a um
+profissional usa o app como sempre foi.
+
+**Como usar:** é só do criador do app.
+
+**Ideias de vídeo:** nenhuma (é interno).
+
+**Não prometer:** não anunciar a área dos profissionais antes de ela ser aberta.
+
+---
+
 ## 2026-11-29d — O jeito do app no painel do criador (não divulgar)
 
 **Em uma frase:** no painel do criador do app, quatro opções claras: como sempre

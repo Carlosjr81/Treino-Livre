@@ -221,6 +221,16 @@ delete globalThis.quemMonta;
     PP({ modoProf: true, profTreino: true }, [Object.assign({ plano: "start" }, apr)]).id]);
   teste("o convite para profissionais não fala em personal nem em grátis", false, /personal|grátis|gratuito|de graça/i.test(html.slice(html.indexOf("const TEXTO_CONVITE_PROF"), html.indexOf("const TEXTO_CONVITE_PROF") + 700)));
 }
+{
+  const U = new Function(pedaco("const USOS_CONTA = [", "function CartaoUsos(") + "; return [usoDaConta, resumoUsos];")();
+  const vv = [{ aluno: "a", prof: "p1", status: "ativo", profNome: "Paula" }, { aluno: "b", prof: "n1", status: "ativo", area: "nutri", profNome: "Nina" },
+    { aluno: "c", prof: "p1", status: "ativo" }, { aluno: "c", prof: "n1", status: "ativo", area: "nutri" }, { aluno: "d", prof: "p1", status: "saiu" }];
+  const pp = [{ uid: "p1", status: "aprovado" }, { uid: "n1", status: "aprovado", tipo: "nutri" }, { uid: "x", status: "pendente" }];
+  teste("cada pessoa num jeito só, pelos vínculos dela", ["treino", "nutri", "ambos", "sempre", "sempre", "prof", "prof", "sempre"],
+    ["a", "b", "c", "d", "e", "p1", "n1", "x"].map((u) => U[0](u, vv, pp).id));
+  teste("o selo diz com quem a pessoa está", "Paula", U[0]("a", vv, pp).com[0].nome);
+  teste("os números somam o total de contas", { sempre: 4, treino: 1, nutri: 1, ambos: 1, prof: 2 }, U[1]("a b c d e p1 n1 x y".split(" ").map((u) => ({ uid: u })), vv, pp));
+}
 teste("cada parte tem a sua chave do dono", true, /function parteProfLigada\(area\)/.test(html) && /profTreino/.test(html) && /profNutri/.test(html));
 
 console.log("--- o código de barras (Open Food Facts) ---");

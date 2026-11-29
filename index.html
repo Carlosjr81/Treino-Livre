@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29d";
+const VERSAO_APP = "2026-11-29e";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -50734,6 +50734,56 @@ const LINHAS_TIPO = [
   { id: "pendente", ic: "\u{23F3}", nome: "Aguardando", oque: "esperando a sua liberação", cor: "var(--obs)" },
   { id: "bloqueado", ic: "\u{26D4}", nome: "Bloqueados", oque: "barrados por você", cor: "var(--cinza2)" },
 ];
+// Como cada pessoa usa o app: sai dos vínculos dela, não da chave do dono.
+// A chave do dono só abre a porta; quem não se ligou a ninguém continua como
+// sempre foi. Quem é profissional aprovado fica num grupo à parte.
+const USOS_CONTA = [
+  { id: "sempre", ic: "🏠", nome: "Como sempre foi", oque: "sem treinador e sem nutricionista: o Jarvis e o Body Balance", cor: "#4DEBFF" },
+  { id: "treino", ic: "🏋️", nome: "Com treinador", oque: "ligado a um treinador; a alimentação é do Body Balance", cor: "#4CD137" },
+  { id: "nutri", ic: "🥗", nome: "Com nutricionista", oque: "ligado a um nutricionista; o treino é do Jarvis", cor: "#4CD137" },
+  { id: "ambos", ic: "🏋️🥗", nome: "Com treinador e nutricionista", oque: "ligado aos dois", cor: "#4CD137" },
+  { id: "prof", ic: "🎓", nome: "São profissionais", oque: "treinadores e nutricionistas aprovados", cor: "#FFB21A" },
+];
+function usoDaConta(uid, vinculos, profs) {
+  if ((profs || []).some((p) => p.uid === uid && p.status === "aprovado")) return { id: "prof", tipo: ((profs || []).find((p) => p.uid === uid) || {}).tipo === "nutri" ? "nutri" : "treino", com: [] };
+  const meus = (vinculos || []).filter((v) => v.aluno === uid && v.status === "ativo");
+  const t = meus.filter((v) => v.area !== "nutri"), n = meus.filter((v) => v.area === "nutri");
+  const id = t.length && n.length ? "ambos" : t.length ? "treino" : n.length ? "nutri" : "sempre";
+  return { id: id, com: meus.map((v) => ({ area: v.area === "nutri" ? "nutri" : "treino", nome: v.profNome || "" })) };
+}
+function resumoUsos(contas, vinculos, profs) {
+  const r = { sempre: 0, treino: 0, nutri: 0, ambos: 0, prof: 0 };
+  (contas || []).forEach((c) => { r[usoDaConta(c.uid, vinculos, profs).id]++; });
+  return r;
+}
+function CartaoUsos({ ru, total, modo, filtro, onFiltrar }) {
+  const pct = (n) => (total > 0 ? Math.round((n / total) * 100) : 0);
+  return (
+    <div style={S.card}>
+      <div style={S.label}>🧭 Como cada pessoa usa o app</div>
+      <div style={{ fontSize: 12.5, color: "var(--cinza)", margin: "4px 0 10px", lineHeight: 1.5 }}>
+        Cada pessoa está num jeito só, pelo profissional a que ela se ligou (ou nenhum). {modo === "nenhum" ? "Hoje a porta para profissionais está fechada: todos usam como sempre foi." : "Quem não se ligou a ninguém continua como sempre foi."} Toque numa linha para ver quem é.
+      </div>
+      {USOS_CONTA.map((l) => (
+        <button key={l.id} onClick={() => onFiltrar("uso-" + l.id)} aria-pressed={filtro === "uso-" + l.id}
+          style={{ ...blocoRelevo(filtro === "uso-" + l.id ? l.cor : null, filtro === "uso-" + l.id), display: "block", width: "100%", textAlign: "left", padding: "9px 10px", marginBottom: 6, cursor: "pointer", color: "var(--texto)", opacity: ru[l.id] || l.id === "sempre" ? 1 : 0.55 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+            <span aria-hidden="true">{l.ic}</span>
+            <b style={{ fontSize: 13.5, flex: 1, minWidth: 0 }}>{l.nome}</b>
+            <b style={{ fontFamily: FONTE_JOGO, fontSize: 17, color: l.cor }}>{ru[l.id] || 0}</b>
+            <span style={{ fontSize: 11, color: "var(--cinza2)", minWidth: 32, textAlign: "right" }}>{pct(ru[l.id] || 0)}%</span>
+          </div>
+          <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 2 }}>{l.oque} ›</div>
+        </button>
+      ))}
+    </div>
+  );
+}
+function SeloUso({ u }) {
+  const l = USOS_CONTA.find((x) => x.id === u.id) || USOS_CONTA[0];
+  const quem = u.id === "prof" ? (u.tipo === "nutri" ? "nutricionista" : "treinador") : u.com.map((c) => (c.area === "nutri" ? "🥗 " : "🏋️ ") + (c.nome || "?")).join(" · ");
+  return <div style={{ display: "inline-block", fontSize: 11.5, fontWeight: 700, color: l.cor, border: "1px solid currentColor", borderRadius: 99, padding: "2px 9px", marginTop: 6 }}>{l.ic} {l.nome}{quem ? ": " + quem : ""}</div>;
+}
 function CartaoTiposConta({ rp, total, cob, filtro, onFiltrar }) {
   const linhas = LINHAS_TIPO.filter((l) => rp[l.id] > 0 || (cob.ligada && (l.id === "pago" || l.id === "pagar")));
   const maior = Math.max(1, ...linhas.map((l) => rp[l.id] || 0));
@@ -52145,10 +52195,10 @@ function proximoPassoDono(cfg, profs) {
 // O jeito do app: como sempre foi (sem profissionais, o padrão), com treinador,
 // com nutricionista ou com os dois. É a leitura das três chaves de config/acesso.
 const MODOS_DONO = [
-  { id: "nenhum", ic: "🏠", nome: "Como sempre foi", diz: "Sem treinador e sem nutricionista. O Jarvis monta o treino e o Body Balance calcula as metas, como sempre. Ninguém vê nada de profissionais.", padrao: true },
-  { id: "treino", ic: "🏋️", nome: "Com treinador", diz: "O aluno pode se ligar a um treinador (CREF), que acompanha e manda o treino. A alimentação continua no Body Balance, como sempre." },
-  { id: "nutri", ic: "🥗", nome: "Com nutricionista", diz: "O paciente pode se ligar a um nutricionista (CRN), que acompanha e manda as metas. O treino continua com o Jarvis, como sempre." },
-  { id: "ambos", ic: "🏋️🥗", nome: "Com treinador e nutricionista", diz: "Os dois juntos. A mesma pessoa pode ter um treinador e um nutricionista." },
+  { id: "nenhum", ic: "🔒", nome: "Fechada", diz: "Ninguém vê nada de profissionais: todo mundo usa como sempre foi.", padrao: true },
+  { id: "treino", ic: "🏋️", nome: "Aberta para treinadores", diz: "Treinadores (CREF) podem pedir o acesso, e quem receber o convite de um pode se ligar a ele." },
+  { id: "nutri", ic: "🥗", nome: "Aberta para nutricionistas", diz: "Nutricionistas (CRN) podem pedir o acesso, e quem receber o convite de um pode se ligar a ele." },
+  { id: "ambos", ic: "🏋️🥗", nome: "Aberta para os dois", diz: "Treinadores e nutricionistas. A mesma pessoa pode se ligar a um treinador e a um nutricionista." },
 ];
 function modoDoDono(cfg) {
   cfg = cfg || {};
@@ -52206,9 +52256,9 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
     const nomeM = (MODOS_DONO.find((x) => x.id === m) || {}).nome;
     const temGente = r.aprovado > 0 || r.alunos > 0;
     const msg = m === "nenhum"
-      ? "Voltar ao app como sempre foi?\n\nOs treinadores, os nutricionistas e os alunos deles deixam de ver a área de profissionais. Nada é apagado: se abrir de novo, tudo volta como estava." + (temGente ? "\n\nHoje há " + r.aprovado + " " + plural(r.aprovado, "profissional aprovado", "profissionais aprovados") + " e " + r.alunos + " " + plural(r.alunos, "aluno", "alunos") + "." : "")
-      : "Mudar para \"" + nomeM + "\"?\n\n" + (MODOS_DONO.find((x) => x.id === m) || {}).diz + "\n\nQuem treina sozinho continua com o app igual.";
-    pedirConfirmacao({ positivo: m !== "nenhum", labelSim: m === "nenhum" ? "Voltar como sempre foi" : "Mudar", msg: msg }, () => salvarCfg(chavesDoModo(m, cfg), true));
+      ? "Fechar a porta para profissionais?\n\nTodo mundo volta a usar como sempre foi: os treinadores, os nutricionistas e os alunos deles deixam de ver a área. Nada é apagado: se abrir de novo, tudo volta como estava." + (temGente ? "\n\nHoje há " + r.aprovado + " " + plural(r.aprovado, "profissional aprovado", "profissionais aprovados") + " e " + r.alunos + " " + plural(r.alunos, "aluno", "alunos") + "." : "")
+      : "Deixar a porta \"" + nomeM.toLowerCase() + "\"?\n\n" + (MODOS_DONO.find((x) => x.id === m) || {}).diz + "\n\nNinguém muda sozinho: quem não se ligar a um profissional continua usando como sempre foi.";
+    pedirConfirmacao({ positivo: m !== "nenhum", labelSim: m === "nenhum" ? "Fechar a porta" : "Abrir", msg: msg }, () => salvarCfg(chavesDoModo(m, cfg), true));
   };
   const pendentes = (profs || []).filter((p) => p.status === "pendente");
   const aprovados = (profs || []).filter((p) => p.status === "aprovado");
@@ -52286,7 +52336,10 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
   return (
     <div style={S.card}>
       <div style={S.label}>🎓 Treinadores e nutricionistas</div>
-      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "4px 0 10px" }}>Escolha como o app funciona. Dá para mudar quando quiser: nada é apagado.</div>
+      <div style={{ ...blocoRelevo("#4DEBFF"), padding: "10px 12px", margin: "6px 0 12px", fontSize: 13, lineHeight: 1.55 }}>
+        <b>Isto não muda ninguém sozinho.</b> É só a porta: diz se treinadores e nutricionistas podem entrar. Cada pessoa continua usando como sempre foi até se ligar a um deles pelo convite. Para ver quem está em cada jeito, use o quadro <b>🧭 Como cada pessoa usa o app</b>, no alto do painel.
+      </div>
+      <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", marginBottom: 6 }}>A porta para profissionais</div>
       <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
         {MODOS_DONO.map((m) => {
           const ativo = modo === m.id;
@@ -52302,7 +52355,7 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
           );
         })}
       </div>
-      {modo === "nenhum" && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5 }}>Está como sempre foi. Quando quiser abrir para treinadores ou nutricionistas, toque numa das opções de cima: aí aparece aqui o passo a passo.</div>}
+      {modo === "nenhum" && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5 }}>Fechada: o app está como sempre foi para todos. Quando quiser abrir para treinadores ou nutricionistas, toque numa das opções de cima: aí aparece aqui o passo a passo.</div>}
       {modo !== "nenhum" && <>
       {passo && passo.id !== "desligado" && (
         <div style={{ ...blocoRelevo(passo.id === "ok" ? "#4CD137" : "#E1306C"), padding: 14, marginBottom: 12 }}>
@@ -52403,6 +52456,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
   const [editando, setEditando] = useState(null);  // { uid, campo, valor }
   const [escolhendoPrazo, setEscolhendoPrazo] = useState(null);
   const [auto, setAuto] = useState(null);
+  const [pv, setPv] = useState({ profs: [], vinculos: [] });
   const [autoVistoAntes] = useState(() => lerAutoVisto()); // o "novo" de quem entrou sozinho
   const token = async () => (await tokenValido(lerSessaoConta())).idToken;
   const avisar = (uid, t) => setAvisos((a) => Object.assign({}, a, { [uid]: t }));
@@ -52414,6 +52468,10 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
       setCfgBruta(cfg0 || {});
       setAuto(!!(cfg0 && cfg0.auto));
       let l0 = await contaApi.listar(t);
+      try {
+        const [pf0, vv0] = await Promise.all([contaApi.listarColecao("profissionais", t), contaApi.listarColecao("vinculos", t)]);
+        setPv({ profs: pf0, vinculos: vv0 });
+      } catch (x) {}
       if (cfg0 && cfg0.alunoViaProf) {
         try {
           const [pf, vv] = await Promise.all([contaApi.listarColecao("profissionais", t), contaApi.listarColecao("vinculos", t)]);
@@ -52499,7 +52557,10 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
   };
   const agora = Date.now();
   const r = resumoContas(lista || [], agora, cob);
-  const mostrar = filtrarContas(lista || [], filtro, busca, agora, cob);
+  const mostrar = filtro.indexOf("uso-") === 0
+    ? filtrarContas(lista || [], "todos", busca, agora, cob).filter((c) => usoDaConta(c.uid, pv.vinculos, pv.profs).id === filtro.slice(4))
+    : filtrarContas(lista || [], filtro, busca, agora, cob);
+  const ru = resumoUsos(lista || [], pv.vinculos, pv.profs);
   // ---- a cobrança: as ações do dono ----
   const salvarCfg = async (campos, msgOk) => {
     try { await contaApi.gravarConfig(campos, await token()); setCfgBruta((c0) => Object.assign({}, c0 || {}, campos)); if (msgOk) setErro(""); return true; }
@@ -52602,6 +52663,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
     ativos7: "Ativas nos últimos 7 dias", auto: "Entraram pela aprovação automática", sumidos: "Sumidas há 30 dias ou mais", vencendo: "Prazo vencendo ou vencido", bloqueado: "Bloqueadas",
     pagantes: "Pagantes (pago ou vitalício)", cortesia: "Com cortesia", pagar: "Precisam pagar",
     pago: "Com plano pago valendo", vitalicio: "Vitalícios", teste: "No período de teste", gratis: "Grátis (cobrança desligada)",
+    "uso-sempre": "🏠 Como sempre foi", "uso-treino": "🏋️ Com treinador", "uso-nutri": "🥗 Com nutricionista", "uso-ambos": "🏋️🥗 Com treinador e nutricionista", "uso-prof": "🎓 São profissionais",
     dono: "A sua conta", vencendo7: "Vencem nos próximos 7 dias", jaPagaram: "Já pagaram antes e estão sem plano", nunca: "Nunca pagaram" };
   const pequeno = { ...S.btnGhost, flex: "1 1 45%", padding: "8px 6px", fontSize: 12.5 };
   if (verAceites) return <HistoricoAceites buscaInicial={verAceites.busca} onVoltar={() => setVerAceites(null)} />;
@@ -52624,6 +52686,8 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
         </div>
         <button onClick={carregar} style={{ ...S.btnGhost, width: "100%", marginTop: 6, fontSize: 13 }}>🔄 Atualizar a lista</button>
       </div>
+
+      {lista && <CartaoUsos ru={ru} total={r.total} modo={modoDoDono(cfgBruta)} filtro={filtro} onFiltrar={irParaLista} />}
 
       {lista && <CartaoTiposConta rp={rp} total={r.total} cob={cob} filtro={filtro} onFiltrar={irParaLista} />}
 
@@ -52694,6 +52758,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
         {cob.ligada && chip("pagar", "Precisa pagar", r.pagar)}
         {rp.teste > 0 && chip("teste", "🧪 Em teste", rp.teste)}
         {rp.vitalicio > 0 && chip("vitalicio", "♾ Vitalício", rp.vitalicio)}
+        {(ru.treino + ru.nutri + ru.ambos + ru.prof > 0) && USOS_CONTA.map((l) => chip("uso-" + l.id, l.ic + " " + l.nome, ru[l.id]))}
       </div>
       <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou e-mail" aria-label="Buscar por nome ou e-mail" style={{ ...S.input, marginBottom: 10 }} />
       {lista === null && <div style={{ ...S.card, color: "var(--cinza)" }}>Carregando…</div>}
@@ -52716,6 +52781,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 800, fontSize: 15 }}>{on ? "🟢 " : ""}{c.nome || "(sem nome)"}{souEu ? " · você" : ""}</div>
                 <div style={{ fontSize: 13, color: "var(--cinza)", wordBreak: "break-all" }}>{c.email}</div>
+                <SeloUso u={usoDaConta(c.uid, pv.vinculos, pv.profs)} />
               </div>
               <span style={{ fontSize: 12, fontWeight: 700, color: st.cor, whiteSpace: "nowrap" }}>{st.icone} {st.nome}</span>
             </div>

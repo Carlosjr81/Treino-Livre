@@ -918,11 +918,22 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   três de uma vez, sem mexer em quem monta. Cada troca pede confirmação (voltar
   diz quantos profissionais e alunos deixam de ver a área, e que nada é
   apagado). Com "como sempre foi", o resto do quadro some.
+- **Cada pessoa no seu jeito** (2026-11-29e, pedido do dono: "não dá para mudar
+  tudo para todo mundo; quero bem definido quem usa como sempre foi, com
+  treinador, com nutricionista e com os dois"). **A chave do dono não muda
+  ninguém: é a porta** (`MODOS_DONO`: 🔒 Fechada, padrão; Aberta para
+  treinadores, para nutricionistas, para os dois). O jeito de cada pessoa sai
+  dos vínculos ativos dela (`usoDaConta`: sempre, treino, nutri, ambos; o
+  profissional aprovado é "prof"), e o painel mostra o quadro `CartaoUsos`
+  ("🧭 Como cada pessoa usa o app", logo depois dos números; cada linha filtra
+  a lista com `uso-<id>`), os chips na lista e o selo `SeloUso` em cada conta,
+  com o nome do treinador e do nutricionista. O painel lê `profissionais/` e
+  `vinculos/` sempre ao carregar (`pv`).
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (102 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
+- Coberto por `teste-profissional.js` (105 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com

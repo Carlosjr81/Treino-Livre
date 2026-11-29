@@ -16,6 +16,24 @@
 
 ---
 
+## 2026-11-29i — Ajuste no painel do criador do app (não divulgar)
+
+**Em uma frase:** nos Ajustes do criador do app, a área de treinadores e
+nutricionistas virou um atalho para o painel dele, em vez das telas que os
+alunos e os treinadores veem.
+
+**O que mudou:** só na conta do criador do app. Para quem treina, nada muda.
+
+**Por que importa para quem treina:** nada muda para quem treina.
+
+**Como usar:** não se aplica.
+
+**Ideias de vídeo:** nenhuma.
+
+**Não prometer:** nada; não divulgar.
+
+---
+
 ## 2026-11-29h — As cores do treinador no app dos alunos
 
 **Em uma frase:** além do nome e do logo, o treinador, o nutricionista ou a

@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29h";
+const VERSAO_APP = "2026-11-29i";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -19946,7 +19946,7 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
       <div id="aj-conta" style={{ scrollMarginTop: 90 }}><CartaoConta onPainel={onPainelUsuarios} /></div>
       {algumaParteProf() && (
         <div id="aj-treinador" style={{ scrollMarginTop: 90 }}>
-          <SecaoProfAluno usa={usaAreaProf() || !!(alunoProf && alunoProf.vinculos && alunoProf.vinculos.length)}>
+          <SecaoProfAluno usa={usaAreaProf() || !!(alunoProf && alunoProf.vinculos && alunoProf.vinculos.length)} dono={!!(CONTA_ATUAL && CONTA_ATUAL.dono)} onPainel={onPainelUsuarios}>
             <CartaoMeuTreinador dados={alunoProf} onSincronizar={onSincronizarAluno || (async () => {})} historico={historico} medidas={medidas || []} avisar={avisar} />
             <CartaoProfissional onAbrir={onProfissional} />
           </SecaoProfAluno>
@@ -51769,9 +51769,37 @@ async function publicarProgressoAluno(historico, medidas, forcar) {
 const rotuloProf = { fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", letterSpacing: 1 };
 // A área do profissional e do aluno nos Ajustes: fechada numa linha para quem
 // treina sozinho (o app continua como era), aberta para quem já usa.
-function SecaoProfAluno({ children, usa }) {
-  const [aberto, setAberto] = useState(() => usaAreaProf());
-  useEffect(() => { if (usa) setAberto(true); }, [usa]);
+// O dono (2026-11-29i, relato dele: "essas frases me confundem; parece que é para
+// os professores e os usuários, e não para mim"). Para ele, a área fica fechada
+// numa linha que diz o que é (as telas que os alunos e os treinadores veem, para
+// testar) e leva ao lugar dele de controlar, o Painel de usuários. Aberta, uma
+// faixa no topo lembra que é só a visão deles.
+function SecaoProfAluno({ children, usa, dono, onPainel }) {
+  const [aberto, setAberto] = useState(() => !dono && usaAreaProf());
+  useEffect(() => { if (usa && !dono) setAberto(true); }, [usa, dono]);
+  if (dono) {
+    if (aberto) return (
+      <div>
+        <div style={{ ...S.card, ...blocoRelevo("#FFD23F"), padding: 14 }}>
+          <div style={{ fontWeight: 800, fontSize: 14.5 }}>👀 Modo de teste: é assim que aparece para eles</div>
+          <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginTop: 4 }}>Os dois cartões abaixo são as telas dos seus alunos (onde digitam o código do treinador) e dos treinadores (onde pedem o acesso). Você não precisa usar nada aqui. Para aprovar, recusar e configurar os profissionais, use o Painel de usuários.</div>
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            {onPainel && <button onClick={onPainel} style={{ ...S.btnGhost, flex: 2, fontSize: 13 }}>👑 Ir ao Painel de usuários</button>}
+            <button onClick={() => setAberto(false)} style={{ ...S.btnGhost, flex: 1, fontSize: 13 }}>Fechar</button>
+          </div>
+        </div>
+        {children}
+      </div>
+    );
+    return (
+      <div style={{ ...S.card }}>
+        <div style={S.label}>🎓 Treinadores e nutricionistas</div>
+        <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "6px 0 10px" }}>Você é o dono: quem controla os profissionais é você, no <b style={{ color: "var(--texto)" }}>Painel de usuários › Treinadores e nutricionistas</b> (aprovar, planos, o que fica aberto).</div>
+        {onPainel && <button onClick={onPainel} style={{ ...S.btnGhost, width: "100%", fontSize: 13.5, fontWeight: 800 }}>👑 Controlar os profissionais</button>}
+        <button onClick={() => setAberto(true)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12.5, cursor: "pointer", width: "100%", marginTop: 8, textDecoration: "underline" }}>👀 Ver as telas que os alunos e os treinadores veem (teste)</button>
+      </div>
+    );
+  }
   if (aberto) return <div>{children}</div>;
   return (
     <button onClick={() => setAberto(true)}

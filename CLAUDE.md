@@ -950,6 +950,13 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   outros; o teste cobra. A arte do fundo do resumo (o dono) continua: o aluno
   pode pôr a foto dele. **Não há tipo "academia"**: a academia entra pelo
   profissional responsável (CREF); a organização com papéis continua na matriz.
+- **O dono não vê as telas dos alunos por engano** (2026-11-29i, relato do
+  dono com print dos Ajustes: "essas frases me confundem, parece que é para os
+  professores e os usuários, e não para mim"). `SecaoProfAluno` com `dono`:
+  um cartão "🎓 Treinadores e nutricionistas" com "👑 Controlar os
+  profissionais" (o Painel de usuários) e, discreto, "👀 Ver as telas que os
+  alunos e os treinadores veem (teste)"; aberto, uma faixa amarela diz que é a
+  visão deles. Para o dono nunca abre sozinho.
 - **As cores da marca** (2026-11-29h, pedido do dono: "liga 1 cor e escolho,
   2 cores e escolho... personalizado para cada profissional"). `marcaCores` em
   `profissionais/{uid}` ("#rrggbb,#rrggbb", de 1 a 5, regras **v12**),

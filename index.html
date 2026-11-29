@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29g";
+const VERSAO_APP = "2026-11-29h";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -10161,7 +10161,10 @@ const corMuscTxt = (tipo) => {
 };
 
 // ---------------- ESTILOS ----------------
-const GRAD = "linear-gradient(45deg, #F58529, #DD2A7B, #8134AF)";
+// Pela variável --grad-marca (2026-11-29h): com as cores do profissional ela é
+// trocada no <html>, e o app inteiro muda sem mexer em tela nenhuma. Só CSS:
+// canvas não lê variável, e por isso o GRAD nunca vai para um canvas.
+const GRAD = "var(--grad-marca, linear-gradient(45deg, #F58529, #DD2A7B, #8134AF))";
 // O degradê da marca é um só. Houve um segundo, de cinco cores, usado como
 // enfeite de cabeçalho e como preenchimento de barra de progresso — e barra
 // que muda de cor ao longo do comprimento não diz nada, porque a informação
@@ -51585,16 +51588,103 @@ let NUTRICAO_ATUAL = null;
 const CHAVE_MARCA = "treinolivre:marca";
 const CREDITO_SISTEMA = "Sistema Treino Livre · desenvolvido por Carlos Jr. (@" + INSTAGRAM + ")";
 const CREDITO_CURTO = "com Treino Livre · @" + INSTAGRAM;
+// As cores (2026-11-29h, pedido do dono: "liga 1 cor e escolho, 2 cores e
+// escolho, 3 cores..."): de 1 a 5, em hexadecimal. A 1ª é a principal (botão,
+// link, destaque); todas juntas fazem o degradê. Guardadas no pedido do
+// profissional como texto, "#rrggbb,#rrggbb" (regras v12).
+const MAX_CORES_MARCA = 5;
+const ehCorHex = (c) => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
+function coresDoTexto(t) {
+  const l = String(t || "").split(",").map((x) => x.trim()).filter(ehCorHex).map((x) => x.toUpperCase());
+  return l.slice(0, MAX_CORES_MARCA);
+}
 function marcaValida(m) {
   return !!(m && typeof m.nome === "string" && m.nome.trim() && m.nome.length <= 40
-    && (!m.logo || (typeof m.logo === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(m.logo) && m.logo.length <= 200000)));
+    && (!m.logo || (typeof m.logo === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(m.logo) && m.logo.length <= 200000))
+    && (!m.cores || (Array.isArray(m.cores) && m.cores.length <= MAX_CORES_MARCA && m.cores.every(ehCorHex))));
+}
+// ---- a conta das cores ----
+const rgbDeHex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const hexDeRgb = (r) => "#" + r.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("").toUpperCase();
+function luminanciaCor(c) {
+  const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const [r, g, b] = rgbDeHex(c);
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+function contrasteCores(a, b) { const x = luminanciaCor(a), y = luminanciaCor(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function misturarCor(c, alvo, t) { const a = rgbDeHex(c), b = rgbDeHex(alvo); return hexDeRgb(a.map((v, i) => v + (b[i] - v) * t)); }
+// puxa a cor para o preto (ou o branco) até ter o contraste pedido com o fundo
+function ajustarContraste(c, fundo, min, alvo) {
+  let x = c;
+  for (let i = 1; i <= 20 && contrasteCores(x, fundo) < min; i++) x = misturarCor(c, alvo, i * 0.05);
+  return x;
+}
+// Os papéis de cada cor no app, nos dois temas. O texto dos botões é branco:
+// cor clara demais (amarelo, bege) é escurecida até o branco continuar legível,
+// e a tela avisa que ajustou.
+function coresDaMarca(cores) {
+  const l = (cores || []).filter(ehCorHex);
+  if (!l.length) return null;
+  const btn = l.map((c) => ajustarContraste(c, "#FFFFFF", 2.6, "#000000"));
+  const p = btn[0];
+  const grad = btn.length === 1 ? [misturarCor(p, "#FFFFFF", 0.22), p, misturarCor(p, "#000000", 0.3)] : btn;
+  return {
+    grad: grad, principal: p,
+    escuro: ajustarContraste(l[0], "#07040C", 4.2, "#FFFFFF"),
+    claro: ajustarContraste(l[0], "#FFFFFF", 4, "#000000"),
+    ajustou: btn.some((c, i) => c !== l[i].toUpperCase()),
+  };
+}
+// as cores fixas da marca do Treino Livre dentro das variáveis do tema, e quem toma o lugar de cada uma
+function trocasDeCor(k, tema) {
+  const g = k.grad, ult = g[g.length - 1], meio = g[Math.floor((g.length - 1) / 2)] || k.principal;
+  const marca = tema === "claro" ? k.claro : k.escuro;
+  return [["245,133,41", g[0]], ["221,42,123", meio], ["225,48,108", marca], ["194,30,88", marca], ["129,52,175", ult],
+    ["#E1306C", marca], ["#C21E58", marca], ["#F58529", g[0]], ["#DD2A7B", meio], ["#8134AF", ult]];
+}
+function variavelComCores(valor, trocas) {
+  let v = valor;
+  trocas.forEach(([de, para]) => {
+    if (de[0] === "#") v = v.split(de).join(para).split(de.toLowerCase()).join(para);
+    else v = v.split("rgba(" + de + ",").join("rgba(" + rgbDeHex(para).join(",") + ",");
+  });
+  return v;
+}
+// Põe (ou tira) as cores no app: lê as variáveis do tema na própria folha de
+// estilo, troca as cores da marca e escreve por cima numa <style> à parte.
+function aplicarCoresMarca(cores) {
+  if (typeof document === "undefined") return;
+  let el = document.getElementById("cores-marca");
+  const k = coresDaMarca(cores);
+  if (!k) { if (el) el.remove(); return; }
+  const blocos = { escuro: [], claro: [] };
+  try {
+    for (const ss of document.styleSheets) {
+      let regras; try { regras = ss.cssRules; } catch (e) { continue; }
+      for (const r of regras) {
+        if (!r.style || (r.selectorText !== ":root" && r.selectorText !== '[data-tema="claro"]')) continue;
+        const tema = r.selectorText === ":root" ? "escuro" : "claro";
+        const tr = trocasDeCor(k, tema);
+        for (let i = 0; i < r.style.length; i++) {
+          const nome = r.style[i];
+          if (nome.indexOf("--") !== 0) continue;
+          const v = r.style.getPropertyValue(nome), novo = variavelComCores(v, tr);
+          if (novo !== v) blocos[tema].push(nome + ": " + novo.trim() + ";");
+        }
+      }
+    }
+  } catch (e) {}
+  const grad = "--grad-marca: linear-gradient(45deg, " + k.grad.join(", ") + ");";
+  const css = "html:root { " + grad + " " + blocos.escuro.join(" ") + " }\nhtml[data-tema=\"claro\"] { " + grad + " " + blocos.claro.join(" ") + " }";
+  if (!el) { el = document.createElement("style"); el.id = "cores-marca"; document.head.appendChild(el); }
+  if (el.textContent !== css) el.textContent = css;
 }
 function lerMarcaParceiro() {
   try { const m = JSON.parse(localStorage.getItem(CHAVE_MARCA) || "null"); return marcaValida(m) ? m : null; } catch (e) { return null; }
 }
 let MARCA_PARCEIRO = lerMarcaParceiro();
 function guardarMarcaParceiro(m) {
-  const n = marcaValida(m) ? { nome: m.nome.trim(), logo: m.logo || "", prof: m.prof || "", em: m.em || 0 } : null;
+  const n = marcaValida(m) ? { nome: m.nome.trim(), logo: m.logo || "", cores: m.cores || [], prof: m.prof || "", em: m.em || 0 } : null;
   const antes = JSON.stringify(MARCA_PARCEIRO);
   MARCA_PARCEIRO = n;
   try { if (n) localStorage.setItem(CHAVE_MARCA, JSON.stringify(n)); else localStorage.removeItem(CHAVE_MARCA); } catch (e) {}
@@ -51603,7 +51693,7 @@ function guardarMarcaParceiro(m) {
 // a marca de um pedido de profissional: só aprovado, e só com o nome
 function marcaDoProf(p) {
   if (!p || p.status !== "aprovado" || !p.marca) return null;
-  const m = { nome: String(p.marca).trim(), logo: p.marcaLogo || "", prof: p.uid || "", em: p.marcaEm || 0 };
+  const m = { nome: String(p.marca).trim(), logo: p.marcaLogo || "", cores: coresDoTexto(p.marcaCores), prof: p.uid || "", em: p.marcaEm || 0 };
   return marcaValida(m) ? m : null;
 }
 // a ordem para escolher a marca: o treinador vem antes do nutricionista
@@ -51616,6 +51706,15 @@ function marcaAtiva() {
   if (!MARCA_PARCEIRO) return null;
   try { if (typeof algumaParteProf === "function" && !algumaParteProf()) return null; } catch (e) { return null; }
   return MARCA_PARCEIRO;
+}
+// As cores valem desde a abertura, e mudam quando a marca ou a área mudam.
+// A prévia do profissional (CORES_PREVIA) vence enquanto ele edita.
+let CORES_PREVIA = null;
+function reaplicarCoresMarca() {
+  try { const m = marcaAtiva(); aplicarCoresMarca(CORES_PREVIA || (m && m.cores) || null); } catch (e) {}
+}
+if (typeof window !== "undefined") {
+  try { window.addEventListener("treinolivre:marca", reaplicarCoresMarca); window.addEventListener("treinolivre:modoProf", reaplicarCoresMarca); setTimeout(reaplicarCoresMarca, 0); } catch (e) {}
 }
 // ---------------- FIM DA MARCA DO PROFISSIONAL ----------------
 function usaAreaProf() {
@@ -52222,20 +52321,33 @@ function CartaoMarcaProf({ eu, avisar, onGravar }) {
   const [aceito, setAceito] = useState(false);
   const [indo, setIndo] = useState(false);
   const [previa, setPrevia] = useState(false);
+  const [cores, setCores] = useState(coresDoTexto(eu && eu.marcaCores));
+  const [verNoApp, setVerNoApp] = useState(false);
+  // a prévia no próprio app: só no aparelho dele, e some ao fechar
+  useEffect(() => {
+    CORES_PREVIA = aberto && verNoApp && cores.length ? cores : null;
+    reaplicarCoresMarca();
+    return () => { CORES_PREVIA = null; reaplicarCoresMarca(); };
+  }, [aberto, verNoApp, cores.join(",")]);
   if (!eu || eu.status !== "aprovado") return null;
   const tem = !!eu.marca;
+  const kc = coresDaMarca(cores);
+  const PALETA_CORES = ["#E53935", "#FB8C00", "#FDD835", "#43A047", "#00ACC1", "#1E88E5", "#3949AB", "#8E24AA", "#D81B60", "#6D4C41", "#212121", "#FFFFFF"];
+  const quantas = (n) => setCores((c) => { const l = c.slice(0, n); const sobra = ["#1E88E5", "#00ACC1", "#43A047", "#FB8C00", "#8E24AA"]; while (l.length < n) l.push(sobra[l.length] || "#1E88E5"); return l; });
+  const mudaCor = (i, c) => setCores((l) => l.map((x, j) => j === i ? String(c).toUpperCase() : x));
+  const NOMES_COR = ["Cor principal", "2ª cor", "3ª cor", "4ª cor", "5ª cor"];
   const salvar = async () => {
     const n = nome.trim();
     if (!n) { avisar("Escreva o nome que os seus alunos vão ver."); return; }
     if (!aceito) { avisar("Marque a caixa dizendo que você tem o direito de usar esse nome e esse logo."); return; }
     setIndo(true);
-    try { await onGravar({ marca: n.slice(0, 40), marcaLogo: logo || "", marcaEm: Date.now() }); avisar("🎨 Marca salva. Os seus alunos passam a ver na próxima vez que abrirem o app."); setAberto(false); }
-    catch (x) { avisar(erroDeConta(x.message) + (x.status === 403 ? " (O criador do app precisa publicar as regras versão 11 do Firebase.)" : "")); }
+    try { await onGravar({ marca: n.slice(0, 40), marcaLogo: logo || "", marcaCores: cores.join(","), marcaEm: Date.now() }); avisar("🎨 Marca salva. Os seus alunos passam a ver na próxima vez que abrirem o app."); setAberto(false); }
+    catch (x) { avisar(erroDeConta(x.message) + (x.status === 403 ? " (O criador do app precisa publicar as regras versão 12 do Firebase.)" : "")); }
     setIndo(false);
   };
   const tirar = async () => {
     setIndo(true);
-    try { await onGravar({ marca: "", marcaLogo: "", marcaEm: Date.now() }); setNome(""); setLogo(""); avisar("Marca tirada: os seus alunos voltam a ver o Treino Livre."); }
+    try { await onGravar({ marca: "", marcaLogo: "", marcaCores: "", marcaEm: Date.now() }); setNome(""); setLogo(""); setCores([]); avisar("Marca tirada: os seus alunos voltam a ver o Treino Livre."); }
     catch (x) { avisar(erroDeConta(x.message)); }
     setIndo(false);
   };
@@ -52248,7 +52360,9 @@ function CartaoMarcaProf({ eu, avisar, onGravar }) {
           {tem ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "8px 0" }}>
               {eu.marcaLogo && <img src={eu.marcaLogo} alt="" style={{ width: 44, height: 44, objectFit: "contain", borderRadius: 8 }} />}
-              <div style={{ fontSize: 13.5, lineHeight: 1.45 }}><b>{eu.marca}</b><br /><span style={{ color: "var(--cinza)" }}>Os seus alunos veem esta marca.</span></div>
+              <div style={{ fontSize: 13.5, lineHeight: 1.45 }}><b>{eu.marca}</b><br /><span style={{ color: "var(--cinza)" }}>Os seus alunos veem esta marca{coresDoTexto(eu.marcaCores).length ? " e estas cores" : ""}.</span>
+                {coresDoTexto(eu.marcaCores).length > 0 && <div style={{ display: "flex", gap: 4, marginTop: 4 }}>{coresDoTexto(eu.marcaCores).map((c, i) => <span key={i} style={{ width: 16, height: 16, borderRadius: 99, background: c, border: "1px solid var(--borda2)" }} />)}</div>}
+              </div>
             </div>
           ) : <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "6px 0 8px" }}>Ponha o seu nome (ou o da sua academia) e o seu logo na abertura do app, no topo da tela inicial e no resumo animado dos seus alunos.</div>}
           <button onClick={() => setAberto(true)} style={{ ...S.btnGhost, width: "100%" }}>{tem ? "✏️ Mudar a marca" : "🎨 Pôr a minha marca"}</button>
@@ -52273,6 +52387,47 @@ function CartaoMarcaProf({ eu, avisar, onGravar }) {
             {logo && <button onClick={() => setLogo("")} style={{ ...S.btnGhost, width: "auto", padding: "8px 10px", fontSize: 12 }}>Tirar</button>}
           </div>
           <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 6, lineHeight: 1.45 }}>Dica: logo quadrado, de preferência com fundo transparente (PNG).</div>
+          <div style={{ fontSize: 13, fontWeight: 700, marginTop: 14 }}>As cores do app dos seus alunos</div>
+          <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.45, margin: "2px 0 8px" }}>Quantas cores a sua marca tem? A principal vai nos botões, links e destaques, e todas juntas fazem o degradê.</div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {[0, 1, 2, 3, 4, 5].map((n) => (
+              <button key={n} onClick={() => n ? quantas(n) : setCores([])} aria-pressed={cores.length === n}
+                style={{ ...S.btnGhost, width: "auto", flex: "1 1 0", minWidth: 44, padding: "8px 4px", fontSize: 12.5, fontWeight: 800, borderColor: cores.length === n ? "var(--marca)" : undefined, color: cores.length === n ? "var(--texto)" : "var(--cinza)" }}>
+                {n ? n + (n === 1 ? " cor" : " cores") : "Padrão"}
+              </button>
+            ))}
+          </div>
+          {cores.map((c, i) => (
+            <div key={i} style={{ marginTop: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <label style={{ width: 44, height: 44, borderRadius: 12, background: c, border: "2px solid var(--borda2)", cursor: "pointer", flex: "none", position: "relative", overflow: "hidden" }} aria-label={"Escolher a " + NOMES_COR[i]}>
+                  <input type="color" value={c.toLowerCase()} onChange={(e) => mudaCor(i, e.target.value)} style={{ opacity: 0, position: "absolute", inset: 0, width: "100%", height: "100%", cursor: "pointer" }} />
+                </label>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700 }}>{NOMES_COR[i]}</div>
+                  <input value={c} maxLength={7} onChange={(e) => { const v = e.target.value.trim(); if (/^#?[0-9a-fA-F]{6}$/.test(v)) mudaCor(i, v[0] === "#" ? v : "#" + v); }} aria-label={"Código da " + NOMES_COR[i]} style={{ ...S.inputMini, width: 96, fontSize: 12.5, marginTop: 2 }} />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 6 }}>
+                {PALETA_CORES.map((p) => <button key={p} onClick={() => mudaCor(i, p)} aria-label={"Cor " + p} style={{ width: 24, height: 24, borderRadius: 99, background: p, border: p === c ? "2px solid var(--texto)" : "1px solid var(--borda2)", padding: 0, cursor: "pointer", boxShadow: "none" }} />)}
+              </div>
+            </div>
+          ))}
+          {kc && (
+            <div style={{ marginTop: 12 }}>
+              <div style={{ height: 10, borderRadius: 99, background: "linear-gradient(45deg, " + kc.grad.join(", ") + ")" }} />
+              <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center" }}>
+                <span style={{ flex: 1, textAlign: "center", padding: "10px 8px", borderRadius: 12, background: "linear-gradient(45deg, " + kc.grad.join(", ") + ")", color: "#FFFFFF", fontWeight: 800, fontSize: 13 }}>Botão</span>
+                <span style={{ flex: 1, textAlign: "center", fontWeight: 800, fontSize: 13, color: kc.escuro, background: "#07040C", padding: "10px 8px", borderRadius: 12 }}>Destaque</span>
+                <span style={{ flex: 1, textAlign: "center", fontWeight: 800, fontSize: 13, color: kc.claro, background: "#FFFFFF", padding: "10px 8px", borderRadius: 12, border: "1px solid #ddd" }}>No claro</span>
+              </div>
+              {kc.ajustou && <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 6, lineHeight: 1.4 }}>Escureci um pouco as cores claras para o texto branco dos botões continuar legível.</div>}
+              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, marginTop: 10, cursor: "pointer" }}>
+                <input type="checkbox" checked={verNoApp} onChange={(e) => setVerNoApp(e.target.checked)} />
+                <span>👀 Ver o app com estas cores agora (só neste aparelho, até fechar)</span>
+              </label>
+            </div>
+          )}
           <div style={{ fontSize: 12.5, lineHeight: 1.5, marginTop: 10, padding: "8px 10px", ...blocoRelevo("#4DEBFF") }}>A menção <b>{CREDITO_SISTEMA}</b> continua aparecendo junto da sua marca.</div>
           <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.45, marginTop: 10, cursor: "pointer" }}>
             <input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} style={{ marginTop: 3 }} />

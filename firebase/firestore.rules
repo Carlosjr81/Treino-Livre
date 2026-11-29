@@ -17,6 +17,8 @@ rules_version = '2';
 // Versão 11 (2026-11-29): a marca do profissional (nome e logo que os alunos
 //   veem). Só ele muda a dele; o logo é uma imagem pequena (até 200 mil letras).
 //   A v11 já leva a v10: publique só ela.
+// Versão 12 (2026-11-29): as cores da marca (de 1 a 5, "#rrggbb,#rrggbb").
+//   A v12 já leva a v11: publique só ela.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -161,7 +163,9 @@ service cloud.firestore {
         && (!('tipo' in d) || d.tipo in ['treino', 'nutri'])
         && txt(d, 'marca', 40) && num(d, 'marcaEm')
         && (!('marcaLogo' in d) || (d.marcaLogo is string && d.marcaLogo.size() <= 200000
-          && (d.marcaLogo == '' || d.marcaLogo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))));
+          && (d.marcaLogo == '' || d.marcaLogo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))))
+        && (!('marcaCores' in d) || (d.marcaCores is string && d.marcaCores.size() <= 39
+          && (d.marcaCores == '' || d.marcaCores.matches('#[0-9a-fA-F]{6}(,#[0-9a-fA-F]{6}){0,4}'))));
     }
     // O pedido de quem é profissional: a pessoa cria o próprio, "pendente";
     // aprova, recusa e bloqueia, só o dono. Todo mundo com conta lê um (o aluno
@@ -175,7 +179,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['nome', 'email', 'cref', 'uf', 'whats', 'status', 'em', 'condicoes', 'tipo'])
         && profValido(request.resource.data));
       allow update: if dono() || (eu(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores'])
         && profValido(request.resource.data));
       allow delete: if dono() || eu(uid);
     }

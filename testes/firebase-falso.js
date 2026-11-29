@@ -121,7 +121,7 @@
       const gravaPode = (col, id, novo, antigo) => {
         if (dono) return true;
         const fim = Object.assign({}, antigo || {}, novo), k = Object.keys(novo), so = (l) => k.every((x) => l.indexOf(x) >= 0);
-        if (col === "profissionais") return id === eu.uid && (antigo ? so(["nome", "cref", "uf", "whats", "marca", "marcaLogo", "marcaEm"]) : fim.status === "pendente" && fim.email === eu.email);
+        if (col === "profissionais") return id === eu.uid && (antigo ? so(["nome", "cref", "uf", "whats", "marca", "marcaLogo", "marcaEm", "marcaCores"]) : fim.status === "pendente" && fim.email === eu.email);
         if (col === "convites") return !antigo && novo.prof === eu.uid && profOk(eu.uid) && /^[A-Z0-9]{6}$/.test(id);
         if (col === "vinculos") {
           if (!antigo) { const cv = e.col.convites[novo.codigo]; return novo.aluno === eu.uid && !!cv && cv.prof === novo.prof && id === novo.prof + "_" + eu.uid && novo.status === "ativo" && profOk(novo.prof); }

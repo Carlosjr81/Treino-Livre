@@ -16,6 +16,34 @@
 
 ---
 
+## 2026-11-29h — As cores do treinador no app dos alunos
+
+**Em uma frase:** além do nome e do logo, o treinador, o nutricionista ou a
+academia escolhe as cores da marca dele, e o app dos alunos fica nessas cores.
+
+**O que mudou:**
+- Na área do profissional, em "A sua marca", ele escolhe quantas cores a marca
+  tem (1, 2, 3, 4 ou 5) e qual é cada uma: pela roda de cores, pelo código
+  (#1E88E5) ou numa paleta pronta. A principal vai nos botões, links e
+  destaques; todas juntas fazem o degradê.
+- Antes de salvar ele vê a prévia (botão, destaque, tema claro) e pode ver o
+  próprio app com as cores, só no aparelho dele.
+- Cor clara demais é escurecida um pouco, para o texto dos botões continuar
+  legível.
+
+**Por que importa para quem treina:** o aluno abre o app e reconhece a
+academia ou o treinador dele, com as cores de lá.
+
+**Como usar:** Área do profissional › 🎨 A sua marca › As cores do app dos
+seus alunos.
+
+**Ideias de vídeo:** o mesmo app em três academias, cada uma com a sua cor.
+
+**Não prometer:** a área dos profissionais ainda não está aberta para todos; a
+arte do resumo animado continua com as cores dela.
+
+---
+
 ## 2026-11-29g — Troque de app sem perder o histórico: treinos, comida e alunos
 
 **Em uma frase:** dá para trazer o histórico de treinos, o diário de comida e a

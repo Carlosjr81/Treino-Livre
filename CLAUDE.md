@@ -950,11 +950,27 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   outros; o teste cobra. A arte do fundo do resumo (o dono) continua: o aluno
   pode pôr a foto dele. **Não há tipo "academia"**: a academia entra pelo
   profissional responsável (CREF); a organização com papéis continua na matriz.
+- **As cores da marca** (2026-11-29h, pedido do dono: "liga 1 cor e escolho,
+  2 cores e escolho... personalizado para cada profissional"). `marcaCores` em
+  `profissionais/{uid}` ("#rrggbb,#rrggbb", de 1 a 5, regras **v12**),
+  `coresDoTexto`, `cores` na marca guardada. **O degradê da marca passa por
+  uma variável**: `GRAD` é `var(--grad-marca, …)`, e por isso **nunca vai a
+  um canvas**. `aplicarCoresMarca` lê as variáveis do tema na própria folha
+  (`:root` e `[data-tema="claro"]`), troca as cores fixas da marca
+  (`trocasDeCor`: #E1306C, #C21E58, #F58529, #DD2A7B, #8134AF e os rgba delas)
+  e escreve por cima numa `<style id="cores-marca">`; `reaplicarCoresMarca`
+  roda na abertura e nos eventos `treinolivre:marca` e `treinolivre:modoProf`.
+  `coresDaMarca`: a 1ª é a principal (`--marca`, com contraste no escuro e
+  no claro), todas fazem o degradê (uma só vira três tons dela), e cor clara é
+  escurecida até o texto branco do botão ter contraste 2,6 (a tela avisa).
+  `CORES_PREVIA` é a prévia do profissional ("👀 Ver o app com estas cores
+  agora"), só no aparelho dele. **Ficam com as cores de sempre**: o que tem
+  #E1306C escrito direto numa tela (ainda há uns 280) e a arte do resumo animado.
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).
   Escreva o script num arquivo.
-- Coberto por `teste-profissional.js` (112 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
+- Coberto por `teste-profissional.js` (121 checagens). O cenário tem a nutricionista Nina (`window.__quem = "nutri"`), e `window.__profTreino` / `__profNutri = false` desligam cada parte. No navegador, com o
   `testes/cenario-profissional.js` (o dono, a Paula aprovada, o João pendente, a
   Ana vinculada e a Bia; `window.__quem` escolhe quem entra): a Ana recebe o
   treino com obs e descanso; a Paula vê a carteira e manda o Treino Avançado com

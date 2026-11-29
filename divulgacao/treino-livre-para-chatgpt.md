@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-11-29g**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-11-29h**.
 
 ---
 
@@ -65,7 +65,7 @@
   - **Recados, retorno e atenção** (2026-11-28zc): recados de texto entre o profissional e o aluno; o aluno conta como foi o treino (fácil, na medida, pesado, senti dor); o profissional vê "Precisa de atenção hoje" com o motivo de cada aluno e envia um treino para vários alunos de uma vez, revisando cada um. Sem notificação com o app fechado.
   - **O nutricionista** (2026-11-29a): pede o acesso com o CRN; manda ao paciente as metas (calorias, macros, água) e uma orientação em texto, com validade; o paciente toca em "Usar no meu Body Balance" e as metas valem no lugar da conta do app; o nutricionista vê o dia a dia anotado e quantos dias ficaram perto da meta. O criador do app liga a parte de treino e a de nutrição separadamente. O app não monta dieta: quem orienta é o nutricionista (Lei 8.234/1991).
   - **Trocar de app sem perder nada** (2026-11-29g): treinos do Strong, Hevy, FitNotes, JEFIT ou planilha (e a planilha aberta do Treino Livre, que o app também exporta), o diário de comida do MyFitnessPal, Cronometer, Lose It ou FatSecret no Body Balance, e o treinador convida a lista de alunos do sistema antigo de uma vez.
-  - **A marca do profissional** (2026-11-29f): o treinador, o nutricionista ou a academia põe o nome e o logo no app dos alunos (vinheta de abertura, topo da tela inicial, resumo animado, vídeo e imagem do story), sempre com a menção "Sistema Treino Livre, desenvolvido por Carlos Jr.". Quem treina sozinho continua vendo o Treino Livre.
+  - **A marca do profissional** (2026-11-29f): o treinador, o nutricionista ou a academia põe o nome e o logo no app dos alunos (vinheta de abertura, topo da tela inicial, resumo animado, vídeo e imagem do story), sempre com a menção "Sistema Treino Livre, desenvolvido por Carlos Jr.". Desde a 2026-11-29h ele escolhe também as cores (de 1 a 5), e o app dos alunos fica nelas. Quem treina sozinho continua vendo o Treino Livre.
 - **Código de barras no Balance** (2026-11-28zc, para todo mundo): Anotar › Manual › digitar os números ou ler com a câmera (Android); os valores vêm da base aberta Open Food Facts e são conferidos com o rótulo antes de anotar.
 - **Categorias do Balance** (novo em 2026-11-28s): dentro de cada objetivo, a pessoa escolhe a categoria (Modo praia, Corredor de rua, Modo atleta, Modo open no ganho de massa, e as categorias de campeonato: Men's Physique, Classic Physique, Bodybuilding (Open), Biquíni, Wellness, Figure, Women's Physique), cada uma com um corpo em músculos, de frente e de costas, no estilo das pranchas de anatomia (desde 2026-11-28u: cada músculo em feixes, o volume pela categoria, a gordura cobrindo e as veias aparecendo conforme o percentual de gordura, e a régua da gordura). Ela muda o ritmo de partida e os macros. A silhueta não é promessa de resultado, e o app não conduz preparação de campeonato.
 - **Jarvis Body Balance** (novo em 2026-11-25a): a aba **Balance** controla comida, água e o balanço de energia. Dois corpos

@@ -124,7 +124,7 @@ teste("a planilha com ponto e vírgula e o BOM", true, csv.charCodeAt(0) === 0xF
 console.log("--- as regras e o texto ---");
 const regras = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
 teste("regras v8: as cinco coleções", true, ["profissionais", "convites", "vinculos", "entregas", "progresso"].every((c) => regras.indexOf("match /" + c + "/") >= 0));
-teste("o status do profissional só o dono muda", true, /match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm'\]\)/.test(regras));
+teste("o status do profissional só o dono muda", true, /match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores'\]\)/.test(regras));
 teste("o progresso exige o consentimento", true, /match \/progresso[\s\S]*?consente == true/.test(regras));
 teste("o profissional não reativa quem saiu", true, /resource\.data\.status != 'saiu'/.test(regras));
 const textos = JSON.stringify(P.CONDICOES_PROFISSIONAL) + JSON.stringify(P.CONSENTIMENTO_ALUNO) + pedaco("// ================= O PROFISSIONAL E OS ALUNOS: AS TELAS", "function TelaPainelUsuarios(");
@@ -245,6 +245,22 @@ delete globalThis.quemMonta;
     [/function AberturaMarca[\s\S]{0,4000}CREDITO_SISTEMA/.test(html), /CREDITO_CURTO\}<\/div>[\s\S]{0,200}<\/div>[\s\S]{0,40}<\/div>/.test(html), /function LogoBrilho[\s\S]{0,1200}CREDITO_CURTO/.test(html), /function videoLogo[\s\S]{0,900}CREDITO_CURTO/.test(html)]);
   const r11 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
   teste("regras v11: o profissional muda a própria marca, e o logo é imagem pequena", [true, true], [r11.indexOf("'whats', 'marca', 'marcaLogo', 'marcaEm'") > 0, r11.indexOf("d.marcaLogo.size() <= 200000") > 0]);
+}
+{
+  const M = new Function("INSTAGRAM", "localStorage", pedaco("const CHAVE_MARCA", "// ---------------- FIM DA MARCA DO PROFISSIONAL") + "; return { marcaValida, marcaDoProf, coresDoTexto, coresDaMarca, contrasteCores, trocasDeCor, variavelComCores };")("carlos.jr.81", { getItem: () => null, setItem() {}, removeItem() {} });
+  teste("as cores: de 1 a 5, só hexadecimal", [["#1E88E5", "#00ACC1"], 5, []], [M.coresDoTexto("#1e88e5, #00ACC1, vermelho"), M.coresDoTexto("#111111,#222222,#333333,#444444,#555555,#666666").length, M.coresDoTexto("")]);
+  teste("a marca com cores demais ou cor torta não vale", [true, false, false], [M.marcaValida({ nome: "X", cores: ["#112233"] }), M.marcaValida({ nome: "X", cores: ["azul"] }), M.marcaValida({ nome: "X", cores: Array(6).fill("#112233") })]);
+  teste("o pedido do profissional traz as cores", ["#1E88E5", "#43A047"], M.marcaDoProf({ status: "aprovado", marca: "S", marcaCores: "#1E88E5,#43A047" }).cores);
+  const um = M.coresDaMarca(["#1E88E5"]);
+  teste("uma cor só vira um degradê dela mesma", [3, "#1E88E5"], [um.grad.length, um.grad[1]]);
+  const amarelo = M.coresDaMarca(["#FDD835", "#FFFFFF"]);
+  teste("cor clara é escurecida: o texto branco do botão continua legível", [true, true, true], [amarelo.ajustou, amarelo.grad.every((c) => M.contrasteCores(c, "#FFFFFF") >= 2.6), M.contrasteCores(amarelo.claro, "#FFFFFF") >= 4]);
+  teste("no escuro a cor principal aparece no fundo escuro", true, M.contrasteCores(M.coresDaMarca(["#212121"]).escuro, "#07040C") >= 4.2);
+  const tr = M.trocasDeCor(M.coresDaMarca(["#1E88E5", "#43A047"]), "escuro");
+  teste("as cores da marca saem das variáveis do tema", "0 0 0 1px #1E88E5, 0 0 0 4px rgba(30,136,229,.2)", M.variavelComCores("0 0 0 1px #E1306C, 0 0 0 4px rgba(225,48,108,.2)", tr));
+  teste("o degradê da marca passa pela variável", true, html.indexOf('const GRAD = "var(--grad-marca, linear-gradient(45deg, #F58529, #DD2A7B, #8134AF))"') > 0);
+  const r12 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
+  teste("regras v12: o profissional grava as cores, só hexadecimal", [true, true], [r12.indexOf("'marcaEm', 'marcaCores'") > 0, r12.indexOf("#[0-9a-fA-F]{6}(,#[0-9a-fA-F]{6}){0,4}") > 0]);
 }
 teste("cada parte tem a sua chave do dono", true, /function parteProfLigada\(area\)/.test(html) && /profTreino/.test(html) && /profNutri/.test(html));
 

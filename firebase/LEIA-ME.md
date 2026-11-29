@@ -38,6 +38,13 @@ abre como sempre. Ele liga quando a chave do projeto entra no `index.html`
    não dão acesso a nada: quem protege são as regras do passo 6) e entram no
    `index.html`.
 
+## Regras novas (versão 12, 29/11/2026): as cores da marca
+
+O profissional escolhe de 1 a 5 cores para o app dos alunos dele. A versão 12
+já leva a 11 (e a 10, 9, 8): o mesmo passo, colar o `firebase/firestore.rules`
+inteiro e Publicar. Sem ela, salvar a marca com cores dá "publique as regras
+versão 12".
+
 ## Regras novas (versão 11, 29/11/2026): a marca do profissional
 
 O treinador, o nutricionista ou a academia pode pôr o nome e o logo dele no app

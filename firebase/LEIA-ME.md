@@ -53,8 +53,12 @@ roda `firebase/publicar-regras.js`).
 Pages continua servindo os arquivos como sempre. Apagando esses dois arquivos,
 o app publica igual — só volta o passo à mão.
 
-**Falta um passo seu, uma vez só** (uns 5 minutos, dá para fazer pelo celular).
-Enquanto ele não for feito, o fluxo avisa e para, sem quebrar nada:
+**Pronto desde 04/12/2026.** A conta de serviço `publicar-regras` existe, o
+segredo está gravado, e o primeiro disparo publicou as **regras v14**. Você não
+precisa mais abrir o console para publicar regra nenhuma.
+
+O passo abaixo é o histórico de como foi feito — serve se um dia a chave
+precisar ser refeita (ela foi apagada, vazou, ou o projeto mudou):
 
 1. Abra
    https://console.cloud.google.com/iam-admin/serviceaccounts/create?project=treino-livre

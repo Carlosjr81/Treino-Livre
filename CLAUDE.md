@@ -1539,6 +1539,11 @@ a dizer "publique as regras versão N" e a função nova não grava calada.
   publica igual — só volta o passo à mão.
 - **Não republica o que já está no ar**: compara o texto publicado com o
   arquivo antes (o projeto tem limite de rulesets guardados).
+- **Ligado e conferido em 04/12/2026**: o dono criou a conta de serviço
+  `publicar-regras@treino-livre.iam.gserviceaccount.com` (papel Firebase Rules
+  Admin) e gravou o JSON no segredo. O primeiro disparo publicou as **regras
+  v14** (que levam a v13 e todas as anteriores), que estavam pendentes desde
+  30/11. Daí em diante nenhuma versão de regra precisa do console.
 - **Precisa do segredo `FIREBASE_SERVICE_ACCOUNT`** (o JSON da conta de
   serviço, ou ele em base64), com o papel **Firebase Rules Admin** — que só
   publica regras: não lê conta, não lê treino, não apaga nada. **Nunca suba o

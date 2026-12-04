@@ -1433,6 +1433,8 @@ Treino-Livre/
 ├── COMECE-AQUI.md       ← como preparar uma máquina nova
 ├── vozes/               ← as falas gravadas do Monster, Run! e o roteiro delas
 ├── divulgacao/          ← o que o ChatGPT do dono lê para criar vídeos: o guia e o NOVIDADES
+├── material/            ← a oficina dos manuais: o conteúdo de cada público e os geradores
+├── manuais-dos-usuarios/ ← o que sai dela: PDF, PowerPoint e vídeo de cada público
 └── testes/              ← as 43 suítes, o servidor local e o LEIA-ME delas
 ```
 
@@ -1604,6 +1606,48 @@ GitHub vira a verdade.
 
 **Se um dia o Drive bagunçar o `.git`**, não tente consertar: clone de novo do
 GitHub e siga daí.
+
+## Os manuais dos usuários (`material/`, `manuais-dos-usuarios/`, 04/12/2026)
+
+Pedido do dono: manual em PDF, apresentação em PowerPoint e vídeo narrado para
+cada público — treinadores, nutricionistas, donos de academia, quem usa o app
+sozinho — e, logo depois, "gere também esses mesmos arquivos para me ensinar,
+eu sou o dono do sistema". São **cinco públicos × três formatos**.
+
+- **O conteúdo mora num lugar só**: `material/perfis/<público>.js` tem os
+  capítulos do manual (texto, passos numerados, a nota de cada um) e os slides,
+  cada slide com **o texto que a narração fala**. Dos mesmos arquivos saem o
+  PDF, o PowerPoint (a narração vira a anotação do apresentador: quem apresenta
+  ao vivo nunca diverge do vídeo) e o vídeo. Mudou o app, muda ali e refaça os
+  três.
+- **O que o texto nunca diz** (as regras de *A defesa legal* e do topo deste
+  arquivo): "personal", "prescrição", "avaliação física", "liberado para
+  treinar", promessa de resultado, "grátis" sobre o app, "sem cadastro". A tela
+  de medidas chama-se "Medidas do aluno".
+- **O conteúdo saiu do código, não da memória**: um levantamento leu o
+  `index.html` e trouxe os textos exatos de cada tela (o cartão "🎓 Sou
+  profissional…", os números da carteira, "📍 Cheguei: fazer o check-in", os
+  quatro `MODOS_DONO`…). Rótulo citado nos manuais é rótulo que existe na tela.
+- **O PDF é HTML impresso pelo Chromium** (`gerar-pdf.js`), não uma biblioteca
+  de PDF: o app é HTML e CSS, e aqui vale o mesmo. A capa sangra numa `@page`
+  nomeada, sem margem.
+- **O vídeo é imagem parada com narração** (`gerar-video.js`): cada slide dura
+  a fala dele, os quadros são o mesmo desenho dos slides em 1920×1080 pelo
+  Chromium, e cinco minutos cabem em uns 7 MB. Gravar a apresentação rodando
+  exigiria o PowerPoint, que não existe aqui.
+- **A voz não é o Piper do app** (`narrar.js`): o único modelo de voz em
+  português que a sessão na nuvem alcança (`pt-br-edresson-low`) **não tem a
+  nasalização** — "não" sai "nao", "bem" sai "be" —, e num vídeo que ensina
+  isso quebra quase toda frase. A voz daqui é a do tradutor do Google em pt-BR,
+  um endereço público sem contrato (o mesmo que a gTTS usa). Serve para
+  treinamento; virando peça de venda em escala, o caminho é voz licenciada, e
+  **só esse arquivo muda**.
+- **Não é etapa de build** (ver *Restrições que moldam tudo*): não compila o
+  app, não gera arquivo que o `index.html` carregue e não entra no `sw.js`.
+  Apagando as duas pastas, o app publica igual — como a `testes/`.
+- `material/` é a oficina; `manuais-dos-usuarios/` é a prateleira, com uma
+  subpasta por público, porque é ela que o dono abre no Google Drive.
+  `organizar.js` copia de uma para a outra.
 
 ## Arquivos
 

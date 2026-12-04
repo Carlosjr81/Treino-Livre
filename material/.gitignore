@@ -1,0 +1,5 @@
+# O que é intermediário: o repositório guarda o conteúdo e os geradores, e o
+# resultado pronto em manuais-dos-usuarios/. Isto aqui se refaz num comando.
+saida/
+perfis.json
+.video/

@@ -1,0 +1,181 @@
+// Manual, apresentação e vídeo do NUTRICIONISTA.
+// Regras: o plano alimentar é do nutricionista (Lei 8.234/1991); o app registra
+// e organiza. Nunca "dieta prescrita" pelo app, nunca promessa de resultado.
+module.exports = {
+  id: "nutricionista",
+  nome: "Nutricionista",
+  titulo: "Manual do nutricionista",
+  subtitulo: "Acompanhar pacientes pelo Treino Livre",
+  publico: "Para quem tem CRN e quer acompanhar a alimentação dos pacientes pelo app.",
+  cor: "#35C17A",
+  corTexto: "#047857",
+
+  capitulos: [
+    {
+      t: "O que o app faz, e o que é seu",
+      p: [
+        "O Treino Livre tem um diário alimentar chamado Body Balance: o paciente anota o que comeu, a água e o peso, e o app faz as contas de calorias e de proteína, carboidrato e gordura, com uma tabela de mais de quinhentos alimentos brasileiros.",
+        "O que o app nunca faz é montar plano alimentar. Quem define as metas, quem orienta e quem responde pelo acompanhamento é você, nutricionista com registro no CRN. A sua parte do app é receber o que o paciente anotou e mandar as metas que ele deve seguir.",
+      ],
+      passos: [],
+      nota: "O paciente continua usando o app dele como sempre. A sua presença acrescenta as metas e o acompanhamento — não tira nada.",
+    },
+    {
+      t: "Criar a sua conta",
+      p: ["A conta é a mesma de qualquer pessoa no app: você não cria uma conta especial."],
+      passos: [
+        "Abra o Treino Livre e toque em Criar conta.",
+        "Nome, e-mail e uma senha.",
+        "Marque as duas caixas de aceite: termos com privacidade e 18 anos, e o aviso de saúde.",
+        "Responda as 7 perguntas de saúde.",
+        "Espere a liberação: a tela confere sozinha e abre quando estiver pronta.",
+      ],
+      nota: "",
+    },
+    {
+      t: "Pedir o acesso de nutricionista",
+      p: ["O dono do app confere o seu registro no site do CFN antes de aprovar."],
+      passos: [
+        "Abra Ajustes, a engrenagem no alto.",
+        "Procure o cartão \"🎓 Sou profissional (Educação Física, Nutrição ou academia)\".",
+        "Escolha \"🥗 Nutricionista\".",
+        "Preencha o nome, o número do CRN com a região e a UF, e o WhatsApp.",
+        "Leia e aceite as condições do nutricionista, que citam a Lei 8.234 de 1991.",
+        "Envie e aguarde a aprovação.",
+      ],
+      nota: "O CRN é escrito com o número, a região (de 1 a 11) e o estado. O app normaliza o formato, mas confira o número.",
+    },
+    {
+      t: "Convidar o paciente",
+      p: ["Igual ao do treinador: um link e um código de seis letras."],
+      passos: [
+        "Na sua área, abra o convite e copie.",
+        "Mande ao paciente pelo WhatsApp ou e-mail.",
+        "Ele abre, cria a conta e se liga a você.",
+        "Para você ver o acompanhamento, ele precisa ligar o consentimento.",
+      ],
+      nota: "A mesma pessoa pode estar ligada a um treinador e a você ao mesmo tempo. Cada um vê a sua parte.",
+    },
+    {
+      t: "Mandar as metas",
+      p: [
+        "As metas são o coração do seu trabalho dentro do app. Você define calorias, proteína, carboidrato, gordura e água, mais um texto de orientação de até três mil letras.",
+        "Quando o paciente toca em usar as metas no Body Balance dele, o app passa a comparar tudo com os seus números, em vez da conta automática. Os dias anteriores não mudam: a meta vale a partir da data de início.",
+      ],
+      passos: [
+        "Na sua área, abra a ficha do paciente.",
+        "Abra o formulário de metas.",
+        "Preencha calorias, proteína, carboidrato, gordura e água.",
+        "Escreva a orientação no campo de texto.",
+        "Envie. O paciente vê o cartão \"🥗 Metas do seu nutricionista\".",
+      ],
+      nota: "Campo deixado em branco continua seguindo a conta do app. E o paciente pode voltar à conta do app a qualquer momento — a escolha é dele, e isso está dito na tela dele.",
+    },
+    {
+      t: "O que você vê do paciente",
+      p: [
+        "Com o consentimento ligado, você recebe os totais de cada dia: calorias, proteína, carboidrato, gordura e água, mais o peso e a aderência às metas que você mandou.",
+        "O que você nunca vê: os nomes dos alimentos que ele anotou. Isso foi decidido assim de propósito — você recebe o resultado do dia, não a lista do prato. A política de privacidade do app diz isso.",
+      ],
+      passos: [
+        "Abra a ficha do paciente.",
+        "Veja o dia a dia e a aderência às metas, com a tolerância de até dez por cento das calorias.",
+      ],
+      nota: "Se os números não aparecem, é porque o consentimento está desligado. Peça a ele; não há como ligar do seu lado.",
+    },
+    {
+      t: "Quem precisa de atenção hoje",
+      p: [
+        "O cartão de atenção, na versão de nutrição, fala de anotar a comida: quem parou de registrar, quem está longe da meta, quem mandou recado e quem está com o acompanhamento vencido.",
+      ],
+      passos: [],
+      nota: "",
+    },
+    {
+      t: "Conversar com o paciente",
+      p: ["O espaço de recados funciona dos dois lados, dentro do app."],
+      passos: [
+        "Na ficha do paciente, abra a conversa.",
+        "Escreva até mil letras e envie.",
+        "Ele vê o recado quando abrir o app.",
+      ],
+      nota: "Não há notificação com o app fechado.",
+    },
+    {
+      t: "Mensalidade, contrato e medidas",
+      p: [
+        "Você tem o mesmo controle do treinador: o valor que o paciente paga, o dia, os meses pagos, o modelo de contrato que ele aceita dentro do app, e as medidas que você anotou dele.",
+        "O app não cobra nem recebe. Quem cobra é você, pelo seu meio de pagamento.",
+      ],
+      passos: [],
+      nota: "",
+    },
+    {
+      t: "O que ajuda o paciente a anotar certo",
+      p: [
+        "Vale você saber o que o paciente tem na mão, porque é isso que melhora a qualidade do que chega até você.",
+        "Ele pode anotar buscando o alimento, escrevendo a frase do que comeu, fotografando o prato para a inteligência artificial ler, usando o método do prato (marcando a fração que cada alimento ocupa), lendo o rótulo pela foto, ou lendo o código de barras do produto.",
+        "Os valores saem sempre da tabela do app, não da inteligência artificial. E nada é anotado sem ele conferir.",
+      ],
+      passos: [],
+      nota: "Vale lembrar ao paciente: foto de prato tende a subestimar a gordura. O app pede para ele confirmar o óleo e o molho por isso.",
+    },
+    {
+      t: "A sua marca",
+      p: [
+        "Se o dono do app liberar, você põe o seu nome, o seu logo e até cinco cores, e o paciente passa a ver a sua marca no app dele. O crédito de quem desenvolveu o sistema permanece.",
+      ],
+      passos: [],
+      nota: "",
+    },
+    {
+      t: "O que o app não faz",
+      p: [
+        "Não monta plano alimentar, não prescreve dieta e não diz ao paciente o que comer. Essas palavras não aparecem em tela nenhuma.",
+        "Não avisa o paciente com o app fechado.",
+        "Gestante, menor de 18 anos e quem tem doença seguem o profissional e o médico — o app diz isso na tela do paciente.",
+      ],
+      passos: [],
+      nota: "",
+    },
+  ],
+
+  slides: [
+    { t: "Treino Livre para nutricionistas", sub: "O diário alimentar do paciente, na sua mão",
+      b: ["Mais de 500 alimentos brasileiros", "As metas são suas", "O paciente anota, você acompanha"],
+      narra: "Bem-vindo ao Treino Livre. Este é o guia para você, nutricionista, acompanhar os seus pacientes pelo aplicativo. O paciente anota o que come num diário com mais de quinhentos alimentos brasileiros, e você recebe os números do dia dele e manda as metas que ele deve seguir." },
+    { t: "O combinado", sub: "O plano alimentar é seu",
+      b: ["O app registra e faz as contas", "Você define as metas e orienta", "O registro no conselho é seu"],
+      narra: "O combinado é claro. O aplicativo registra o que o paciente come e faz as contas de calorias e macronutrientes. Quem define as metas, quem orienta e quem responde pelo acompanhamento é você, com o seu registro no conselho. O aplicativo nunca monta plano alimentar." },
+    { t: "Passo 1 — Crie a sua conta", sub: "A conta comum do app",
+      b: ["Nome, e-mail e senha", "Termos e aviso de saúde", "As 7 perguntas de saúde"],
+      narra: "Passo um: crie a sua conta, com nome, e-mail e senha. Aceite os termos e o aviso de saúde, responda as sete perguntas de saúde e espere a liberação. A tela confere sozinha e abre quando estiver pronta." },
+    { t: "Passo 2 — Peça o acesso", sub: "Ajustes, o cartão de profissional",
+      b: ["Escolha Nutricionista", "Nome, CRN com região e estado", "Aceite as condições"],
+      narra: "Passo dois: nos Ajustes, procure o cartão de profissional e escolha nutricionista. Preencha o nome, o número do seu registro com a região e o estado, e o WhatsApp. Aceite as condições, que citam a lei que regula a profissão. O dono do aplicativo confere o registro e aprova." },
+    { t: "Passo 3 — Convide o paciente", sub: "Um código de seis letras",
+      b: ["Copie e mande", "Ele cria a conta e se liga a você", "O consentimento é dele"],
+      narra: "Passo três: copie o convite e mande ao paciente. Ele cria a conta e se liga a você. Para você ver os números dele, ele precisa ligar o consentimento — e essa decisão é dele, não há como ligar do seu lado." },
+    { t: "Passo 4 — Mande as metas", sub: "O coração do seu trabalho no app",
+      b: ["Calorias, proteína, carboidrato, gordura, água", "Orientação em texto", "Vale a partir da data de início"],
+      narra: "Passo quatro: mande as metas. Calorias, proteína, carboidrato, gordura e água, mais um texto de orientação. Quando o paciente passa a usá-las, o aplicativo compara tudo com os seus números em vez da conta automática. Os dias anteriores não mudam: a meta vale a partir da data de início." },
+    { t: "Passo 5 — Acompanhe", sub: "Os totais do dia, não o prato",
+      b: ["Calorias, macros, água, peso", "Aderência às metas", "Nunca os nomes dos alimentos"],
+      narra: "Passo cinco: acompanhe. Você recebe os totais de cada dia, o peso e a aderência às metas que mandou. O que você nunca vê são os nomes dos alimentos que ele anotou. Isso foi decidido assim de propósito: você recebe o resultado do dia, não a lista do prato." },
+    { t: "Atenção hoje", sub: "Por onde começar",
+      b: ["Parou de anotar", "Longe da meta", "Recado novo, acompanhamento vencido"],
+      narra: "Abra todo dia o cartão de atenção. Na sua área ele fala de quem parou de anotar a comida, de quem está longe da meta, de quem mandou um recado e de quem está com o acompanhamento vencido." },
+    { t: "Como o paciente anota", sub: "Seis caminhos, todos conferidos por ele",
+      b: ["Busca, frase escrita, foto do prato", "Método do prato, rótulo, código de barras", "Os valores saem da tabela do app"],
+      narra: "Vale você saber como ele anota: buscando o alimento, escrevendo a frase do que comeu, fotografando o prato para a inteligência artificial ler, marcando a fração que cada alimento ocupa, lendo o rótulo pela foto ou o código de barras. Os valores saem sempre da tabela do aplicativo, e nada é anotado sem ele conferir." },
+    { t: "O controle do seu trabalho", sub: "Mensalidade, contrato, medidas",
+      b: ["Valor, dia e meses pagos", "Contrato aceito no app", "Medidas do aluno"],
+      narra: "O aplicativo também guarda a mensalidade, o seu modelo de contrato, que o paciente aceita dentro do aplicativo, e as medidas que você anotou. O aplicativo não cobra nem recebe no seu lugar." },
+    { t: "O que o app não faz", sub: "Dito com todas as letras",
+      b: ["Não monta plano alimentar", "Não avisa com o app fechado", "Gestante, menor e doença: com o médico"],
+      narra: "E o que o aplicativo não faz: não monta plano alimentar, não prescreve dieta e não diz ao paciente o que comer. Não avisa com o aplicativo fechado. E gestantes, menores de idade e quem tem doença seguem o profissional e o médico — o aplicativo diz isso na tela do paciente." },
+    { t: "Comece agora", sub: "Quinze minutos",
+      b: ["Conta e pedido de acesso", "Primeiro convite", "Primeiras metas enviadas"],
+      narra: "É isso. Crie a conta, peça o acesso de nutricionista, mande o primeiro convite e envie as primeiras metas. Bom trabalho." },
+  ],
+};

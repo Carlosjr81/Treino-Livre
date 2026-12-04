@@ -418,6 +418,40 @@ navegador sempre pode ser baixado por quem usa; nenhuma ofuscação muda isso, e
 ela atrapalharia o fluxo sem build. O que fortalece: registro da marca no INPI
 e o registro do programa de computador no INPI.
 
+### Repositório privado e endereço próprio: avaliado e adiado (04/12/2026)
+
+Pergunta do dono, depois de ver outro projeto dele num repositório privado com
+endereço próprio: "é possível no Treino Livre sem que ninguém perca acesso?".
+**Avaliado, e ele decidiu não mexer agora** ("muito arriscado neste ponto do
+projeto"). **Não refaça essa pesquisa nem proponha a troca sem ele pedir.**
+
+- **O risco que decide tudo: os dados são presos à origem.** Os treinos
+  (`localStorage`), as fotos, as rotas e o Body Balance (IndexedDB) vivem em
+  `carlosjr81.github.io`. **Qualquer** endereço novo (domínio próprio,
+  `*.pages.dev`, o que for) é outra origem para o navegador: todo mundo abriria
+  o app com o histórico zerado, no site e no APK. Tem conserto (uma ponte que
+  copia os dados do endereço velho na primeira abertura, por `postMessage` num
+  iframe do antigo), mas **no iPhone o ITP do Safari pode barrar** — ali alguns
+  perderiam de verdade.
+- **As duas coisas são separáveis, e só uma é sem risco:**
+  - **Privar o repositório sem trocar o endereço**: risco zero para quem usa,
+    mas o GitHub Pages **não publica de repositório privado no plano
+    gratuito** — exige GitHub Pro (~US$ 4/mês). Com ele, o endereço continua o
+    mesmo e nada quebra.
+  - **Cloudflare Pages** publica de repositório privado de graça, mas **obriga
+    a trocar o endereço**: cai no risco acima.
+- **O que mais mudaria junto com o endereço** (levantado no código): a chave da
+  API restrita ao site, as origens OAuth do Google, a chave do reCAPTCHA do App
+  Check, o `assetlinks.json` e um APK novo (TWA), `ORIGENS_OFICIAIS`, a CSP,
+  `LINK_APP`, `Site.ENDERECO`, `Canal.ORIGEM`, `OculosService.ORIGEM`, os
+  termos, o texto do story — e os links `#ficha=`, `#prog=`, `#corrida=`,
+  `#grupo=` e `#aluno=` já compartilhados por aí.
+- **Dito ao dono, de novo**: repositório privado **não** protege o app de
+  cópia — o navegador de quem usa baixa o código sempre. O que ele protegeria é
+  o histórico, as suítes de teste, a documentação e este arquivo. A proteção
+  contra cópia continua sendo a do parágrafo acima (a lei, as regras do
+  servidor e a chave restrita ao site).
+
 ## O aviso de saúde (`AVISO_SAUDE`, `AvisoSaude`)
 
 Pedido do dono (2026-10-29a): "cite que foi elaborado em cima dos estudos e

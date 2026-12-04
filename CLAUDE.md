@@ -3508,7 +3508,8 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   do APK. No navegador, numa página só, com o Chrome sempre "indisponível", um
   retransmissor de mentira e um "app" de mentira: 22 posições, 0,1 km, e o
   diagnóstico dizendo "Chrome: só aproximada"; a página `?modo=gps` conecta
-  e publica. **Não validado num celular** (o APK é montado pelo Actions).
+  e publica. O primeiro APK com isto é o 207 (compilado sem erro pelo Actions).
+  **Não validado num celular.**
 - **A rota vai para o IndexedDB** (`guardarRota`, chave `rota-<id>`, a loja das
   fotos), no formato de linha do Google Maps (`compactarRota`): uma hora cabe em
   uns 20 KB. O resumo (km, tempo, ritmo, parciais, subida, ruas, bairros) vai em

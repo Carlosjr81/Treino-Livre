@@ -16,6 +16,27 @@
 
 ---
 
+## 2026-12-04c — O app Android novo (207) já chega a todo mundo
+
+**Em uma frase:** o app Android que traz o GPS do próprio celular para a
+corrida na rua (versão 2026-12-04b) já está disponível, e o app avisa e se
+atualiza sozinho.
+
+**O que mudou:** o botão de atualizar o app aponta para o app 207, o primeiro
+com o GPS do app.
+
+**Por que importa para quem treina:** sem atualizar o app, a corrida na rua
+continua dependendo só do Chrome.
+
+**Como usar:** Ajustes › "atualizar" ao lado do número do app, ou esperar a
+atualização automática.
+
+**Ideias de vídeo:** nenhuma nova: use as da versão 2026-12-04b.
+
+**Não prometer:** nada além do que a 2026-12-04b diz.
+
+---
+
 ## 2026-12-04b — No app Android, a corrida na rua usa o GPS do próprio celular (e segue com a tela travada)
 
 **Em uma frase:** no app Android, a corrida e a caminhada na rua passam a medir

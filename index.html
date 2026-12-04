@@ -2893,7 +2893,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-30c";
+const VERSAO_APP = "2026-11-30d";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4663,7 +4663,7 @@ function sessaoDoRegistro(reg, guardada, treinos, agora, uid) {
 // run_number do Actions no main). Suba os dois números do link a cada
 // publicação que mexe em android/. O app abaixo dele é mandado atualizar (o
 // site se atualiza sozinho; o app do celular não).
-const LINK_APK = "https://github.com/carlosjr81/Treino-Livre/releases/download/android-203/treino-livre-203.apk";
+const LINK_APK = "https://github.com/carlosjr81/Treino-Livre/releases/download/android-205/treino-livre-205.apk";
 const APK_ATUAL = Number((LINK_APK.match(/android-(\d+)/) || [])[1]) || 0;
 // o app do relógio (Galaxy Watch, Wear OS): instalado no relógio, controla o
 // treino do celular pelo Jarvis da tela travada (BolsoService)
@@ -14366,7 +14366,26 @@ function CalendarioTreinos({ historico }) {
 }
 
 // ---------------- ESTATÍSTICAS: NÚMEROS GERAIS ----------------
+// As barras das últimas semanas no painel de um número (2026-11-30d, pedido
+// do dono: o formato do balanço do dia, "toque no número e abre o detalhe",
+// em todo lugar que der, para as telas ficarem menos poluídas).
+function BarrasSemanas({ valores, rotulos, cor, fmt }) {
+  const mx = Math.max(1, ...valores);
+  return (
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 84, marginTop: 8 }}>
+      {valores.map((v, i) => (
+        <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+          <div style={{ fontSize: 9.5, color: "var(--cinza)", fontWeight: 700 }}>{v > 0 ? fmt(v) : ""}</div>
+          <div style={{ width: "100%", height: Math.max(3, (v / mx) * 52), borderRadius: 5, background: v > 0 ? cor : "var(--borda)", opacity: i === valores.length - 1 ? 1 : 0.75 }} />
+          <div style={{ fontSize: 9.5, color: "var(--cinza)" }}>{rotulos[i]}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
 function NumerosGerais({ historico }) {
+  const [aberto, setAberto] = useState(null);
+  const [mais, setMais] = useState(false);
   const est = calcularEstatisticas(historico);
   let minutos = 0, series = 0, reps = 0;
   historico.forEach((h) => {
@@ -14394,18 +14413,63 @@ function NumerosGerais({ historico }) {
     })()],
     ["Esta semana", fmtPeso(est.volumeSemana)],
   ];
+  // as semanas, para o detalhe de cada número
+  const minSem = ult8.map((s) => {
+    const fim = s.ini.getTime() + 7 * 864e5;
+    return historico.filter((x) => { const t = new Date(x.data).getTime(); return t >= s.ini.getTime() && t < fim; }).reduce((a, x) => a + (x.duracaoMin || 0), 0);
+  });
+  const rot = ult8.map((s, i) => (i === ult8.length - 1 ? "esta" : s.ini.getDate() + "/" + (s.ini.getMonth() + 1)));
+  const ultimo = historico.reduce((m, x) => (!m || new Date(x.data) > new Date(m.data) ? x : m), null);
+  const fmtData = (d) => { try { return new Date(d).toLocaleDateString("pt-BR"); } catch (e) { return ""; } };
+  const principais = [
+    { id: "treinos", nome: "Treinos", val: est.total, cor: "#4DEBFF" },
+    { id: "horas", nome: "Horas", val: itens[1][1], cor: "#B05BFF" },
+    { id: "volume", nome: "Volume total", val: fmtPeso(est.volumeTotal), cor: "#F58529" },
+    { id: "seq", nome: "Sequência", val: itens[5][1], cor: "#4CD137" },
+  ];
+  const det = (() => {
+    if (aberto === "treinos") return (<>
+      <div style={{ fontSize: 13, lineHeight: 1.5 }}>Treinos por semana, nas últimas 8. Média de <b>{itens[6][1]}</b>.{ultimo ? " Último: " + (ultimo.nome || "treino") + " em " + fmtData(ultimo.data) + "." : ""}</div>
+      <BarrasSemanas valores={ult8.map((s) => s.treinos)} rotulos={rot} cor="#4DEBFF" fmt={(v) => String(v)} />
+    </>);
+    if (aberto === "horas") return (<>
+      <div style={{ fontSize: 13, lineHeight: 1.5 }}>Minutos de treino por semana. Cada treino dura em média <b>{est.total ? Math.round(minutos / est.total) : 0} min</b>; são {series.toLocaleString("pt-BR")} séries e {reps.toLocaleString("pt-BR")} repetições no total.</div>
+      <BarrasSemanas valores={minSem} rotulos={rot} cor="#B05BFF" fmt={(v) => (v >= 60 ? (Math.round(v / 6) / 10).toLocaleString("pt-BR") + "h" : v + "m")} />
+    </>);
+    if (aberto === "volume") return (<>
+      <div style={{ fontSize: 13, lineHeight: 1.5 }}>O volume (carga × repetições) de cada semana. Nesta semana: <b>{fmtPeso(est.volumeSemana)}</b>.{eq ? " No total, " + eq + "." : ""}</div>
+      <BarrasSemanas valores={ult8.map((s) => s.volume)} rotulos={rot} cor="#F58529" fmt={(v) => (v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString("pt-BR") + "t" : Math.round(v) + "")} />
+    </>);
+    if (aberto === "seq") return (
+      <div style={{ fontSize: 13, lineHeight: 1.55 }}>São <b>{itens[5][1]}</b> seguidos com treino. Nas últimas 8 semanas você treinou em {ult8.filter((s) => s.treinos > 0).length} delas. A constância é o que mais pesa no resultado: até um treino curto conta.</div>
+    );
+    return null;
+  })();
   return (
     <div style={S.card}>
-      <div style={{ ...S.label, marginBottom: 12 }}>Seus números</div>
+      <div style={{ ...S.label, marginBottom: 4 }}>Seus números</div>
+      <div style={{ fontSize: 11.5, color: "var(--cinza)", marginBottom: 10 }}>💡 Toque num número para ver o detalhe.</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        {itens.map(([nome, val]) => (
+        {principais.map((x) => (
+          <button key={x.id} onClick={() => setAberto(aberto === x.id ? null : x.id)} aria-expanded={aberto === x.id}
+            style={{ ...blocoRelevo(x.cor, aberto === x.id), padding: "10px 12px", textAlign: "left", cursor: "pointer", color: "var(--texto)" }}>
+            <div style={{ ...S.numero, fontSize: 19, color: "var(--texto)" }}>{x.val}</div>
+            <div style={{ fontSize: 10, color: "var(--cinza)", textTransform: "uppercase", letterSpacing: 0.5 }}>{x.nome}</div>
+            <div style={{ fontSize: 10.5, color: x.cor, fontWeight: 700, marginTop: 2 }}>{aberto === x.id ? "▴" : "▾"} detalhes</div>
+          </button>
+        ))}
+      </div>
+      {det && <div style={{ ...blocoRelevo(null), padding: 12, marginTop: 10 }}>{det}</div>}
+      <button onClick={() => setMais(!mais)} style={{ ...S.btnGhost, width: "100%", marginTop: 10, fontSize: 12.5, padding: "8px" }}>{mais ? "▴ Menos números" : "▾ Mais números (séries, repetições, média, esta semana)"}</button>
+      {mais && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
+        {[itens[2], itens[3], itens[6], itens[7]].map(([nome, val]) => (
           <div key={nome} style={{ ...blocoRelevo(null), padding: "10px 12px" }}>
             <div style={{ ...S.numero, fontSize: 19, color: "var(--texto)" }}>{val}</div>
             <div style={{ fontSize: 10, color: "var(--cinza)", textTransform: "uppercase", letterSpacing: 0.5 }}>{nome}</div>
           </div>
         ))}
-      </div>
-      {eq && (
+      </div>}
+      {eq && !det && (
         <div style={{ marginTop: 12, fontSize: 12, color: "var(--cinza)", textAlign: "center" }}>
           Você já moveu {fmtPeso(est.volumeTotal)} — {eq}
         </div>
@@ -44608,6 +44672,9 @@ function TelaSaude({ saude, historico, medidas, bpm, cardioEstado, onConectarCar
   const agora = Date.now();
   const r = useMemo(() => resumoSaude(saude, agora), [saude]);
   const tem = !!(r && saude && saude.dias && saude.dias.length);
+  // Os números do relógio viram um painel (2026-11-30d): toque num número e
+  // abre só aquele quadro, em vez de seis quadros longos um embaixo do outro.
+  const [secS, setSecS] = useState("passos");
   const cartao = { ...S.card, padding: 16 };
   const titulo = (t) => <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 10 }}>{t}</div>;
   const numero = (v, u) => (
@@ -44728,8 +44795,28 @@ function TelaSaude({ saude, historico, medidas, bpm, cardioEstado, onConectarCar
 
       {tem && (
         <React.Fragment>
-          {/* ---- passos ---- */}
           <div style={cartao}>
+            <div style={{ ...S.label, marginBottom: 4 }}>Do relógio e da Conexão Saúde</div>
+            <div style={{ fontSize: 11.5, color: "var(--cinza)", marginBottom: 10 }}>💡 Toque num número para ver o detalhe.</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
+              {[["passos", "👣", r.passosHoje.toLocaleString("pt-BR"), "passos hoje", "#4ADE80", true],
+                ["fc", "💓", r.repouso || (r.fcHoje && r.fcHoje.med) || "—", r.repouso ? "bpm em repouso" : "bpm hoje", "#FF4D6D", !!(r.fcHoje || r.repouso || r.fcSemana)],
+                ["o2", "🫁", r.spo2 ? r.spo2.ultima + "%" : r.vfc ? r.vfc.ultima + " ms" : "—", r.spo2 ? "oxigênio" : "VFC", "#4DEBFF", !!(r.spo2 || r.vfc)],
+                ["sono", "😴", r.ultimaNoite ? horasMin(r.ultimaNoite) : r.mediaSono ? horasMin(r.mediaSono) : "—", "de sono", "#8B7CFF", !!r.mediaSono],
+                ["peso", "⚖", r.peso ? fmtNum(r.peso.kg) : "—", "kg", "#FFB21A", !!r.peso],
+                ["ativ", "🏅", r.atividades.length, "atividades", "#F58529", r.atividades.length > 0]].filter((x) => x[5]).map(([id, ic, v, rot, cor]) => (
+                <button key={id} onClick={() => setSecS(secS === id ? "" : id)} aria-expanded={secS === id}
+                  style={{ ...blocoRelevo(cor, secS === id), padding: "9px 6px", textAlign: "center", cursor: "pointer", color: "var(--texto)" }}>
+                  <div style={{ fontSize: 13 }}>{ic}</div>
+                  <div style={{ ...S.numero, fontSize: 18, color: "var(--texto)" }}>{v}</div>
+                  <div style={{ fontSize: 10.5, color: "var(--cinza)" }}>{rot}</div>
+                  <div style={{ fontSize: 10, color: cor, fontWeight: 700 }}>{secS === id ? "▴" : "▾"} detalhes</div>
+                </button>
+              ))}
+            </div>
+          </div>
+          {/* ---- passos ---- */}
+          {secS === "passos" && <div style={cartao}>
             {titulo("👣 Passos")}
             <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 12 }}>
               <AnelSaude valor={r.passosHoje} meta={META_PASSOS} cor="#4ADE80" centro={r.passosHoje.toLocaleString("pt-BR")} sub={"de " + META_PASSOS.toLocaleString("pt-BR")} />
@@ -44740,10 +44827,10 @@ function TelaSaude({ saude, historico, medidas, bpm, cardioEstado, onConectarCar
               </div>
             </div>
             <BarrasSaude itens={r.semana.map((x) => ({ d: x.d, v: x.passos }))} meta={META_PASSOS} cor="#4ADE80" fmt={(v) => v + " passos"} />
-          </div>
+          </div>}
 
           {/* ---- batimento ---- */}
-          {(r.fcHoje || r.repouso || r.fcSemana) && (
+          {secS === "fc" && (r.fcHoje || r.repouso || r.fcSemana) && (
             <div style={cartao}>
               {titulo("💓 Frequência cardíaca")}
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
@@ -44754,7 +44841,7 @@ function TelaSaude({ saude, historico, medidas, bpm, cardioEstado, onConectarCar
             </div>
           )}
 
-          {(r.spo2 || r.vfc) && (
+          {secS === "o2" && (r.spo2 || r.vfc) && (
             <div style={cartao}>
               {titulo("🫁 Oxigenação e recuperação")}
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
@@ -44772,7 +44859,7 @@ function TelaSaude({ saude, historico, medidas, bpm, cardioEstado, onConectarCar
           )}
 
           {/* ---- sono ---- */}
-          {r.mediaSono && (
+          {secS === "sono" && r.mediaSono && (
             <div style={cartao}>
               {titulo("😴 Sono")}
               <div style={{ display: "flex", gap: 16, marginBottom: 10 }}>
@@ -44785,7 +44872,7 @@ function TelaSaude({ saude, historico, medidas, bpm, cardioEstado, onConectarCar
           )}
 
           {/* ---- peso ---- */}
-          {r.peso && (
+          {secS === "peso" && r.peso && (
             <div style={cartao}>
               {titulo("⚖ Peso")}
               {numero(fmtNum(r.peso.kg), "kg")}
@@ -44798,7 +44885,7 @@ function TelaSaude({ saude, historico, medidas, bpm, cardioEstado, onConectarCar
           )}
 
           {/* ---- atividades de outros apps ---- */}
-          {r.atividades.length > 0 && (
+          {secS === "ativ" && r.atividades.length > 0 && (
             <div style={cartao}>
               {titulo("🏅 Atividades dos outros apps")}
               {r.atividades.map((a, i) => (

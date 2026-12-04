@@ -16,6 +16,30 @@
 
 ---
 
+## 2026-11-30d — Telas mais limpas: toque no número e veja o detalhe
+
+**Em uma frase:** o "Seus números" do Histórico e os números do relógio na aba
+❤ Saúde viraram painéis: aparecem os números principais, e um toque abre o
+detalhe só daquele.
+
+**O que mudou:**
+- Histórico › Números: Treinos, Horas, Volume e Sequência em destaque; um
+  toque mostra as barras das últimas 8 semanas e o que aquele número quer
+  dizer. Séries, repetições e a média ficam em "Mais números".
+- ❤ Saúde: passos, coração, oxigênio, sono, peso e atividades num quadro só;
+  um toque abre o quadro daquele número (antes eram seis quadros longos).
+
+**Por que importa para quem treina:** menos rolagem e menos coisa na tela; o
+detalhe aparece quando você quer.
+
+**Como usar:** toque em qualquer número com "▾ detalhes".
+
+**Ideias de vídeo:** tocar em "Volume total" e ver as semanas subindo.
+
+**Não prometer:** nada novo é medido: são os mesmos números, organizados.
+
+---
+
 ## 2026-11-30c — Academias no Treino Livre: grade de aulas, reserva, check-in e mural
 
 **Em uma frase:** a academia (ou estúdio, ou box) entra no Treino Livre com o

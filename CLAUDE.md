@@ -215,6 +215,18 @@ retransmissor do Desafio). E-mail do dono: `EMAIL_DONO`.
   **Validado no Firebase de verdade (28/10/2026)**: o dono criou a conta dele
   (confirmou o e-mail e entrou como dono) e uma segunda conta de teste.
 
+### O formato de painel em mais telas (2026-11-30d)
+
+Pedido do dono, com print do "O balanço do dia": "esse método de dashboard
+deixa a tela menos poluída; aplique em todos os lugares possíveis". O padrão:
+os números principais em `blocoRelevo` tocáveis ("▾ detalhes", "💡 Toque num
+número para ver o detalhe"), e o detalhe só do tocado abre embaixo. Feito em
+Histórico › Números (`NumerosGerais`: Treinos, Horas, Volume, Sequência, com
+`BarrasSemanas` das 8 semanas; o resto em "Mais números") e na ❤ Saúde
+(`secS`: passos, coração, oxigênio, sono, peso e atividades num quadro só,
+abrindo um de cada vez). Já eram assim o balanço do dia, os macros e a
+presença da academia. **Tela nova com muitos números segue este padrão.**
+
 ### A composição de um item e a primeira configuração (2026-11-30a)
 
 - **Tocar num alimento mostra do que ele é feito** (`pesoDoItem`,

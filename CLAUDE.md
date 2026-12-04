@@ -418,6 +418,40 @@ navegador sempre pode ser baixado por quem usa; nenhuma ofuscação muda isso, e
 ela atrapalharia o fluxo sem build. O que fortalece: registro da marca no INPI
 e o registro do programa de computador no INPI.
 
+### Repositório privado e endereço próprio: avaliado e adiado (04/12/2026)
+
+Pergunta do dono, depois de ver outro projeto dele num repositório privado com
+endereço próprio: "é possível no Treino Livre sem que ninguém perca acesso?".
+**Avaliado, e ele decidiu não mexer agora** ("muito arriscado neste ponto do
+projeto"). **Não refaça essa pesquisa nem proponha a troca sem ele pedir.**
+
+- **O risco que decide tudo: os dados são presos à origem.** Os treinos
+  (`localStorage`), as fotos, as rotas e o Body Balance (IndexedDB) vivem em
+  `carlosjr81.github.io`. **Qualquer** endereço novo (domínio próprio,
+  `*.pages.dev`, o que for) é outra origem para o navegador: todo mundo abriria
+  o app com o histórico zerado, no site e no APK. Tem conserto (uma ponte que
+  copia os dados do endereço velho na primeira abertura, por `postMessage` num
+  iframe do antigo), mas **no iPhone o ITP do Safari pode barrar** — ali alguns
+  perderiam de verdade.
+- **As duas coisas são separáveis, e só uma é sem risco:**
+  - **Privar o repositório sem trocar o endereço**: risco zero para quem usa,
+    mas o GitHub Pages **não publica de repositório privado no plano
+    gratuito** — exige GitHub Pro (~US$ 4/mês). Com ele, o endereço continua o
+    mesmo e nada quebra.
+  - **Cloudflare Pages** publica de repositório privado de graça, mas **obriga
+    a trocar o endereço**: cai no risco acima.
+- **O que mais mudaria junto com o endereço** (levantado no código): a chave da
+  API restrita ao site, as origens OAuth do Google, a chave do reCAPTCHA do App
+  Check, o `assetlinks.json` e um APK novo (TWA), `ORIGENS_OFICIAIS`, a CSP,
+  `LINK_APP`, `Site.ENDERECO`, `Canal.ORIGEM`, `OculosService.ORIGEM`, os
+  termos, o texto do story — e os links `#ficha=`, `#prog=`, `#corrida=`,
+  `#grupo=` e `#aluno=` já compartilhados por aí.
+- **Dito ao dono, de novo**: repositório privado **não** protege o app de
+  cópia — o navegador de quem usa baixa o código sempre. O que ele protegeria é
+  o histórico, as suítes de teste, a documentação e este arquivo. A proteção
+  contra cópia continua sendo a do parágrafo acima (a lei, as regras do
+  servidor e a chave restrita ao site).
+
 ## O aviso de saúde (`AVISO_SAUDE`, `AvisoSaude`)
 
 Pedido do dono (2026-10-29a): "cite que foi elaborado em cima dos estudos e
@@ -1399,6 +1433,8 @@ Treino-Livre/
 ├── COMECE-AQUI.md       ← como preparar uma máquina nova
 ├── vozes/               ← as falas gravadas do Monster, Run! e o roteiro delas
 ├── divulgacao/          ← o que o ChatGPT do dono lê para criar vídeos: o guia e o NOVIDADES
+├── material/            ← a oficina dos manuais: o conteúdo de cada público e os geradores
+├── manuais-dos-usuarios/ ← o que sai dela: PDF, PowerPoint e vídeo de cada público
 └── testes/              ← as 43 suítes, o servidor local e o LEIA-ME delas
 ```
 
@@ -1520,6 +1556,42 @@ Volta ao estado anterior e o Pages republica em um ou dois minutos. **Reverter
 primeiro, investigar depois**: enquanto se investiga, tem gente treinando com
 o app quebrado na mão.
 
+### As regras do Firebase sobem sozinhas (`firebase/publicar-regras.js`, 04/12/2026)
+
+Pedido do dono: "publique a versão atual do firebase automaticamente por mim".
+Até a v12, toda versão nova das regras pedia o ritual à mão no console — e
+**regra que fica para depois é regra que o app espera sem ter**: o painel passa
+a dizer "publique as regras versão N" e a função nova não grava calada.
+
+- **Como funciona**: `.github/workflows/firebase-regras.yml` roda a cada push
+  no `main` que mexe em `firebase/firestore.rules`, e também pelo
+  `workflow_dispatch` (dá para disparar do celular). Ele chama
+  `firebase/publicar-regras.js`, que assina um JWT com a conta de serviço
+  (`crypto` puro, sem SDK: o SDK do Firebase Admin seriam dezenas de MB para
+  duas chamadas REST), troca por um token de 1 h, cria o ruleset
+  (`firebaserules.googleapis.com`) e move o release `cloud.firestore`.
+- **Não é etapa de build** (ver *Restrições que moldam tudo*): não compila,
+  não gera arquivo, não toca no `index.html`. Apagando os dois arquivos, o app
+  publica igual — só volta o passo à mão.
+- **Não republica o que já está no ar**: compara o texto publicado com o
+  arquivo antes (o projeto tem limite de rulesets guardados).
+- **Ligado e conferido em 04/12/2026**: o dono criou a conta de serviço
+  `publicar-regras@treino-livre.iam.gserviceaccount.com` (papel Firebase Rules
+  Admin) e gravou o JSON no segredo. O primeiro disparo publicou as **regras
+  v14** (que levam a v13 e todas as anteriores), que estavam pendentes desde
+  30/11. Daí em diante nenhuma versão de regra precisa do console.
+- **Precisa do segredo `FIREBASE_SERVICE_ACCOUNT`** (o JSON da conta de
+  serviço, ou ele em base64), com o papel **Firebase Rules Admin** — que só
+  publica regras: não lê conta, não lê treino, não apaga nada. **Nunca suba o
+  JSON ao repositório.** O passo a passo do dono está em
+  `firebase/LEIA-ME.md`. Sem o segredo, o fluxo avisa e para, sem falhar.
+- **Uma sessão na nuvem não publica regras**: ela não tem credencial do projeto
+  do dono (é por isso que o CLAUDE.md sempre disse "o dono publica no
+  console"). O que ela faz é mexer no arquivo e empurrar: quem publica é o
+  Actions. **Não peça o token ao dono para publicar à mão daqui.**
+- O `conferir.yml` continua só lendo o repositório; este fluxo também
+  (`permissions: contents: read`).
+
 ### A regra que o Drive impõe
 
 **Um computador de cada vez.** O Drive sincroniza, não resolve conflito: duas
@@ -1534,6 +1606,54 @@ GitHub vira a verdade.
 
 **Se um dia o Drive bagunçar o `.git`**, não tente consertar: clone de novo do
 GitHub e siga daí.
+
+## Os manuais dos usuários (`material/`, `manuais-dos-usuarios/`, 04/12/2026)
+
+Pedido do dono: manual em PDF, apresentação em PowerPoint e vídeo narrado para
+cada público — treinadores, nutricionistas, donos de academia, quem usa o app
+sozinho — e, logo depois, "gere também esses mesmos arquivos para me ensinar,
+eu sou o dono do sistema". São **cinco públicos × três formatos**.
+
+- **O conteúdo mora num lugar só**: `material/perfis/<público>.js` tem os
+  capítulos do manual (texto, passos numerados, a nota de cada um) e os slides,
+  cada slide com **o texto que a narração fala**. Dos mesmos arquivos saem o
+  PDF, o PowerPoint (a narração vira a anotação do apresentador: quem apresenta
+  ao vivo nunca diverge do vídeo) e o vídeo. Mudou o app, muda ali e refaça os
+  três.
+- **O que o texto nunca diz** (as regras de *A defesa legal* e do topo deste
+  arquivo): "personal", "prescrição", "avaliação física", "liberado para
+  treinar", promessa de resultado, "grátis" sobre o app, "sem cadastro". A tela
+  de medidas chama-se "Medidas do aluno".
+- **O conteúdo saiu do código, não da memória**: um levantamento leu o
+  `index.html` e trouxe os textos exatos de cada tela (o cartão "🎓 Sou
+  profissional…", os números da carteira, "📍 Cheguei: fazer o check-in", os
+  quatro `MODOS_DONO`…). Rótulo citado nos manuais é rótulo que existe na tela.
+- **O PDF é HTML impresso pelo Chromium** (`gerar-pdf.js`), não uma biblioteca
+  de PDF: o app é HTML e CSS, e aqui vale o mesmo. A capa sangra numa `@page`
+  nomeada, sem margem.
+- **O vídeo é imagem parada com narração** (`gerar-video.js`): cada slide dura
+  a fala dele, os quadros são o mesmo desenho dos slides em 1920×1080 pelo
+  Chromium, e cinco minutos cabem em uns 7 MB. Gravar a apresentação rodando
+  exigiria o PowerPoint, que não existe aqui.
+- **A voz não é o Piper do app** (`narrar.js`): o único modelo de voz em
+  português que a sessão na nuvem alcança (`pt-br-edresson-low`) **não tem a
+  nasalização** — "não" sai "nao", "bem" sai "be" —, e num vídeo que ensina
+  isso quebra quase toda frase. A voz daqui é a do tradutor do Google em pt-BR,
+  um endereço público sem contrato (o mesmo que a gTTS usa). Serve para
+  treinamento; virando peça de venda em escala, o caminho é voz licenciada, e
+  **só esse arquivo muda**.
+- **Não é etapa de build** (ver *Restrições que moldam tudo*): não compila o
+  app, não gera arquivo que o `index.html` carregue e não entra no `sw.js`.
+  Apagando as duas pastas, o app publica igual — como a `testes/`.
+- `material/` é a oficina; `manuais-dos-usuarios/` é a prateleira, com uma
+  subpasta por público, porque é ela que o dono abre no Google Drive.
+  `organizar.js` copia de uma para a outra.
+- **O material do dono fica fora da prateleira** (decisão dele, 04/12/2026):
+  o repositório é público, e aquele manual ensina o painel de controle, a
+  cobrança e as chaves do sistema. O roteiro continua em `perfis/dono.js` e os
+  geradores o fazem como os outros, em `material/saida/dono/` (que o
+  `.gitignore` barra); de lá o dono copia para o Google Drive dele. **Não o
+  ponha em `manuais-dos-usuarios/`**: o `organizar.js` o pula de propósito.
 
 ## Arquivos
 

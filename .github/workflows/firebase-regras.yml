@@ -1,0 +1,43 @@
+# Publica as regras do Firestore sozinho, a cada push que mexe nelas.
+#
+# **Isto NAO e etapa de build do app.** Nada aqui compila, gera arquivo ou toca
+# no `index.html`: o GitHub Pages continua servindo os arquivos do repositorio
+# como sempre. Este fluxo so manda o conteudo de `firebase/firestore.rules`
+# para o Firestore, que e o passo que antes era feito a mao no console.
+#
+# Precisa do segredo FIREBASE_SERVICE_ACCOUNT (o JSON da conta de servico, ou
+# ele em base64). Sem o segredo, o fluxo avisa e para, sem falhar o commit:
+# o app continua funcionando com as regras que ja estao publicadas.
+name: Regras do Firebase
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "firebase/firestore.rules"
+      - "firebase/publicar-regras.js"
+      - ".github/workflows/firebase-regras.yml"
+  workflow_dispatch:
+
+# So le o repositorio: um passo comprometido nao consegue mudar nada aqui.
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Publicar as regras
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::warning::Sem o segredo FIREBASE_SERVICE_ACCOUNT: as regras NAO foram publicadas."
+            echo "Crie a conta de servico uma vez (firebase/LEIA-ME.md) e isto passa a rodar sozinho."
+            exit 0
+          fi
+          node firebase/publicar-regras.js

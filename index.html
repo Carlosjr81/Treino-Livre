@@ -3023,7 +3023,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-04a";
+const VERSAO_APP = "2026-12-04b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -8345,6 +8345,17 @@ const MODO_BOLSO = typeof location !== "undefined" && /[?&]modo=bolso\b/.test(lo
 // ?modo=corrida: o app Android abre esta página escondida para conduzir a
 // corrida do desafio com a tela travada (criarCorridaApp, CorridaService).
 const MODO_CORRIDA = typeof location !== "undefined" && /[?&]modo=corrida\b/.test(location.search);
+// ?modo=gps: o app Android abre esta página escondida para passar à página
+// visível o GPS do próprio Android (GpsService), quando o do Chrome falha.
+const MODO_GPSPONTE = typeof location !== "undefined" && /[?&]modo=gps\b/.test(location.search);
+// O app que tem o GpsService abre o site com gpsapp=1 (guardado, como o bolso)
+const GPS_APP = (() => {
+  try {
+    const m = typeof location !== "undefined" && location.search.match(/[?&]gpsapp=(\d+)/);
+    if (m) localStorage.setItem("treinolivre:gpsApp1", m[1]);
+    return parseInt(localStorage.getItem("treinolivre:gpsApp1")) || 0;
+  } catch (e) { return 0; }
+})();
 // O app que sabe conduzir a corrida abre o site com corrida=1 (guardado, como o bolso)
 const CORRIDA_APP = (() => {
   try {
@@ -25944,9 +25955,95 @@ function LegendaRitmo({ faixas, pedala }) {
 // apps já ligaram), entra quando o preciso está mudo há 10 s; (4) o erro só
 // aparece depois de 15 s sem posição (permissão negada, na hora); (5) tudo vai
 // para DIAG_GPS, que a tela mostra para o próximo relato dizer a causa.
+// ---- O GPS DO APP (2026-12-04b, pedido do dono: "atacando em todas as frentes")
+// Quando o Chrome não entrega a localização, o app Android lê o GPS direto do
+// Android (GpsService, que segue com a tela travada) e entrega as posições
+// por um tópico cifrado no retransmissor do Desafio (o mesmo canal e a mesma
+// chave AES-GCM do Jarvis no bolso): nada de localização em claro fora do
+// aparelho. O app publica as últimas 300 posições com retain, então a página
+// que dormiu com a tela travada recebe o que perdeu ao acordar. Cada ligada tem
+// uma sessão (s): mensagem retida de outra corrida é ignorada.
+const GPS_TOPICO = "treinolivre/gps/v1/";
+const GPS_PONTE = { ouvintes: [], sessao: "", sala: null, canal: "", ultimoT: 0, ultimaMsg: 0, pontos: 0, diag: null, estado: "", pedidoEm: 0, pararT: null };
+function salaGps(canal, id, aoMsg, aoEstado) {
+  return criarSalaAoVivo({ url: urlBroker(1), base: GPS_TOPICO, codigo: canal.split(".")[0], id: id, aoEstado: aoEstado || (() => {}), aoParticipante: aoMsg || (() => {}) });
+}
+function linkGpsApp(params) {
+  const q = Object.keys(params).filter((k) => params[k] !== undefined && params[k] !== null).map((k) => k + "=" + encodeURIComponent(params[k])).join("&");
+  return "intent://gps?" + q + "#Intent;scheme=treinolivre;package=" + PACOTE_ANDROID + ";S.browser_fallback_url=" + encodeURIComponent(LINK_APK) + ";end";
+}
+// o app novo, aberto pelo ícone (o navegador não tem como pedir o GPS ao app)
+function temGpsDoApp() { return !!(NO_APP_ANDROID && GPS_APP >= 1); }
+function gpsAppAoVivo() { return GPS_PONTE.ultimaMsg > 0 && Date.now() - GPS_PONTE.ultimaMsg < 20000; }
+// as posições que chegam do app, em ordem, uma vez cada
+function receberGpsApp(m) {
+  if (!m || m.s !== GPS_PONTE.sessao) return;
+  GPS_PONTE.ultimaMsg = Date.now();
+  if (m.dg && typeof m.dg === "object") GPS_PONTE.diag = m.dg;
+  const lista = Array.isArray(m.p) ? m.p : [];
+  lista.forEach((q) => {
+    if (!Array.isArray(q) || q.length < 4) return;
+    const t = +q[0], lat = +q[1], lng = +q[2], acc = +q[3];
+    if (!(t > GPS_PONTE.ultimoT) || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || !(acc > 0)) return;
+    GPS_PONTE.ultimoT = t;
+    GPS_PONTE.pontos++;
+    const pos = { coords: { latitude: lat, longitude: lng, accuracy: acc, altitude: q[4] === null || q[4] === undefined || !isFinite(+q[4]) ? null : +q[4] }, timestamp: t, ponte: true };
+    GPS_PONTE.ouvintes.slice().forEach((f) => { try { f(pos); } catch (e) { /* segue */ } });
+  });
+}
+// Um toque (Começar): liga o GpsService. O Chrome só abre o app com um gesto.
+function ligarGpsApp() {
+  if (!temGpsDoApp()) return false;
+  clearTimeout(GPS_PONTE.pararT);
+  const canal = canalBolso();
+  if (!canalBolsoValido(canal)) return false;
+  if (!GPS_PONTE.sala || GPS_PONTE.canal !== canal) {
+    if (GPS_PONTE.sala) try { GPS_PONTE.sala.fechar(); } catch (e) { /* segue */ }
+    GPS_PONTE.canal = canal;
+    GPS_PONTE.sessao = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    GPS_PONTE.ultimoT = 0; GPS_PONTE.pontos = 0; GPS_PONTE.diag = null; GPS_PONTE.ultimaMsg = 0;
+    GPS_PONTE.sala = salaGps(canal, "pag", (uid, msg) => {
+      if (uid !== "app" || !msg || !msg.c) return;
+      decifrarBolso(canal, msg).then(receberGpsApp).catch(() => {});
+    }, (e) => { GPS_PONTE.estado = e; });
+  }
+  GPS_PONTE.pedidoEm = Date.now();
+  try { window.location.href = linkGpsApp({ ca: canal, s: GPS_PONTE.sessao }); } catch (e) { return false; }
+  return true;
+}
+// Desligar não precisa de toque: a página manda "parar" pelo mesmo canal, e o
+// app confere a cada segundo.
+function pararGpsApp() {
+  const sala = GPS_PONTE.sala, canal = GPS_PONTE.canal, s = GPS_PONTE.sessao;
+  if (!sala) return;
+  cifrarBolso(canal, { s: s, parar: true, ts: Date.now() }).then((m) => { sala.publicar(m); }).catch(() => {});
+  setTimeout(() => { try { sala.fechar(); } catch (e) { /* segue */ } }, 4000);
+  GPS_PONTE.sala = null; GPS_PONTE.sessao = ""; GPS_PONTE.ultimaMsg = 0;
+}
+function ouvirGpsApp(f) {
+  GPS_PONTE.ouvintes.push(f);
+  clearTimeout(GPS_PONTE.pararT);
+  return () => {
+    GPS_PONTE.ouvintes = GPS_PONTE.ouvintes.filter((x) => x !== f);
+    // ninguém mais ouvindo (saiu da tela da rua): o app para em 8 s
+    if (!GPS_PONTE.ouvintes.length) { clearTimeout(GPS_PONTE.pararT); GPS_PONTE.pararT = setTimeout(() => { if (!GPS_PONTE.ouvintes.length) pararGpsApp(); }, 8000); }
+  };
+}
+// As telas que correm na rua (intervalado, Monster Run): o toque no começar liga o app
+function gpsAppAoComecar() { if (temGpsDoApp() && !gpsAppAoVivo()) ligarGpsApp(); }
+// Os atalhos do app para o que só se muda nos ajustes do Android
+function linkAjusteGps(acao) { return linkGpsApp({ acao: acao }); }
+function textoDiagApp() {
+  if (!temGpsDoApp() || !GPS_PONTE.sessao) return "";
+  const d = GPS_PONTE.diag;
+  return " · GPS do app: " + (gpsAppAoVivo() ? "ligado" : GPS_PONTE.ultimaMsg ? "sem notícias" : "esperando o app (" + (GPS_PONTE.estado || "conectando") + ")") +
+    ", " + GPS_PONTE.pontos + " posições" +
+    (d ? " · Localização " + (d.loc ? "ligada" : "DESLIGADA") + " · app: " + (d.fino ? "precisa" : d.aprox ? "aproximada" : "SEM permissão") +
+      " · Chrome: " + (d.cf ? "precisa" : d.ca ? "só aproximada" : "SEM permissão") + (d.sat !== undefined ? " · satélites " + d.sat : "") + (d.prov ? " · " + d.prov : "") : "");
+}
 const GPS_RELIGAR_MS = 60000;
 const GPS_ERRO_APOS_MS = 15000;
-const DIAG_GPS = { inicio: 0, erros: 0, ultimoErro: "", posicoes: 0, normais: 0, ultimaPos: 0, religadas: 0, permissao: "?", melhor: null };
+const DIAG_GPS = { inicio: 0, erros: 0, ultimoErro: "", posicoes: 0, normais: 0, app: 0, ultimaPos: 0, religadas: 0, permissao: "?", melhor: null };
 function conferirPermissaoGps() {
   try {
     if (navigator.permissions && navigator.permissions.query) {
@@ -25964,17 +26061,27 @@ function textoDiagGps() {
   const d = DIAG_GPS, agora = Date.now();
   const s = (t) => (t ? Math.round((agora - t) / 1000) + " s atrás" : "nunca");
   return "GPS: permissão " + d.permissao + " · ligado há " + (d.inicio ? Math.round((agora - d.inicio) / 1000) : 0) + " s" +
-    " · posições precisas " + d.posicoes + ", normais " + d.normais + " · última " + s(d.ultimaPos) +
+    " · posições precisas " + d.posicoes + ", normais " + d.normais + ", do app " + d.app + " · última " + s(d.ultimaPos) +
     (d.melhor !== null ? " · melhor precisão ±" + d.melhor + " m" : "") +
-    " · erros " + d.erros + (d.ultimoErro ? " (" + d.ultimoErro + ")" : "") + " · religadas " + d.religadas;
+    " · erros " + d.erros + (d.ultimoErro ? " (" + d.ultimoErro + ")" : "") + " · religadas " + d.religadas + textoDiagApp();
 }
 function vigiarGps(aoLer, aoErro, opcoes) {
   if (typeof navigator === "undefined" || !navigator.geolocation) { if (aoErro) aoErro({ code: 2, semGps: true }); return () => {}; }
   const geo = navigator.geolocation;
   let idAlta = null, idNormal = null, vivo = true;
-  let ultAlta = 0, ultQualquer = 0, ligadoEm = Date.now(), erroPendente = null, erroDado = false;
+  let ultAlta = 0, ultQualquer = 0, ligadoEm = Date.now(), erroPendente = null, erroDado = false, ultApp = 0;
+  // o GPS do app (GpsService): quando ele fala, o do Chrome fica quieto (os dois
+  // juntos fariam zigue-zague). Posição atrasada só vale para quem guarda o
+  // percurso (historico): as outras telas medem a velocidade de agora.
+  const largarApp = ouvirGpsApp((pos) => {
+    if (!vivo) return;
+    if (!(opcoes && opcoes.historico) && Date.now() - pos.timestamp > 5000) return;
+    ultApp = ultAlta = ultQualquer = Date.now(); DIAG_GPS.app++; anotar(pos);
+    erroPendente = null; erroDado = false;
+    aoLer(pos);
+  });
   DIAG_GPS.inicio = ligadoEm; DIAG_GPS.erros = 0; DIAG_GPS.ultimoErro = ""; DIAG_GPS.posicoes = 0; DIAG_GPS.normais = 0;
-  DIAG_GPS.ultimaPos = 0; DIAG_GPS.religadas = 0; DIAG_GPS.melhor = null;
+  DIAG_GPS.ultimaPos = 0; DIAG_GPS.religadas = 0; DIAG_GPS.melhor = null; DIAG_GPS.app = 0;
   conferirPermissaoGps();
   const anotar = (pos) => {
     const a = pos && pos.coords ? Math.round(pos.coords.accuracy) : null;
@@ -25999,13 +26106,13 @@ function vigiarGps(aoLer, aoErro, opcoes) {
     ligadoEm = Date.now();
     // sem timeout: o Chrome continua procurando, e quem decide religar é o relógio abaixo
     idAlta = geo.watchPosition((pos) => {
-      if (!vivo) return;
+      if (!vivo || Date.now() - ultApp < 10000) return;
       ultAlta = ultQualquer = Date.now(); DIAG_GPS.posicoes++; anotar(pos);
       erroPendente = null; erroDado = false;
       aoLer(pos);
     }, erro, { enableHighAccuracy: true, maximumAge: 0 });
     idNormal = geo.watchPosition((pos) => {
-      if (!vivo) return;
+      if (!vivo || Date.now() - ultApp < 10000) return;
       ultQualquer = Date.now(); DIAG_GPS.normais++; anotar(pos);
       // só entra quando o preciso está mudo: os dois juntos fariam zigue-zague
       if (Date.now() - ultAlta < 10000) return;
@@ -26028,7 +26135,7 @@ function vigiarGps(aoLer, aoErro, opcoes) {
     else if (!erroDado && !ultQualquer && agora - ligadoEm >= GPS_ERRO_APOS_MS * 2) { erroDado = true; if (aoErro) aoErro({ code: 3 }); }
     if (agora - desde >= GPS_RELIGAR_MS && DIAG_GPS.ultimoErro.indexOf("código 1") !== 0) { DIAG_GPS.religadas++; ligar(); }
   }, 2000);
-  return () => { vivo = false; clearInterval(relogio); parar(); };
+  return () => { vivo = false; clearInterval(relogio); parar(); largarApp(); };
 }
 function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, onSalvar, onVoltar, historico,
   bpm, onConectarCardio, corredor, onPainel, onZumbi, onIntervalado, onDesafio }) {
@@ -26131,7 +26238,9 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   const lerRef = useRef(() => {});
   lerRef.current = (pos, grossa) => {
     const c = pos.coords;
-    const p = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, alt: c.altitude === null || c.altitude === undefined ? null : c.altitude, t: Date.now() };
+    const p = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, alt: c.altitude === null || c.altitude === undefined ? null : c.altitude, t: pos.ponte ? Math.min(Date.now(), pos.timestamp) : Date.now() };
+    // a posição do app que chegou atrasada (a página dormiu) não vale antes do Começar
+    if (pos.ponte && faseRef.current === "rodando" && p.t < inicio.current) return;
     // a posição rápida pela rede só põe o mapa no lugar: não vale como ponto
     if (grossa) { if (!leitura.current) { desenharPosicao(p); if (!local) procurarLugar(p, 0); } return; }
     leitura.current = p;
@@ -26182,7 +26291,10 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   useEffect(() => vigiarGps((pos, grossa) => lerRef.current(pos, grossa), (e) => {
     if (e.semGps) { setErroGps("Este navegador não tem acesso ao GPS."); return; }
     if (!leitura.current || e.code === 1) setErroGps(textoErroGps(e));
-  }, { rapida: true }), [tentativaGps]);
+  }, { rapida: true, historico: true }), [tentativaGps]);
+  // o diagnóstico e o estado do GPS do app mudam sem posição nova: redesenha a cada 2 s
+  const [, setDiagT] = useState(0);
+  useEffect(() => { const iv = setInterval(() => setDiagT((n) => n + 1), 2000); return () => clearInterval(iv); }, []);
 
   // o relógio corre entre um ponto e outro
   useEffect(() => {
@@ -26248,6 +26360,8 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     lugares.current = { ruas: [], bairros: [] };
     inicio.current = Date.now();
     if (linhaRef.current) linhaRef.current.setLatLngs([]);
+    // no app: liga também o GPS do próprio Android (segue com a tela travada)
+    if (temGpsDoApp()) ligarGpsApp();
     setAviso(!p0 ? "Começou! O GPS ainda está procurando você: o tempo já conta, e a distância entra assim que ele achar (em lugar aberto, poucos segundos)."
       : p0.acc > ROTA_PRECISAO_MAX ? "O GPS ainda está impreciso (±" + Math.round(p0.acc) + " m). Os primeiros metros podem ficar de fora." : "");
     setSeguir(true);
@@ -26328,7 +26442,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     }
     return out;
   };
-  const salvar = () => onSalvar(montarRegistro(), pts.current);
+  const salvar = () => { pararGpsApp(); onSalvar(montarRegistro(), pts.current); };
 
   // "Jarvis, pausa", "continua", "como estou", "encerra": com as mãos ocupadas
   // e o celular no braço, é a voz que conduz. Mesmo ponteiro da aula guiada.
@@ -26431,8 +26545,31 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
             {erroGps || (gps === null ? "Ligando o GPS..." : "GPS: precisão de ±" + gps + " m" + (gps > ROTA_PRECISAO_MAX ? " — ainda impreciso" : ""))}
             {fase === "rodando" && !pts.current.length ? " · ⏳ esperando a primeira posição" : ""}
           </div>
+          {temGpsDoApp() && GPS_PONTE.sessao && (
+            <div style={{ fontSize: 11, marginTop: 3, color: gpsAppAoVivo() ? "var(--ok)" : "var(--cinza2)" }}>
+              📡 GPS do app: {gpsAppAoVivo() ? "ligado (segue com a tela travada)" : GPS_PONTE.ultimaMsg ? "sem notícias do app" : "ligando…"}
+            </div>
+          )}
+          {NO_APP_ANDROID && !temGpsDoApp() && erroGps && !leitura.current && (
+            <a href={linkAtualizarCelular()} style={{ display: "block", marginTop: 6, fontSize: 12, color: "var(--marca)", fontWeight: 700 }}>⬇ Atualize o app: a versão nova usa o GPS do próprio celular, sem depender do Chrome</a>
+          )}
+          {!NO_APP_ANDROID && EH_ANDROID && erroGps && !leitura.current && (
+            <a href={LINK_APK} style={{ display: "block", marginTop: 6, fontSize: 12, color: "var(--marca)", fontWeight: 700 }}>⬇ Baixe o app Android: ele usa o GPS do próprio celular, sem depender do Chrome, e segue com a tela travada</a>
+          )}
           {erroGps && !leitura.current && (
             <div style={{ marginTop: 6 }}>
+              {GPS_PONTE.diag && (!GPS_PONTE.diag.loc || !GPS_PONTE.diag.cf) && (
+                <div style={{ fontSize: 12, color: "var(--obs)", fontWeight: 700, lineHeight: 1.45, marginBottom: 6 }}>
+                  {!GPS_PONTE.diag.loc ? "⚠ A Localização do celular está desligada: toque em 📍 Ligar a Localização." : GPS_PONTE.diag.ca ? "⚠ O Chrome está só com a localização APROXIMADA: toque em ⚙ Permissões do Chrome › Localização e ligue \"Usar localização precisa\"." : "⚠ O Chrome está SEM permissão de localização: toque em ⚙ Permissões do Chrome › Localização › Permitir durante o uso."}
+                </div>
+              )}
+              {temGpsDoApp() && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                  {!gpsAppAoVivo() && <button onClick={() => ligarGpsApp()} style={{ ...S.btnGhost, flex: "1 1 100%", fontSize: 12.5, fontWeight: 800, padding: "8px", color: "var(--ok)", borderColor: "var(--ok)" }}>📡 Usar o GPS do app (sem depender do Chrome)</button>}
+                  <a href={linkAjusteGps("localizacao")} style={{ ...S.btnGhost, flex: 1, fontSize: 12, padding: "7px", textAlign: "center", textDecoration: "none" }}>📍 Ligar a Localização</a>
+                  <a href={linkAjusteGps("chrome")} style={{ ...S.btnGhost, flex: 1, fontSize: 12, padding: "7px", textAlign: "center", textDecoration: "none" }}>⚙ Permissões do Chrome</a>
+                </div>
+              )}
               {fase !== "preparo" && <button onClick={() => { setErroGps(""); setTentativaGps((n) => n + 1); }} style={{ ...S.btnGhost, width: "100%", fontSize: 12.5, fontWeight: 700, padding: "7px" }}>🔄 Procurar o GPS de novo</button>}
               <div style={{ fontSize: 10.5, color: "var(--cinza2)", marginTop: 6, lineHeight: 1.45 }}>{textoDiagGps()}</div>
               <button onClick={() => { try { navigator.clipboard.writeText("Treino Livre " + VERSAO_APP + " · " + textoDiagGps() + " · " + navigator.userAgent); setAviso("Detalhe do GPS copiado: cole na mensagem para o suporte."); } catch (e) { /* segue */ } }}
@@ -27983,6 +28120,7 @@ function TelaZumbi({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onVivo
   };
   const comecar = () => {
     if (erros.length || plano.erro) return;
+    if (cfgFinal.fonte === "gps") gpsAppAoComecar();
     motor.current = criarMotorZumbi(cfgFinal, plano);
     // a história: a escolhida, ou sorteada sem repetir a última
     let ultima = null;
@@ -28962,6 +29100,7 @@ function TelaIntervalado({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, 
 
   const comecar = () => {
     if (plano.erro) return;
+    if (!esteira) gpsAppAoComecar();
     sessao.current = criarSessaoIntervalado(plano);
     meta.current = { id: "iv-" + Date.now(), inicio: new Date().toISOString(), pausadoMs: 0, pausaDesde: null, seg: 0 };
     pts.current = [];
@@ -49283,6 +49422,43 @@ if (MODO_BOLSO) {
     },
   };
 }
+// ?modo=gps: o GpsService chama de fora, a cada posição e a cada segundo
+if (MODO_GPSPONTE) {
+  let canal = "", sessao = "", sala = null, pontos = [], parar = false, pubEm = 0, novos = false, diag = null;
+  const publicar = () => {
+    if (!sala || !canal) return;
+    pubEm = Date.now(); novos = false;
+    cifrarBolso(canal, { s: sessao, p: pontos, dg: diag, ts: Date.now() }).then((m) => { if (sala) sala.publicar(m); }).catch(() => {});
+  };
+  window.gpsPonte = {
+    iniciar(ca, s) {
+      if (!canalBolsoValido(ca)) return "erro";
+      if (sala) try { sala.fechar(); } catch (e) { /* segue */ }
+      canal = ca; sessao = String(s || "").slice(0, 24); pontos = []; parar = false;
+      sala = salaGps(canal, "app", (uid, msg) => {
+        if (uid !== "pag" || !msg || !msg.c) return;
+        decifrarBolso(canal, msg).then((m) => { if (m && m.s === sessao && m.parar) parar = true; }).catch(() => {});
+      });
+      return "ok";
+    },
+    ponto(lat, lng, acc, alt, t) {
+      const r = (x, n) => Math.round(x * n) / n;
+      pontos.push([Math.round(+t), r(+lat, 1e6), r(+lng, 1e6), r(+acc, 10), alt === null || alt === undefined || !isFinite(+alt) ? null : r(+alt, 10)]);
+      if (pontos.length > 300) pontos.splice(0, pontos.length - 300);
+      novos = true;
+      if (Date.now() - pubEm >= 2000) publicar();
+      return "";
+    },
+    diag(j) { try { diag = JSON.parse(j); } catch (e) { /* segue */ } return ""; },
+    tick() {
+      if (sala) sala.manter();
+      if (novos && Date.now() - pubEm >= 2000) publicar();
+      else if (!novos && Date.now() - pubEm >= 10000) publicar();   // o diagnóstico chega mesmo sem posição
+      return JSON.stringify({ parar: parar, conectado: !!(sala && sala.conectado), n: pontos.length });
+    },
+    fechar() { if (sala) try { sala.fechar(); } catch (e) { /* segue */ } sala = null; return ""; },
+  };
+}
 // ?modo=corrida: o app chama de fora, a cada segundo e a cada leitura do GPS
 if (MODO_CORRIDA) {
   let motorCorrida = null;
@@ -50403,7 +50579,7 @@ function Porteiro({ children }) {
   // eslint-disable-next-line
   }, [ligado, fase === "entrar"]);
 
-  if (MODO_OCULOS || MODO_BOLSO || MODO_CORRIDA) { CONTA_ATUAL = null; return children; }
+  if (MODO_OCULOS || MODO_BOLSO || MODO_CORRIDA || MODO_GPSPONTE) { CONTA_ATUAL = null; return children; }
   const aceitar = (de) => { gravarAceiteTermos(Date.now(), de); setAceito(true); if (ligado) registrarAceite(true); };
   if (!ligado) { CONTA_ATUAL = null; return !aceito ? <TelaAceiteTermos onAceitar={aceitar} /> : !prontoSaude ? <TelaProntidao onPronto={() => setProntoSaude(true)} /> : children; }
   const s = lerSessaoConta();
@@ -55170,7 +55346,7 @@ function CopiaNaoOficial({ moldura }) {
 const NUMA_MOLDURA = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
 const FORA_DO_OFICIAL = (() => { try { return !origemOficial(location.hostname); } catch (e) { return false; } })();
 ReactDOM.createRoot(document.getElementById("root")).render(NUMA_MOLDURA || FORA_DO_OFICIAL ? <CopiaNaoOficial moldura={NUMA_MOLDURA} />
-  : MODO_OCULOS ? <TelaOculosNativa /> : MODO_BOLSO || MODO_CORRIDA ? <div /> : <Porteiro><TreinoLivre /></Porteiro>);
+  : MODO_OCULOS ? <TelaOculosNativa /> : MODO_BOLSO || MODO_CORRIDA || MODO_GPSPONTE ? <div /> : <Porteiro><TreinoLivre /></Porteiro>);
 
 // Modo offline: depois da primeira visita, o app abre mesmo sem internet.
 // (localhost entra na lista para dar pra testar o modo offline antes de publicar)

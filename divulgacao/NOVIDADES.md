@@ -16,6 +16,39 @@
 
 ---
 
+## 2026-12-04b — No app Android, a corrida na rua usa o GPS do próprio celular (e segue com a tela travada)
+
+**Em uma frase:** no app Android, a corrida e a caminhada na rua passam a medir
+a distância pelo GPS do próprio celular, sem depender do Chrome, e continuam
+medindo com a tela travada no bolso.
+
+**O que mudou:**
+- 📡 **GPS do app:** ao tocar em Começar, o app Android liga o GPS do próprio
+  celular. Se o Chrome não entregar a localização, a distância vem do app.
+- 🔒 Funciona com a tela travada: o que foi medido com a tela apagada entra
+  no percurso quando a tela volta.
+- 🩺 O app confere sozinho se a Localização do celular está ligada e se o
+  Chrome tem a "localização precisa", e diz o que fazer, com os botões
+  "📍 Ligar a Localização" e "⚙ Permissões do Chrome".
+- Também no Intervalado e no Monster, Run! na rua.
+- Quem usa pelo navegador do Android vê o convite para baixar o app.
+
+**Por que importa para quem treina:** correr com o celular no bolso, a tela
+travada e a distância contando é o que todo corredor espera.
+
+**Como usar:** atualize o app Android (o app se atualiza sozinho, ou Ajustes ›
+atualizar). Início › 🗺 Corrida na rua › Começar. Na primeira vez, o celular
+pede a permissão de localização para o Treino Livre: toque em "Permitir" e,
+se aparecer, "Localização precisa".
+
+**Ideias de vídeo:** começar a corrida, travar a tela, guardar no bolso, e no
+fim mostrar o percurso inteiro desenhado no mapa.
+
+**Não prometer:** funcionar no iPhone com a tela travada (só no app Android),
+nem precisão em túnel ou lugar fechado.
+
+---
+
 ## 2026-12-04a — O GPS da corrida e da caminhada na rua acha você de verdade
 
 **Em uma frase:** quem ficava em "esperando a primeira posição" na corrida de

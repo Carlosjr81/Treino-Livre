@@ -27,10 +27,10 @@ const b64UrlParaPadrao = (s) => s.replace(/-/g, "+").replace(/_/g, "/");
 const semAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 eval(pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
   pedaco("// ---------------- JARVIS BODY BALANCE: AS CONTAS", "// ---------------- FIM DO BODY BALANCE") +
-  "const ROTA_PRECISAO_MAX = 35;\n" + pedaco("const GPS_RELIGAR_MS", "function TelaPercurso(") +
+  "const ROTA_PRECISAO_MAX = 35; const NO_APP_ANDROID = false, GPS_APP = 0, PACOTE_ANDROID = 'br.com.treinolivre.app', LINK_APK = 'x';\n" + pedaco("const GPS_TOPICO", "function TelaPercurso(") +
   "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
   " minutosParaGastar, compensacaoDeHoje, planoCompensacao, tendenciaPeso, gastoPeloCorpo, faseReal, sonoDoDia, conselhoSono, resumoDias, itensDoPrato, itemDeAlimento, quantidadeComida, itemEditado, plUnidade, abreEmUnidades, contasDoBalance, resumoBalanceDia, SUBSTANCIAS_PREPARO, prontidaoCorpo," +
-  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, textoDiagGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso };");
+  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, textoDiagGps, GPS_PONTE, receberGpsApp, linkGpsApp, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso };");
 const B = globalThis.B;
 B.semAcentoT = (t) => semAcento(t);
 
@@ -234,6 +234,27 @@ console.log("--- o vigia do GPS (2026-12-04a) ---");
   teste("permissão negada avisa na hora", [1], erros);
   andar(70);
   teste("e não fica religando", 2, ligou);
+  // o GPS do app: as posições chegam pela ponte, em ordem, uma vez cada
+  watches.length = 0; lidos = []; ligou = 0;
+  const pararP = B.vigiarGps((p) => lidos.push([p.coords.accuracy, !!p.ponte, p.timestamp]), () => {}, { historico: true });
+  B.GPS_PONTE.sessao = "s1";
+  B.receberGpsApp({ s: "outra", p: [[agora - 1000, -23.5, -46.6, 5, 800]] });
+  teste("mensagem retida de outra corrida é ignorada", 0, lidos.length);
+  B.receberGpsApp({ s: "s1", p: [[agora - 30000, -23.5, -46.6, 5, 800], [agora - 29000, -23.5001, -46.6, 6, null], [agora - 29000, -23.5, -46.6, 6, null], [agora, 999, -46.6, 5, null]] });
+  teste("a do app entra, atrasada também (o percurso guarda), sem repetir nem coordenada absurda", [[5, true, agora - 30000], [6, true, agora - 29000]], lidos);
+  B.receberGpsApp({ s: "s1", p: [[agora - 30000, -23.5, -46.6, 5, 800], [agora - 29000, -23.5001, -46.6, 6, null], [agora + 1000, -23.5002, -46.6, 4, 801]] });
+  teste("a mesma lista de novo só traz a nova", 3, lidos.length);
+  watches[0].ok(pos(7));
+  teste("com o app falando, o Chrome fica quieto (sem zigue-zague)", 3, lidos.length);
+  pararP();
+  const pararQ = B.vigiarGps((p) => lidos.push(p.timestamp), () => {});
+  B.receberGpsApp({ s: "s1", p: [[agora + 2000, -23.5, -46.6, 5, null]] });
+  agora += 10000;
+  B.receberGpsApp({ s: "s1", p: [[agora - 7000, -23.5, -46.6, 5, null]] });
+  teste("(ela chegou à ponte)", agora - 7000, B.GPS_PONTE.ultimoT);
+  teste("nas telas da velocidade de agora, a atrasada fica de fora", 4, lidos.length);
+  pararQ();
+  teste("o link do app", true, /^intent:\/\/gps\?ca=x&s=y#Intent;scheme=treinolivre;package=br\.com\.treinolivre\.app;/.test(B.linkGpsApp({ ca: "x", s: "y" })));
   Date.now = nowOrig;
 }
 teste("as mensagens dizem o que fazer", true, /Permissões/.test(B.textoErroGps({ code: 1 })) && /Localização ligada/.test(B.textoErroGps({ code: 2 })) && /localização precisa/.test(B.textoErroGps({ code: 2 })) && /Pode começar/.test(B.textoErroGps({ code: 3 })));

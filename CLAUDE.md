@@ -3482,6 +3482,33 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   seguinte é o GPS do próprio app (o do `CorridaService`). No navegador:
   o "indisponível" logo no começo não religou (2 ligados, 0 limpos) e a posição
   entrou quando chegou. **Não validado num celular.**
+- **O GPS do app** (`GpsService`, `GpsActivity`, `MODO_GPSPONTE`,
+  `GPS_PONTE`, `ligarGpsApp`, `pararGpsApp`, `receberGpsApp`,
+  2026-12-04b, pedido do dono: "faça tudo que for possível supondo que tudo
+  possa dar errado, atacando em todas as frentes"). No app Android novo
+  (`gpsapp=1` no endereço, `GPS_APP`), o Começar do percurso (e do
+  intervalado e do Monster Run na rua, `gpsAppAoComecar`) chama
+  `treinolivre://gps?ca=&s=`: o `GpsService` (serviço de localização,
+  segue com a tela travada; GPS_PROVIDER e NETWORK_PROVIDER) passa cada posição
+  a uma página escondida `?modo=gps`, que publica as últimas 300 cifradas
+  (o canal e a chave do bolso, `canalBolso`) com retain no tópico
+  `treinolivre/gps/v1/<canal>/app`. A página visível assina
+  (`salaGps`, id "pag"), decifra, ignora outra sessão (`s`) e entrega
+  as novas, em ordem, aos ouvintes do `vigiarGps`: com o app falando
+  (10 s), o Chrome fica quieto; a posição atrasada (a página dormiu) só vale
+  com `historico: true` (o percurso, que usa a hora dela e ignora o que é de
+  antes do Começar). Desligar não precisa de toque: a página publica `parar`
+  (ao salvar, ou 8 s depois de a última tela de rua sair), e o serviço confere
+  a cada segundo; também pelo "Parar o GPS" da notificação e em 5 h. O app
+  manda o diagnóstico (`dg`: Localização ligada, permissões do app e **do
+  Chrome** por `packageManager.checkPermission`, satélites, provedor), que a
+  tela mostra com "📍 Ligar a Localização" e "⚙ Permissões do Chrome"
+  (`treinolivre://gps?acao=localizacao|chrome`). O manifesto ganhou o Chrome
+  no `<queries>`. App antigo vê "Atualize o app"; navegador do Android, o link
+  do APK. No navegador, numa página só, com o Chrome sempre "indisponível", um
+  retransmissor de mentira e um "app" de mentira: 22 posições, 0,1 km, e o
+  diagnóstico dizendo "Chrome: só aproximada"; a página `?modo=gps` conecta
+  e publica. **Não validado num celular** (o APK é montado pelo Actions).
 - **A rota vai para o IndexedDB** (`guardarRota`, chave `rota-<id>`, a loja das
   fotos), no formato de linha do Google Maps (`compactarRota`): uma hora cabe em
   uns 20 KB. O resumo (km, tempo, ritmo, parciais, subida, ruas, bairros) vai em

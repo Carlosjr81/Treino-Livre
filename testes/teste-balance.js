@@ -27,10 +27,10 @@ const b64UrlParaPadrao = (s) => s.replace(/-/g, "+").replace(/_/g, "/");
 const semAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 eval(pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
   pedaco("// ---------------- JARVIS BODY BALANCE: AS CONTAS", "// ---------------- FIM DO BODY BALANCE") +
-  pedaco("const GPS_ESPERA_MS", "function TelaPercurso(") +
+  "const ROTA_PRECISAO_MAX = 35;\n" + pedaco("const GPS_RELIGAR_MS", "function TelaPercurso(") +
   "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
   " minutosParaGastar, compensacaoDeHoje, planoCompensacao, tendenciaPeso, gastoPeloCorpo, faseReal, sonoDoDia, conselhoSono, resumoDias, itensDoPrato, itemDeAlimento, quantidadeComida, itemEditado, plUnidade, abreEmUnidades, contasDoBalance, resumoBalanceDia, SUBSTANCIAS_PREPARO, prontidaoCorpo," +
-  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso };");
+  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, textoDiagGps, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso };");
 const B = globalThis.B;
 B.semAcentoT = (t) => semAcento(t);
 
@@ -187,33 +187,56 @@ teste("diz que não substitui o nutricionista (Lei 8.234/1991)", true, /nutricio
 teste("tem o aviso de saúde", true, telaBal.indexOf("<AvisoSaude />") >= 0);
 teste("as fontes citadas", true, B.FONTES_BALANCE.length >= 10 && B.FONTES_BALANCE.some((f) => /Mifflin/.test(f)) && B.FONTES_BALANCE.some((f) => /Helms/.test(f)));
 
-console.log("--- o vigia do GPS ---");
-const relogios = [];
-global.setTimeout = (f, ms) => { relogios.push({ f, ms }); return relogios.length; };
-global.clearTimeout = () => {};
-let ligou = 0, limpou = 0, erros = [];
-Object.defineProperty(globalThis, "navigator", { configurable: true, value: { geolocation: {
-  watchPosition(ok, erro) { ligou++; relogios.push({ f: () => erro({ code: 3 }), ms: 0, erro: true }); return ligou; },
-  clearWatch() { limpou++; },
-  getCurrentPosition() {},
-} } });
-const parar = B.vigiarGps(() => {}, (e) => erros.push(e.code));
-// o primeiro timeout: avisa e religa em 3 s
-relogios.shift().f();
-teste("o GPS demorou: avisa a causa", [3], erros);
-const religa = relogios.shift();
-teste("e religa sozinho em 3 s", 3000, religa.ms);
-religa.f();
-teste("religou (2 vigias, o primeiro limpo)", [2, 1], [ligou, limpou]);
-parar();
-teste("parar limpa o vigia", 2, limpou);
-let negado = 0;
-global.navigator.geolocation.watchPosition = (ok, erro) => { negado++; relogios.push({ f: () => erro({ code: 1 }) }); return 9; };
-relogios.length = 0;
-B.vigiarGps(() => {}, () => {});
-relogios.shift().f();
-teste("permissão negada não fica religando", [1, 0], [negado, relogios.length]);
-teste("as mensagens dizem o que fazer", true, /Permissões/.test(B.textoErroGps({ code: 1 })) && /Localização está ligada/.test(B.textoErroGps({ code: 2 })) && /Pode começar/.test(B.textoErroGps({ code: 3 })));
+console.log("--- o vigia do GPS (2026-12-04a) ---");
+{
+  let agora = 1e9;
+  const nowOrig = Date.now;
+  Date.now = () => agora;
+  const ints = [];
+  global.setInterval = (f) => { ints.push(f); return ints.length; };
+  global.clearInterval = () => {};
+  let ligou = 0, limpou = 0, erros = [], lidos = [];
+  const watches = [];
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { geolocation: {
+    watchPosition(ok, erro, op) { ligou++; watches.push({ ok, erro, op }); return ligou; },
+    clearWatch() { limpou++; },
+    getCurrentPosition() {},
+  } } });
+  const andar = (s) => { for (let i = 0; i < s / 2; i++) { agora += 2000; ints[ints.length - 1](); } };
+  const pos = (acc) => ({ coords: { latitude: -23.5, longitude: -46.6, accuracy: acc, altitude: null } });
+  const parar = B.vigiarGps((p, grossa) => lidos.push([p.coords.accuracy, !!grossa]), (e) => erros.push(e.code));
+  teste("liga dois vigias: o preciso e o normal", [2, true, false], [ligou, watches[0].op.enableHighAccuracy, watches[1].op.enableHighAccuracy]);
+  teste("o preciso não tem prazo (quem religa é o relógio)", undefined, watches[0].op.timeout);
+  watches[0].erro({ code: 2, message: "Location not available" });
+  teste("o 'indisponível' do começo não vira erro na hora", [], erros);
+  andar(10);
+  teste("nem religa: o GPS continua procurando", [2, 0], [ligou, limpou]);
+  andar(6);
+  teste("15 s sem posição: aí avisa a causa", [2], erros);
+  andar(50);
+  teste("60 s sem posição nenhuma: religa uma vez", [4, 2], [ligou, limpou]);
+  teste("o diagnóstico conta o erro e a religada", true, /código 2: Location not available/.test(B.textoDiagGps()) && /religadas 1/.test(B.textoDiagGps()));
+  watches[2].ok(pos(8));
+  teste("a posição do preciso entra", [[8, false]], lidos);
+  agora += 3000;
+  watches[3].ok(pos(20));
+  teste("o normal fica quieto enquanto o preciso responde", 1, lidos.length);
+  agora += 12000;
+  watches[3].ok(pos(20));
+  watches[3].ok(pos(300));
+  teste("preciso mudo há 10 s: o normal entra (o impreciso só põe o mapa)", [[20, false], [300, true]], lidos.slice(1));
+  parar();
+  teste("parar limpa os dois", 4, limpou);
+  // permissão negada: avisa na hora e não religa
+  watches.length = 0; erros = []; ligou = 0;
+  B.vigiarGps(() => {}, (e) => erros.push(e.code));
+  watches[0].erro({ code: 1 });
+  teste("permissão negada avisa na hora", [1], erros);
+  andar(70);
+  teste("e não fica religando", 2, ligou);
+  Date.now = nowOrig;
+}
+teste("as mensagens dizem o que fazer", true, /Permissões/.test(B.textoErroGps({ code: 1 })) && /Localização ligada/.test(B.textoErroGps({ code: 2 })) && /localização precisa/.test(B.textoErroGps({ code: 2 })) && /Pode começar/.test(B.textoErroGps({ code: 3 })));
 
 // ---- porções × vezes no dia, e os gramas da balança (2026-11-25f)
 {

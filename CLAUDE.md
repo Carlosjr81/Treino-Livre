@@ -3343,6 +3343,25 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   fechado) e há "🔄 Procurar o GPS de novo". O mesmo vigia está nos quatro.
   Coberto em `teste-balance.js`; no navegador, com um GPS de mentira que
   demora: religou 3 vezes, o Começar iniciou e a distância entrou depois.
+- **O vigia não religa mais a cada erro** (`GPS_RELIGAR_MS`, `DIAG_GPS`,
+  `textoDiagGps`, 2026-12-04a, relato de usuários com print: "esperando a
+  primeira posição" e "o celular não está entregando a localização" por
+  minutos). O de 25a religava o GPS 3 s depois de CADA erro, e o Chrome do
+  Android manda "posição indisponível" (código 2) enquanto o GPS ainda procura
+  o satélite: a busca recomeçava sem parar e nunca achava. Hoje o watch fica
+  ligado com erro e tudo, sem `timeout`; só religa com 60 s sem posição
+  nenhuma (permissão negada, nunca); um segundo watch de precisão normal
+  (`enableHighAccuracy: false`) entra quando o preciso está mudo há 10 s (o
+  que passa de 35 m só põe o mapa); o erro só aparece depois de 15 s sem
+  posição (a permissão negada, na hora). Na tela, "🔄 Procurar o GPS de novo"
+  também correndo, a linha do diagnóstico (permissão, posições, erros com a
+  mensagem do Chrome, religadas) e "📋 Copiar o detalhe do GPS": **o próximo
+  relato diz a causa**. Se o diagnóstico mostrar posições 0 e normais 0 com a
+  permissão "granted", o Chrome não está recebendo nada do Android (permissão
+  do Chrome, localização precisa, economia de bateria no Xiaomi), e o caminho
+  seguinte é o GPS do próprio app (o do `CorridaService`). No navegador:
+  o "indisponível" logo no começo não religou (2 ligados, 0 limpos) e a posição
+  entrou quando chegou. **Não validado num celular.**
 - **A rota vai para o IndexedDB** (`guardarRota`, chave `rota-<id>`, a loja das
   fotos), no formato de linha do Google Maps (`compactarRota`): uma hora cabe em
   uns 20 KB. O resumo (km, tempo, ritmo, parciais, subida, ruas, bairros) vai em

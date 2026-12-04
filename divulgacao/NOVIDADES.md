@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-12-04a — O GPS da corrida e da caminhada na rua acha você de verdade
+
+**Em uma frase:** quem ficava em "esperando a primeira posição" na corrida de
+rua passa a ver o GPS achar e a distância contar.
+
+**O que mudou:**
+- O app parou de recomeçar a busca do GPS a cada poucos segundos: o celular
+  avisa "localização indisponível" enquanto ainda procura o satélite, e o app
+  lia isso como erro e começava tudo de novo, sem deixar o GPS terminar.
+- Quando o GPS preciso demora, o app usa também a localização normal do
+  celular (Wi-Fi, rede e o GPS que outros apps já ligaram); a que for precisa
+  o bastante já conta distância.
+- O aviso de problema só aparece depois de 15 segundos sem posição, e diz o
+  que conferir: Localização ligada, o Chrome com "localização precisa" e, no
+  Xiaomi, a economia de bateria do Chrome.
+- "🔄 Procurar o GPS de novo" também no meio da corrida, e "📋 Copiar o
+  detalhe do GPS" para mandar ao suporte.
+
+**Por que importa para quem treina:** a corrida e a caminhada na rua só valem
+com a distância medida. Sair para correr e voltar com zero quilômetro tira a
+vontade de usar.
+
+**Como usar:** Início › 🗺 Corrida na rua › Começar. De preferência em lugar
+aberto: o tempo já conta, e a distância entra quando o GPS achar.
+
+**Ideias de vídeo:** "saí de casa, toquei em Começar e em segundos o mapa já
+me seguia"; o percurso desenhado no mapa no fim da corrida.
+
+**Não prometer:** precisão perfeita em qualquer lugar (prédio alto, túnel e
+lugar fechado atrapalham qualquer GPS) nem que funcione com a Localização do
+celular desligada.
+
+---
+
 ## 2026-11-30g — Para treinadores, nutricionistas e academias: mensalidade, contrato e medidas dos alunos (área dos profissionais)
 
 **Em uma frase:** o profissional e a academia controlam a mensalidade de cada

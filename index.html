@@ -3023,7 +3023,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-30g";
+const VERSAO_APP = "2026-12-04a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -25933,34 +25933,102 @@ function LegendaRitmo({ faixas, pedala }) {
 // Android pode largar o watch depois de um timeout), pede uma posição rápida
 // pela rede para o mapa aparecer logo (marcada como "grossa": não entra no
 // percurso, o filtro de 35 m já a recusaria), e diz o motivo de cada falha.
-const GPS_ESPERA_MS = 45000;
+// O vigia de 2026-12-04a (relato dos usuários, com print: "esperando a primeira
+// posição" por minutos, e "o celular não está entregando a localização"). O de
+// 25a religava o GPS 3 s depois de CADA erro, e o Chrome do Android manda
+// "posição indisponível" (código 2) enquanto o GPS ainda procura o satélite:
+// a busca recomeçava do zero a cada poucos segundos e nunca achava. Hoje:
+// (1) o watch fica ligado com erro e tudo (o Chrome continua mandando posições
+// depois de um erro); (2) só religa se passar 60 s sem posição nenhuma;
+// (3) um segundo watch, de precisão normal (rede, Wi-Fi e o GPS que outros
+// apps já ligaram), entra quando o preciso está mudo há 10 s; (4) o erro só
+// aparece depois de 15 s sem posição (permissão negada, na hora); (5) tudo vai
+// para DIAG_GPS, que a tela mostra para o próximo relato dizer a causa.
+const GPS_RELIGAR_MS = 60000;
+const GPS_ERRO_APOS_MS = 15000;
+const DIAG_GPS = { inicio: 0, erros: 0, ultimoErro: "", posicoes: 0, normais: 0, ultimaPos: 0, religadas: 0, permissao: "?", melhor: null };
+function conferirPermissaoGps() {
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: "geolocation" }).then((r) => { DIAG_GPS.permissao = r.state; }).catch(() => {});
+    }
+  } catch (e) { /* segue */ }
+}
 function textoErroGps(e) {
   if (!e) return "";
-  if (e.code === 1) return "Sem permissão de localização. No celular: Configurações › Apps › Chrome › Permissões › Localização › Permitir (e no site, o cadeado ao lado do endereço › Localização).";
-  if (e.code === 2) return "O celular não está entregando a localização. Confira se a Localização está ligada (puxe a barra do alto da tela) e se o modo é de alta precisão.";
-  return "O GPS ainda não achou você. Em lugar aberto, longe de prédios, ele acha em poucos segundos. Pode começar: a distância entra assim que ele achar.";
+  if (e.code === 1) return "Sem permissão de localização. No celular: Configurações › Apps › Chrome › Permissões › Localização › Permitir durante o uso, com \"Usar localização precisa\" ligado (e no site, o cadeado ao lado do endereço › Localização › Permitir).";
+  if (e.code === 2) return "O celular ainda não entregou a localização. Confira: Localização ligada (puxe a barra do alto da tela); em Configurações › Apps › Chrome › Permissões › Localização, \"Permitir durante o uso\" e \"Usar localização precisa\" ligado. No Xiaomi, também a Economia de bateria do Chrome em \"Sem restrições\". Ao ar livre, o GPS acha em até um minuto.";
+  return "O GPS ainda não achou você. Em lugar aberto, longe de prédios, ele acha em até um minuto. Pode começar: a distância entra assim que ele achar.";
+}
+function textoDiagGps() {
+  const d = DIAG_GPS, agora = Date.now();
+  const s = (t) => (t ? Math.round((agora - t) / 1000) + " s atrás" : "nunca");
+  return "GPS: permissão " + d.permissao + " · ligado há " + (d.inicio ? Math.round((agora - d.inicio) / 1000) : 0) + " s" +
+    " · posições precisas " + d.posicoes + ", normais " + d.normais + " · última " + s(d.ultimaPos) +
+    (d.melhor !== null ? " · melhor precisão ±" + d.melhor + " m" : "") +
+    " · erros " + d.erros + (d.ultimoErro ? " (" + d.ultimoErro + ")" : "") + " · religadas " + d.religadas;
 }
 function vigiarGps(aoLer, aoErro, opcoes) {
   if (typeof navigator === "undefined" || !navigator.geolocation) { if (aoErro) aoErro({ code: 2, semGps: true }); return () => {}; }
-  let id = null, vivo = true, religar = null;
+  const geo = navigator.geolocation;
+  let idAlta = null, idNormal = null, vivo = true;
+  let ultAlta = 0, ultQualquer = 0, ligadoEm = Date.now(), erroPendente = null, erroDado = false;
+  DIAG_GPS.inicio = ligadoEm; DIAG_GPS.erros = 0; DIAG_GPS.ultimoErro = ""; DIAG_GPS.posicoes = 0; DIAG_GPS.normais = 0;
+  DIAG_GPS.ultimaPos = 0; DIAG_GPS.religadas = 0; DIAG_GPS.melhor = null;
+  conferirPermissaoGps();
+  const anotar = (pos) => {
+    const a = pos && pos.coords ? Math.round(pos.coords.accuracy) : null;
+    if (a !== null && (DIAG_GPS.melhor === null || a < DIAG_GPS.melhor)) DIAG_GPS.melhor = a;
+    DIAG_GPS.ultimaPos = Date.now();
+  };
+  const erro = (e) => {
+    if (!vivo) return;
+    DIAG_GPS.erros++;
+    DIAG_GPS.ultimoErro = "código " + e.code + (e.message ? ": " + String(e.message).slice(0, 80) : "");
+    if (e.code === 1) { conferirPermissaoGps(); if (aoErro) aoErro(e); return; }
+    erroPendente = e;
+  };
+  const parar = () => {
+    try { if (idAlta !== null) geo.clearWatch(idAlta); } catch (e) { /* segue */ }
+    try { if (idNormal !== null) geo.clearWatch(idNormal); } catch (e) { /* segue */ }
+    idAlta = idNormal = null;
+  };
   const ligar = () => {
     if (!vivo) return;
-    try { if (id !== null) navigator.geolocation.clearWatch(id); } catch (e) { /* segue */ }
-    id = navigator.geolocation.watchPosition((pos) => { if (vivo) aoLer(pos); }, (e) => {
+    parar();
+    ligadoEm = Date.now();
+    // sem timeout: o Chrome continua procurando, e quem decide religar é o relógio abaixo
+    idAlta = geo.watchPosition((pos) => {
       if (!vivo) return;
-      if (aoErro) aoErro(e);
-      // a permissão negada não volta sozinha; o resto, religa
-      if (e.code !== 1) { clearTimeout(religar); religar = setTimeout(ligar, 3000); }
-    }, { enableHighAccuracy: true, maximumAge: 0, timeout: GPS_ESPERA_MS });
+      ultAlta = ultQualquer = Date.now(); DIAG_GPS.posicoes++; anotar(pos);
+      erroPendente = null; erroDado = false;
+      aoLer(pos);
+    }, erro, { enableHighAccuracy: true, maximumAge: 0 });
+    idNormal = geo.watchPosition((pos) => {
+      if (!vivo) return;
+      ultQualquer = Date.now(); DIAG_GPS.normais++; anotar(pos);
+      // só entra quando o preciso está mudo: os dois juntos fariam zigue-zague
+      if (Date.now() - ultAlta < 10000) return;
+      erroPendente = null; erroDado = false;
+      aoLer(pos, pos.coords.accuracy > ROTA_PRECISAO_MAX);
+    }, erro, { enableHighAccuracy: false, maximumAge: 5000 });
   };
   ligar();
   if (opcoes && opcoes.rapida) {
     try {
-      navigator.geolocation.getCurrentPosition((pos) => { if (vivo) aoLer(pos, true); }, () => {},
+      geo.getCurrentPosition((pos) => { if (vivo) { anotar(pos); aoLer(pos, true); } }, () => {},
         { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
     } catch (e) { /* segue */ }
   }
-  return () => { vivo = false; clearTimeout(religar); try { if (id !== null) navigator.geolocation.clearWatch(id); } catch (e) { /* segue */ } };
+  const relogio = setInterval(() => {
+    if (!vivo) return;
+    const agora = Date.now();
+    const desde = Math.max(ultQualquer, ligadoEm);
+    if (erroPendente && !erroDado && agora - desde >= GPS_ERRO_APOS_MS) { erroDado = true; if (aoErro) aoErro(erroPendente); }
+    else if (!erroDado && !ultQualquer && agora - ligadoEm >= GPS_ERRO_APOS_MS * 2) { erroDado = true; if (aoErro) aoErro({ code: 3 }); }
+    if (agora - desde >= GPS_RELIGAR_MS && DIAG_GPS.ultimoErro.indexOf("código 1") !== 0) { DIAG_GPS.religadas++; ligar(); }
+  }, 2000);
+  return () => { vivo = false; clearInterval(relogio); parar(); };
 }
 function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, onSalvar, onVoltar, historico,
   bpm, onConectarCardio, corredor, onPainel, onZumbi, onIntervalado, onDesafio }) {
@@ -26363,6 +26431,14 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
             {erroGps || (gps === null ? "Ligando o GPS..." : "GPS: precisão de ±" + gps + " m" + (gps > ROTA_PRECISAO_MAX ? " — ainda impreciso" : ""))}
             {fase === "rodando" && !pts.current.length ? " · ⏳ esperando a primeira posição" : ""}
           </div>
+          {erroGps && !leitura.current && (
+            <div style={{ marginTop: 6 }}>
+              {fase !== "preparo" && <button onClick={() => { setErroGps(""); setTentativaGps((n) => n + 1); }} style={{ ...S.btnGhost, width: "100%", fontSize: 12.5, fontWeight: 700, padding: "7px" }}>🔄 Procurar o GPS de novo</button>}
+              <div style={{ fontSize: 10.5, color: "var(--cinza2)", marginTop: 6, lineHeight: 1.45 }}>{textoDiagGps()}</div>
+              <button onClick={() => { try { navigator.clipboard.writeText("Treino Livre " + VERSAO_APP + " · " + textoDiagGps() + " · " + navigator.userAgent); setAviso("Detalhe do GPS copiado: cole na mensagem para o suporte."); } catch (e) { /* segue */ } }}
+                style={{ background: "none", border: "none", padding: 0, marginTop: 4, color: "var(--marca)", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>📋 Copiar o detalhe do GPS</button>
+            </div>
+          )}
         </div>
       </div>
 

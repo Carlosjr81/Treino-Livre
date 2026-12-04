@@ -134,7 +134,7 @@ teste("a planilha com ponto e vírgula e o BOM", true, csv.charCodeAt(0) === 0xF
 console.log("--- as regras e o texto ---");
 const regras = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
 teste("regras v8: as cinco coleções", true, ["profissionais", "convites", "vinculos", "entregas", "progresso"].every((c) => regras.indexOf("match /" + c + "/") >= 0));
-teste("o status do profissional só o dono muda", true, /match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores'\]\)/.test(regras));
+teste("o status do profissional só o dono muda", true, /match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores'[^\]]*\]\)/.test(regras) && !/match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\[[^\]]*'status'/.test(regras.slice(regras.indexOf("match /profissionais"), regras.indexOf("match /convites"))));
 teste("o progresso exige o consentimento", true, /match \/progresso[\s\S]*?consente == true/.test(regras));
 teste("o profissional não reativa quem saiu", true, /resource\.data\.status != 'saiu'/.test(regras));
 const textos = JSON.stringify(P.CONDICOES_PROFISSIONAL) + JSON.stringify(P.CONSENTIMENTO_ALUNO) + pedaco("// ================= O PROFISSIONAL E OS ALUNOS: AS TELAS", "function TelaPainelUsuarios(");
@@ -211,7 +211,7 @@ teste("as condições do nutricionista citam a lei dele", true, /8\.234/.test(JS
 teste("nada de \"personal\" nem de \"prescrição\" na nutrição", false, /personal|prescri/i.test(JSON.stringify(P.CONDICOES_NUTRI) + JSON.stringify(P.CONSENTIMENTO_NUTRI) + JSON.stringify(P.AREAS_PROF)));
 const r10 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
 teste("regras v10: o tipo do profissional e a área do vínculo e da entrega", [true, true, true],
-  [r10.indexOf("d.tipo in ['treino', 'nutri']") > 0, r10.indexOf("'consente', 'consenteEm', 'area'") > 0, r10.indexOf("'recado', 'fichas', 'area'") > 0]);
+  [r10.indexOf("d.tipo in ['treino', 'nutri', 'academia']") > 0, r10.indexOf("'consente', 'consenteEm', 'area'") > 0, r10.indexOf("'recado', 'fichas', 'area'") > 0]);
 teste("quem monta: Jarvis ou o profissional, uma chave por parte", [true, true, true, true],
   [/function quemMonta\(area\)/.test(html), /quemTreino/.test(html) && /quemNutri/.test(html), /quemMontaProf\("nutri", m\.prof\) === "jarvis"\) return null/.test(html), /quemMontaProf\(e\.area === "nutri" \? "nutri" : "treino", e\.prof\) === "prof"/.test(html)]);
 globalThis.quemMonta = (a) => (a === "nutri" ? "jarvis" : "prof");
@@ -244,7 +244,7 @@ delete globalThis.quemMonta;
   teste("cada pessoa num jeito só, pelos vínculos dela", ["treino", "nutri", "ambos", "sempre", "sempre", "prof", "prof", "sempre"],
     ["a", "b", "c", "d", "e", "p1", "n1", "x"].map((u) => U[0](u, vv, pp).id));
   teste("o selo diz com quem a pessoa está", "Paula", U[0]("a", vv, pp).com[0].nome);
-  teste("os números somam o total de contas", { sempre: 4, treino: 1, nutri: 1, ambos: 1, prof: 2 }, U[1]("a b c d e p1 n1 x y".split(" ").map((u) => ({ uid: u })), vv, pp));
+  teste("os números somam o total de contas", { sempre: 4, treino: 1, nutri: 1, ambos: 1, academia: 0, prof: 2 }, U[1]("a b c d e p1 n1 x y".split(" ").map((u) => ({ uid: u })), vv, pp));
 }
 {
   const M = new Function("INSTAGRAM", "localStorage", pedaco("const CHAVE_MARCA", "// ---------------- FIM DA MARCA DO PROFISSIONAL") + "; return { marcaValida, marcaDoProf, vinculosParaMarca, CREDITO_SISTEMA, CREDITO_CURTO };")("carlos.jr.81", { getItem: () => null, setItem() {}, removeItem() {} });

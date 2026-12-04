@@ -1049,6 +1049,31 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   `plano: "pers"` com `planoNome`, `limite`, `precoMes`, `precoAno`
   (`PlanoNegociado` no painel, `planoProfDoProf`). Só ele vê no cartão do plano.
   Nada de "Personalizado" (tem "personal" dentro: o teste procura).
+- **A academia** (2026-11-30c, pedido do dono, com prints do Next Fit: "o dono
+  de academia controla os alunos e divulga a grade de aulas"; referências de
+  mercado: Next Fit, Tecnofit, EVO (W12), Pacto e o app da Smart Fit; **só a
+  função, nada de copiar nome, tela ou marca**). É o terceiro tipo de
+  profissional (`tipo: "academia"`, `AREAS_PROF.academia`, `areaDoProf`,
+  `areaV`), com `resp` (o responsável técnico) e o CREF dele
+  (`CONDICOES_ACADEMIA`). Chave própria do dono (`config/acesso.profAcad`,
+  `ChaveAcademiasDono` ao lado das quatro opções; letra "a" em
+  `treinolivre:profPartes`). Na área dela: `CartaoPresencaAcademia`
+  (check-ins, reservas, frequência de 30 dias, `frequenciaCheckins`),
+  `CartaoGradeAcademia` (`grade` em texto JSON, `lerGrade`, `aulasDoDia`) e
+  `CartaoMuralAcademia` (`mural`, `muralEm`, `endereco`, `horario`), mais a
+  carteira e o envio de treino dos treinadores. O aluno: `MinhaAcademia`
+  ("Você está em", na tela inicial), alimentada pela sincronia
+  (`treinolivre:academias`), com a reserva (`reservas/<acad>_<aula>_<dia>_<aluno>`,
+  `idReserva`) e o check-in (`checkins/<acad>_<aluno>_<em>`; não há catraca: é
+  a palavra dele). **Sem financeiro nem contrato** (a mensalidade é com a
+  academia) e **sem "avaliação física"** (a regra da defesa legal). Regras v13.
+  Coberto por `teste-academia.js`; no navegador com o cenário (`__quem =
+  "acad"`, a Revolution CT, e a Ana reservando o Spinning).
+- **As pastas do dono** (`PastasDono`, `pastasDoDono`, 2026-11-30c, pedido do
+  dono: "como pastas e subpastas"): no topo do painel, 🏠 Início › Treinadores
+  / Nutricionistas / Academias / Sem profissional › cada um › os alunos dele ›
+  a pessoa (a quem mais está ligada, e "Abrir a conta na lista"), com o
+  caminho clicável em cima.
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).

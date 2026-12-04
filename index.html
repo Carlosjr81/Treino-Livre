@@ -1324,6 +1324,22 @@ const LINK_CFN = "https://www.cfn.org.br/";
 const AREAS_PROF = {
   treino: { nome: "Treino", quem: "Profissional de Educação Física", conselho: "CREF", ic: "🏋️" },
   nutri: { nome: "Nutrição", quem: "Nutricionista", conselho: "CRN", ic: "🥗" },
+  academia: { nome: "Academia", quem: "Academia", conselho: "CREF do responsável técnico", ic: "🏢" },
+};
+// A academia (2026-11-30c, pedido do dono: "o dono de academia controla os
+// alunos e divulga a grade de aulas"; referência: Next Fit, Tecnofit, EVO,
+// Pacto e o app da Smart Fit). A academia entra com o CREF do responsável
+// técnico (Lei 9.696/1998 e as resoluções do CONFEF pedem um responsável
+// registrado), como os outros profissionais.
+const CONDICOES_ACADEMIA = {
+  versao: "2026-11-30",
+  itens: [
+    "Represento esta academia (ou estúdio, ou box) e tenho autorização para cadastrá-la no Treino Livre.",
+    "A academia tem um responsável técnico com registro ativo no CREF, e o número informado é dele.",
+    "Os treinos que a academia mandar aos alunos pelo Treino Livre são montados pelos profissionais de Educação Física dela, sob a responsabilidade deles (Lei 9.696/1998). O app é a ferramenta de registro e de envio: ele não confere nem revisa o que é mandado.",
+    "Só vinculo quem é aluno da academia. Cada aluno decide, no próprio app, se compartilha os registros, e pode sair quando quiser. Os dados servem só para o acompanhamento (LGPD).",
+    "A grade de aulas, o mural, as reservas e os check-ins são da academia: ela confere e cuida deles. O criador do app pode suspender o acesso a qualquer momento, se houver uso indevido.",
+  ],
 };
 const UFS_BR = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
 const LINK_CONFEF = "https://www.confef.org.br/confef/registrados/";
@@ -2877,7 +2893,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-30b";
+const VERSAO_APP = "2026-11-30c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -6036,7 +6052,8 @@ function normalizarCrn(txt, regiao, uf) {
   if (!num || !(reg >= 1 && reg <= 11) || UFS_BR.indexOf(u) < 0) return null;
   return { numero: num, regiao: reg, uf: u, texto: "CRN-" + reg + " " + num + "/" + u };
 }
-function areaDoProf(p) { return p && p.tipo === "nutri" ? "nutri" : "treino"; }
+function areaDoProf(p) { return p && p.tipo === "nutri" ? "nutri" : p && p.tipo === "academia" ? "academia" : "treino"; }
+function areaV(a) { return a === "nutri" || a === "academia" ? a : "treino"; }
 // As metas do nutricionista que vão ao paciente (o pacote é texto JSON)
 function metasParaPacote(m) {
   const n = (x, mx) => { const v = Math.round(+x || 0); return v > 0 && v <= mx ? v : 0; };
@@ -6279,7 +6296,7 @@ function quemMontaAluno(jarvisLiberado, vinculo) {
 // cujos alunos o dono deixou entrar sem pagar (na ficha dele, ou pelo padrão).
 function alunoLiberadoPorProf(vinculos, profs, cfg) {
   return (vinculos || []).some((v) => v && v.status === "ativo" && profs && profs[v.prof] && profs[v.prof].status === "aprovado"
-    && permissoesDoProf(profs[v.prof], cfg, v.area === "nutri" ? "nutri" : "treino").gratis);
+    && permissoesDoProf(profs[v.prof], cfg, areaV(v.area)).gratis);
 }
 function alunosAtivosPorProf(vinculos) {
   const r = {};
@@ -48219,6 +48236,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         {[["desafio", "🏁 Desafio em andamento"], ["intervalado", "⏱ Intervalado em andamento"], ["zumbi", "🧟 Missão em andamento"]].filter((v) => vivos[v[0]] && aba !== v[0]).map((v) => (
           <button key={v[0]} onClick={() => setAba(v[0])} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>{v[1]} · voltar para ela ▶</button>
         ))}
+        {aba === "inicio" && parteProfLigada("academia") && <div style={{ padding: "0 18px" }}><MinhaAcademia compacto avisar={avisar} /></div>}
         {aba === "inicio" && algumaParteProf() && <AvisosAluno dados={alunoProf} onReceber={receberEntrega} onReceberMetas={receberMetas}
           onRecados={() => { setAba("ajustes"); setTimeout(() => { const el = document.getElementById("aj-treinador"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, 400); }} />}
         {aba === "inicio" && souProf === "aprovado" && algumaParteProf() && (
@@ -49947,7 +49965,7 @@ function Porteiro({ children }) {
       try { cfg = await contaApi.lerConfig(s.idToken); } catch (x) { cfg = undefined; }
       const cob = cfg === undefined ? (s.cob || lerCobranca(null)) : lerCobranca(cfg);
       if (cfg !== undefined) {
-        const m = (cfg && cfg.modoProf ? "1" : "0") + "|" + (cfg && cfg.profTreino ? "t" : "") + (cfg && cfg.profNutri ? "n" : "");
+        const m = (cfg && cfg.modoProf ? "1" : "0") + "|" + (cfg && cfg.profTreino ? "t" : "") + (cfg && cfg.profNutri ? "n" : "") + (cfg && cfg.profAcad ? "a" : "");
         let antes = null;
         try {
           antes = localStorage.getItem("treinolivre:modoProf") + "|" + (localStorage.getItem("treinolivre:profPartes") || "");
@@ -51409,17 +51427,18 @@ const USOS_CONTA = [
   { id: "treino", ic: "🏋️", nome: "Com treinador", oque: "ligado a um treinador; a alimentação é do Body Balance", cor: "#4CD137" },
   { id: "nutri", ic: "🥗", nome: "Com nutricionista", oque: "ligado a um nutricionista; o treino é do Jarvis", cor: "#4CD137" },
   { id: "ambos", ic: "🏋️🥗", nome: "Com treinador e nutricionista", oque: "ligado aos dois", cor: "#4CD137" },
-  { id: "prof", ic: "🎓", nome: "São profissionais", oque: "treinadores e nutricionistas aprovados", cor: "#FFB21A" },
+  { id: "academia", ic: "🏢", nome: "Alunos de academia", oque: "ligados só a uma academia", cor: "#4DEBFF" },
+  { id: "prof", ic: "🎓", nome: "São profissionais", oque: "treinadores, nutricionistas e academias aprovados", cor: "#FFB21A" },
 ];
 function usoDaConta(uid, vinculos, profs) {
   if ((profs || []).some((p) => p.uid === uid && p.status === "aprovado")) return { id: "prof", tipo: ((profs || []).find((p) => p.uid === uid) || {}).tipo === "nutri" ? "nutri" : "treino", com: [] };
   const meus = (vinculos || []).filter((v) => v.aluno === uid && v.status === "ativo");
-  const t = meus.filter((v) => v.area !== "nutri"), n = meus.filter((v) => v.area === "nutri");
-  const id = t.length && n.length ? "ambos" : t.length ? "treino" : n.length ? "nutri" : "sempre";
-  return { id: id, com: meus.map((v) => ({ area: v.area === "nutri" ? "nutri" : "treino", nome: v.profNome || "" })) };
+  const t = meus.filter((v) => v.area !== "nutri" && v.area !== "academia"), n = meus.filter((v) => v.area === "nutri"), a = meus.filter((v) => v.area === "academia");
+  const id = t.length && n.length ? "ambos" : t.length ? "treino" : n.length ? "nutri" : a.length ? "academia" : "sempre";
+  return { id: id, com: meus.map((v) => ({ area: v.area === "nutri" || v.area === "academia" ? v.area : "treino", nome: v.profNome || "" })) };
 }
 function resumoUsos(contas, vinculos, profs) {
-  const r = { sempre: 0, treino: 0, nutri: 0, ambos: 0, prof: 0 };
+  const r = { sempre: 0, treino: 0, nutri: 0, ambos: 0, academia: 0, prof: 0 };
   (contas || []).forEach((c) => { r[usoDaConta(c.uid, vinculos, profs).id]++; });
   return r;
 }
@@ -51795,9 +51814,9 @@ function areaProfLigada() {
 function parteProfLigada(area) {
   if (!areaProfLigada()) return false;
   if (CONTA_ATUAL && CONTA_ATUAL.dono) return true;
-  try { return (localStorage.getItem("treinolivre:profPartes") || "").indexOf(area === "nutri" ? "n" : "t") >= 0; } catch (e) { return false; }
+  try { return (localStorage.getItem("treinolivre:profPartes") || "").indexOf(area === "nutri" ? "n" : area === "academia" ? "a" : "t") >= 0; } catch (e) { return false; }
 }
-function algumaParteProf() { return parteProfLigada("treino") || parteProfLigada("nutri"); }
+function algumaParteProf() { return parteProfLigada("treino") || parteProfLigada("nutri") || parteProfLigada("academia"); }
 // Quem monta cada parte (config/acesso.quemTreino e .quemNutri, chave do dono):
 // "prof" (o profissional manda o treino ou as metas) ou "jarvis" (o app monta
 // como antes, e o profissional só acompanha e conversa). Vale para todos, o dono
@@ -51939,7 +51958,7 @@ function marcaDoProf(p) {
 }
 // a ordem para escolher a marca: o treinador vem antes do nutricionista
 function vinculosParaMarca(vs, ligada) {
-  return (vs || []).filter((v) => v.status === "ativo" && ligada(v.area === "nutri" ? "nutri" : "treino"))
+  return (vs || []).filter((v) => v.status === "ativo" && ligada(v.area === "nutri" || v.area === "academia" ? v.area : "treino"))
     .sort((a, b) => (a.area === "nutri" ? 1 : 0) - (b.area === "nutri" ? 1 : 0));
 }
 // a marca que vale agora: só com a área dos profissionais aberta
@@ -51974,7 +51993,7 @@ async function sincronizarAluno() {
     if (p && p.status) localStorage.setItem(CHAVE_SOU_PROF, p.status); else localStorage.removeItem(CHAVE_SOU_PROF);
   } catch (e) {}
   const vs = await contaApi.consultar("vinculos", "aluno", s.uid, s.idToken);
-  gravarJsonLocal(CHAVE_VINCULOS_ALUNO, vs.map((v) => ({ uid: v.uid, prof: v.prof, profNome: v.profNome || "", status: v.status, consente: !!v.consente, area: v.area === "nutri" ? "nutri" : "treino" })));
+  gravarJsonLocal(CHAVE_VINCULOS_ALUNO, vs.map((v) => ({ uid: v.uid, prof: v.prof, profNome: v.profNome || "", status: v.status, consente: !!v.consente, area: areaV(v.area) })));
   try {
     const info = {}, lidos = {};
     for (const v of vs.filter((x) => x.status === "ativo").slice(0, 6)) {
@@ -51986,6 +52005,11 @@ async function sincronizarAluno() {
       if (p) info[v.prof] = { monta: quemMontaAluno(jv, v), podeMarca: typeof p.podeMarca === "boolean" ? p.podeMarca : null };
     }
     try { localStorage.setItem(CHAVE_PROF_INFO, JSON.stringify(info)); } catch (e) {}
+    const acads = vs.filter((v) => v.status === "ativo" && v.area === "academia" && lidos[v.prof]).map((v) => { const p = lidos[v.prof];
+      return { uid: v.prof, nome: String(p.nome || "Academia").slice(0, 120), grade: typeof p.grade === "string" ? p.grade : "", mural: String(p.mural || "").slice(0, 1000), muralEm: +p.muralEm || 0,
+        endereco: String(p.endereco || "").slice(0, 200), horario: String(p.horario || "").slice(0, 200) }; });
+    gravarJsonLocal(CHAVE_ACADEMIAS, acads);
+    try { window.dispatchEvent(new Event("treinolivre:academias")); } catch (e) {}
     let marca = null;
     for (const v of vinculosParaMarca(vs, parteProfLigada)) {
       const p = lidos[v.prof];
@@ -52110,6 +52134,253 @@ function SecaoProfAluno({ children, usa, dono, onPainel }) {
 }
 // O plano do profissional: o que ele tem e a tabela, com o pedido pela DM.
 // Sem cobrança no app: o dono recebe e marca o plano no painel.
+// ---------------- A ACADEMIA: A GRADE, AS RESERVAS E O CHECK-IN ----------------
+const DIAS_GRADE = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+// A grade é texto JSON em profissionais/{uid}.grade (até 20 mil letras): cada
+// aula com o nome, a hora, os minutos, os dias da semana (0 = domingo), o
+// professor, a sala e as vagas. Lida campo a campo (é dado de servidor).
+function lerGrade(txt) {
+  let l;
+  try { l = typeof txt === "string" ? JSON.parse(txt || "[]") : txt; } catch (e) { return []; }
+  if (!Array.isArray(l)) return [];
+  const s = (x, n) => String(x == null ? "" : x).slice(0, n);
+  return l.slice(0, 80).map((a, i) => ({
+    id: s(a && a.id, 20).replace(/[^A-Za-z0-9]/g, "") || "a" + i,
+    n: s(a && a.n, 60).trim(),
+    h: /^\d{2}:\d{2}$/.test(a && a.h) ? a.h : "",
+    dur: Math.max(0, Math.min(240, Math.round(+(a && a.dur) || 0))),
+    d: (Array.isArray(a && a.d) ? a.d : []).map((x) => Math.round(+x)).filter((x) => x >= 0 && x <= 6).filter((x, j, arr) => arr.indexOf(x) === j).sort(),
+    prof: s(a && a.prof, 60).trim(), sala: s(a && a.sala, 40).trim(),
+    vagas: Math.max(0, Math.min(999, Math.round(+(a && a.vagas) || 0))),
+  })).filter((a) => a.n && a.h && a.d.length);
+}
+function textoGrade(l) { return JSON.stringify(lerGrade(l)).slice(0, 20000); }
+function aulasDoDia(grade, t) {
+  const dw = new Date(t).getDay();
+  return lerGrade(grade).filter((a) => a.d.indexOf(dw) >= 0).sort((a, b) => (a.h < b.h ? -1 : a.h > b.h ? 1 : 0));
+}
+// A aula já começou? (para não reservar a que passou)
+function aulaPassou(a, t) {
+  const d = new Date(t), m = a.h.split(":");
+  return d.getHours() * 60 + d.getMinutes() > (+m[0]) * 60 + (+m[1]);
+}
+function idReserva(acad, aula, dia, aluno) { return acad + "_" + aula + "_" + dia + "_" + aluno; }
+// A frequência de cada aluno pelos check-ins (dias distintos nos últimos 30)
+function frequenciaCheckins(checkins, agora) {
+  const r = {};
+  (checkins || []).forEach((c) => {
+    if (!c || !c.aluno || !(c.em > agora - 30 * 864e5)) return;
+    const d = diaLocal(c.em);
+    const x = r[c.aluno] || (r[c.aluno] = { aluno: c.aluno, nome: c.alunoNome || "", dias: [], ult: 0 });
+    if (x.dias.indexOf(d) < 0) x.dias.push(d);
+    if (c.em > x.ult) x.ult = c.em;
+  });
+  return Object.keys(r).map((k) => r[k]).sort((a, b) => b.dias.length - a.dias.length);
+}
+const CHAVE_ACADEMIAS = "treinolivre:academias";
+const CHAVE_ACADEMIA_ATUAL = "treinolivre:academiaAtual";
+const CHAVE_CHECKIN = "treinolivre:checkin";
+// ---------------- FIM DA GRADE ----------------
+
+// O editor da grade, do mural e dos dados da academia (na área dela)
+function CartaoGradeAcademia({ eu, salvar }) {
+  const [grade, setGrade] = useState(() => lerGrade(eu.grade));
+  const [dia, setDia] = useState(new Date().getDay());
+  const [nova, setNova] = useState(null);
+  const [mudou, setMudou] = useState(false);
+  const doDia = grade.filter((a) => a.d.indexOf(dia) >= 0).sort((a, b) => (a.h < b.h ? -1 : 1));
+  const guardar = async () => { if (await salvar({ grade: textoGrade(grade) }, "🗓 Grade guardada: os alunos veem ao abrir o app.")) setMudou(false); };
+  const chip = (on) => ({ padding: "7px 0", flex: 1, borderRadius: 10, fontWeight: 800, fontSize: 12.5, cursor: "pointer", border: "1px solid " + (on ? "#4DEBFF" : "var(--borda2)"), background: on ? "#4DEBFF22" : "transparent", color: "var(--texto)" });
+  return (
+    <div style={S.card}>
+      <div style={S.label}>🗓 Grade de aulas</div>
+      <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, margin: "4px 0 8px" }}>As aulas coletivas da semana. Os alunos veem a grade no app, reservam a vaga e você vê quem vai.</div>
+      <div style={{ display: "flex", gap: 4, marginBottom: 8 }}>{DIAS_GRADE.map((n, i) => <button key={i} onClick={() => setDia(i)} style={chip(dia === i)}>{n}</button>)}</div>
+      {!doDia.length && <div style={{ fontSize: 13, color: "var(--cinza)" }}>Nenhuma aula na {DIAS_GRADE[dia].toLowerCase()}.</div>}
+      {doDia.map((a) => (
+        <div key={a.id} style={{ ...blocoRelevo(null), padding: "8px 10px", marginTop: 6, display: "flex", alignItems: "center", gap: 8 }}>
+          <b style={{ fontFamily: FONTE_JOGO, fontSize: 15, width: 52 }}>{a.h}</b>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 13 }}><b>{a.n}</b><div style={{ fontSize: 11.5, color: "var(--cinza)" }}>{[a.dur ? a.dur + " min" : "", a.prof, a.sala, a.vagas ? a.vagas + " vagas" : ""].filter(Boolean).join(" · ")}</div></div>
+          <button aria-label={"Tirar " + a.n + " de " + DIAS_GRADE[dia]} onClick={() => { setGrade(grade.map((x) => (x.id !== a.id ? x : Object.assign({}, x, { d: x.d.filter((y) => y !== dia) }))).filter((x) => x.d.length)); setMudou(true); }}
+            style={{ background: "none", border: "none", color: "var(--cinza)", fontWeight: 800, cursor: "pointer" }}>✕</button>
+        </div>
+      ))}
+      {!nova ? <button onClick={() => setNova({ n: "", h: "07:00", dur: "50", d: [dia], prof: "", sala: "", vagas: "" })} style={{ ...S.btnGhost, width: "100%", marginTop: 10 }}>+ Nova aula</button> : (
+        <div style={{ ...blocoRelevo("#4DEBFF"), padding: 10, marginTop: 10 }}>
+          <input value={nova.n} onChange={(e) => setNova(Object.assign({}, nova, { n: e.target.value }))} placeholder="Nome da aula (ex.: Spinning)" aria-label="Nome da aula" style={{ ...S.input, marginBottom: 6 }} />
+          <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+            <input type="time" value={nova.h} onChange={(e) => setNova(Object.assign({}, nova, { h: e.target.value }))} aria-label="Hora" style={{ ...S.input, flex: 1 }} />
+            <input inputMode="numeric" value={nova.dur} onChange={(e) => setNova(Object.assign({}, nova, { dur: e.target.value }))} placeholder="min" aria-label="Minutos" style={{ ...S.input, width: 70 }} />
+            <input inputMode="numeric" value={nova.vagas} onChange={(e) => setNova(Object.assign({}, nova, { vagas: e.target.value }))} placeholder="vagas" aria-label="Vagas" style={{ ...S.input, width: 76 }} />
+          </div>
+          <div style={{ display: "flex", gap: 4, marginBottom: 6 }}>{DIAS_GRADE.map((n, i) => <button key={i} onClick={() => setNova(Object.assign({}, nova, { d: nova.d.indexOf(i) >= 0 ? nova.d.filter((x) => x !== i) : nova.d.concat(i) }))} style={chip(nova.d.indexOf(i) >= 0)}>{n}</button>)}</div>
+          <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+            <input value={nova.prof} onChange={(e) => setNova(Object.assign({}, nova, { prof: e.target.value }))} placeholder="Professor(a)" aria-label="Professor" style={{ ...S.input, flex: 1 }} />
+            <input value={nova.sala} onChange={(e) => setNova(Object.assign({}, nova, { sala: e.target.value }))} placeholder="Sala" aria-label="Sala" style={{ ...S.input, flex: 1 }} />
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button onClick={() => setNova(null)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
+            <button disabled={!nova.n.trim() || !nova.d.length} onClick={() => { const l = lerGrade(grade.concat([Object.assign({}, nova, { id: "a" + Date.now().toString(36) })])); setGrade(l); setNova(null); setMudou(true); }} style={{ ...S.btnGhost, flex: 2, fontWeight: 800 }}>Pôr na grade</button>
+          </div>
+        </div>
+      )}
+      {mudou && <button onClick={guardar} style={{ ...S.btn, width: "100%", marginTop: 10 }}>Guardar a grade</button>}
+    </div>
+  );
+}
+function CartaoMuralAcademia({ eu, salvar }) {
+  const [f, setF] = useState({ mural: eu.mural || "", endereco: eu.endereco || "", horario: eu.horario || "" });
+  return (
+    <div style={S.card}>
+      <div style={S.label}>📢 Mural e informações</div>
+      <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, margin: "4px 0 8px" }}>O recado do mural aparece para todos os alunos (feriado, aula nova, promoção do mês).</div>
+      <textarea value={f.mural} onChange={(e) => setF(Object.assign({}, f, { mural: e.target.value }))} rows={3} maxLength={1000} placeholder="Ex.: Feriado: abrimos das 8h às 12h." aria-label="Mural" style={{ ...S.input, resize: "vertical" }} />
+      <input value={f.endereco} onChange={(e) => setF(Object.assign({}, f, { endereco: e.target.value }))} maxLength={200} placeholder="Endereço" aria-label="Endereço" style={{ ...S.input, marginTop: 6 }} />
+      <input value={f.horario} onChange={(e) => setF(Object.assign({}, f, { horario: e.target.value }))} maxLength={200} placeholder="Horário (ex.: seg a sex 6h–22h, sáb 8h–14h)" aria-label="Horário de funcionamento" style={{ ...S.input, marginTop: 6 }} />
+      <button onClick={() => salvar({ mural: f.mural.slice(0, 1000), muralEm: f.mural !== (eu.mural || "") ? Date.now() : (eu.muralEm || 0), endereco: f.endereco.slice(0, 200), horario: f.horario.slice(0, 200) }, "📢 Guardado: os alunos veem ao abrir o app.")}
+        style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontWeight: 800 }}>Guardar</button>
+    </div>
+  );
+}
+// Quem veio e quem reservou (a academia)
+function CartaoPresencaAcademia({ eu, uid, avisar }) {
+  const [dados, setDados] = useState(null);
+  const [aberto, setAberto] = useState(null);
+  const agora = Date.now();
+  useEffect(() => {
+    (async () => {
+      try {
+        const s = await tokenValido(lerSessaoConta());
+        const [ck, rs] = await Promise.all([contaApi.consultar("checkins", "acad", uid, s.idToken), contaApi.consultar("reservas", "acad", uid, s.idToken)]);
+        setDados({ ck: ck, rs: rs });
+      } catch (e) { setDados({ erro: e.status === 403 ? "Para os check-ins e as reservas, o dono do app precisa publicar as regras versão 13 do Firebase." : erroDeConta(e.message) }); }
+    })();
+  }, [uid]);
+  if (!dados) return <div style={S.card}><div style={S.label}>📍 Presença</div><div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Carregando…</div></div>;
+  if (dados.erro) return <div style={S.card}><div style={S.label}>📍 Presença</div><div style={{ fontSize: 13, color: "#FFB21A", marginTop: 6, lineHeight: 1.45 }}>{dados.erro}</div></div>;
+  const hoje = diaLocal(agora);
+  const ckHoje = dados.ck.filter((c) => diaLocal(c.em) === hoje);
+  const freq = frequenciaCheckins(dados.ck, agora);
+  const aulas = aulasDoDia(eu.grade, agora);
+  const rsHoje = dados.rs.filter((r) => r.dia === hoje);
+  const bloco = (id, n, rot, cor) => (
+    <button key={id} onClick={() => setAberto(aberto === id ? null : id)} aria-expanded={aberto === id} style={{ ...blocoRelevo(cor, aberto === id), padding: "10px 6px", cursor: "pointer", color: "var(--texto)", textAlign: "center" }}>
+      <div style={{ fontFamily: FONTE_JOGO, fontSize: 22, color: cor }}>{n}</div><div style={{ fontSize: 11.5, fontWeight: 700 }}>{rot}</div><div style={{ fontSize: 10.5, color: cor }}>{aberto === id ? "▴" : "▾"} detalhes</div>
+    </button>
+  );
+  return (
+    <div style={S.card}>
+      <div style={S.label}>📍 Presença</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginTop: 8 }}>
+        {bloco("ck", ckHoje.length, "check-ins hoje", "#4CD137")}
+        {bloco("rs", rsHoje.length, "reservas hoje", "#4DEBFF")}
+        {bloco("fq", freq.length, "vieram em 30 dias", "#FFB21A")}
+      </div>
+      {aberto === "ck" && <div style={{ marginTop: 8, fontSize: 13 }}>{ckHoje.length ? ckHoje.sort((a, b) => b.em - a.em).map((c) => <div key={c.uid} style={{ padding: "5px 0", borderTop: "1px solid var(--borda)" }}>{c.alunoNome || "Aluno"} · {new Date(c.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>) : "Ninguém fez check-in hoje ainda."}</div>}
+      {aberto === "rs" && <div style={{ marginTop: 8, fontSize: 13 }}>{!aulas.length ? "Nenhuma aula hoje na grade." : aulas.map((a) => { const q = rsHoje.filter((r) => r.aula === a.id); return (
+        <div key={a.id} style={{ padding: "6px 0", borderTop: "1px solid var(--borda)" }}><b>{a.h} {a.n}</b> · {q.length}{a.vagas ? " de " + a.vagas : ""} {q.length === 1 ? "reserva" : "reservas"}{a.vagas && q.length > a.vagas ? " ⚠ passou das vagas" : ""}
+          {q.length > 0 && <div style={{ fontSize: 12, color: "var(--cinza)" }}>{q.map((r) => r.alunoNome || "Aluno").join(", ")}</div>}</div>); })}</div>}
+      {aberto === "fq" && <div style={{ marginTop: 8, fontSize: 13 }}>{freq.length ? freq.slice(0, 40).map((x) => <div key={x.aluno} style={{ display: "flex", padding: "5px 0", borderTop: "1px solid var(--borda)" }}><span style={{ flex: 1 }}>{x.nome || "Aluno"}</span><b>{x.dias.length} {x.dias.length === 1 ? "dia" : "dias"}</b></div>) : "Ainda sem check-ins nos últimos 30 dias."}</div>}
+      <div style={{ fontSize: 11.5, color: "var(--cinza2)", marginTop: 8, lineHeight: 1.4 }}>O check-in é o aluno que faz no app ao chegar ("📍 Cheguei"). Não há catraca: é a palavra dele.</div>
+    </div>
+  );
+}
+// A academia do aluno: o mural, as aulas de hoje com a reserva, e o check-in.
+// Quem está em mais de uma escolhe ("Você está em", como no Next Fit).
+function MinhaAcademia({ compacto, avisar }) {
+  const [lista, setLista] = useState(() => lerJsonLocal(CHAVE_ACADEMIAS, []));
+  const [atual, setAtual] = useState(() => { try { return localStorage.getItem(CHAVE_ACADEMIA_ATUAL) || ""; } catch (e) { return ""; } });
+  const [minhas, setMinhas] = useState(null);
+  const [indo, setIndo] = useState("");
+  const [aberto, setAberto] = useState(!compacto);
+  const [, setV] = useState(0);
+  useEffect(() => {
+    const f = () => setLista(lerJsonLocal(CHAVE_ACADEMIAS, []));
+    window.addEventListener("treinolivre:academias", f);
+    return () => window.removeEventListener("treinolivre:academias", f);
+  }, []);
+  const ac = lista.find((a) => a.uid === atual) || lista[0];
+  const agora = Date.now(), hoje = diaLocal(agora);
+  useEffect(() => {
+    if (!ac || !aberto || minhas) return;
+    (async () => {
+      try { const s = await tokenValido(lerSessaoConta()); setMinhas(await contaApi.consultar("reservas", "aluno", s.uid, s.idToken)); } catch (e) { setMinhas([]); }
+    })();
+  }, [ac && ac.uid, aberto]);
+  if (!ac || !parteProfLigada("academia")) return null;
+  const aulas = aulasDoDia(ac.grade, agora);
+  const ck = lerJsonLocal(CHAVE_CHECKIN, {});
+  const fezHoje = ck[ac.uid] === hoje;
+  const s0 = lerSessaoConta();
+  const eu = s0 && s0.uid;
+  const reservada = (a) => (minhas || []).some((r) => r.acad === ac.uid && r.aula === a.id && r.dia === hoje);
+  const checkin = async () => {
+    setIndo("ck");
+    try {
+      const s = await tokenValido(lerSessaoConta()), em = Date.now();
+      await contaApi.gravarEm("checkins/" + ac.uid + "_" + s.uid + "_" + em, { acad: ac.uid, aluno: s.uid, alunoNome: ((CONTA_ATUAL && CONTA_ATUAL.nome) || "").slice(0, 120), em: em }, s.idToken, "&currentDocument.exists=false");
+      gravarJsonLocal(CHAVE_CHECKIN, Object.assign({}, ck, { [ac.uid]: hoje }));
+      setV((x) => x + 1);
+      if (avisar) avisar("📍 Check-in feito em " + ac.nome + ". Bom treino!");
+    } catch (e) { if (avisar) avisar(e.status === 403 ? "O check-in ainda não está ligado: o dono do app precisa publicar as regras do Firebase." : erroDeConta(e.message)); }
+    setIndo("");
+  };
+  const reservar = async (a) => {
+    setIndo(a.id);
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const id = idReserva(ac.uid, a.id, hoje, s.uid);
+      if (reservada(a)) {
+        await contaApi.apagarEm("reservas/" + id, s.idToken);
+        setMinhas((m) => (m || []).filter((r) => !(r.acad === ac.uid && r.aula === a.id && r.dia === hoje)));
+        if (avisar) avisar("Reserva cancelada: " + a.n + ".");
+      } else {
+        const d = { acad: ac.uid, aluno: s.uid, alunoNome: ((CONTA_ATUAL && CONTA_ATUAL.nome) || "").slice(0, 120), aula: a.id, aulaNome: a.n.slice(0, 60), dia: hoje, hora: a.h, em: Date.now() };
+        await contaApi.gravarEm("reservas/" + id, d, s.idToken, "&currentDocument.exists=false");
+        setMinhas((m) => (m || []).concat([d]));
+        if (avisar) avisar("✓ Vaga reservada: " + a.n + " às " + a.h + ".");
+      }
+    } catch (e) { if (avisar) avisar(e.status === 403 ? "A reserva ainda não está ligada: o dono do app precisa publicar as regras do Firebase." : erroDeConta(e.message)); }
+    setIndo("");
+  };
+  const muralNovo = ac.mural && ac.muralEm > ((lerJsonLocal("treinolivre:muralVisto", {}))[ac.uid] || 0);
+  return (
+    <div style={{ ...S.card, borderColor: "#4DEBFF66" }}>
+      <button onClick={() => { setAberto(!aberto); if (!aberto && ac.mural) gravarJsonLocal("treinolivre:muralVisto", Object.assign({}, lerJsonLocal("treinolivre:muralVisto", {}), { [ac.uid]: ac.muralEm || 0 })); }}
+        style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", background: "none", border: "none", padding: 0, color: "var(--texto)", cursor: "pointer", textAlign: "left" }}>
+        <span style={{ fontSize: 26 }}>🏢</span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ ...S.label, display: "block" }}>Você está em</span>
+          <b style={{ fontSize: 16 }}>{ac.nome}</b>
+          <span style={{ display: "block", fontSize: 12, color: "var(--cinza)" }}>{aulas.length ? aulas.length + (aulas.length === 1 ? " aula hoje" : " aulas hoje") : "sem aulas coletivas hoje"}{fezHoje ? " · ✓ check-in feito" : ""}{muralNovo ? " · 📢 recado novo" : ""}</span>
+        </span>
+        <span style={{ color: "var(--cinza)" }}>{aberto ? "▴" : "▾"}</span>
+      </button>
+      {aberto && (
+        <div style={{ marginTop: 10 }}>
+          {lista.length > 1 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>{lista.map((a) => (
+            <button key={a.uid} onClick={() => { setAtual(a.uid); try { localStorage.setItem(CHAVE_ACADEMIA_ATUAL, a.uid); } catch (e) {} }} style={{ padding: "6px 10px", borderRadius: 10, fontSize: 12.5, fontWeight: 700, cursor: "pointer", border: "1px solid " + (a.uid === ac.uid ? "#4CD137" : "var(--borda2)"), background: a.uid === ac.uid ? "#4CD13720" : "transparent", color: "var(--texto)" }}>{a.uid === ac.uid ? "✓ Atual · " : "Acessar · "}{a.nome}</button>
+          ))}</div>}
+          {ac.mural && <div style={{ ...blocoRelevo("#FFB21A"), padding: "9px 11px", fontSize: 13.5, lineHeight: 1.5, whiteSpace: "pre-wrap", marginBottom: 8 }}>📢 {ac.mural}</div>}
+          <button onClick={checkin} disabled={fezHoje || indo === "ck"} style={{ ...S.btnGhost, width: "100%", fontWeight: 800, color: fezHoje ? "var(--ok)" : "var(--texto)" }}>{fezHoje ? "✓ Check-in de hoje feito" : indo === "ck" ? "…" : "📍 Cheguei: fazer o check-in"}</button>
+          <div style={{ ...S.label, marginTop: 10 }}>Aulas de hoje</div>
+          {!aulas.length && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 4 }}>Nenhuma aula coletiva hoje.</div>}
+          {aulas.map((a) => { const r = reservada(a), passou = aulaPassou(a, agora); return (
+            <div key={a.id} style={{ ...blocoRelevo(r ? "#4CD137" : null), display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", marginTop: 6 }}>
+              <b style={{ fontFamily: FONTE_JOGO, fontSize: 15, width: 52 }}>{a.h}</b>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 13 }}><b>{a.n}</b><div style={{ fontSize: 11.5, color: "var(--cinza)" }}>{[a.dur ? a.dur + " min" : "", a.prof, a.sala, a.vagas ? a.vagas + " vagas" : ""].filter(Boolean).join(" · ")}</div></div>
+              {!passou || r ? <button onClick={() => reservar(a)} disabled={indo === a.id} style={{ ...S.btnGhost, width: "auto", padding: "7px 10px", fontSize: 12.5, fontWeight: 800, color: r ? "var(--ok)" : "var(--texto)" }}>{indo === a.id ? "…" : r ? "✓ Reservado" : "Quero ir"}</button>
+                : <span style={{ fontSize: 11.5, color: "var(--cinza)" }}>já foi</span>}
+            </div>); })}
+          {(ac.endereco || ac.horario) && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 10, lineHeight: 1.45 }}>{ac.endereco ? "📍 " + ac.endereco : ""}{ac.endereco && ac.horario ? " · " : ""}{ac.horario ? "🕑 " + ac.horario : ""}</div>}
+          <details style={{ marginTop: 8 }}><summary style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: "var(--marca)" }}>Ver a grade da semana</summary>
+            {DIAS_GRADE.map((n, i) => { const l = lerGrade(ac.grade).filter((a) => a.d.indexOf(i) >= 0).sort((a, b) => (a.h < b.h ? -1 : 1)); return l.length ? <div key={i} style={{ fontSize: 12.5, marginTop: 6 }}><b>{n}</b>: {l.map((a) => a.h + " " + a.n).join(" · ")}</div> : null; })}
+          </details>
+        </div>
+      )}
+    </div>
+  );
+}
 // O plano combinado com um profissional, no painel do dono
 function PlanoNegociado({ p, gravar }) {
   const [f, setF] = useState({ nome: p.planoNome || "Sob medida", alunos: String(+p.limite || ""), mes: String(+p.precoMes || ""), ano: String(+p.precoAno || "") });
@@ -52331,7 +52602,7 @@ function AvisosAluno({ dados, onReceber, onRecados, onReceberMetas }) {
   const [fechado, setFechado] = useState(() => { try { return localStorage.getItem("treinolivre:vencidoVisto") === new Date().toDateString(); } catch (e) { return false; } });
   if (!dados) return null;
   const ativos = {};
-  (dados.vinculos || []).filter((v) => v.status === "ativo" && parteProfLigada(v.area === "nutri" ? "nutri" : "treino")).forEach((v) => { ativos[v.prof] = v; });
+  (dados.vinculos || []).filter((v) => v.status === "ativo" && parteProfLigada(areaV(v.area))).forEach((v) => { ativos[v.prof] = v; });
   const ehNutri = (e) => e.area === "nutri";
   const todasNovas = (dados.entregas || []).filter((e) => !e.recebidaEm && !e.arquivada && ativos[e.prof] && quemMontaProf(e.area === "nutri" ? "nutri" : "treino", e.prof) === "prof").sort((a, b) => (b.em || 0) - (a.em || 0));
   const novasMetas = todasNovas.filter(ehNutri).slice(0, 1);
@@ -52408,21 +52679,24 @@ function CartaoProfissional({ onAbrir }) {
   useEffect(() => { if (ligado) carregar(); }, []);
   if (!ligado || !algumaParteProf()) return null;
   const nutriF = f.tipo === "nutri";
-  const AR = AREAS_PROF[nutriF ? "nutri" : "treino"];
+  const acadF = f.tipo === "academia";
+  const AR = AREAS_PROF[nutriF ? "nutri" : acadF ? "academia" : "treino"];
+  const COND = nutriF ? CONDICOES_NUTRI : acadF ? CONDICOES_ACADEMIA : CONDICOES_PROFISSIONAL;
   const minha = p ? AREAS_PROF[areaDoProf(p)] : AR;
   const enviar = async () => {
     setErro("");
     if (!parteProfLigada(f.tipo)) { setErro("Essa parte do app ainda não está ligada."); return; }
     const c = nutriF ? normalizarCrn(f.cref, f.regiao, f.uf) : normalizarCref(f.cref, f.uf);
-    if (f.nome.trim().length < 3) { setErro("Escreva o seu nome completo, como está no " + AR.conselho + "."); return; }
+    if (f.nome.trim().length < 3) { setErro(acadF ? "Escreva o nome da academia." : "Escreva o seu nome completo, como está no " + AR.conselho + "."); return; }
+    if (acadF && String(f.resp || "").trim().length < 3) { setErro("Escreva o nome do responsável técnico (o profissional com CREF)."); return; }
     if (!c) { setErro(nutriF ? "Confira o número do CRN, a região e o estado (ex.: CRN-3 12345/SP)." : "Confira o número do CREF e o estado (ex.: 012345-G/SP)."); return; }
     if (!f.aceite) { setErro("Marque a caixa das condições para pedir o acesso."); return; }
     setIndo(true);
     try {
       const s = await tokenValido(lerSessaoConta());
       if (p) await contaApi.apagarEm("profissionais/" + s.uid, s.idToken);
-      await contaApi.gravarEm("profissionais/" + s.uid, { nome: f.nome.trim().slice(0, 120), email: s.email, cref: c.texto, uf: c.uf,
-        whats: f.whats.replace(/[^0-9+]/g, "").slice(0, 20), status: "pendente", em: Date.now(), condicoes: (nutriF ? CONDICOES_NUTRI : CONDICOES_PROFISSIONAL).versao, tipo: f.tipo }, s.idToken, "&currentDocument.exists=false");
+      await contaApi.gravarEm("profissionais/" + s.uid, Object.assign({ nome: f.nome.trim().slice(0, 120), email: s.email, cref: c.texto, uf: c.uf,
+        whats: f.whats.replace(/[^0-9+]/g, "").slice(0, 20), status: "pendente", em: Date.now(), condicoes: COND.versao, tipo: f.tipo }, acadF ? { resp: String(f.resp || "").trim().slice(0, 120) } : {}), s.idToken, "&currentDocument.exists=false");
       setForm(false);
       await carregar();
     } catch (x) { setErro(erroDeConta(x.message) + (x.status === 403 ? " (O dono do app ainda precisa publicar as regras versão 10 do Firebase.)" : "")); }
@@ -52432,13 +52706,14 @@ function CartaoProfissional({ onAbrir }) {
   const parteDele = p ? parteProfLigada(areaDoProf(p)) : true;
   return (
     <div style={{ ...S.card, borderColor: st === "aprovado" ? "#4DEBFF88" : undefined }}>
-      <div style={S.label}>🎓 Sou profissional{p ? ": " + minha.quem : " (Educação Física ou Nutrição)"}</div>
+      <div style={S.label}>🎓 Sou profissional{p ? ": " + minha.quem : " (Educação Física, Nutrição ou academia)"}</div>
       {p === undefined && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Conferindo…</div>}
       {p === null && !form && (
         <div>
           <div style={{ fontSize: 13.5, lineHeight: 1.55, margin: "6px 0 10px" }}>
             {parteProfLigada("treino") && <>🏋️ <b>Educação Física</b>: monte os treinos, mande aos seus alunos com validade e acompanhe quem está em dia. </>}
             {parteProfLigada("nutri") && <>🥗 <b>Nutrição</b>: mande as metas e a orientação aos seus pacientes e acompanhe o que eles anotam no Body Balance. </>}
+            {parteProfLigada("academia") && <>🏢 <b>Academia</b>: grade de aulas com reserva, mural, check-in dos alunos e os treinos dos seus professores. </>}
             O acesso é liberado depois que o dono do app confere o registro no conselho.
           </div>
           <button onClick={() => setForm(true)} style={{ ...S.btnGhost, width: "100%", fontWeight: 800 }}>🎓 Pedir o acesso de profissional</button>
@@ -52453,7 +52728,7 @@ function CartaoProfissional({ onAbrir }) {
       )}
       {st === "aprovado" && (
         <div>
-          <div style={{ fontSize: 13.5, lineHeight: 1.55, margin: "6px 0 10px" }}>✅ Aprovado · {areaDoProf(p) === "nutri" ? "" : "CREF "}{p.cref}. {areaDoProf(p) === "nutri" ? "Os seus pacientes, os convites e as metas enviadas" : "Os seus alunos, os convites e os treinos enviados"} ficam na área do profissional.</div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.55, margin: "6px 0 10px" }}>✅ Aprovado · {areaDoProf(p) === "nutri" ? "" : "CREF "}{p.cref}.{areaDoProf(p) === "academia" ? " A grade, o mural, a presença e os alunos ficam na área da academia." : ""} {areaDoProf(p) === "nutri" ? "Os seus pacientes, os convites e as metas enviadas" : "Os seus alunos, os convites e os treinos enviados"} ficam na área do profissional.</div>
           {parteDele ? <button onClick={onAbrir} style={{ ...S.btn, width: "100%" }}>🎓 Abrir a área do profissional</button>
             : <div style={{ fontSize: 13, color: "#FFB21A", lineHeight: 1.5 }}>A parte de {minha.nome.toLowerCase()} está desligada no app por enquanto.</div>}
         </div>
@@ -52461,16 +52736,18 @@ function CartaoProfissional({ onAbrir }) {
       {form && (
         <div style={{ marginTop: 8 }}>
           <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-            {["treino", "nutri"].filter((a) => parteProfLigada(a)).map((a) => (
+            {["treino", "nutri", "academia"].filter((a) => parteProfLigada(a)).map((a) => (
               <button key={a} onClick={() => setF(Object.assign({}, f, { tipo: a, cref: "" }))} style={{ ...blocoRelevo(f.tipo === a ? "#4DEBFF" : null, f.tipo === a), flex: 1, padding: "9px 4px", cursor: "pointer", color: "var(--texto)", fontWeight: 800, fontSize: 13 }}>
                 {AREAS_PROF[a].ic} {AREAS_PROF[a].quem}
               </button>
             ))}
           </div>
-          <label style={{ fontSize: 12.5, fontWeight: 700 }}>Nome completo (como no {AR.conselho})
+          <label style={{ fontSize: 12.5, fontWeight: 700 }}>{acadF ? "Nome da academia (como os alunos conhecem)" : "Nome completo (como no " + AR.conselho + ")"}
             <input value={f.nome} onChange={(e) => setF(Object.assign({}, f, { nome: e.target.value }))} style={{ ...S.input, marginTop: 4 }} /></label>
+          {acadF && <label style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginTop: 8 }}>Nome do responsável técnico (profissional de Educação Física)
+            <input value={f.resp || ""} onChange={(e) => setF(Object.assign({}, f, { resp: e.target.value }))} style={{ ...S.input, marginTop: 4 }} /></label>}
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <label style={{ flex: 2, fontSize: 12.5, fontWeight: 700 }}>Número do {AR.conselho}
+            <label style={{ flex: 2, fontSize: 12.5, fontWeight: 700 }}>Número do {acadF ? "CREF do responsável" : AR.conselho}
               <input value={f.cref} onChange={(e) => setF(Object.assign({}, f, { cref: e.target.value }))} placeholder={nutriF ? "12345" : "012345-G"} style={{ ...S.input, marginTop: 4 }} /></label>
             {nutriF && <label style={{ flex: 1, fontSize: 12.5, fontWeight: 700 }}>Região
               <select value={f.regiao} onChange={(e) => setF(Object.assign({}, f, { regiao: e.target.value }))} style={{ ...S.input, marginTop: 4 }}>
@@ -52484,11 +52761,11 @@ function CartaoProfissional({ onAbrir }) {
           <label style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginTop: 8 }}>WhatsApp (opcional, para o dono falar com você)
             <input value={f.whats} onChange={(e) => setF(Object.assign({}, f, { whats: e.target.value }))} inputMode="tel" placeholder="(11) 99999-9999" style={{ ...S.input, marginTop: 4 }} /></label>
           <div style={{ marginTop: 10, padding: "10px 12px", ...blocoRelevo(null), fontSize: 12.5, lineHeight: 1.5 }}>
-            {(nutriF ? CONDICOES_NUTRI : CONDICOES_PROFISSIONAL).itens.map((t, i) => <div key={i} style={{ marginBottom: 5 }}>• {t}</div>)}
+            {COND.itens.map((t, i) => <div key={i} style={{ marginBottom: 5 }}>• {t}</div>)}
           </div>
           <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 10, fontSize: 13.5, lineHeight: 1.45, cursor: "pointer" }}>
             <input type="checkbox" checked={f.aceite} onChange={(e) => setF(Object.assign({}, f, { aceite: e.target.checked }))} style={{ width: 20, height: 20, flex: "0 0 20px", accentColor: "var(--marca)" }} />
-            <span>Li e aceito as condições {nutriF ? "do nutricionista" : "do profissional"}.</span>
+            <span>Li e aceito as condições {nutriF ? "do nutricionista" : acadF ? "da academia" : "do profissional"}.</span>
           </label>
           {erro && <div style={{ color: "var(--perigo)", fontSize: 13, marginTop: 8 }}>{erro}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -52578,7 +52855,7 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
       if (campos.consente === true) publicarProgressoAluno(historico, medidas, true).catch(() => {});
     } catch (x) { avisar(erroDeConta(x.message)); }
   };
-  const visiveis = vinculos.filter((v) => (v.status === "ativo" || v.status === "pausado" || v.status === "encerrado") && parteProfLigada(v.area === "nutri" ? "nutri" : "treino"));
+  const visiveis = vinculos.filter((v) => (v.status === "ativo" || v.status === "pausado" || v.status === "encerrado") && parteProfLigada(areaV(v.area)));
   return (
     <div style={S.card}>
       <div style={S.label}>👨‍🏫 Meus profissionais</div>
@@ -52586,7 +52863,7 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
         const p = profs[v.prof];
         return (
           <div key={v.uid} style={{ ...blocoRelevo(v.status === "ativo" ? "#4DEBFF" : null), padding: "10px 12px", marginTop: 8 }}>
-            <div style={{ fontWeight: 800, fontSize: 14.5 }}>{AREAS_PROF[v.area === "nutri" ? "nutri" : "treino"].ic} {v.profNome || (p && p.nome) || "Profissional"}</div>
+            <div style={{ fontWeight: 800, fontSize: 14.5 }}>{AREAS_PROF[areaV(v.area)].ic} {v.profNome || (p && p.nome) || "Profissional"}</div>
             <div style={{ fontSize: 12, color: "var(--cinza)" }}>{p && p.cref ? "CREF " + p.cref + " · " : ""}desde {fmtDataProf(v.em)}{v.status !== "ativo" ? " · " + (v.status === "pausado" ? "pausado pelo treinador" : "encerrado pelo treinador") : ""}</div>
             {v.status === "ativo" && (
               <>
@@ -52622,7 +52899,7 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
       {achado && (
         <div style={{ ...blocoRelevo("#4DEBFF", true), transform: "none", padding: "12px", marginTop: 10 }}>
           <div style={{ fontWeight: 800, fontSize: 15 }}>{achado.p.nome}</div>
-          <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{areaDoProf(achado.p) === "nutri" ? "Nutricionista · " + achado.p.cref : "Profissional de Educação Física · CREF " + achado.p.cref}</div>
+          <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{areaDoProf(achado.p) === "nutri" ? "Nutricionista · " + achado.p.cref : areaDoProf(achado.p) === "academia" ? "Academia · responsável técnico " + (achado.p.resp || "") + " · CREF " + achado.p.cref : "Profissional de Educação Física · CREF " + achado.p.cref}</div>
           <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 10, fontSize: 12.5, lineHeight: 1.45, cursor: "pointer" }}>
             <input type="checkbox" checked={consente} onChange={(e) => setConsente(e.target.checked)} style={{ width: 18, height: 18, flex: "0 0 18px" }} />
             <span>{areaDoProf(achado.p) === "nutri" ? CONSENTIMENTO_NUTRI.texto : CONSENTIMENTO_ALUNO.texto}</span>
@@ -52857,7 +53134,16 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const [, setVistoV] = useState(0);
   const agora = Date.now();
   const nutri = !!(eu && eu.tipo === "nutri");
-  const jarvisLiberado = !!(eu && cfg && permissoesDoProf(eu, cfg, nutri ? "nutri" : "treino").jarvis);
+  const acad = !!(eu && eu.tipo === "academia");
+  const salvarEu = async (campos, msg) => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      await contaApi.gravarEm("profissionais/" + s.uid, campos, s.idToken, "&currentDocument.exists=true");
+      setEu((e0) => Object.assign({}, e0, campos));
+      if (msg) avisar(msg);
+      return true;
+    } catch (x) { avisar(x.status === 403 ? "Para guardar a grade e o mural, o dono do app precisa publicar as regras versão 13 do Firebase." : erroDeConta(x.message)); return false; }
+  }; !!(eu && cfg && permissoesDoProf(eu, cfg, nutri ? "nutri" : "treino").jarvis);
   const jarvisNo = (v) => quemMontaAluno(jarvisLiberado, v) === "jarvis";
   const jarvisMonta = false; // o envio em lote: os alunos com o Jarvis ficam de fora, um a um
   const R = (t) => (!nutri ? t : ({ "treino vencido": "metas vencidas", "sem treino": "sem metas", "vence em 7 dias": "vencem em 7 dias" }[t] || t));
@@ -52980,7 +53266,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
     catch (x) { avisar(erroRecado(x)); return false; }
   };
   if (eu === undefined) return <div style={{ ...S.card, textAlign: "center", color: "var(--cinza)" }}>Carregando a sua carteira…</div>;
-  if (eu && eu.status === "aprovado" && !parteProfLigada(nutri ? "nutri" : "treino")) return (
+  if (eu && eu.status === "aprovado" && !parteProfLigada(acad ? "academia" : nutri ? "nutri" : "treino")) return (
     <div>
       <button style={S.voltar} onClick={onVoltar}>← Voltar</button>
       <div style={S.card}><div style={{ fontSize: 13.5, lineHeight: 1.55 }}>A parte de {nutri ? "nutrição" : "treino"} está desligada no app por enquanto. Os seus dados continuam guardados.</div></div>
@@ -53143,9 +53429,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
     <div>
       <button style={S.voltar} onClick={onVoltar}>← Voltar</button>
       <div style={{ ...S.card, borderColor: "#4DEBFF88" }}>
-        <div style={S.label}>🎓 Área do profissional</div>
+        <div style={S.label}>{acad ? "🏢 Área da academia" : "🎓 Área do profissional"}</div>
         <div style={{ fontWeight: 800, fontSize: 17, marginTop: 4 }}>{eu.nome}</div>
-        <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{nutri ? "🥗 Nutricionista · " : "CREF "}{eu.cref} · {rc.ativos} {nutri ? plural(rc.ativos, "paciente ativo", "pacientes ativos") : plural(rc.ativos, "aluno ativo", "alunos ativos")}{lim ? " de " + lim + " do seu plano" : ""}</div>
+        <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{acad ? "Responsável técnico: " + (eu.resp || "—") + " · CREF " : nutri ? "🥗 Nutricionista · " : "CREF "}{eu.cref} · {rc.ativos} {nutri ? plural(rc.ativos, "paciente ativo", "pacientes ativos") : plural(rc.ativos, "aluno ativo", "alunos ativos")}{lim ? " de " + lim + " do seu plano" : ""}</div>
         {lim > 0 && rc.ativos >= lim && <div style={{ fontSize: 12.5, color: "#FFB21A", marginTop: 6 }}>Você chegou ao limite de alunos. Para mais, fale com o dono do app.</div>}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginTop: 10 }}>
           {tile(rc.ativos, "ativos", "ativos", "#4DEBFF")}
@@ -53178,6 +53464,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
           </div>
         );
       })()}
+      {acad && <CartaoPresencaAcademia eu={eu} uid={eu.uid || (lerSessaoConta() || {}).uid} avisar={avisar} />}
+      {acad && <CartaoGradeAcademia eu={eu} salvar={salvarEu} />}
+      {acad && <CartaoMuralAcademia eu={eu} salvar={salvarEu} />}
       <CartaoPlanoProf eu={eu} cfg={cfg} avisar={avisar} />
       <div style={S.card}>
         <div style={S.label}>📨 Convide os seus alunos</div>
@@ -53344,7 +53633,7 @@ function EditorPlanosProf({ cfg, salvarCfg }) {
 // importante primeiro). Puro: o teste cobra a ordem.
 function proximoPassoDono(cfg, profs) {
   cfg = cfg || {}; profs = profs || [];
-  if (modoDoDono(cfg) === "nenhum") return { id: "desligado" };
+  if (modoDoDono(cfg) === "nenhum" && !cfg.profAcad) return { id: "desligado" };
   const pend = profs.filter((p) => p.status === "pendente");
   if (pend.length) return { id: "aprovar", titulo: pend.length === 1 ? pend[0].nome + " está esperando você" : pend.length + " profissionais esperando você", texto: "Confira o registro no site do conselho e toque em Aprovar.", prof: pend[0] };
   const semPlano = profs.filter((p) => p.status === "aprovado" && !p.plano);
@@ -53363,14 +53652,125 @@ const MODOS_DONO = [
 function modoDoDono(cfg) {
   cfg = cfg || {};
   if (!cfg.modoProf || (!cfg.profTreino && !cfg.profNutri)) return "nenhum";
+  // (a academia tem chave própria, profAcad, ao lado das quatro opções)
   return cfg.profTreino && cfg.profNutri ? "ambos" : cfg.profTreino ? "treino" : "nutri";
 }
 function chavesDoModo(m, cfg) {
   cfg = cfg || {};
-  return { modoProf: m !== "nenhum", profTreino: m === "treino" || m === "ambos", profNutri: m === "nutri" || m === "ambos", quemTreino: cfg.quemTreino || "prof", quemNutri: cfg.quemNutri || "prof" };
+  return { modoProf: m !== "nenhum" || !!cfg.profAcad, profTreino: m === "treino" || m === "ambos", profNutri: m === "nutri" || m === "ambos", quemTreino: cfg.quemTreino || "prof", quemNutri: cfg.quemNutri || "prof" };
 }
 const TEXTO_CONVITE_PROF = "Oi! Você é profissional de Educação Física ou nutricionista? O Treino Livre agora tem uma área para você acompanhar seus alunos: você manda o treino (ou as metas de alimentação), vê o que cada aluno fez e conversa com ele pelo app.\n\nComo entrar:\n1. Abra " + LINK_APP + " e crie a sua conta.\n2. Vá em Ajustes › Tem treinador ou nutricionista? › Pedir o acesso.\n3. Coloque o seu CREF ou CRN. Eu confiro e libero.";
 
+// AS PASTAS DO DONO (2026-11-30c, pedido do dono: "navegar como pastas e
+// subpastas: entro num treinador e vejo os alunos dele; entro numa academia e
+// vejo os alunos dela"). Raiz: os três tipos e quem não está com ninguém;
+// depois cada profissional; depois os alunos dele; depois a pessoa (com os
+// outros profissionais a que ela está ligada). Só lê o que o painel carregou.
+function pastasDoDono(pv, contas) {
+  const profs = (pv && pv.profs) || [], vs = (pv && pv.vinculos) || [];
+  const tipoDe = (p) => (p.tipo === "nutri" ? "nutri" : p.tipo === "academia" ? "academia" : "treino");
+  const alunosDe = (uid) => vs.filter((v) => v.prof === uid && v.status !== "saiu");
+  const ligados = {};
+  vs.forEach((v) => { if (v.status === "ativo") ligados[v.aluno] = true; });
+  const profUids = {};
+  profs.forEach((p) => { profUids[p.uid] = true; });
+  const sozinhos = (contas || []).filter((c) => !ligados[c.uid] && !profUids[c.uid]);
+  const tipos = ["treino", "nutri", "academia"].map((t) => {
+    const ps = profs.filter((p) => tipoDe(p) === t);
+    return { id: t, profs: ps, alunos: ps.reduce((n, p) => n + alunosDe(p.uid).filter((v) => v.status === "ativo").length, 0) };
+  });
+  return { tipos: tipos, sozinhos: sozinhos, alunosDe: alunosDe, vinculosDe: (aluno) => vs.filter((v) => v.aluno === aluno), profPorUid: (u) => profs.find((p) => p.uid === u) || null };
+}
+const PASTAS_TIPO = {
+  treino: { ic: "🏋️", nome: "Treinadores", aluno: "alunos" },
+  nutri: { ic: "🥗", nome: "Nutricionistas", aluno: "pacientes" },
+  academia: { ic: "🏢", nome: "Academias", aluno: "alunos" },
+};
+function PastasDono({ pv, contas, onAbrirConta }) {
+  const [cam, setCam] = useState([]); // [{ t: "tipo"|"prof"|"aluno"|"sozinhos", id, nome }]
+  const pd = pastasDoDono(pv, contas);
+  const ultimo = cam[cam.length - 1];
+  const ir = (n) => setCam(cam.concat([n]));
+  const linha = (key, ic, titulo, sub, onClick, cor) => (
+    <button key={key} onClick={onClick} style={{ ...blocoRelevo(cor || null), display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "10px 12px", marginTop: 6, cursor: "pointer", color: "var(--texto)" }}>
+      <span style={{ fontSize: 22 }} aria-hidden="true">{ic}</span>
+      <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontSize: 14 }}>{titulo}</b>{sub && <span style={{ display: "block", fontSize: 12, color: "var(--cinza)" }}>{sub}</span>}</span>
+      <span style={{ color: "var(--cinza)", fontSize: 18 }}>›</span>
+    </button>
+  );
+  const fmt = (t) => { try { return new Date(t).toLocaleDateString("pt-BR"); } catch (e) { return ""; } };
+  const conta = (uid) => (contas || []).find((c) => c.uid === uid) || null;
+  let corpo = null;
+  if (!ultimo) {
+    corpo = (<>
+      {pd.tipos.map((t) => linha(t.id, PASTAS_TIPO[t.id].ic, PASTAS_TIPO[t.id].nome + " (" + t.profs.length + ")", t.alunos + " " + PASTAS_TIPO[t.id].aluno + " ativos", () => ir({ t: "tipo", id: t.id, nome: PASTAS_TIPO[t.id].nome })))}
+      {linha("soz", "🙋", "Sem profissional (" + pd.sozinhos.length + ")", "usam o app sozinhos, como sempre foi", () => ir({ t: "sozinhos", id: "soz", nome: "Sem profissional" }))}
+    </>);
+  } else if (ultimo.t === "tipo") {
+    const t = pd.tipos.find((x) => x.id === ultimo.id);
+    corpo = !t.profs.length ? <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 8 }}>Nenhum ainda.</div>
+      : t.profs.map((p) => { const al = pd.alunosDe(p.uid); const at = al.filter((v) => v.status === "ativo").length;
+        return linha(p.uid, PASTAS_TIPO[t.id].ic, p.nome, (p.status === "aprovado" ? "✅ aprovado" : p.status === "pendente" ? "⏳ esperando você" : "⛔ " + p.status) + " · " + at + " " + PASTAS_TIPO[t.id].aluno + " ativos" + (al.length > at ? " (+" + (al.length - at) + " pausados)" : ""),
+          () => ir({ t: "prof", id: p.uid, nome: p.nome, tipo: t.id }), p.status === "pendente" ? "#FFB21A" : null); });
+  } else if (ultimo.t === "prof") {
+    const p = pd.profPorUid(ultimo.id);
+    const al = pd.alunosDe(ultimo.id);
+    corpo = (<>
+      {p && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginTop: 6 }}>{p.tipo === "academia" ? "Responsável: " + (p.resp || "—") + " · " : ""}{p.tipo === "nutri" ? "" : "CREF "}{p.cref} · {p.email}{p.plano ? " · plano " + (p.plano === "pers" ? (p.planoNome || "sob medida") : p.plano) : " · sem plano"}</div>}
+      {!al.length && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 8 }}>Nenhum aluno ligado ainda.</div>}
+      {al.map((v) => linha(v.uid || v.aluno, v.status === "ativo" ? "🙋" : "⏸", v.alunoNome || v.alunoEmail || "(sem nome)", (v.status === "ativo" ? "ativo" : v.status) + " · desde " + fmt(v.em) + (v.consente ? " · compartilha" : "") + (v.monta === "jarvis" ? " · 🤖 Jarvis" : ""),
+        () => ir({ t: "aluno", id: v.aluno, nome: v.alunoNome || "Aluno" })))}
+    </>);
+  } else if (ultimo.t === "sozinhos") {
+    corpo = (<>
+      {pd.sozinhos.slice(0, 60).map((c) => linha(c.uid, "🙋", c.nome || c.email || "(sem nome)", c.email, () => ir({ t: "aluno", id: c.uid, nome: c.nome || c.email || "Pessoa" })))}
+      {pd.sozinhos.length > 60 && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>E mais {pd.sozinhos.length - 60}: use a busca da lista embaixo.</div>}
+    </>);
+  } else if (ultimo.t === "aluno") {
+    const c = conta(ultimo.id);
+    const vs = pd.vinculosDe(ultimo.id);
+    corpo = (
+      <div style={{ ...blocoRelevo(null), padding: 12, marginTop: 6, fontSize: 13, lineHeight: 1.55 }}>
+        <b style={{ fontSize: 15 }}>{(c && c.nome) || ultimo.nome}</b>
+        {c && <div style={{ color: "var(--cinza)" }}>{c.email}{c.ultimoAcesso ? " · último acesso " + fmt(c.ultimoAcesso) : ""}</div>}
+        <div style={{ marginTop: 8, fontWeight: 700 }}>Ligado a:</div>
+        {!vs.length && <div style={{ color: "var(--cinza)" }}>ninguém (usa o app sozinho)</div>}
+        {vs.map((v) => { const p = pd.profPorUid(v.prof); const tp = p ? (p.tipo === "nutri" ? "nutri" : p.tipo === "academia" ? "academia" : "treino") : "treino";
+          return <div key={v.uid || v.prof}>{PASTAS_TIPO[tp].ic} {v.profNome || (p && p.nome) || "?"} · {v.status}{v.monta === "jarvis" ? " · 🤖 Jarvis monta" : ""}</div>; })}
+        {c && onAbrirConta && <button onClick={() => onAbrirConta(c)} style={{ ...S.btnGhost, width: "100%", marginTop: 10 }}>Abrir a conta na lista (liberar, prazo, plano…)</button>}
+      </div>
+    );
+  }
+  return (
+    <div style={S.card}>
+      <div style={S.label}>🗂 Pastas: quem é de quem</div>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginTop: 6, fontSize: 12.5 }}>
+        <button onClick={() => setCam([])} style={{ background: "none", border: "none", padding: 0, color: cam.length ? "var(--marca)" : "var(--texto)", fontWeight: 800, cursor: "pointer" }}>🏠 Início</button>
+        {cam.map((n, i) => (
+          <span key={i} style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+            <span style={{ color: "var(--cinza)" }}>›</span>
+            <button onClick={() => setCam(cam.slice(0, i + 1))} style={{ background: "none", border: "none", padding: 0, color: i === cam.length - 1 ? "var(--texto)" : "var(--marca)", fontWeight: 800, cursor: "pointer", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n.nome}</button>
+          </span>
+        ))}
+      </div>
+      {corpo}
+    </div>
+  );
+}
+// A chave das academias, ao lado das quatro opções (2026-11-30c)
+function ChaveAcademiasDono({ cfg, salvarCfg }) {
+  const lig = !!cfg.profAcad;
+  return (
+    <div style={{ ...blocoRelevo(lig ? "#4DEBFF" : null), padding: "10px 12px", marginTop: 8 }}>
+      <div style={{ fontWeight: 800, fontSize: 14 }}>🏢 Academias</div>
+      <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.45, margin: "3px 0 8px" }}>Aberta, a academia pede o acesso (com o CREF do responsável técnico) e, aprovada, ganha a grade de aulas com reserva, o mural, o check-in e os treinos para os alunos dela. Os alunos se ligam pelo código, como no treinador.</div>
+      <div style={{ display: "flex", gap: 6 }}>
+        <button onClick={() => salvarCfg({ profAcad: false, modoProf: !!(cfg.profTreino || cfg.profNutri) }, true)} style={{ flex: 1, padding: "8px", borderRadius: 10, fontWeight: 800, cursor: "pointer", border: "1px solid " + (!lig ? "#4CD137" : "var(--borda2)"), background: !lig ? "#4CD13720" : "transparent", color: "var(--texto)" }}>🔒 Fechada</button>
+        <button onClick={() => salvarCfg({ profAcad: true, modoProf: true }, true)} style={{ flex: 1, padding: "8px", borderRadius: 10, fontWeight: 800, cursor: "pointer", border: "1px solid " + (lig ? "#4DEBFF" : "var(--borda2)"), background: lig ? "#4DEBFF20" : "transparent", color: "var(--texto)" }}>🏢 Aberta</button>
+      </div>
+    </div>
+  );
+}
 function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
   const [profs, setProfs] = useState(null);
   const [vinculos, setVinculos] = useState([]);
@@ -53541,9 +53941,10 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
             </button>
           );
         })}
+        <ChaveAcademiasDono cfg={cfg} salvarCfg={salvarCfg} />
       </div>
-      {modo === "nenhum" && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5 }}>Fechada: o app está como sempre foi para todos. Quando quiser abrir para treinadores ou nutricionistas, toque numa das opções de cima: aí aparece aqui o passo a passo.</div>}
-      {modo !== "nenhum" && <>
+      {modo === "nenhum" && !cfg.profAcad && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5 }}>Fechada: o app está como sempre foi para todos. Quando quiser abrir para treinadores ou nutricionistas, toque numa das opções de cima: aí aparece aqui o passo a passo.</div>}
+      {(modo !== "nenhum" || cfg.profAcad) && <>
       {passo && passo.id !== "desligado" && (
         <div style={{ ...blocoRelevo(passo.id === "ok" ? "#4CD137" : "#E1306C"), padding: 14, marginBottom: 12 }}>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase" }}>👉 Faça isto agora</div>
@@ -53876,6 +54277,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
         <button onClick={carregar} style={{ ...S.btnGhost, width: "100%", marginTop: 6, fontSize: 13 }}>🔄 Atualizar a lista</button>
       </div>
 
+      {lista && <PastasDono pv={pv} contas={lista} onAbrirConta={(c) => { setFiltro("todos"); setBusca(c.email || c.nome || ""); setTimeout(() => { const el = document.getElementById("painel-lista"); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }} />}
       {lista && <CartaoUsos ru={ru} total={r.total} modo={modoDoDono(cfgBruta)} filtro={filtro} onFiltrar={irParaLista} />}
 
       {lista && <CartaoTiposConta rp={rp} total={r.total} cob={cob} filtro={filtro} onFiltrar={irParaLista} />}

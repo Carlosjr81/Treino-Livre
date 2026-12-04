@@ -16,6 +16,37 @@
 
 ---
 
+## 2026-11-30c — Academias no Treino Livre: grade de aulas, reserva, check-in e mural
+
+**Em uma frase:** a academia (ou estúdio, ou box) entra no Treino Livre com o
+CREF do responsável técnico e ganha a grade de aulas, a reserva de vaga pelo
+app, o check-in dos alunos, o mural de recados e os treinos para os alunos.
+
+**O que mudou:**
+- Para a academia: "🗓 Grade de aulas" (aula, hora, minutos, dias, professor,
+  sala e vagas), "📢 Mural e informações" (recado, endereço e horário),
+  "📍 Presença" (check-ins de hoje, reservas de cada aula e quem veio nos
+  últimos 30 dias) e a mesma carteira de alunos dos treinadores (treino com
+  validade, recados, quem sumiu).
+- Para o aluno: o cartão "🏢 Você está em …" na tela inicial, com o recado do
+  mural, as aulas de hoje com "Quero ir" (reserva) e "📍 Cheguei" (check-in).
+  Quem é aluno de mais de uma academia escolhe em qual está.
+- O aluno se liga à academia pelo código ou link de convite, como no treinador.
+
+**Por que importa para quem treina:** ver a grade, garantir a vaga da aula e
+receber o treino da academia no mesmo app em que anota as séries.
+
+**Como usar:** a academia pede o acesso em Ajustes › Sou profissional ›
+🏢 Academia. O aluno digita o código da academia em Ajustes.
+
+**Ideias de vídeo:** o aluno abrindo o app, vendo "Spinning às 19h" e tocando
+em "Quero ir"; a academia vendo a lista de quem reservou.
+
+**Não prometer:** o check-in é a palavra do aluno (não há catraca ligada ao
+app); o app não cobra as mensalidades da academia.
+
+---
+
 ## 2026-11-30b — O treinador escolhe, aluno por aluno, quem monta (área dos profissionais)
 
 **Em uma frase:** na área dos treinadores e nutricionistas, quem monta o

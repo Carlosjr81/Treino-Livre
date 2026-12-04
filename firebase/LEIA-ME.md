@@ -38,6 +38,19 @@ abre como sempre. Ele liga quando a chave do projeto entra no `index.html`
    não dão acesso a nada: quem protege são as regras do passo 6) e entram no
    `index.html`.
 
+## Regras novas (versão 13, 30/11/2026): o Jarvis por aluno e a academia
+
+1. Abra https://console.firebase.google.com/project/treino-livre/firestore/rules
+2. Apague tudo o que está lá e cole o arquivo `firebase/firestore.rules`
+   inteiro (ele começa com `rules_version = '2';`).
+3. Toque em **Publicar**.
+
+A versão 13 leva todas as anteriores. Ela deixa o treinador escolher, aluno
+por aluno, se o Jarvis monta (o campo `monta` do vínculo) e abre a academia:
+o tipo `academia` (com o responsável técnico), a grade de aulas, o mural, as
+reservas de aula (`reservas/`) e os check-ins (`checkins/`). Sem ela, guardar a
+grade, reservar e fazer o check-in dão "publique as regras versão 13".
+
 ## Regras novas (versão 12, 29/11/2026): as cores da marca
 
 O profissional escolhe de 1 a 5 cores para o app dos alunos dele. A versão 12

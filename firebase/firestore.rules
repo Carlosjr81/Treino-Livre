@@ -20,7 +20,10 @@ rules_version = '2';
 // Versão 12 (2026-11-29): as cores da marca (de 1 a 5, "#rrggbb,#rrggbb").
 //   A v12 já leva a v11: publique só ela.
 // Versão 13 (2026-11-30): o profissional escolhe, aluno por aluno, quem monta
-//   (o vínculo ganhou "monta": "prof" ou "jarvis"). A v13 leva todas as anteriores.
+//   (o vínculo ganhou "monta": "prof" ou "jarvis"), e a academia: o tipo
+//   "academia" (com o responsável técnico, a grade de aulas, o mural, o endereço
+//   e o horário), as reservas de aula (reservas/) e os check-ins (checkins/).
+//   A v13 leva todas as anteriores.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -162,8 +165,10 @@ service cloud.firestore {
     function profValido(d) {
       return txt(d, 'nome', 120) && txt(d, 'email', 200) && txt(d, 'cref', 20) && txt(d, 'uf', 2)
         && txt(d, 'whats', 30) && txt(d, 'status', 20) && num(d, 'em') && txt(d, 'condicoes', 30)
-        && (!('tipo' in d) || d.tipo in ['treino', 'nutri'])
+        && (!('tipo' in d) || d.tipo in ['treino', 'nutri', 'academia'])
         && txt(d, 'marca', 40) && num(d, 'marcaEm')
+        && txt(d, 'resp', 120) && txt(d, 'grade', 20000) && txt(d, 'mural', 1000) && num(d, 'muralEm')
+        && txt(d, 'endereco', 200) && txt(d, 'horario', 200)
         && (!('marcaLogo' in d) || (d.marcaLogo is string && d.marcaLogo.size() <= 200000
           && (d.marcaLogo == '' || d.marcaLogo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))))
         && (!('marcaCores' in d) || (d.marcaCores is string && d.marcaCores.size() <= 39
@@ -178,10 +183,10 @@ service cloud.firestore {
       allow create: if dono() || (eu(uid)
         && request.resource.data.status == 'pendente'
         && request.resource.data.email == request.auth.token.email
-        && request.resource.data.keys().hasOnly(['nome', 'email', 'cref', 'uf', 'whats', 'status', 'em', 'condicoes', 'tipo'])
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'cref', 'uf', 'whats', 'status', 'em', 'condicoes', 'tipo', 'resp'])
         && profValido(request.resource.data));
       allow update: if dono() || (eu(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores', 'resp', 'grade', 'mural', 'muralEm', 'endereco', 'horario'])
         && profValido(request.resource.data));
       allow delete: if dono() || eu(uid);
     }
@@ -214,7 +219,7 @@ service cloud.firestore {
         && get(/databases/$(banco)/documents/convites/$(request.resource.data.codigo)).data.prof == request.resource.data.prof
         && profAprovado(request.resource.data.prof)
         && request.resource.data.keys().hasOnly(['prof', 'aluno', 'codigo', 'alunoNome', 'alunoEmail', 'profNome', 'status', 'em', 'consente', 'consenteEm', 'area'])
-        && (!('area' in request.resource.data) || request.resource.data.area in ['treino', 'nutri'])
+        && (!('area' in request.resource.data) || request.resource.data.area in ['treino', 'nutri', 'academia'])
         && txt(request.resource.data, 'alunoNome', 120) && txt(request.resource.data, 'alunoEmail', 200) && txt(request.resource.data, 'profNome', 120)
         && num(request.resource.data, 'em') && num(request.resource.data, 'consenteEm')
         && (!('consente' in request.resource.data) || request.resource.data.consente is bool);
@@ -240,7 +245,7 @@ service cloud.firestore {
         && id.matches(request.auth.uid + '_' + request.resource.data.aluno + '_[0-9]+')
         && get(/databases/$(banco)/documents/vinculos/$(request.auth.uid + '_' + request.resource.data.aluno)).data.status == 'ativo'
         && request.resource.data.keys().hasOnly(['prof', 'aluno', 'profNome', 'nome', 'pacote', 'em', 'validade', 'recado', 'fichas', 'area'])
-        && (!('area' in request.resource.data) || request.resource.data.area in ['treino', 'nutri'])
+        && (!('area' in request.resource.data) || request.resource.data.area in ['treino', 'nutri', 'academia'])
         && request.resource.data.pacote is string && request.resource.data.pacote.size() <= 300000
         && txt(request.resource.data, 'profNome', 120) && txt(request.resource.data, 'nome', 120) && txt(request.resource.data, 'recado', 1000)
         && num(request.resource.data, 'em') && num(request.resource.data, 'validade') && num(request.resource.data, 'fichas');
@@ -282,6 +287,36 @@ service cloud.firestore {
         && txt(request.resource.data, 'txt', 1000) && num(request.resource.data, 'em');
       allow update: if false;
       allow delete: if dono() || (request.auth != null && resource.data.de == request.auth.uid);
+    }
+    // ---------------- Versão 13: a academia ----------------
+    // A reserva de uma aula da grade (id: <academia>_<aula>_<dia>_<aluno>) e o
+    // check-in (id: <academia>_<aluno>_<em>): o aluno cria, com o vínculo
+    // ativo; leem a academia, o aluno e o dono; ninguém altera.
+    function vinculoAtivoAcad(acad, aluno) {
+      return get(/databases/$(banco)/documents/vinculos/$(acad + '_' + aluno)).data.status == 'ativo';
+    }
+    match /reservas/{id} {
+      allow get, list: if dono() || (request.auth != null && (resource.data.acad == request.auth.uid || resource.data.aluno == request.auth.uid));
+      allow create: if request.auth != null
+        && request.resource.data.aluno == request.auth.uid
+        && vinculoAtivoAcad(request.resource.data.acad, request.auth.uid)
+        && id == request.resource.data.acad + '_' + request.resource.data.aula + '_' + request.resource.data.dia + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['acad', 'aluno', 'alunoNome', 'aula', 'aulaNome', 'dia', 'hora', 'em'])
+        && txt(request.resource.data, 'alunoNome', 120) && txt(request.resource.data, 'aula', 20) && txt(request.resource.data, 'aulaNome', 60)
+        && txt(request.resource.data, 'dia', 10) && txt(request.resource.data, 'hora', 5) && num(request.resource.data, 'em');
+      allow update: if false;
+      allow delete: if dono() || (request.auth != null && (resource.data.aluno == request.auth.uid || resource.data.acad == request.auth.uid));
+    }
+    match /checkins/{id} {
+      allow get, list: if dono() || (request.auth != null && (resource.data.acad == request.auth.uid || resource.data.aluno == request.auth.uid));
+      allow create: if request.auth != null
+        && request.resource.data.aluno == request.auth.uid
+        && vinculoAtivoAcad(request.resource.data.acad, request.auth.uid)
+        && id.matches(request.resource.data.acad + '_' + request.auth.uid + '_[0-9]+')
+        && request.resource.data.keys().hasOnly(['acad', 'aluno', 'alunoNome', 'em'])
+        && txt(request.resource.data, 'alunoNome', 120) && num(request.resource.data, 'em');
+      allow update: if false;
+      allow delete: if dono();
     }
 
     // qualquer outra coisa: ninguém

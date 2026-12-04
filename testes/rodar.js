@@ -58,6 +58,7 @@ const SUITES = [
   ["teste-poses", "o movimento animado: os desenhos de cada exercicio e a licenca"],
   ["teste-lixeira", "a lixeira do historico: guardar 30 dias, recuperar sem duplicar e o backup que so acrescenta"],
   ["teste-composicao", "a composicao de um item do Body Balance: os gramas de cada macro e a conferencia 4/4/9"],
+  ["teste-academia", "a academia: a grade de aulas, as aulas do dia, a frequencia pelos check-ins e as pastas do dono"],
   ["teste-seguir", "a janela para seguir no Instagram: quando abre, o adiar e o fim"],
   ["teste-adaptado", "o treino adaptado: o que cada exercicio carrega, os alertas, a escala de dor e o plano"],
   ["teste-foto-ia", "a foto do resumo: os filtros e o crivo da edicao pela IA"],

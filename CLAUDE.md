@@ -1520,6 +1520,37 @@ Volta ao estado anterior e o Pages republica em um ou dois minutos. **Reverter
 primeiro, investigar depois**: enquanto se investiga, tem gente treinando com
 o app quebrado na mão.
 
+### As regras do Firebase sobem sozinhas (`firebase/publicar-regras.js`, 04/12/2026)
+
+Pedido do dono: "publique a versão atual do firebase automaticamente por mim".
+Até a v12, toda versão nova das regras pedia o ritual à mão no console — e
+**regra que fica para depois é regra que o app espera sem ter**: o painel passa
+a dizer "publique as regras versão N" e a função nova não grava calada.
+
+- **Como funciona**: `.github/workflows/firebase-regras.yml` roda a cada push
+  no `main` que mexe em `firebase/firestore.rules`, e também pelo
+  `workflow_dispatch` (dá para disparar do celular). Ele chama
+  `firebase/publicar-regras.js`, que assina um JWT com a conta de serviço
+  (`crypto` puro, sem SDK: o SDK do Firebase Admin seriam dezenas de MB para
+  duas chamadas REST), troca por um token de 1 h, cria o ruleset
+  (`firebaserules.googleapis.com`) e move o release `cloud.firestore`.
+- **Não é etapa de build** (ver *Restrições que moldam tudo*): não compila,
+  não gera arquivo, não toca no `index.html`. Apagando os dois arquivos, o app
+  publica igual — só volta o passo à mão.
+- **Não republica o que já está no ar**: compara o texto publicado com o
+  arquivo antes (o projeto tem limite de rulesets guardados).
+- **Precisa do segredo `FIREBASE_SERVICE_ACCOUNT`** (o JSON da conta de
+  serviço, ou ele em base64), com o papel **Firebase Rules Admin** — que só
+  publica regras: não lê conta, não lê treino, não apaga nada. **Nunca suba o
+  JSON ao repositório.** O passo a passo do dono está em
+  `firebase/LEIA-ME.md`. Sem o segredo, o fluxo avisa e para, sem falhar.
+- **Uma sessão na nuvem não publica regras**: ela não tem credencial do projeto
+  do dono (é por isso que o CLAUDE.md sempre disse "o dono publica no
+  console"). O que ela faz é mexer no arquivo e empurrar: quem publica é o
+  Actions. **Não peça o token ao dono para publicar à mão daqui.**
+- O `conferir.yml` continua só lendo o repositório; este fluxo também
+  (`permissions: contents: read`).
+
 ### A regra que o Drive impõe
 
 **Um computador de cada vez.** O Drive sincroniza, não resolve conflito: duas

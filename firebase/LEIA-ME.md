@@ -38,25 +38,65 @@ abre como sempre. Ele liga quando a chave do projeto entra no `index.html`
    não dão acesso a nada: quem protege são as regras do passo 6) e entram no
    `index.html`.
 
-## Regras novas (versão 14, 30/11/2026): mensalidade, contrato e medidas
+## As regras sobem sozinhas (pedido do dono, 30/11/2026)
+
+> "Publique a versão atual do firebase automaticamente por mim."
+
+Toda versão nova das regras pedia o mesmo ritual à mão — abrir o console,
+apagar tudo, colar, Publicar — e **regra que fica para depois é regra que o app
+espera sem ter**: o painel passa a dizer "publique as regras versão N" e a
+função nova não grava. Agora o GitHub faz isso sozinho, a cada envio que mexe
+em `firebase/firestore.rules` (`.github/workflows/firebase-regras.yml`, que
+roda `firebase/publicar-regras.js`).
+
+**Isto não é etapa de build do app**: nada é compilado nem gerado, e o GitHub
+Pages continua servindo os arquivos como sempre. Apagando esses dois arquivos,
+o app publica igual — só volta o passo à mão.
+
+**Falta um passo seu, uma vez só** (uns 5 minutos, dá para fazer pelo celular).
+Enquanto ele não for feito, o fluxo avisa e para, sem quebrar nada:
+
+1. Abra
+   https://console.cloud.google.com/iam-admin/serviceaccounts/create?project=treino-livre
+2. Nome: `publicar-regras`. Toque em **Criar e continuar**.
+3. Em **Função**, escolha **Administrador do Firebase Rules**
+   (*Firebase Rules Admin*). **Continuar** e **Concluído**.
+4. Na lista, toque na conta criada → aba **Chaves** → **Adicionar chave** →
+   **Criar nova chave** → **JSON** → **Criar**. O arquivo baixa no aparelho.
+5. Abra
+   https://github.com/Carlosjr81/Treino-Livre/settings/secrets/actions/new
+   Nome: `FIREBASE_SERVICE_ACCOUNT`. No valor, **cole o conteúdo do arquivo
+   JSON inteiro** (abra o arquivo baixado e copie tudo). **Add secret**.
+
+Pronto. Daí em diante, regra nova publicada no repositório é regra publicada no
+Firebase, em um ou dois minutos, sem você tocar em nada.
+
+- **A chave nunca entra no repositório**, como o `ANDROID_KEYSTORE_B64`: ela
+  vive só no segredo do GitHub. Se vazar, apague a chave na mesma tela do
+  passo 4 e crie outra.
+- **Ela só publica regras.** O papel *Firebase Rules Admin* não lê conta, não
+  lê treino e não apaga nada do banco.
+- Para disparar à mão: GitHub › **Actions** › **Regras do Firebase** ›
+  **Run workflow** (dá para fazer do celular).
+- Na sua máquina, se quiser:
+  `FIREBASE_SERVICE_ACCOUNT="$(cat chave.json)" node firebase/publicar-regras.js`
+  (com `--conferir`, ele só diz se o publicado é igual ao arquivo).
+- Publicar duas vezes o mesmo texto não cria nada: ele compara com o que está
+  no ar antes.
+
+## Publicar as regras à mão (o caminho de sempre, se preferir)
 
 1. Abra https://console.firebase.google.com/project/treino-livre/firestore/rules
 2. Apague tudo e cole o arquivo `firebase/firestore.rules` inteiro.
 3. Toque em **Publicar**.
 
-A versão 14 leva a 13 e todas as anteriores. Ela deixa o profissional (ou a
-academia) guardar a mensalidade e as medidas de cada aluno no vínculo (`fin`,
-`medidasProf`) e o modelo de contrato (`contrato`, `contratoEm`), e o aluno
-gravar o aceite (`contratoV`, `contratoEm`, `contratoNome`).
+**A versão 14 (30/11/2026) leva a 13 e todas as anteriores: publique só ela.**
+Ela deixa o profissional (ou a academia) guardar a mensalidade e as medidas de
+cada aluno no vínculo (`fin`, `medidasProf`) e o modelo de contrato
+(`contrato`, `contratoEm`), e o aluno gravar o aceite (`contratoV`,
+`contratoEm`, `contratoNome`).
 
-## Regras novas (versão 13, 30/11/2026): o Jarvis por aluno e a academia
-
-1. Abra https://console.firebase.google.com/project/treino-livre/firestore/rules
-2. Apague tudo o que está lá e cole o arquivo `firebase/firestore.rules`
-   inteiro (ele começa com `rules_version = '2';`).
-3. Toque em **Publicar**.
-
-A versão 13 leva todas as anteriores. Ela deixa o treinador escolher, aluno
+A versão 13 (30/11/2026) deixa o treinador escolher, aluno
 por aluno, se o Jarvis monta (o campo `monta` do vínculo) e abre a academia:
 o tipo `academia` (com o responsável técnico), a grade de aulas, o mural, as
 reservas de aula (`reservas/`) e os check-ins (`checkins/`). Sem ela, guardar a

@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-30a";
+const VERSAO_APP = "2026-11-30b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -6251,17 +6251,29 @@ function csvAlunos(alunos, agora) {
 // Campo ausente = segue o padrão do dono (config/acesso): quemTreino/quemNutri,
 // alunoViaProf e marcaProf. Assim o padrão vale para os novos e para quem o dono
 // nunca mexeu, e a ficha de cada um vence.
+// O Jarvis com o profissional (2026-11-30b, pedido do dono): quem monta o
+// treino e as metas é o profissional, sempre, por padrão. O Jarvis é um extra
+// que o dono libera por profissional (`jarvis` na ficha dele, ou o padrão
+// config/acesso.jarvisProf, que nasce desligado), e o profissional escolhe,
+// aluno por aluno, se o Jarvis monta ou se ele mesmo monta (o `monta` do
+// vínculo): na preparação de um atleta ele desliga o Jarvis e assume. O
+// `monta: "jarvis"` antigo na ficha do profissional conta como liberado.
 function permissoesDoProf(p, cfg, area) {
-  const nutri = area ? area === "nutri" : !!(p && p.tipo === "nutri");
-  const quem = cfg ? (nutri ? cfg.quemNutri : cfg.quemTreino) : "";
-  const padrao = { monta: quem === "jarvis" ? "jarvis" : "prof", gratis: !!(cfg && cfg.alunoViaProf), marca: !(cfg && cfg.marcaProf === false) };
+  const padrao = { jarvis: !!(cfg && cfg.jarvisProf === true), gratis: !!(cfg && cfg.alunoViaProf), marca: !(cfg && cfg.marcaProf === false) };
+  const jarvisProprio = !!(p && (typeof p.jarvis === "boolean" || p.monta === "jarvis"));
   return {
-    monta: p && (p.monta === "jarvis" || p.monta === "prof") ? p.monta : padrao.monta,
+    jarvis: p && typeof p.jarvis === "boolean" ? p.jarvis : p && p.monta === "jarvis" ? true : padrao.jarvis,
+    monta: "prof",
     gratis: p && typeof p.alunoGratis === "boolean" ? p.alunoGratis : padrao.gratis,
     marca: p && typeof p.podeMarca === "boolean" ? p.podeMarca : padrao.marca,
-    proprio: { monta: !!(p && (p.monta === "jarvis" || p.monta === "prof")), gratis: !!(p && typeof p.alunoGratis === "boolean"), marca: !!(p && typeof p.podeMarca === "boolean") },
+    proprio: { jarvis: jarvisProprio, gratis: !!(p && typeof p.alunoGratis === "boolean"), marca: !!(p && typeof p.podeMarca === "boolean") },
     padrao: padrao,
   };
+}
+// Quem monta para um aluno: o Jarvis só com ele liberado ao profissional E
+// ligado pelo profissional naquele aluno.
+function quemMontaAluno(jarvisLiberado, vinculo) {
+  return jarvisLiberado && vinculo && vinculo.monta === "jarvis" ? "jarvis" : "prof";
 }
 // O aluno entra pelo profissional? Vínculo ativo com um profissional aprovado
 // cujos alunos o dono deixou entrar sem pagar (na ficha dele, ou pelo padrão).
@@ -6295,7 +6307,15 @@ function lerPlanosProf(cfg) {
       ativo: d.ativo !== false };
   });
 }
-function planoProfDoProf(p, cfg) { return p && p.plano ? lerPlanosProf(cfg).find((x) => x.id === p.plano) || null : null; }
+// O plano negociado (2026-11-30b, pedido do dono: "abrir um preço dedicado
+// para cada profissional"): plano "pers" na ficha dele, com o nome, os alunos e
+// os preços que o dono combinou (planoNome, limite, precoMes, precoAno).
+function planoProfDoProf(p, cfg) {
+  if (!p || !p.plano) return null;
+  if (p.plano === "pers") return { id: "pers", pers: true, ativo: true, nome: String(p.planoNome || "Sob medida").slice(0, 40),
+    alunos: Math.max(0, Math.round(+p.limite || 0)), mes: Math.max(0, +p.precoMes || 0), ano: Math.max(0, +p.precoAno || 0) };
+  return lerPlanosProf(cfg).find((x) => x.id === p.plano) || null;
+}
 // O limite de alunos: o posto à mão pelo dono, senão o do plano, senão o
 // padrão; 0 é sem limite
 function limiteAlunosDoProf(p, cfg) {
@@ -49937,6 +49957,7 @@ function Porteiro({ children }) {
           if ((localStorage.getItem("treinolivre:profQuem") || "") !== q) { localStorage.setItem("treinolivre:profQuem", q); antes = null; }
           // o padrão do dono para a marca dos profissionais (2026-11-29j)
           localStorage.setItem("treinolivre:marcaProf", cfg && cfg.marcaProf === false ? "0" : "1");
+          localStorage.setItem("treinolivre:jarvisProf", cfg && cfg.jarvisProf === true ? "1" : "0");
         } catch (x) {}
         if (antes !== m) { try { window.dispatchEvent(new Event("treinolivre:modoProf")); } catch (x) {} }
       }
@@ -51781,9 +51802,9 @@ function algumaParteProf() { return parteProfLigada("treino") || parteProfLigada
 // "prof" (o profissional manda o treino ou as metas) ou "jarvis" (o app monta
 // como antes, e o profissional só acompanha e conversa). Vale para todos, o dono
 // inclusive, para ele testar os dois jeitos.
-function quemMonta(area) {
-  try { return (localStorage.getItem("treinolivre:profQuem") || "").indexOf(area === "nutri" ? "N" : "T") >= 0 ? "jarvis" : "prof"; } catch (e) { return "prof"; }
-}
+// Desde 2026-11-30b o dono não troca mais o profissional pelo Jarvis para
+// todos: o padrão é o profissional montar, e o Jarvis vale aluno por aluno.
+function quemMonta(area) { return "prof"; }
 function profMonta(area) { return parteProfLigada(area) && quemMonta(area) === "prof"; }
 // O que vale para um profissional do aluno: a ficha dele (guardada na sincronia,
 // treinolivre:profInfo), senão o padrão do dono.
@@ -51791,7 +51812,7 @@ const CHAVE_PROF_INFO = "treinolivre:profInfo";
 function quemMontaProf(area, profUid) {
   try {
     const i = (JSON.parse(localStorage.getItem(CHAVE_PROF_INFO) || "{}") || {})[profUid];
-    if (i && (i.monta === "jarvis" || i.monta === "prof")) return i.monta;
+    if (i && i.monta === "jarvis") return "jarvis";
   } catch (e) {}
   return quemMonta(area);
 }
@@ -51960,7 +51981,9 @@ async function sincronizarAluno() {
       if (lidos[v.prof] !== undefined) continue;
       const p = await contaApi.lerEm("profissionais/" + v.prof, s.idToken).catch(() => null);
       lidos[v.prof] = p;
-      if (p) info[v.prof] = { monta: p.monta || "", podeMarca: typeof p.podeMarca === "boolean" ? p.podeMarca : null };
+      let jv = false;
+      try { jv = permissoesDoProf(p, { jarvisProf: localStorage.getItem("treinolivre:jarvisProf") === "1" }).jarvis; } catch (e) {}
+      if (p) info[v.prof] = { monta: quemMontaAluno(jv, v), podeMarca: typeof p.podeMarca === "boolean" ? p.podeMarca : null };
     }
     try { localStorage.setItem(CHAVE_PROF_INFO, JSON.stringify(info)); } catch (e) {}
     let marca = null;
@@ -52087,6 +52110,28 @@ function SecaoProfAluno({ children, usa, dono, onPainel }) {
 }
 // O plano do profissional: o que ele tem e a tabela, com o pedido pela DM.
 // Sem cobrança no app: o dono recebe e marca o plano no painel.
+// O plano combinado com um profissional, no painel do dono
+function PlanoNegociado({ p, gravar }) {
+  const [f, setF] = useState({ nome: p.planoNome || "Sob medida", alunos: String(+p.limite || ""), mes: String(+p.precoMes || ""), ano: String(+p.precoAno || "") });
+  const num = (x) => Math.max(0, Number(String(x || "").replace(",", ".")) || 0);
+  const campo = (k, rot, modo) => (
+    <label style={{ fontSize: 11.5, fontWeight: 700, color: "var(--cinza)", flex: 1, minWidth: 70 }}>{rot}
+      <input inputMode={modo} value={f[k]} onChange={(e) => setF(Object.assign({}, f, { [k]: e.target.value }))} style={{ ...S.inputMini, width: "100%", marginTop: 3, padding: 8, boxSizing: "border-box" }} />
+    </label>
+  );
+  return (
+    <div style={{ ...blocoRelevo("#F58529"), padding: 10, marginTop: 8 }}>
+      <div style={{ fontSize: 12.5, fontWeight: 800, marginBottom: 6 }}>💼 O que você combinou com {p.nome.split(" ")[0]}</div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {campo("nome", "Nome do plano", "text")}{campo("alunos", "Alunos (0 = sem limite)", "numeric")}
+      </div>
+      <div style={{ display: "flex", gap: 6, marginTop: 6 }}>{campo("mes", "R$ por mês", "decimal")}{campo("ano", "R$ por ano", "decimal")}</div>
+      <button onClick={() => gravar(p, { plano: "pers", planoNome: String(f.nome || "Sob medida").slice(0, 40), limite: Math.round(num(f.alunos)), precoMes: num(f.mes), precoAno: num(f.ano), planoEm: Date.now() }, "💼 Plano combinado guardado.")}
+        style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>Guardar o combinado</button>
+      <div style={{ fontSize: 11, color: "var(--cinza)", marginTop: 4, lineHeight: 1.35 }}>Só ele vê estes números (no cartão do plano dele). Os planos da tabela continuam iguais para os outros.</div>
+    </div>
+  );
+}
 function CartaoPlanoProf({ eu, cfg, avisar }) {
   const [aberto, setAberto] = useState(false);
   const planos = lerPlanosProf(cfg).filter((p) => p.ativo);
@@ -52102,6 +52147,7 @@ function CartaoPlanoProf({ eu, cfg, avisar }) {
     <div style={S.card}>
       <div style={S.label}>💳 Seu plano de profissional</div>
       <div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{meu ? meu.nome + " · " + (meu.alunos ? "até " + meu.alunos + " alunos" : "alunos sem limite") : "Ainda sem plano"}</div>
+      {meu && meu.pers && <div style={{ fontSize: 13, marginTop: 4 }}>💼 Combinado com você: {meu.mes > 0 ? <b>{reais2(meu.mes)} por mês</b> : null}{meu.mes > 0 && meu.ano > 0 ? " ou " : ""}{meu.ano > 0 ? <b>{reais2(meu.ano)} por ano</b> : null}</div>}
       {permissoesDoProf(eu, cfg).gratis && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 4, lineHeight: 1.5 }}>Os seus alunos vinculados usam o app pelo seu plano, sem precisar assinar o plano individual.</div>}
       <button onClick={() => setAberto(!aberto)} style={{ ...S.btnGhost, width: "100%", marginTop: 10, fontSize: 13 }}>{aberto ? "▴ Esconder os planos" : "▾ Ver os planos e os preços"}</button>
       {aberto && (
@@ -52811,7 +52857,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const [, setVistoV] = useState(0);
   const agora = Date.now();
   const nutri = !!(eu && eu.tipo === "nutri");
-  const jarvisMonta = eu && (eu.monta === "jarvis" || eu.monta === "prof") ? eu.monta === "jarvis" : quemMonta(nutri ? "nutri" : "treino") === "jarvis";
+  const jarvisLiberado = !!(eu && cfg && permissoesDoProf(eu, cfg, nutri ? "nutri" : "treino").jarvis);
+  const jarvisNo = (v) => quemMontaAluno(jarvisLiberado, v) === "jarvis";
+  const jarvisMonta = false; // o envio em lote: os alunos com o Jarvis ficam de fora, um a um
   const R = (t) => (!nutri ? t : ({ "treino vencido": "metas vencidas", "sem treino": "sem metas", "vence em 7 dias": "vencem em 7 dias" }[t] || t));
   const sessao = async () => tokenValido(lerSessaoConta());
   const carregar = async () => {
@@ -52916,7 +52964,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
     setIndo(false);
   };
   const enviarLote = async () => {
-    const quem = alunos.filter((a) => lote.sel[a.id] && a.vinculo.status === "ativo");
+    const quem = alunos.filter((a) => lote.sel[a.id] && a.vinculo.status === "ativo" && !jarvisNo(a.vinculo));
     setIndo(true);
     let ok = 0;
     const falhas = [];
@@ -53017,8 +53065,8 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
               </div>
             </div>
           ))}
-          {v.status === "ativo" && jarvisMonta && <div style={{ ...blocoRelevo("#4DEBFF"), padding: "10px 12px", marginTop: 12, fontSize: 13, lineHeight: 1.5 }}>🤖 Nesta fase {nutri ? "as metas do Body Balance são calculadas" : "o treino é montado"} pelo Jarvis, o assistente do app. Você acompanha {nutri ? "o que o paciente anota" : "os registros"} e conversa pelos recados.</div>}
-          {v.status === "ativo" && !envio && !jarvisMonta && <button onClick={() => setEnvio(nutri ? Object.assign({ dias: 30, recado: "", texto: "" }, (pr && pr.metas) || {}) : { prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "" })} style={{ ...S.btn, width: "100%", marginTop: 12 }}>{nutri ? "🥗 Enviar as metas" : "📤 Enviar um treino"}</button>}
+          {v.status === "ativo" && jarvisNo(v) && <div style={{ ...blocoRelevo("#4DEBFF"), padding: "10px 12px", marginTop: 12, fontSize: 13, lineHeight: 1.5 }}>🤖 Para {(v.alunoNome || "este aluno").split(" ")[0]}, {nutri ? "as metas do Body Balance são calculadas" : "o treino é montado"} pelo Jarvis, o assistente do app. Você acompanha {nutri ? "o que ele anota" : "os registros"} e conversa pelos recados. Para assumir, mude em "Quem monta" no Controle do aluno.</div>}
+          {v.status === "ativo" && !envio && !jarvisNo(v) && <button onClick={() => setEnvio(nutri ? Object.assign({ dias: 30, recado: "", texto: "" }, (pr && pr.metas) || {}) : { prog: progsComFichas[0] ? progsComFichas[0].pg.id : "", dias: 30, recado: "" })} style={{ ...S.btn, width: "100%", marginTop: 12 }}>{nutri ? "🥗 Enviar as metas" : "📤 Enviar um treino"}</button>}
           {envio && nutri && <FormMetas envio={envio} setEnvio={setEnvio} indo={indo} onEnviar={() => enviarMetas(sel)} />}
           {envio && !nutri && (
             <div style={{ marginTop: 12 }}>
@@ -53047,6 +53095,27 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
         </div>
         <div style={S.card}>
           <div style={S.label}>🗂 Controle do aluno</div>
+          {jarvisLiberado ? (
+            <div style={{ marginTop: 8 }}>
+              <div style={rotuloProf}>Quem monta {nutri ? "as metas" : "o treino"} de {(v.alunoNome || "este aluno").split(" ")[0]}</div>
+              <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                {[["prof", nutri ? "🥗 Eu monto" : "🏋️ Eu monto", "você manda e ajusta"], ["jarvis", "🤖 O Jarvis", "o app monta e ajusta sozinho"]].map(([id, rot, diz]) => {
+                  const on = (id === "jarvis") === jarvisNo(v);
+                  return (
+                    <button key={id} onClick={() => !on && gravarVinculo(sel, { monta: id }, id === "jarvis" ? "🤖 O Jarvis monta para " + (v.alunoNome || "o aluno").split(" ")[0] + "." : "🏋️ Você monta para " + (v.alunoNome || "o aluno").split(" ")[0] + ".")}
+                      style={{ flex: 1, textAlign: "left", padding: "9px 10px", borderRadius: 12, cursor: "pointer", border: "1px solid " + (on ? (id === "jarvis" ? "#4DEBFF" : "#4CD137") : "var(--borda2)"),
+                        background: on ? (id === "jarvis" ? "#4DEBFF18" : "#4CD13718") : "transparent", color: "var(--texto)" }}>
+                      <div style={{ fontWeight: 800, fontSize: 13.5 }}>{on ? "● " : ""}{rot}</div>
+                      <div style={{ fontSize: 11, color: "var(--cinza)", marginTop: 2 }}>{diz}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: 11.5, color: "var(--cinza2)", marginTop: 4, lineHeight: 1.4 }}>Na preparação de um atleta (campeonato), escolha "Eu monto": o Jarvis sai e só o que você manda vale. A troca chega ao aluno quando ele abrir o app.</div>
+            </div>
+          ) : (
+            <div style={{ fontSize: 11.5, color: "var(--cinza2)", marginTop: 6, lineHeight: 1.4 }}>Quem monta {nutri ? "as metas" : "o treino"}: você. O Jarvis (o app montando e ajustando sozinho) é um recurso extra do Treino Livre; para tê-lo nos seus alunos, fale com o criador do app.</div>
+          )}
           <div style={{ ...rotuloProf, marginTop: 8 }}>O plano dele com você vai até</div>
           <input type="date" defaultValue={v.ate ? new Date(v.ate - new Date(v.ate).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : ""}
             onChange={(e) => { const x = e.target.value; gravarVinculo(sel, { ate: x ? fimDoDia(new Date(x + "T12:00:00").getTime()) : 0 }, x ? "Vencimento do plano guardado." : "Vencimento retirado."); }}
@@ -53141,7 +53210,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
         <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 8, lineHeight: 1.45 }}>O resumo para a IA leva só o primeiro nome e a inicial de cada aluno. Colar dados dos alunos num serviço de fora é decisão sua.</div>
       </div>
       {lote && (() => {
-        const ativosL = alunos.filter((a) => a.vinculo.status === "ativo");
+        const ativosL = alunos.filter((a) => a.vinculo.status === "ativo" && !jarvisNo(a.vinculo));
         const marcados = ativosL.filter((a) => lote.sel[a.id]);
         const muda = (c) => setLote(Object.assign({}, lote, c));
         const pg = progsComFichas.find((x) => x.pg.id === lote.prog);
@@ -53398,8 +53467,10 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
                 style={{ ...S.inputMini, width: "100%", fontSize: 13.5, marginTop: 4, padding: "9px" }}>
                 <option value="">Ainda não pagou</option>
                 {planos.map((pl) => <option key={pl.id} value={pl.id}>{pl.nome}: {pl.alunos ? "até " + pl.alunos + " alunos" : "alunos sem limite"} · R$ {Number(pl.mes || 0).toFixed(2).replace(".", ",")}/mês</option>)}
+                <option value="pers">💼 Sob medida: preço e alunos combinados com ele</option>
               </select>
             </label>
+            {p.plano === "pers" && <PlanoNegociado p={p} gravar={gravar} />}
             {(() => {
               const pm = permissoesDoProf(p, cfg);
               const linha = (rot, campo, valor, op1, op2, ehPadrao, explica) => (
@@ -53416,8 +53487,8 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
               return (
                 <details style={{ ...blocoRelevo(null), padding: "8px 10px", marginBottom: 8 }}>
                   <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 800 }}>🔑 O que {p.nome.split(" ")[0]} pode fazer
-                    <span style={{ fontWeight: 400, color: "var(--cinza)" }}> · {pm.monta === "prof" ? (nutriP ? "manda as metas" : "monta os treinos") : "só acompanha"} · alunos {pm.gratis ? "sem pagar" : "pagam"} · {pm.marca ? "com marca" : "sem marca"}</span></summary>
-                  {linha(nutriP ? "Quem monta as metas" : "Quem monta os treinos", "monta", pm.monta, ["prof", nutriP ? "🥗 Ele" : "🏋️ Ele", "ele manda"], ["jarvis", "🤖 O Jarvis", "ele só acompanha"], !pm.proprio.monta)}
+                    <span style={{ fontWeight: 400, color: "var(--cinza)" }}> · Jarvis {pm.jarvis ? "liberado" : "desligado"} · alunos {pm.gratis ? "sem pagar" : "pagam"} · {pm.marca ? "com marca" : "sem marca"}</span></summary>
+                  {linha("🤖 O Jarvis para os alunos dele", "jarvis", pm.jarvis, [false, "Desligado", "ele monta tudo"], [true, "Liberado", "ele escolhe aluno por aluno"], !pm.proprio.jarvis, "Liberado, ele decide em cada aluno se o Jarvis monta ou se ele mesmo monta. É o extra que você pode cobrar à parte.")}
                   {linha("Os alunos dele pagam o app?", "alunoGratis", pm.gratis, [true, "Não pagam", "entram pelo plano dele"], [false, "Pagam", "como qualquer pessoa"], !pm.proprio.gratis, "Só faz diferença com a sua cobrança ligada.")}
                   {linha("Pode pôr a marca e as cores dele", "podeMarca", pm.marca, [true, "Pode", "nome, logo e cores"], [false, "Não pode", "os alunos veem o Treino Livre"], !pm.proprio.marca)}
                 </details>
@@ -53514,17 +53585,13 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
 
       <div style={{ ...S.label, marginTop: 18 }}>⚙ Como você quer que funcione</div>
       <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginTop: 4 }}>Estes são os seus <b style={{ color: "var(--texto)" }}>padrões</b>: valem para os profissionais novos e para quem você não mexeu. Para mudar um profissional só, abra "🔑 O que ele pode fazer" no cartão dele, lá em cima.</div>
-      {passoLinha(1, true, "Padrão: quem monta o treino e as metas",
+      {passoLinha(1, true, "Padrão: o Jarvis para os alunos dos profissionais",
         <div>
-          {[["quemTreino", "profTreino", "O treino", "treinador"], ["quemNutri", "profNutri", "As metas de alimentação", "nutricionista"]].filter(([, lig]) => cfg[lig]).map(([qk, lig, rot, quem]) => (
-            <div key={qk} style={{ marginBottom: 8 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>{rot}:</div>
-              <div style={{ display: "flex", gap: 6 }}>
-                {escolha(cfg[qk] !== "jarvis", "#4CD137", "👨‍🏫 O " + quem, "ele manda", () => salvarCfg({ [qk]: "prof" }, true))}
-                {escolha(cfg[qk] === "jarvis", "#4DEBFF", "🤖 O Jarvis", "o app, como sempre; o " + quem + " só acompanha", () => salvarCfg({ [qk]: "jarvis" }, true))}
-              </div>
-            </div>
-          ))}
+          <div style={{ fontSize: 12.5, lineHeight: 1.45, marginBottom: 6 }}>Por padrão quem monta o treino e as metas é o profissional. Liberado, o profissional escolhe, aluno por aluno, se o Jarvis monta.</div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {escolha(cfg.jarvisProf !== true, "#4CD137", "Desligado", "o profissional monta tudo", () => salvarCfg({ jarvisProf: false }, true))}
+            {escolha(cfg.jarvisProf === true, "#4DEBFF", "🤖 Liberado", "para todos os profissionais", () => salvarCfg({ jarvisProf: true }, true))}
+          </div>
         </div>)}
       {passoLinha(2, cfg.alunoViaProf !== undefined, "Padrão: o aluno do profissional paga o app?",
         <div>

@@ -19,6 +19,8 @@ rules_version = '2';
 //   A v11 já leva a v10: publique só ela.
 // Versão 12 (2026-11-29): as cores da marca (de 1 a 5, "#rrggbb,#rrggbb").
 //   A v12 já leva a v11: publique só ela.
+// Versão 13 (2026-11-30): o profissional escolhe, aluno por aluno, quem monta
+//   (o vínculo ganhou "monta": "prof" ou "jarvis"). A v13 leva todas as anteriores.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -222,8 +224,9 @@ service cloud.firestore {
           && resource.data.status in ['ativo', 'saiu'] && request.resource.data.status in ['ativo', 'saiu']
           && txt(request.resource.data, 'alunoNome', 120))
         || (request.auth != null && resource.data.prof == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nota', 'ate', 'status'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nota', 'ate', 'status', 'monta'])
           && resource.data.status != 'saiu' && request.resource.data.status in ['ativo', 'pausado', 'encerrado']
+          && (!('monta' in request.resource.data) || request.resource.data.monta in ['prof', 'jarvis'])
           && txt(request.resource.data, 'nota', 300) && num(request.resource.data, 'ate'));
       allow delete: if dono();
     }

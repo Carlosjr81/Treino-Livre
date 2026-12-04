@@ -126,7 +126,7 @@
         if (col === "vinculos") {
           if (!antigo) { const cv = e.col.convites[novo.codigo]; return novo.aluno === eu.uid && !!cv && cv.prof === novo.prof && id === novo.prof + "_" + eu.uid && novo.status === "ativo" && profOk(novo.prof); }
           if (antigo.aluno === eu.uid) return so(["status", "consente", "consenteEm", "alunoNome"]) && ["ativo", "saiu"].indexOf(antigo.status) >= 0 && ["ativo", "saiu"].indexOf(fim.status) >= 0;
-          if (antigo.prof === eu.uid) return so(["nota", "ate", "status"]) && antigo.status !== "saiu" && ["ativo", "pausado", "encerrado"].indexOf(fim.status) >= 0;
+          if (antigo.prof === eu.uid) return so(["nota", "ate", "status", "monta"]) && antigo.status !== "saiu" && ["ativo", "pausado", "encerrado"].indexOf(fim.status) >= 0;
           return false;
         }
         if (col === "entregas") {

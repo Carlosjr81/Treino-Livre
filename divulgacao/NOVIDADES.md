@@ -16,6 +16,33 @@
 
 ---
 
+## 2026-11-30b — O treinador escolhe, aluno por aluno, quem monta (área dos profissionais)
+
+**Em uma frase:** na área dos treinadores e nutricionistas, quem monta o
+treino e as metas é o profissional; quando o Jarvis está liberado para ele,
+ele escolhe aluno por aluno se o Jarvis monta ou se ele mesmo monta.
+
+**O que mudou:**
+- No "Controle do aluno", o profissional com o Jarvis liberado tem "🏋️ Eu
+  monto" ou "🤖 O Jarvis" para cada aluno. Na preparação de um atleta para
+  campeonato, por exemplo, ele escolhe "Eu monto" e só o que ele manda vale.
+- Sem o Jarvis liberado, o profissional monta tudo, como sempre.
+- Os planos dos profissionais ganharam a opção "Sob medida": o preço e o número
+  de alunos combinados com cada profissional, que só ele vê no cartão do plano.
+
+**Por que importa para quem treina:** o aluno de um profissional recebe o
+treino de quem o acompanha, e o profissional decide onde o Jarvis ajuda.
+
+**Como usar:** área do profissional › abra o aluno › Controle do aluno › Quem
+monta.
+
+**Ideias de vídeo:** o treinador mostrando a carteira: uns alunos com o Jarvis
+ajustando sozinho, o atleta da competição com o treino montado por ele.
+
+**Não prometer:** o app não substitui o profissional; é a ferramenta dele.
+
+---
+
 ## 2026-11-30a — Toque no alimento e veja do que ele é feito
 
 **Em uma frase:** no Body Balance, tocar num alimento mostra a composição dele

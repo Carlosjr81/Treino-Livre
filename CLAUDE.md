@@ -1032,6 +1032,23 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   **Regras v12 publicadas pelo dono em 29/11/2026** e conferidas com
   `node testes/prova-regras-prof.js` (22 de 22: grava marca, logo e 3 ou 5
   cores; recusa 6 cores, cor que não é código e logo que não é imagem).
+- **O Jarvis vira extra, escolhido por aluno** (2026-11-30b, pedido do dono:
+  "o treinador liga e desliga o Jarvis para alunos específicos; por padrão
+  desligado, eu ligo como diferencial"). Substitui o "quem monta" do dono
+  (29b) e o `monta` por profissional (29j): `quemMonta()` devolve sempre
+  "prof". O dono libera o Jarvis por profissional (`jarvis` em
+  `profissionais/{uid}`, o `monta: "jarvis"` antigo conta como liberado) ou
+  para todos (`config/acesso.jarvisProf`, nasce desligado; o Porteiro guarda
+  em `treinolivre:jarvisProf`); `permissoesDoProf(...).jarvis`. Liberado, o
+  profissional escolhe no Controle do aluno (`monta` no vínculo, "prof" ou
+  "jarvis"; `quemMontaAluno(liberado, vinculo)`). Com o Jarvis num aluno, o
+  envio (e o lote) some para ele, e no app do aluno `quemMontaProf` vale
+  "jarvis" (a sincronia guarda o efetivo em `treinolivre:profInfo`).
+  **Regras v13** (o vínculo aceita `monta` do profissional): o dono publica.
+- **O plano sob medida** (2026-11-30b, pedido do dono: preço por profissional):
+  `plano: "pers"` com `planoNome`, `limite`, `precoMes`, `precoAno`
+  (`PlanoNegociado` no painel, `planoProfDoProf`). Só ele vê no cartão do plano.
+  Nada de "Personalizado" (tem "personal" dentro: o teste procura).
 - **Ainda não traduzido para o inglês** (como o painel do dono).
 - **Lição desta sessão**: nunca passe código com aspas simples dentro de
   `node -e '…'` (o shell come as aspas; as regras v8 saíram quebradas assim).

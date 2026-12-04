@@ -21,7 +21,7 @@ function pedaco(de, ate) {
 eval(pedaco("const CONDICOES_PROFISSIONAL = {", "const GUIA_CONECTAR = [") +
   pedaco("// ---------------- PROFISSIONAL E ALUNOS: AS CONTAS", "// ---------------- FIM DE PROFISSIONAL E ALUNOS") +
   "\nglobalThis.P = { CONDICOES_PROFISSIONAL, CONSENTIMENTO_ALUNO, UFS_BR, normalizarCref, novoCodigoConvite, lerCodigoConvite, LETRAS_CONVITE, pacoteParaAluno, lerPacoteAluno," +
-  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, permissoesDoProf, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido, normalizarCrn, areaDoProf, metasParaPacote, lerPacoteMetas, resumoNutriAluno, aderenciaMetas, CONDICOES_NUTRI, CONSENTIMENTO_NUTRI, AREAS_PROF };");
+  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, permissoesDoProf, quemMontaAluno, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido, normalizarCrn, areaDoProf, metasParaPacote, lerPacoteMetas, resumoNutriAluno, aderenciaMetas, CONDICOES_NUTRI, CONSENTIMENTO_NUTRI, AREAS_PROF };");
 eval(pedaco("function metasNutriNoDia(", "function metaDoDia(") + "\nglobalThis.MN = metasNutriNoDia;");
 eval(pedaco("// O código de barras (2026-11-28zc)", "// FIM DO CÓDIGO DE BARRAS") + "\nglobalThis.CB = { rotuloDoOpenFood, codigoBarrasValido };");
 const CB = globalThis.CB;
@@ -109,10 +109,14 @@ teste("sem a chave do dono: não", false, P.alunoLiberadoPorProf(vs, { p1: { sta
 teste("profissional pendente ou bloqueado: não", [false, false], ["pendente", "bloqueado"].map((s) => P.alunoLiberadoPorProf(vs, { p1: { status: s } }, { alunoViaProf: true })));
 teste("a ficha do profissional vence o padrão: alunos dele entram, os do outro pagam", [true, false],
   [P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", alunoGratis: true } }, { alunoViaProf: false }), P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", alunoGratis: false } }, { alunoViaProf: true })]);
-teste("sem ficha, segue o padrão do dono", [{ monta: "jarvis", gratis: true, marca: false }, { monta: "prof", gratis: false, marca: true }],
-  [P.permissoesDoProf({}, { quemTreino: "jarvis", alunoViaProf: true, marcaProf: false }), P.permissoesDoProf({ tipo: "nutri" }, { quemTreino: "jarvis" })].map((x) => ({ monta: x.monta, gratis: x.gratis, marca: x.marca })));
-teste("cada um com o seu: um monta, o outro só acompanha", ["prof", "jarvis"], [P.permissoesDoProf({ monta: "prof" }, { quemTreino: "jarvis" }).monta, P.permissoesDoProf({ monta: "jarvis" }, {}).monta]);
-teste("o que é dele e o que é padrão", { monta: true, gratis: false, marca: true }, P.permissoesDoProf({ monta: "jarvis", alunoGratis: null, podeMarca: false }, {}).proprio);
+teste("sem ficha, segue o padrão do dono (o Jarvis nasce desligado)", [{ jarvis: true, gratis: true, marca: false }, { jarvis: false, gratis: false, marca: true }],
+  [P.permissoesDoProf({}, { jarvisProf: true, alunoViaProf: true, marcaProf: false }), P.permissoesDoProf({ tipo: "nutri" }, { quemTreino: "jarvis" })].map((x) => ({ jarvis: x.jarvis, gratis: x.gratis, marca: x.marca })));
+teste("o dono libera o Jarvis para um e não para o outro", [true, false], [P.permissoesDoProf({ jarvis: true }, {}).jarvis, P.permissoesDoProf({ jarvis: false }, { jarvisProf: true }).jarvis]);
+teste("o monta jarvis antigo conta como liberado", true, P.permissoesDoProf({ monta: "jarvis" }, {}).jarvis);
+teste("quem monta é sempre o profissional", "prof", P.permissoesDoProf({ monta: "jarvis" }, {}).monta);
+teste("o que é dele e o que é padrão", { jarvis: true, gratis: false, marca: true }, P.permissoesDoProf({ monta: "jarvis", alunoGratis: null, podeMarca: false }, {}).proprio);
+teste("por aluno: o Jarvis só com ele liberado e ligado no aluno", ["jarvis", "prof", "prof", "prof"],
+  [P.quemMontaAluno(true, { monta: "jarvis" }), P.quemMontaAluno(false, { monta: "jarvis" }), P.quemMontaAluno(true, { monta: "prof" }), P.quemMontaAluno(true, {})]);
 teste("vínculo pausado: não", false, P.alunoLiberadoPorProf([{ prof: "p1", status: "pausado" }], { p1: { status: "aprovado" } }, { alunoViaProf: true }));
 teste("o limite: o do profissional vence o padrão; 0 é sem limite", [15, 30, 0], [P.limiteAlunosDoProf({ limite: 15 }, { limiteAlunos: 30 }), P.limiteAlunosDoProf({}, { limiteAlunos: 30 }), P.limiteAlunosDoProf({}, {})]);
 teste("alunos ativos por profissional", { p1: 2 }, P.alunosAtivosPorProf([{ prof: "p1", status: "ativo" }, { prof: "p1", status: "ativo" }, { prof: "p2", status: "encerrado" }]));
@@ -147,6 +151,8 @@ const cfgP = { planosProf: JSON.stringify([{ id: "pro", mes: 44.9, alunos: 25 },
 teste("o dono muda o preço; valor torto volta à sugestão; plano que não existe não entra", [44.9, 25, 19.9, 4], [P.lerPlanosProf(cfgP)[1].mes, P.lerPlanosProf(cfgP)[1].alunos, P.lerPlanosProf(cfgP)[0].mes, P.lerPlanosProf(cfgP).length]);
 teste("texto torto na config: vale a sugestão", 39.9, P.lerPlanosProf({ planosProf: "{" })[1].mes);
 teste("o limite sai do plano; o posto à mão vence; sem limite é 0", [20, 12, 0], [P.limiteAlunosDoProf({ plano: "pro" }, {}), P.limiteAlunosDoProf({ plano: "pro", limite: 12 }, {}), P.limiteAlunosDoProf({ plano: "livre" }, { limiteAlunos: 30 })]);
+teste("o plano negociado: nome, alunos e preços do profissional", ["Academia X", 35, 149, 1200], (() => { const p = P.planoProfDoProf({ plano: "pers", planoNome: "Academia X", limite: 35, precoMes: 149, precoAno: 1200 }, {}); return [p.nome, p.alunos, p.mes, p.ano]; })());
+teste("e o limite dele vale", 35, P.limiteAlunosDoProf({ plano: "pers", limite: 35 }, { limiteAlunos: 10 }));
 const ped = P.textoPedidoPlanoProf(P.lerPlanosProf({})[1], { nome: "Paula", cref: "012345-G/SP", email: "p@x.com" });
 teste("o pedido pela DM leva o plano, o preço e o CREF", true, /plano Pro/.test(ped) && /R\$ 39,90/.test(ped) && /012345-G\/SP/.test(ped));
 teste("nada de grátis nem gratuito nos planos", false, /gr[áa]tis|gratuit|de gra[çc]a/i.test(JSON.stringify(P.PLANOS_PROF_PADRAO) + ped));

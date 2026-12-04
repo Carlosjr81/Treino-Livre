@@ -41,14 +41,6 @@ Para donos e responsáveis técnicos de academia.
 - Manual - Academia - Treino Livre.pdf (95 KB)
 - Video - Academia - Treino Livre.mp4 (7.1 MB)
 
-## 5 - Dono do sistema
-
-Para você, Carlos: tudo o que só a sua conta vê e faz.
-
-- Apresentacao - Dono do app - Treino Livre.pptx (88 KB)
-- Manual - Dono do app - Treino Livre.pdf (179 KB)
-- Video - Dono do app - Treino Livre.mp4 (15.8 MB)
-
 ---
 
 ## Como refazer tudo
@@ -58,7 +50,7 @@ público, com os capítulos do manual e os slides, cada slide com o texto da
 narração. Mudou o app, muda ali, e os três formatos saem iguais de novo:
 
 ```bash
-node material/gerar-pdf.js          # os cinco manuais
+node material/gerar-pdf.js          # os manuais
 node material/gerar-dados.js && python3 material/gerar-pptx.py   # as apresentações
 node material/gerar-video.js        # os vídeos (demora: a voz é baixada frase a frase)
 node material/organizar.js          # copia tudo para esta pasta
@@ -66,6 +58,12 @@ node material/organizar.js          # copia tudo para esta pasta
 
 A voz da narração está em `material/narrar.js`. Trocar de voz é mexer só
 nesse arquivo.
+
+**O material do dono do sistema não fica aqui**, por decisão dele: este
+repositório é público, e aquele material ensina o painel de controle, a
+cobrança e as chaves do sistema. Ele é gerado do mesmo jeito (o roteiro está
+em `material/perfis/dono.js`), sai em `material/saida/dono/` — que fica
+fora do repositório — e de lá vai para o Google Drive dele.
 
 **O que o texto destes materiais nunca diz** (a regra vem do `CLAUDE.md`):
 "personal", "prescrição", "avaliação física", "liberado para treinar",

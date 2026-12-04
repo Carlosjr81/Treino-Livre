@@ -14,12 +14,17 @@ const DESTINO = path.join(RAIZ, "manuais-dos-usuarios");
 
 // O nome da pasta de cada perfil: numerado para a ordem não depender do
 // alfabeto, e escrito como o dono fala de cada público.
+//
+// **O manual do dono não entra aqui, por decisão dele** (04/12/2026): o
+// repositório é público, e o material dele ensina o painel de controle, a
+// cobrança e as chaves do sistema. Ele guarda os três arquivos no Google
+// Drive. O roteiro continua em `perfis/dono.js` — `gerar-*.js` o geram em
+// `material/saida/dono/` (que o .gitignore barra), e de lá o dono copia.
 const PASTAS = {
   aluno: "1 - Quem treina (alunos e usuarios)",
   treinador: "2 - Treinadores (Educacao Fisica)",
   nutricionista: "3 - Nutricionistas",
   academia: "4 - Academias",
-  dono: "5 - Dono do sistema",
 };
 
 function copiar(de, para) {
@@ -29,6 +34,7 @@ function copiar(de, para) {
 
 const linhas = [];
 for (const p of PERFIS) {
+  if (!PASTAS[p.id]) continue; // o dono: só no Drive dele
   const origem = path.join(SAIDA, p.id);
   const pasta = path.join(DESTINO, PASTAS[p.id]);
   fs.mkdirSync(pasta, { recursive: true });
@@ -65,7 +71,7 @@ público, com os capítulos do manual e os slides, cada slide com o texto da
 narração. Mudou o app, muda ali, e os três formatos saem iguais de novo:
 
 \`\`\`bash
-node material/gerar-pdf.js          # os cinco manuais
+node material/gerar-pdf.js          # os manuais
 node material/gerar-dados.js && python3 material/gerar-pptx.py   # as apresentações
 node material/gerar-video.js        # os vídeos (demora: a voz é baixada frase a frase)
 node material/organizar.js          # copia tudo para esta pasta
@@ -73,6 +79,12 @@ node material/organizar.js          # copia tudo para esta pasta
 
 A voz da narração está em \`material/narrar.js\`. Trocar de voz é mexer só
 nesse arquivo.
+
+**O material do dono do sistema não fica aqui**, por decisão dele: este
+repositório é público, e aquele material ensina o painel de controle, a
+cobrança e as chaves do sistema. Ele é gerado do mesmo jeito (o roteiro está
+em \`material/perfis/dono.js\`), sai em \`material/saida/dono/\` — que fica
+fora do repositório — e de lá vai para o Google Drive dele.
 
 **O que o texto destes materiais nunca diz** (a regra vem do \`CLAUDE.md\`):
 "personal", "prescrição", "avaliação física", "liberado para treinar",

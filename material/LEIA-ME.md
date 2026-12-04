@@ -7,6 +7,12 @@ a pasta que o dono abre no Google Drive.
 São cinco públicos, cada um com manual em PDF, apresentação em PowerPoint e
 vídeo narrado: quem treina, treinador, nutricionista, academia e o dono.
 
+**O do dono não vai para a prateleira**, por decisão dele (04/12/2026): este
+repositório é público, e aquele material ensina o painel de controle, a
+cobrança e as chaves do sistema. Ele é gerado como os outros, sai em
+`saida/dono/` (fora do repositório, pelo `.gitignore`) e de lá o dono copia
+para o Google Drive dele. **Não o acrescente a `manuais-dos-usuarios/`.**
+
 ## O conteúdo mora num lugar só
 
 `perfis/<público>.js` tem tudo de um público: os capítulos do manual (texto,

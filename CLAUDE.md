@@ -1648,6 +1648,12 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 - `material/` é a oficina; `manuais-dos-usuarios/` é a prateleira, com uma
   subpasta por público, porque é ela que o dono abre no Google Drive.
   `organizar.js` copia de uma para a outra.
+- **O material do dono fica fora da prateleira** (decisão dele, 04/12/2026):
+  o repositório é público, e aquele manual ensina o painel de controle, a
+  cobrança e as chaves do sistema. O roteiro continua em `perfis/dono.js` e os
+  geradores o fazem como os outros, em `material/saida/dono/` (que o
+  `.gitignore` barra); de lá o dono copia para o Google Drive dele. **Não o
+  ponha em `manuais-dos-usuarios/`**: o `organizar.js` o pula de propósito.
 
 ## Arquivos
 

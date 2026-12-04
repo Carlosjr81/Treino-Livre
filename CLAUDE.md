@@ -1093,6 +1093,22 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   academia) e **sem "avaliação física"** (a regra da defesa legal). Regras v13.
   Coberto por `teste-academia.js`; no navegador com o cenário (`__quem =
   "acad"`, a Revolution CT, e a Ana reservando o Spinning).
+- **Mensalidade, contrato e medidas** (2026-11-30g, pedido do dono: "implemente
+  o que ficou de fora": o financeiro, os contratos e a avaliação, que no app
+  se chama **"Medidas do aluno"**: a expressão proibida continua fora). Para
+  treinador, nutricionista e academia. No vínculo: `fin` (texto JSON: valor,
+  dia, início, Pix e os pagos por mês; `lerFin`, `situacaoFin` com os meses
+  em aberto, `resumoFin` do mês da carteira) e `medidasProf`
+  (`lerMedidasProf`, `CAMPOS_MEDIDAS_PROF`), que o profissional grava; o
+  modelo de contrato em `profissionais/` (`contrato`, `contratoEm`;
+  `MODELO_CONTRATO`, `textoContrato` com {aluno} {profissional} {valor} {dia}
+  {data}) e o aceite do aluno no vínculo (`contratoV` = o `contratoEm` aceito,
+  `contratoEm`, `contratoNome`). Telas: `FinanceiroAluno`, `MedidasAlunoProf`
+  (ficha do aluno), `CartaoFinanceiroProf`, `CartaoContratoProf` (área), e
+  `ContaAlunoComProf` no "Meus profissionais" do aluno. **O app não cobra nem
+  recebe**: é o controle do profissional. Regras **v14**. Coberto em
+  `teste-academia.js`. Achado no teste: a 30b tinha perdido a linha
+  `const jarvisLiberado` (a ficha do aluno caía); consertado.
 - **As pastas do dono** (`PastasDono`, `pastasDoDono`, 2026-11-30c, pedido do
   dono: "como pastas e subpastas"): no topo do painel, 🏠 Início › Treinadores
   / Nutricionistas / Academias / Sem profissional › cada um › os alunos dele ›

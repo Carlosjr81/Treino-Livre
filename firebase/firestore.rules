@@ -24,6 +24,10 @@ rules_version = '2';
 //   "academia" (com o responsável técnico, a grade de aulas, o mural, o endereço
 //   e o horário), as reservas de aula (reservas/) e os check-ins (checkins/).
 //   A v13 leva todas as anteriores.
+// Versão 14 (2026-11-30): a mensalidade e as medidas do aluno no vínculo (fin,
+//   medidasProf, que o profissional grava), o modelo de contrato do
+//   profissional (contrato, contratoEm) e o aceite do aluno (contratoV,
+//   contratoEm, contratoNome). A v14 leva todas as anteriores.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -168,7 +172,7 @@ service cloud.firestore {
         && (!('tipo' in d) || d.tipo in ['treino', 'nutri', 'academia'])
         && txt(d, 'marca', 40) && num(d, 'marcaEm')
         && txt(d, 'resp', 120) && txt(d, 'grade', 20000) && txt(d, 'mural', 1000) && num(d, 'muralEm')
-        && txt(d, 'endereco', 200) && txt(d, 'horario', 200)
+        && txt(d, 'endereco', 200) && txt(d, 'horario', 200) && txt(d, 'contrato', 12000) && num(d, 'contratoEm')
         && (!('marcaLogo' in d) || (d.marcaLogo is string && d.marcaLogo.size() <= 200000
           && (d.marcaLogo == '' || d.marcaLogo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))))
         && (!('marcaCores' in d) || (d.marcaCores is string && d.marcaCores.size() <= 39
@@ -186,7 +190,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['nome', 'email', 'cref', 'uf', 'whats', 'status', 'em', 'condicoes', 'tipo', 'resp'])
         && profValido(request.resource.data));
       allow update: if dono() || (eu(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores', 'resp', 'grade', 'mural', 'muralEm', 'endereco', 'horario'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores', 'resp', 'grade', 'mural', 'muralEm', 'endereco', 'horario', 'contrato', 'contratoEm'])
         && profValido(request.resource.data));
       allow delete: if dono() || eu(uid);
     }
@@ -225,14 +229,16 @@ service cloud.firestore {
         && (!('consente' in request.resource.data) || request.resource.data.consente is bool);
       allow update: if dono()
         || (request.auth != null && resource.data.aluno == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'consente', 'consenteEm', 'alunoNome'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'consente', 'consenteEm', 'alunoNome', 'contratoV', 'contratoEm', 'contratoNome'])
           && resource.data.status in ['ativo', 'saiu'] && request.resource.data.status in ['ativo', 'saiu']
-          && txt(request.resource.data, 'alunoNome', 120))
+          && txt(request.resource.data, 'alunoNome', 120) && num(request.resource.data, 'contratoV') && num(request.resource.data, 'contratoEm')
+          && txt(request.resource.data, 'contratoNome', 120))
         || (request.auth != null && resource.data.prof == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nota', 'ate', 'status', 'monta'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nota', 'ate', 'status', 'monta', 'fin', 'medidasProf'])
           && resource.data.status != 'saiu' && request.resource.data.status in ['ativo', 'pausado', 'encerrado']
           && (!('monta' in request.resource.data) || request.resource.data.monta in ['prof', 'jarvis'])
-          && txt(request.resource.data, 'nota', 300) && num(request.resource.data, 'ate'));
+          && txt(request.resource.data, 'nota', 300) && num(request.resource.data, 'ate')
+          && txt(request.resource.data, 'fin', 20000) && txt(request.resource.data, 'medidasProf', 20000));
       allow delete: if dono();
     }
     // O treino que o profissional manda ao aluno (id: <prof>_<aluno>_<em>),

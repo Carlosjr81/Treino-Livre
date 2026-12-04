@@ -28,7 +28,8 @@
     ultimos: [{ d: agora - 2 * DIA, n: "A - Peito", min: 58, s: 16, v: 5840, km: 0, ex: 5, exs: [{ e: "supino-reto", s: 4, top: 40 }] }] };
   const col = {
     profissionais: {
-      uprof: Object.assign({ nome: "Paula Lima", email: "paula@x.com", cref: "012345-G/SP", uf: "SP", whats: "11999990000", status: "aprovado", em: agora - 25 * DIA, condicoes: "2026-11-28" },
+      uprof: Object.assign({ nome: "Paula Lima", email: "paula@x.com", cref: "012345-G/SP", uf: "SP", whats: "11999990000", status: "aprovado", em: agora - 25 * DIA, condicoes: "2026-11-28",
+        contrato: "Contrato entre {profissional} e {aluno}. Mensalidade de {valor}, vence dia {dia}. Aceito em {data}.", contratoEm: agora - 2 * DIA },
         // window.__marca: a Paula com a marca dela (o logo de teste é um círculo laranja com um P)
         window.__marca ? { marca: "Studio Paula Fit", marcaCores: "#1E88E5,#00ACC1,#43A047", marcaLogo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABAElEQVR4nO3SQQ6DMBBDUU7Sc/b2dIuqKArEM/YwtpQlSv4Tx+F5aTu/n3PlsN8J22rwq0BQ0eUwosNlIbLDpSDY8TQEdjAVgh1JRWDHURHYUVQEdgwVgR1BR2AHUAHYj6cibF8csUyE1gCQX08M4BZCawBIvCjAEoIBogGiv90BgMULA0wRDGCAxgDQeHGAIYIBDJAEsDMDGMAABjBAdQD0PSgAOIIwwDDeAAYwABZBFGAabwADABEEAZbiDYBCEAO4FW8ABIIQwKN42J9APlvxBiiOAImvigCNr4YQEl8FITReHSElXhEiPVwJgRp/Xdvw/7UNH61l9Gztgr0C+wFEBNPDr64sBQAAAABJRU5ErkJggg==", marcaEm: agora - DIA } : {}),
       unutri: { nome: "Nina Alves", email: "nina@x.com", cref: "CRN-3 45678/SP", uf: "SP", whats: "", status: "aprovado", em: agora - 30 * DIA, condicoes: "2026-11-28", tipo: "nutri" },
@@ -40,7 +41,8 @@
     convites: { K7MP4Q: { prof: "uprof", profNome: "Paula Lima", em: agora - 25 * DIA }, N8TR4X: { prof: "unutri", profNome: "Nina Alves", em: agora - 25 * DIA } },
     vinculos: { uacad_ualuno: { prof: "uacad", aluno: "ualuno", codigo: "R3V0LT", alunoNome: "Ana Paula Souza", alunoEmail: "ana@x.com", profNome: "Revolution CT", status: "ativo", em: agora - 10 * DIA, consente: false, consenteEm: agora - 10 * DIA, area: "academia" },
       unutri_ualuno: { prof: "unutri", aluno: "ualuno", codigo: "N8TR4X", alunoNome: "Ana Paula Souza", alunoEmail: "ana@x.com", profNome: "Nina Alves", status: "ativo", em: agora - 15 * DIA, consente: true, consenteEm: agora - 15 * DIA, area: "nutri" },
-      uprof_ualuno: { prof: "uprof", aluno: "ualuno", codigo: "K7MP4Q", alunoNome: "Ana Paula Souza", alunoEmail: "ana@x.com", profNome: "Paula Lima", status: "ativo", em: agora - 20 * DIA, consente: true, consenteEm: agora - 20 * DIA } },
+      uprof_ualuno: { prof: "uprof", aluno: "ualuno", codigo: "K7MP4Q", alunoNome: "Ana Paula Souza", alunoEmail: "ana@x.com", profNome: "Paula Lima", status: "ativo", em: agora - 20 * DIA, consente: true, consenteEm: agora - 20 * DIA,
+        fin: JSON.stringify({ valor: 150, dia: 1, inicio: agora - 60 * DIA, pix: "paula@pix.com", pagos: [] }), medidasProf: JSON.stringify([{ em: agora - 10 * DIA, peso: 64, cintura: 72 }]) } },
     entregas: { ["unutri_ualuno_" + (agora - 2 * DIA)]: { prof: "unutri", aluno: "ualuno", profNome: "Nina Alves", nome: "Metas de 26/11", area: "nutri", fichas: 0, em: agora - 2 * DIA, validade: agora + 28 * DIA, recado: "Capriche na proteína do café da manhã.",
         pacote: JSON.stringify({ v: 1, tipo: "metas", k: 1800, p: 130, c: 190, g: 55, agua: 2800, texto: "Café da manhã com ovos ou iogurte.\n2 frutas por dia." }) },
       ["uprof_ualuno_" + (agora - DIA)]: { prof: "uprof", aluno: "ualuno", profNome: "Paula Lima", nome: "Hipertrofia A/B", pacote: JSON.stringify(pac), em: agora - DIA, validade: agora + 29 * DIA, recado: "Foco na técnica esta semana!", fichas: 2 } },

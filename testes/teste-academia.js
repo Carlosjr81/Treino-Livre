@@ -9,7 +9,8 @@ function pedaco(de, ate) {
 }
 function diaLocal(t) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 eval(pedaco("const DIAS_GRADE =", "// ---------------- FIM DA GRADE") + pedaco("function pastasDoDono(pv, contas) {", "const PASTAS_TIPO =") +
-  "\nglobalThis.A = { lerGrade, textoGrade, aulasDoDia, aulaPassou, frequenciaCheckins, idReserva, pastasDoDono };");
+  pedaco("function refMes(t) {", "// ---------------- FIM DO FINANCEIRO") +
+  "\nglobalThis.A = { lerGrade, textoGrade, aulasDoDia, aulaPassou, frequenciaCheckins, idReserva, pastasDoDono, refMes, lerFin, situacaoFin, resumoFin, lerMedidasProf, textoContrato, MODELO_CONTRATO };");
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
   if (JSON.stringify(obtido) === JSON.stringify(esperado)) { ok++; console.log("  ok   " + nome.padEnd(62) + JSON.stringify(obtido)); }
@@ -43,5 +44,29 @@ teste("os alunos ativos de cada pasta", [1, 0, 1], pd.tipos.map((t) => t.alunos)
 teste("sem profissional: quem não está ligado e não é profissional", ["b", "c", "x"], pd.sozinhos.map((c) => c.uid));
 teste("os alunos da Paula (quem saiu não entra)", ["a", "b"], pd.alunosDe("p1").map((v) => v.aluno));
 teste("a pessoa e todos a que ela está ligada", ["p1", "ac"], pd.vinculosDe("a").map((v) => v.prof));
+console.log("--- a mensalidade ---");
+{
+  const ag = new Date(2026, 10, 30, 12).getTime(); // 30/11
+  const ini = new Date(2026, 8, 1).getTime(); // 1/9
+  const fin = { valor: 120, dia: 10, inicio: ini, pagos: [{ id: "a", ref: "2026-09", valor: 120, em: ini + 5 * 864e5 }] };
+  const s = A.situacaoFin(JSON.stringify(fin), ag, ini);
+  teste("outubro e novembro em aberto (venceram dia 10)", ["2026-10", "2026-11"], s.abertos);
+  teste("devendo 240", 240, s.devendo);
+  const pago = Object.assign({}, fin, { pagos: fin.pagos.concat([{ id: "b", ref: "2026-10", valor: 120, em: ag }, { id: "c", ref: "2026-11", valor: 120, em: ag }]) });
+  const s2 = A.situacaoFin(pago, ag, ini);
+  teste("pagando os dois, em dia", [false, true], [s2.emAtraso, s2.pagoAgora]);
+  teste("sem valor combinado, sem situação", null, A.situacaoFin({ valor: 0 }, ag, ini));
+  teste("o dia 31 em fevereiro vence no dia 28", 28, (() => { const f = { valor: 100, dia: 31, inicio: new Date(2026, 1, 1).getTime() }; const x = A.situacaoFin(f, new Date(2026, 1, 15).getTime()); return new Date(x.proximo).getDate(); })());
+  const r = A.resumoFin([{ id: "a1", vinculo: { status: "ativo", alunoNome: "Ana", fin: JSON.stringify(fin), em: ini } }, { id: "a2", vinculo: { status: "ativo", alunoNome: "Bia", fin: JSON.stringify(pago), em: ini } }], ag);
+  teste("o mês: recebido, em atraso", [240, 1, "Ana"], [r.recebidoMes, r.atrasados.length, r.atrasados[0].nome]);
+  teste("lixo no texto não quebra", 0, A.lerFin("{x").valor);
+}
+console.log("--- as medidas e o contrato ---");
+{
+  const l = A.lerMedidasProf([{ em: 2, peso: "80,5", cintura: 90 }, { em: 1, peso: 82, lixo: 5 }, { em: 0, peso: 70 }]);
+  teste("em ordem, com vírgula, sem o que não é medida", [[1, 82], [2, 80.5]], l.map((m) => [m.em, m.peso]));
+  const t = A.textoContrato(A.MODELO_CONTRATO, { aluno: "Ana", profissional: "Revolution CT", valor: 120, dia: 10, data: "30/11/2026" });
+  teste("o contrato com os dados", true, /Revolution CT/.test(t) && /Ana/.test(t) && /R\$ 120,00/.test(t) && !/\{/.test(t));
+}
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

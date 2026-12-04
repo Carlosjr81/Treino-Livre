@@ -3023,7 +3023,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-30f";
+const VERSAO_APP = "2026-11-30g";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -52438,6 +52438,303 @@ const CHAVE_ACADEMIA_ATUAL = "treinolivre:academiaAtual";
 const CHAVE_CHECKIN = "treinolivre:checkin";
 // ---------------- FIM DA GRADE ----------------
 
+// ---------------- O FINANCEIRO, O CONTRATO E AS MEDIDAS DO ALUNO ----------------
+// Pedido do dono (2026-11-30g): o que tinha ficado de fora da academia, e vale
+// também para o treinador e o nutricionista. Sem servidor de pagamento: o
+// profissional combina a mensalidade, marca o que recebeu e o app diz quem está
+// em dia e quem atrasou. O contrato é um modelo dele, que o aluno aceita no app.
+// As medidas são as que o profissional registra (o nome segue a defesa
+// legal: quem mede e interpreta é ele, o app só guarda).
+function refMes(t) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function nomeRefMes(r) { const m = String(r || "").split("-"); return m.length === 2 ? ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][(+m[1]) - 1] + "/" + m[0] : r; }
+function lerFin(txt) {
+  let o;
+  try { o = typeof txt === "string" ? JSON.parse(txt || "{}") : txt || {}; } catch (e) { return { valor: 0, dia: 10, inicio: 0, pix: "", pagos: [] }; }
+  const n = (x) => (typeof x === "number" && isFinite(x) ? x : Number(x) || 0);
+  return {
+    valor: Math.max(0, Math.min(100000, n(o && o.valor))),
+    dia: Math.max(1, Math.min(31, Math.round(n(o && o.dia)) || 10)),
+    inicio: Math.max(0, n(o && o.inicio)),
+    pix: String((o && o.pix) || "").slice(0, 120),
+    pagos: (Array.isArray(o && o.pagos) ? o.pagos : []).slice(-60).map((p) => ({
+      id: String((p && p.id) || "").slice(0, 20) || String(n(p && p.em)),
+      ref: /^\d{4}-\d{2}$/.test(p && p.ref) ? p.ref : refMes(n(p && p.em) || Date.now()),
+      valor: Math.max(0, n(p && p.valor)), em: n(p && p.em), forma: String((p && p.forma) || "").slice(0, 20),
+    })).filter((p) => p.em > 0),
+  };
+}
+function textoFin(f) { return JSON.stringify(lerFin(f)).slice(0, 20000); }
+// O vencimento de um mês (o dia combinado, ou o último dia do mês)
+function vencimentoDe(ref, dia) {
+  const m = ref.split("-"), ano = +m[0], mes = +m[1] - 1;
+  const ult = new Date(ano, mes + 1, 0).getDate();
+  return new Date(ano, mes, Math.min(dia, ult), 23, 59, 59).getTime();
+}
+// Em dia, ou quais meses estão em aberto (do início, no máximo 12 meses atrás)
+function situacaoFin(fin, agora, desde) {
+  const f = lerFin(fin);
+  if (!(f.valor > 0)) return null;
+  const pagos = {};
+  f.pagos.forEach((p) => { pagos[p.ref] = (pagos[p.ref] || 0) + p.valor; });
+  const ini = Math.max(f.inicio || desde || agora, agora - 365 * 864e5);
+  const d0 = new Date(ini);
+  let ano = d0.getFullYear(), mes = d0.getMonth();
+  const abertos = [];
+  for (let k = 0; k < 13; k++) {
+    const ref = ano + "-" + String(mes + 1).padStart(2, "0");
+    const venc = vencimentoDe(ref, f.dia);
+    if (venc > agora) break;
+    if (!(pagos[ref] >= f.valor * 0.999)) abertos.push(ref);
+    mes++; if (mes > 11) { mes = 0; ano++; }
+  }
+  const refAgora = refMes(agora);
+  const vencAgora = vencimentoDe(refAgora, f.dia);
+  const pagoAgora = pagos[refAgora] >= f.valor * 0.999;
+  const proximo = pagoAgora || vencAgora < agora ? vencimentoDe(refMes(new Date(new Date(agora).getFullYear(), new Date(agora).getMonth() + 1, 1).getTime()), f.dia) : vencAgora;
+  return { valor: f.valor, dia: f.dia, abertos: abertos, emAtraso: abertos.length > 0, devendo: abertos.length * f.valor, pagoAgora: pagoAgora, proximo: proximo,
+    diasPara: Math.ceil((proximo - agora) / 864e5) };
+}
+// O mês da carteira: recebido, a receber e em atraso
+function resumoFin(alunos, agora) {
+  const r = { recebidoMes: 0, aReceber: 0, atrasados: [], comMensalidade: 0, emDia: 0 };
+  const ref = refMes(agora);
+  (alunos || []).forEach((a) => {
+    const v = a.vinculo || a;
+    const f = lerFin(v.fin);
+    f.pagos.forEach((p) => { if (refMes(p.em) === ref) r.recebidoMes += p.valor; });
+    if (v.status !== "ativo") return;
+    const s = situacaoFin(v.fin, agora, v.em);
+    if (!s) return;
+    r.comMensalidade++;
+    if (!s.pagoAgora) r.aReceber += s.valor;
+    if (s.emAtraso) r.atrasados.push({ id: a.id || v.uid, nome: v.alunoNome || "Aluno", meses: s.abertos, valor: s.devendo });
+    else r.emDia++;
+  });
+  r.atrasados.sort((x, y) => y.valor - x.valor);
+  return r;
+}
+const fmtReais = (v) => "R$ " + (Math.round((+v || 0) * 100) / 100).toFixed(2).replace(".", ",");
+// As medidas que o profissional registra
+const CAMPOS_MEDIDAS_PROF = [["peso", "Peso", "kg"], ["gord", "Gordura", "%"], ["musc", "Massa muscular", "kg"], ["cintura", "Cintura", "cm"], ["quadril", "Quadril", "cm"],
+  ["peito", "Peito", "cm"], ["braco", "Braço", "cm"], ["coxa", "Coxa", "cm"], ["pant", "Panturrilha", "cm"]];
+function lerMedidasProf(txt) {
+  let l;
+  try { l = typeof txt === "string" ? JSON.parse(txt || "[]") : txt; } catch (e) { return []; }
+  if (!Array.isArray(l)) return [];
+  return l.slice(-40).map((m) => {
+    const o = { em: Number(m && m.em) || 0, obs: String((m && m.obs) || "").slice(0, 300) };
+    CAMPOS_MEDIDAS_PROF.forEach(([k]) => { const x = Number(String((m && m[k]) == null ? "" : m[k]).replace(",", ".")); if (x > 0 && x < 1000) o[k] = Math.round(x * 10) / 10; });
+    return o;
+  }).filter((m) => m.em > 0).sort((a, b) => a.em - b.em);
+}
+// O modelo de contrato: {aluno}, {profissional}, {valor}, {dia} e {data} viram os dados
+const MODELO_CONTRATO = "CONTRATO DE PRESTAÇÃO DE SERVIÇOS\n\nDe um lado, {profissional} (contratado). Do outro, {aluno} (contratante).\n\n1. O contratado presta ao contratante o acompanhamento combinado entre as partes (treino, aulas ou orientação, conforme a área do contratado), pelos meios da profissão dele.\n2. A mensalidade é de {valor}, com vencimento no dia {dia} de cada mês.\n3. O contratante declara estar apto para a atividade física e informar ao contratado qualquer problema de saúde, lesão ou uso de medicamento.\n4. Qualquer das partes pode encerrar este contrato avisando a outra com 30 dias de antecedência.\n5. O aplicativo Treino Livre é só a ferramenta de registro e de comunicação: ele não é parte deste contrato.\n\nAceito no app em {data}.";
+function textoContrato(modelo, d) {
+  return String(modelo || "").replace(/\{aluno\}/g, d.aluno || "o aluno").replace(/\{profissional\}/g, d.profissional || "o profissional")
+    .replace(/\{valor\}/g, d.valor ? fmtReais(d.valor) : "o valor combinado").replace(/\{dia\}/g, d.dia || "combinado").replace(/\{data\}/g, d.data || "(a data do aceite)");
+}
+// ---------------- FIM DO FINANCEIRO ----------------
+
+// A mensalidade de um aluno, na ficha dele (o profissional)
+function FinanceiroAluno({ v, onGravar }) {
+  const agora = Date.now();
+  const f = lerFin(v.fin);
+  const s = situacaoFin(v.fin, agora, v.em);
+  const [ed, setEd] = useState(false);
+  const [fm, setFm] = useState({ valor: f.valor ? String(f.valor).replace(".", ",") : "", dia: String(f.dia), pix: f.pix || (() => { try { return localStorage.getItem("treinolivre:pixProf") || ""; } catch (e) { return ""; } })() });
+  const [verTodos, setVerTodos] = useState(false);
+  const num = (x) => Math.max(0, Number(String(x || "").replace(",", ".")) || 0);
+  const guardarCombinado = () => {
+    try { localStorage.setItem("treinolivre:pixProf", fm.pix || ""); } catch (e) {}
+    onGravar({ fin: textoFin(Object.assign({}, f, { valor: num(fm.valor), dia: Math.round(num(fm.dia)) || 10, pix: fm.pix, inicio: f.inicio || agora })) }, "💰 Mensalidade guardada.");
+    setEd(false);
+  };
+  const receber = (ref) => onGravar({ fin: textoFin(Object.assign({}, f, { pagos: f.pagos.concat([{ id: "p" + agora.toString(36), ref: ref, valor: f.valor, em: agora, forma: "" }]) })) }, "✓ Pagamento de " + nomeRefMes(ref) + " marcado.");
+  const desfazer = (id) => onGravar({ fin: textoFin(Object.assign({}, f, { pagos: f.pagos.filter((p) => p.id !== id) })) }, "Pagamento desfeito.");
+  return (
+    <div style={S.card}>
+      <div style={S.label}>💰 Mensalidade</div>
+      {!s && !ed && <div style={{ fontSize: 13, color: "var(--cinza)", margin: "6px 0 8px", lineHeight: 1.45 }}>Sem mensalidade combinada no app. Ponha o valor e o dia: o app avisa quem atrasou.</div>}
+      {s && !ed && (
+        <div style={{ marginTop: 6 }}>
+          <div style={{ fontSize: 14 }}><b>{fmtReais(s.valor)}</b> por mês · vence dia {s.dia}{f.pix ? " · Pix: " + f.pix : ""}</div>
+          <div style={{ ...blocoRelevo(s.emAtraso ? "#FF4D6D" : "#4CD137"), padding: "8px 10px", marginTop: 8, fontSize: 13, lineHeight: 1.45 }}>
+            {s.emAtraso ? "⚠ Em aberto: " + s.abertos.map(nomeRefMes).join(", ") + " (" + fmtReais(s.devendo) + ")" : s.pagoAgora ? "✓ Em dia: " + nomeRefMes(refMes(agora)) + " pago" : "✓ Em dia · o próximo vence em " + s.diasPara + (s.diasPara === 1 ? " dia" : " dias")}
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+            {(s.abertos.length ? s.abertos : s.pagoAgora ? [] : [refMes(agora)]).slice(0, 3).map((r) => (
+              <button key={r} onClick={() => receber(r)} style={{ ...S.btnGhost, flex: "1 1 45%", fontSize: 12.5, padding: "8px", fontWeight: 800, color: "var(--ok)" }}>✓ Recebi {nomeRefMes(r)}</button>
+            ))}
+          </div>
+          {f.pagos.length > 0 && <div style={{ marginTop: 8, fontSize: 12.5 }}>
+            {(verTodos ? f.pagos.slice().reverse() : f.pagos.slice(-3).reverse()).map((p) => (
+              <div key={p.id} style={{ display: "flex", gap: 8, padding: "4px 0", borderTop: "1px solid var(--borda)" }}>
+                <span style={{ flex: 1 }}>{nomeRefMes(p.ref)} · {fmtReais(p.valor)} · recebido em {new Date(p.em).toLocaleDateString("pt-BR")}</span>
+                <button onClick={() => desfazer(p.id)} style={{ background: "none", border: "none", color: "var(--cinza)", cursor: "pointer", fontSize: 12 }}>desfazer</button>
+              </div>
+            ))}
+            {f.pagos.length > 3 && <button onClick={() => setVerTodos(!verTodos)} style={{ background: "none", border: "none", color: "var(--marca)", cursor: "pointer", fontSize: 12, padding: "4px 0" }}>{verTodos ? "ver menos" : "ver todos (" + f.pagos.length + ")"}</button>}
+          </div>}
+        </div>
+      )}
+      {ed ? (
+        <div style={{ marginTop: 8 }}>
+          <div style={{ display: "flex", gap: 6 }}>
+            <label style={{ flex: 1, fontSize: 12, fontWeight: 700 }}>R$ por mês<input inputMode="decimal" value={fm.valor} onChange={(e) => setFm(Object.assign({}, fm, { valor: e.target.value }))} style={{ ...S.input, marginTop: 3 }} /></label>
+            <label style={{ width: 90, fontSize: 12, fontWeight: 700 }}>Dia<input inputMode="numeric" value={fm.dia} onChange={(e) => setFm(Object.assign({}, fm, { dia: e.target.value }))} style={{ ...S.input, marginTop: 3 }} /></label>
+          </div>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginTop: 6 }}>Sua chave Pix (o aluno vê e copia)<input value={fm.pix} onChange={(e) => setFm(Object.assign({}, fm, { pix: e.target.value }))} style={{ ...S.input, marginTop: 3 }} /></label>
+          <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+            <button onClick={() => setEd(false)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
+            <button onClick={guardarCombinado} style={{ ...S.btnGhost, flex: 2, fontWeight: 800 }}>Guardar</button>
+          </div>
+        </div>
+      ) : <button onClick={() => setEd(true)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 12.5 }}>{s ? "✎ Mudar o valor, o dia ou o Pix" : "+ Combinar a mensalidade"}</button>}
+      <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 6, lineHeight: 1.4 }}>O app não cobra nem recebe: o pagamento é entre você e o aluno. Aqui é o seu controle (e o aluno vê se está em dia).</div>
+    </div>
+  );
+}
+// As medidas do aluno registradas pelo profissional
+function MedidasAlunoProf({ v, onGravar }) {
+  const l = lerMedidasProf(v.medidasProf);
+  const [nova, setNova] = useState(null);
+  const [verTudo, setVerTudo] = useState(false);
+  const ult = l[l.length - 1], pri = l[0];
+  const fmt = (x) => String(x).replace(".", ",");
+  const guardar = () => {
+    const m = { em: Date.now(), obs: nova.obs || "" };
+    CAMPOS_MEDIDAS_PROF.forEach(([k]) => { if (nova[k]) m[k] = nova[k]; });
+    const lista = lerMedidasProf(l.concat([m]));
+    onGravar({ medidasProf: JSON.stringify(lista).slice(0, 20000) }, "📏 Medidas guardadas.");
+    setNova(null);
+  };
+  return (
+    <div style={S.card}>
+      <div style={S.label}>📏 Medidas do aluno</div>
+      {!l.length && !nova && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Nenhuma medida registrada. As que você tomar (balança, fita, bioimpedância) ficam aqui, com a evolução, e o aluno vê no app dele.</div>}
+      {ult && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 8 }}>
+          {CAMPOS_MEDIDAS_PROF.filter(([k]) => ult[k]).map(([k, rot, un]) => {
+            const dif = pri !== ult && pri[k] ? Math.round((ult[k] - pri[k]) * 10) / 10 : null;
+            return (
+              <div key={k} style={{ ...blocoRelevo(null), padding: "7px 6px", textAlign: "center" }}>
+                <div style={{ fontWeight: 800, fontSize: 15 }}>{fmt(ult[k])}<span style={{ fontSize: 10.5, color: "var(--cinza)" }}> {un}</span></div>
+                <div style={{ fontSize: 10.5, color: "var(--cinza)" }}>{rot}</div>
+                {dif !== null && dif !== 0 && <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--cinza)" }}>{dif > 0 ? "+" : ""}{fmt(dif)} desde {new Date(pri.em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</div>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {ult && <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 6 }}>Última em {new Date(ult.em).toLocaleDateString("pt-BR")}{ult.obs ? ": " + ult.obs : ""}</div>}
+      {l.length > 1 && <button onClick={() => setVerTudo(!verTudo)} style={{ background: "none", border: "none", color: "var(--marca)", cursor: "pointer", fontSize: 12.5, padding: "6px 0" }}>{verTudo ? "▴ Esconder as anteriores" : "▾ Ver todas (" + l.length + ")"}</button>}
+      {verTudo && l.slice().reverse().map((m, i) => (
+        <div key={i} style={{ fontSize: 12, padding: "5px 0", borderTop: "1px solid var(--borda)" }}>{new Date(m.em).toLocaleDateString("pt-BR")}: {CAMPOS_MEDIDAS_PROF.filter(([k]) => m[k]).map(([k, rot, un]) => rot + " " + fmt(m[k]) + " " + un).join(" · ")}{m.obs ? " · " + m.obs : ""}</div>
+      ))}
+      {nova ? (
+        <div style={{ marginTop: 8 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
+            {CAMPOS_MEDIDAS_PROF.map(([k, rot, un]) => (
+              <label key={k} style={{ fontSize: 11, fontWeight: 700, color: "var(--cinza)" }}>{rot} ({un})
+                <input inputMode="decimal" value={nova[k] || ""} onChange={(e) => setNova(Object.assign({}, nova, { [k]: e.target.value }))} style={{ ...S.inputMini, width: "100%", marginTop: 2, boxSizing: "border-box" }} /></label>
+            ))}
+          </div>
+          <input value={nova.obs || ""} onChange={(e) => setNova(Object.assign({}, nova, { obs: e.target.value }))} maxLength={300} placeholder="Observação (como mediu, aparelho…)" aria-label="Observação das medidas" style={{ ...S.input, marginTop: 6 }} />
+          <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+            <button onClick={() => setNova(null)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
+            <button onClick={guardar} style={{ ...S.btnGhost, flex: 2, fontWeight: 800 }}>Guardar as medidas</button>
+          </div>
+        </div>
+      ) : <button onClick={() => setNova({ obs: "" })} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 12.5 }}>+ Registrar medidas de hoje</button>}
+    </div>
+  );
+}
+// O financeiro do mês e o modelo de contrato, na área do profissional
+function CartaoFinanceiroProf({ alunos, onAbrir }) {
+  const [aberto, setAberto] = useState(null);
+  const r = resumoFin(alunos, Date.now());
+  if (!r.comMensalidade && !r.recebidoMes) return (
+    <div style={S.card}><div style={S.label}>💰 Financeiro</div><div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6, lineHeight: 1.45 }}>Combine a mensalidade na ficha de cada aluno ("💰 Mensalidade"): aqui aparece o que entrou no mês, o que falta receber e quem atrasou.</div></div>
+  );
+  const bloco = (id, n, rot, cor) => (
+    <button key={id} onClick={() => setAberto(aberto === id ? null : id)} aria-expanded={aberto === id} style={{ ...blocoRelevo(cor, aberto === id), padding: "10px 6px", cursor: "pointer", color: "var(--texto)", textAlign: "center" }}>
+      <div style={{ fontFamily: FONTE_JOGO, fontSize: 16, color: cor }}>{n}</div><div style={{ fontSize: 11, fontWeight: 700 }}>{rot}</div><div style={{ fontSize: 10.5, color: cor }}>{aberto === id ? "▴" : "▾"} detalhes</div>
+    </button>
+  );
+  return (
+    <div style={S.card}>
+      <div style={S.label}>💰 Financeiro de {nomeRefMes(refMes(Date.now()))}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginTop: 8 }}>
+        {bloco("rec", fmtReais(r.recebidoMes), "recebido", "#4CD137")}
+        {bloco("falta", fmtReais(r.aReceber), "a receber", "#FFB21A")}
+        {bloco("atr", r.atrasados.length, "em atraso", "#FF4D6D")}
+      </div>
+      {aberto === "atr" && <div style={{ marginTop: 8 }}>{!r.atrasados.length ? <div style={{ fontSize: 13, color: "var(--cinza)" }}>✓ Ninguém em atraso.</div> : r.atrasados.map((x) => (
+        <button key={x.id} onClick={() => onAbrir(x.id)} style={{ ...blocoRelevo("#FF4D6D"), display: "block", width: "100%", textAlign: "left", padding: "8px 10px", marginTop: 6, cursor: "pointer", color: "var(--texto)", fontSize: 13 }}>
+          <b>{x.nome}</b> · {x.meses.map(nomeRefMes).join(", ")} · {fmtReais(x.valor)} ›</button>))}</div>}
+      {aberto === "rec" && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 8, lineHeight: 1.45 }}>Soma do que você marcou como recebido neste mês. {r.emDia} de {r.comMensalidade} alunos com mensalidade estão em dia.</div>}
+      {aberto === "falta" && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 8, lineHeight: 1.45 }}>Mensalidades deste mês que ainda não foram marcadas como recebidas (inclui as que ainda não venceram).</div>}
+    </div>
+  );
+}
+function CartaoContratoProf({ eu, salvar }) {
+  const [txt, setTxt] = useState(eu.contrato || "");
+  const [aberto, setAberto] = useState(false);
+  return (
+    <div style={S.card}>
+      <button onClick={() => setAberto(!aberto)} style={{ display: "flex", width: "100%", alignItems: "center", background: "none", border: "none", padding: 0, color: "var(--texto)", cursor: "pointer", textAlign: "left" }}>
+        <span style={{ flex: 1 }}><span style={{ ...S.label, display: "block" }}>📝 Contrato com os alunos</span>
+          <span style={{ fontSize: 12.5, color: "var(--cinza)" }}>{eu.contrato ? "Modelo guardado em " + new Date(eu.contratoEm || 0).toLocaleDateString("pt-BR") + ": os alunos aceitam no app" : "Sem contrato: escreva o seu ou use o modelo pronto"}</span></span>
+        <span style={{ color: "var(--cinza)" }}>{aberto ? "▴" : "▾"}</span>
+      </button>
+      {aberto && (
+        <div style={{ marginTop: 8 }}>
+          <textarea value={txt} onChange={(e) => setTxt(e.target.value)} rows={10} maxLength={12000} aria-label="Texto do contrato" placeholder="O texto do contrato com os seus alunos" style={{ ...S.input, resize: "vertical", fontSize: 13, lineHeight: 1.45 }} />
+          <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 4, lineHeight: 1.4 }}>Use {"{aluno}"}, {"{profissional}"}, {"{valor}"}, {"{dia}"} e {"{data}"}: viram o nome, a mensalidade e a data do aceite de cada aluno. O modelo pronto é um ponto de partida, não é parecer jurídico: confira com um advogado.</div>
+          <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+            {!txt && <button onClick={() => setTxt(MODELO_CONTRATO)} style={{ ...S.btnGhost, flex: 1, fontSize: 12.5 }}>Usar o modelo pronto</button>}
+            <button disabled={txt === (eu.contrato || "")} onClick={() => salvar({ contrato: txt.slice(0, 12000), contratoEm: Date.now() }, "📝 Contrato guardado: os alunos ativos vão ver o pedido de aceite.")}
+              style={{ ...S.btnGhost, flex: 1, fontWeight: 800, opacity: txt === (eu.contrato || "") ? 0.5 : 1 }}>Guardar o contrato</button>
+          </div>
+          <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 6 }}>Mudou o texto, todos aceitam de novo (cada aluno vê o pedido em Ajustes › Meus profissionais).</div>
+        </div>
+      )}
+    </div>
+  );
+}
+// O lado do aluno: a mensalidade, o contrato para aceitar e as medidas
+function ContaAlunoComProf({ v, p, onAceitar, avisar }) {
+  const [aceite, setAceite] = useState(false);
+  const [verC, setVerC] = useState(false);
+  const s = situacaoFin(v.fin, Date.now(), v.em);
+  const f = lerFin(v.fin);
+  const med = lerMedidasProf(v.medidasProf);
+  const ult = med[med.length - 1];
+  const falta = p && p.contrato && v.contratoV !== p.contratoEm;
+  const txt = p && p.contrato ? textoContrato(p.contrato, { aluno: v.alunoNome, profissional: p.nome, valor: f.valor, dia: f.valor ? f.dia : "", data: v.contratoEm ? new Date(v.contratoEm).toLocaleDateString("pt-BR") : new Date().toLocaleDateString("pt-BR") }) : "";
+  if (!s && !(p && p.contrato) && !ult) return null;
+  return (
+    <div style={{ marginTop: 8 }}>
+      {s && <div style={{ ...blocoRelevo(s.emAtraso ? "#FF4D6D" : "#4CD137"), padding: "8px 10px", fontSize: 12.5, lineHeight: 1.45 }}>
+        💰 Mensalidade {fmtReais(s.valor)} · vence dia {s.dia} · {s.emAtraso ? "⚠ em aberto: " + s.abertos.map(nomeRefMes).join(", ") : "✓ em dia"}
+        {f.pix && <button onClick={async () => { try { await navigator.clipboard.writeText(f.pix); avisar("Chave Pix copiada."); } catch (e) { avisar("A chave Pix: " + f.pix); } }} style={{ display: "block", background: "none", border: "none", color: "var(--marca)", fontWeight: 700, cursor: "pointer", padding: "4px 0 0", fontSize: 12.5 }}>Copiar a chave Pix ({f.pix})</button>}
+      </div>}
+      {p && p.contrato && (falta ? (
+        <div style={{ ...blocoRelevo("#FFB21A"), padding: "9px 10px", marginTop: 6, fontSize: 12.5 }}>
+          <b>📝 Contrato para aceitar</b>
+          <button onClick={() => setVerC(!verC)} style={{ display: "block", background: "none", border: "none", color: "var(--marca)", fontWeight: 700, cursor: "pointer", padding: "4px 0" }}>{verC ? "▴ Esconder o texto" : "▾ Ler o contrato"}</button>
+          {verC && <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, maxHeight: 260, overflowY: "auto", padding: 8, border: "1px solid var(--borda)", borderRadius: 8 }}>{txt}</div>}
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 6, cursor: "pointer" }}>
+            <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} style={{ width: 18, height: 18, flex: "0 0 18px" }} />
+            <span>Li e aceito o contrato com {p.nome}.</span></label>
+          <button disabled={!aceite} onClick={() => onAceitar({ contratoV: p.contratoEm || 0, contratoEm: Date.now(), contratoNome: String(v.alunoNome || "").slice(0, 120) })} style={{ ...S.btnGhost, width: "100%", marginTop: 6, fontWeight: 800, opacity: aceite ? 1 : 0.5 }}>Aceitar o contrato</button>
+        </div>
+      ) : <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>📝 Contrato aceito em {new Date(v.contratoEm).toLocaleDateString("pt-BR")} · <button onClick={() => setVerC(!verC)} style={{ background: "none", border: "none", color: "var(--marca)", cursor: "pointer", padding: 0, fontSize: 12 }}>{verC ? "esconder" : "ver"}</button>
+        {verC && <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, marginTop: 4, color: "var(--texto)" }}>{txt}</div>}</div>)}
+      {ult && <div style={{ fontSize: 12.5, marginTop: 6 }}>📏 Medidas de {new Date(ult.em).toLocaleDateString("pt-BR")}: {CAMPOS_MEDIDAS_PROF.filter(([k]) => ult[k]).map(([k, rot, un]) => rot + " " + String(ult[k]).replace(".", ",") + " " + un).join(" · ")}</div>}
+    </div>
+  );
+}
 // O editor da grade, do mural e dos dados da academia (na área dela)
 function CartaoGradeAcademia({ eu, salvar }) {
   const [grade, setGrade] = useState(() => lerGrade(eu.grade));
@@ -53121,6 +53418,7 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
           <div key={v.uid} style={{ ...blocoRelevo(v.status === "ativo" ? "#4DEBFF" : null), padding: "10px 12px", marginTop: 8 }}>
             <div style={{ fontWeight: 800, fontSize: 14.5 }}>{AREAS_PROF[areaV(v.area)].ic} {v.profNome || (p && p.nome) || "Profissional"}</div>
             <div style={{ fontSize: 12, color: "var(--cinza)" }}>{p && p.cref ? "CREF " + p.cref + " · " : ""}desde {fmtDataProf(v.em)}{v.status !== "ativo" ? " · " + (v.status === "pausado" ? "pausado pelo treinador" : "encerrado pelo treinador") : ""}</div>
+            {v.status === "ativo" && <ContaAlunoComProf v={v} p={p} avisar={avisar} onAceitar={(c) => mudar(v, c)} />}
             {v.status === "ativo" && (
               <>
                 <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 8, fontSize: 12.5, lineHeight: 1.45, cursor: "pointer" }}>
@@ -53398,8 +53696,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
       setEu((e0) => Object.assign({}, e0, campos));
       if (msg) avisar(msg);
       return true;
-    } catch (x) { avisar(x.status === 403 ? "Para guardar a grade e o mural, o dono do app precisa publicar as regras versão 13 do Firebase." : erroDeConta(x.message)); return false; }
-  }; !!(eu && cfg && permissoesDoProf(eu, cfg, nutri ? "nutri" : "treino").jarvis);
+    } catch (x) { avisar(x.status === 403 ? "Para guardar isto, o dono do app precisa publicar as regras versão 14 do Firebase." : erroDeConta(x.message)); return false; }
+  };
+  const jarvisLiberado = !!(eu && cfg && permissoesDoProf(eu, cfg, nutri ? "nutri" : "treino").jarvis);
   const jarvisNo = (v) => quemMontaAluno(jarvisLiberado, v) === "jarvis";
   const jarvisMonta = false; // o envio em lote: os alunos com o Jarvis ficam de fora, um a um
   const R = (t) => (!nutri ? t : ({ "treino vencido": "metas vencidas", "sem treino": "sem metas", "vence em 7 dias": "vencem em 7 dias" }[t] || t));
@@ -53635,6 +53934,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
             </div>
           )}
         </div>
+        <FinanceiroAluno key={"fin" + sel.id} v={v} onGravar={(c, m) => gravarVinculo(sel, c, m)} />
+        <MedidasAlunoProf key={"med" + sel.id} v={v} onGravar={(c, m) => gravarVinculo(sel, c, m)} />
+        {eu && eu.contrato && <div style={{ ...S.card, fontSize: 13 }}>{v.contratoV && v.contratoV === eu.contratoEm ? "📝 Contrato aceito por " + (v.contratoNome || v.alunoNome || "o aluno") + " em " + new Date(v.contratoEm).toLocaleDateString("pt-BR") + "." : v.contratoV ? "📝 Aceitou uma versão anterior do contrato; o pedido do novo está na tela dele." : "📝 Ainda não aceitou o contrato: o pedido aparece em Ajustes › Meus profissionais, no app dele."}</div>}
         <div style={S.card}>
           <div style={S.label}>🗂 Controle do aluno</div>
           {jarvisLiberado ? (
@@ -53720,6 +54022,8 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
           </div>
         );
       })()}
+      <CartaoFinanceiroProf alunos={alunos} onAbrir={(id) => { setAberto(id); const al = alunos.find((a) => a.id === id); setNota((al && al.vinculo.nota) || ""); }} />
+      <CartaoContratoProf eu={eu} salvar={salvarEu} />
       {acad && <CartaoPresencaAcademia eu={eu} uid={eu.uid || (lerSessaoConta() || {}).uid} avisar={avisar} />}
       {acad && <CartaoGradeAcademia eu={eu} salvar={salvarEu} />}
       {acad && <CartaoMuralAcademia eu={eu} salvar={salvarEu} />}

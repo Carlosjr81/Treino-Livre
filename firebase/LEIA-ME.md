@@ -38,6 +38,17 @@ abre como sempre. Ele liga quando a chave do projeto entra no `index.html`
    não dão acesso a nada: quem protege são as regras do passo 6) e entram no
    `index.html`.
 
+## Regras novas (versão 14, 30/11/2026): mensalidade, contrato e medidas
+
+1. Abra https://console.firebase.google.com/project/treino-livre/firestore/rules
+2. Apague tudo e cole o arquivo `firebase/firestore.rules` inteiro.
+3. Toque em **Publicar**.
+
+A versão 14 leva a 13 e todas as anteriores. Ela deixa o profissional (ou a
+academia) guardar a mensalidade e as medidas de cada aluno no vínculo (`fin`,
+`medidasProf`) e o modelo de contrato (`contrato`, `contratoEm`), e o aluno
+gravar o aceite (`contratoV`, `contratoEm`, `contratoNome`).
+
 ## Regras novas (versão 13, 30/11/2026): o Jarvis por aluno e a academia
 
 1. Abra https://console.firebase.google.com/project/treino-livre/firestore/rules

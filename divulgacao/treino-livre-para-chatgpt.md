@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-11-30f**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-11-30g**.
 
 ---
 
@@ -69,6 +69,7 @@
   - **A marca do profissional** (2026-11-29f): o treinador, o nutricionista ou a academia põe o nome e o logo no app dos alunos (vinheta de abertura, topo da tela inicial, resumo animado, vídeo e imagem do story), sempre com a menção "Sistema Treino Livre, desenvolvido por Carlos Jr.". Desde a 2026-11-29h ele escolhe também as cores (de 1 a 5), e o app dos alunos fica nelas. Quem treina sozinho continua vendo o Treino Livre.
   - **O Jarvis por aluno** (2026-11-30b): quem monta o treino e as metas do aluno de um profissional é o profissional. Quando o criador do app libera o Jarvis para um profissional, ele escolhe aluno por aluno se o Jarvis monta e ajusta sozinho ou se ele mesmo monta (na preparação de um atleta, ele assume). Os profissionais também podem ter um plano sob medida, combinado com o criador do app.
   - **A academia** (2026-11-30c): academia, estúdio ou box entra com o CREF do responsável técnico. Ela publica a grade de aulas (com professor, sala e vagas), o mural de recados, o endereço e o horário; vê os check-ins, as reservas de cada aula e quem veio nos últimos 30 dias; e manda treinos aos alunos como um treinador. O aluno vê "🏢 Você está em …" na tela inicial, reserva a vaga com "Quero ir" e faz o check-in com "📍 Cheguei". Não há catraca nem cobrança de mensalidade pelo app.
+  - **Mensalidade, contrato e medidas** (2026-11-30g): o profissional ou a academia combina a mensalidade de cada aluno (valor, dia e Pix), marca o que recebeu e vê quem atrasou; manda um contrato para o aluno aceitar no app; e registra as medidas do aluno (peso, gordura, circunferências) com a evolução. O aluno vê tudo em Ajustes › Meus profissionais. O app não cobra nem recebe pagamento.
 - **Código de barras no Balance** (2026-11-28zc, para todo mundo): Anotar › Manual › digitar os números ou ler com a câmera (Android); os valores vêm da base aberta Open Food Facts e são conferidos com o rótulo antes de anotar.
 - **Categorias do Balance** (novo em 2026-11-28s): dentro de cada objetivo, a pessoa escolhe a categoria (Modo praia, Corredor de rua, Modo atleta, Modo open no ganho de massa, e as categorias de campeonato: Men's Physique, Classic Physique, Bodybuilding (Open), Biquíni, Wellness, Figure, Women's Physique), cada uma com um corpo em músculos, de frente e de costas, no estilo das pranchas de anatomia (desde 2026-11-28u: cada músculo em feixes, o volume pela categoria, a gordura cobrindo e as veias aparecendo conforme o percentual de gordura, e a régua da gordura). Ela muda o ritmo de partida e os macros. A silhueta não é promessa de resultado, e o app não conduz preparação de campeonato.
 - **Jarvis Body Balance** (novo em 2026-11-25a): a aba **Balance** controla comida, água e o balanço de energia. Dois corpos

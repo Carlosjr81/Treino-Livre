@@ -16,6 +16,34 @@
 
 ---
 
+## 2026-11-30g — Para treinadores, nutricionistas e academias: mensalidade, contrato e medidas dos alunos (área dos profissionais)
+
+**Em uma frase:** o profissional e a academia controlam a mensalidade de cada
+aluno, mandam o contrato para o aluno aceitar no app e registram as medidas
+dele, com a evolução.
+
+**O que mudou:**
+- 💰 Mensalidade na ficha do aluno: valor, dia do vencimento e a chave Pix;
+  "✓ Recebi" marca o mês; o app diz quem está em dia e quais meses estão em
+  aberto. Na área, o "Financeiro do mês": recebido, a receber e em atraso.
+- 📝 Contrato: o profissional escreve o dele (ou começa do modelo pronto) e o
+  aluno lê e aceita no app; a ficha mostra quem aceitou e quando.
+- 📏 Medidas do aluno: peso, gordura, massa muscular e circunferências que o
+  profissional mede, com a diferença desde a primeira.
+- O aluno vê, em Ajustes › Meus profissionais: a mensalidade (com "Copiar a
+  chave Pix"), o contrato para aceitar e as últimas medidas.
+
+**Por que importa para quem treina:** tudo combinado com o profissional fica
+num lugar só, e o aluno sabe se está em dia.
+
+**Como usar:** área do profissional › abra o aluno › Mensalidade e Medidas;
+"📝 Contrato com os alunos" na área.
+
+**Não prometer:** o app não cobra nem recebe pagamento (é entre o profissional
+e o aluno), e o modelo de contrato não é parecer jurídico.
+
+---
+
 ## 2026-11-30f — Comida árabe e italiana, e a caminhada certa na correção do treino
 
 **Em uma frase:** mais 43 alimentos árabes e italianos no Body Balance, e a

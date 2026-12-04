@@ -215,6 +215,44 @@ retransmissor do Desafio). E-mail do dono: `EMAIL_DONO`.
   **Validado no Firebase de verdade (28/10/2026)**: o dono criou a conta dele
   (confirmou o e-mail e entrou como dono) e uma segunda conta de teste.
 
+### A composição de um item e a primeira configuração (2026-11-30a)
+
+- **Tocar num alimento mostra do que ele é feito** (`pesoDoItem`,
+  `fibraDoItem`, `composicaoNutrientes`, `ComposicaoItem`; pedido do dono):
+  o peso, os gramas de proteína, carboidrato e gordura (e álcool), quanto cada
+  um dá de kcal e a fatia, a fibra e "água e o resto". **Conferida**: a conta
+  4/4/9 (7 do álcool) tem de dar até 15% (ou 20 kcal) das kcal anotadas, e os
+  macros não podem pesar mais que o item; senão um aviso amarelo. Na janela
+  de corrigir (com a correção ao vivo), no alimento escolhido para anotar ("O
+  que vai entrar") e na leitura da IA (a soma). Coberto por
+  `teste-composicao.js`.
+- **A primeira configuração do Balance tem botão** ("✓ Confirmar e começar",
+  com o que falta preencher; `perfil.inicio`). Relato do dono: a altura
+  digitada em metros (1.93) nunca fechava a conta (`tmbMifflin` exigia 120
+  cm) e não havia o que tocar. Hoje `alturaEmCm` converte (abaixo de 3 é
+  metro), no campo e na conta. Quem já tinha algo anotado não precisa confirmar.
+
+### O ▶ do aeróbico parado antes do fim grava o tempo real (2026-11-30a)
+
+Pergunta do dono: programou 3 h na esteira e parou com 106 min. Com a esteira
+conectada, a série já gravava o tempo medido. **Sem ela**, o ■ só parava o
+relógio e o ✓ depois gravava as 3 h programadas; finalizar com o ▶ rodando
+deixava a série sem marcar. Hoje (`cronoCardioSeg`, `fecharCronoCardio`), a
+partir de 1 minuto, o ■, o ✓ e o Finalizar gravam o tempo que passou.
+Isometria (prancha) continua como era.
+
+### "Só fala" com a tela travada (`bolsoSoFalar`, `mu=2`, 2026-11-30a)
+
+Relato de um Xiaomi 14T Pro: a música parava e picotava com a tela travada. O
+diário mostrou o reconhecedor abrindo com a música tocando: ali o Android não
+deixa ver a música de outro app (`haMusica` falso, sem nenhum "♪" no
+diário), e o reconhecedor do Google pega o foco do áudio. O cartão 🔒 ganhou
+"🎙 Ouve e fala / 🔊 Só fala" (`treinolivre:bolsoSoFalar`); com "Só fala" o
+`BolsoService` (`soFalar`) não abre microfone nem reconhecedor com a tela
+travada. **Padrão "Só fala" só nos Xiaomi/Redmi/POCO** (pelo `fab=`); nos
+outros, como estava. Vale na próxima série marcada. Exige o APK novo (o
+antigo ignora o `mu=2`). **Não validado no aparelho.**
+
 ## O dia sem treino (`situacaoTreinoDia`, `avaliarDiaSemTreino`, `CartaoDiaSemTreino`, 2026-11-27r)
 
 Pedido do dono: "quando não for dia de treino ou faltar no treino, o app deve

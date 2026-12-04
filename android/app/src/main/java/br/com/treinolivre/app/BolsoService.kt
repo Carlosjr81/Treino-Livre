@@ -232,6 +232,8 @@ class BolsoService : Service(), RecognitionListener {
         if (snap != null) {
             fimFalaFixa = intent?.getStringExtra("fimFala") ?: ""
             ouvirComMusica = intent?.getStringExtra("musica") == "1"
+            val sf = intent?.getStringExtra("musica") == "2"
+            if (sf != soFalar) { soFalar = sf; anotar(if (sf) "só falar: com a tela travada o microfone fica desligado (a música não para)" else "ouve e fala com a tela travada"); if (sf) { pararGravador(); pararDeOuvir() } }
             val ate = try { JSONObject(snap).optLong("descansoAte", 0L) } catch (e: Exception) { 0L }
             agendarDescanso(ate)
             val agora = intent?.getStringExtra("falar")
@@ -271,7 +273,7 @@ class BolsoService : Service(), RecognitionListener {
     }
 
     private fun ligar() {
-        anotar("ligado (app de 2026-11-20y: o relógio segue o que muda na tela do treino)")
+        anotar("ligado (app de 2026-11-30a: escolha só fala com a tela travada)")
         linha.post(olheiro)
         linha.postDelayed(manterCanal, 15_000L)
         linha.postDelayed(olharCopia, 2_000L)
@@ -640,6 +642,10 @@ class BolsoService : Service(), RecognitionListener {
     // devolve o ouvido. A voz do Jarvis e os bipes saem no canal da música: o
     // que toca durante a fala e até 1,5 s depois não conta (somProprioAte).
     @Volatile private var ouvirComMusica = false
+    // "Só fala" (2026-11-30a, Xiaomi 14T Pro): ali o Android esconde a música
+    // de outro app, o reconhecedor abria com ela tocando e a picotava. Com a
+    // escolha da página, o microfone não abre com a tela travada.
+    @Volatile private var soFalar = false
     private var calouPelaMusica = false
     private var musicaVistaEm = 0L
     private var somProprioAte = 0L
@@ -711,6 +717,7 @@ class BolsoService : Service(), RecognitionListener {
     // Alguém falou: o reconhecedor recebe o meio segundo de antes e o que vier
     private fun abrirSessao() {
         if (!travada || ouvindo || falando > 0 || pararDepoisDeFalar || saida != null) return
+        if (soFalar) return
         if (telaLivre()) { aoDestravar(); return }
         if (musicaTocando()) { synchronized(antes) { antes.clear() }; return }
         val cano = try { android.os.ParcelFileDescriptor.createPipe() } catch (e: Exception) { return }
@@ -724,6 +731,7 @@ class BolsoService : Service(), RecognitionListener {
 
     private fun ouvir() {
         if (!travada || ouvindo || falando > 0 || pararDepoisDeFalar) return
+        if (soFalar) { pararGravador(); return }
         if (telaLivre()) { aoDestravar(); return }
         // Com música, nem o microfone do app: em alguns fones Bluetooth gravar
         // já troca o fone para o modo de ligação, e a música para.

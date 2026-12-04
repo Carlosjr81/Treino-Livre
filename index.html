@@ -2877,7 +2877,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-29k";
+const VERSAO_APP = "2026-11-30a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4967,10 +4967,69 @@ const ROTINAS_BALANCE = [
 const numB = (x) => { const n = typeof x === "number" ? x : parseFloat(String(x || "").replace(",", ".")); return isFinite(n) ? n : 0; };
 
 // O gasto em repouso (Mifflin-St Jeor)
+// Altura digitada em metros (1,93) vira centímetros (193): sem isso a conta
+// nunca fechava e o Balance ficava preso na configuração (2026-11-30a).
+function alturaEmCm(v) {
+  const n = numB(v);
+  if (!(n > 0)) return 0;
+  return n < 3 ? Math.round(n * 100) : Math.round(n);
+}
 function tmbMifflin(p) {
-  const kg = numB(p && p.kg), cm = numB(p && p.cm), idade = numB(p && p.idade);
+  const kg = numB(p && p.kg), cm = alturaEmCm(p && p.cm), idade = numB(p && p.idade);
   if (kg < 30 || cm < 120 || idade < 12) return null;
   return Math.round(10 * kg + 6.25 * cm - 5 * idade + (p.sexo === "f" ? -161 : 5));
+}
+// A COMPOSIÇÃO DE UM ITEM (2026-11-30a, pedido do dono: "quando clicar nos
+// itens quero ver a composição: carne moída 110 g, sendo X de proteína, Y de
+// carboidrato e Z de gordura; valide cada nutriente"). O peso do item, os
+// gramas de cada macro e a parte das calorias de cada um, e a conferência:
+// 4 kcal por grama de proteína e carboidrato, 9 de gordura e 7 de álcool têm
+// de dar perto das calorias, e os macros não podem pesar mais que o alimento.
+function pesoDoItem(it) {
+  if (!it) return 0;
+  if (numB(it.gm) > 0) return Math.round(numB(it.gm));
+  const a = it.a ? ALIMENTOS_BR.find((x) => x.id === it.a) : null;
+  if (a && numB(a.gr) > 0) return Math.round((numB(it.q) || 1) * numB(a.gr));
+  if (Array.isArray(it.rc) && it.rc.length) {
+    const s = it.rc.reduce((t, i) => t + numB(i.g), 0);
+    return s > 0 ? Math.round(s * (Math.max(1, numB(it.vz)) || 1)) : 0;
+  }
+  return 0;
+}
+function fibraDoItem(it) {
+  if (!it) return null;
+  const vz = Math.max(1, numB(it.vz) || 1);
+  if (Array.isArray(it.rc) && it.rc.length) {
+    let tem = false, s = 0;
+    it.rc.forEach((i) => { const al = ALIMENTOS_BR.find((x) => x.id === i.a); if (al && al.f != null && numB(al.gr) > 0) { tem = true; s += al.f * numB(i.g) / al.gr; } });
+    return tem ? Math.round(s * vz * 10) / 10 : null;
+  }
+  const a = it.a ? ALIMENTOS_BR.find((x) => x.id === it.a) : null;
+  if (!a || a.f == null) return null;
+  return Math.round(a.f * (numB(it.q) || 1) * 10) / 10;
+}
+function composicaoNutrientes(v, peso, fib) {
+  const p = numB(v && v.p), c = numB(v && v.c), g = numB(v && v.g), alc = numB(v && v.alc), k = numB(v && v.k);
+  const kp = p * 4, kc = c * 4, kg = g * 9, ka = alc * 7;
+  const conta = kp + kc + kg + ka;
+  const base = conta > 0 ? conta : 1;
+  const partes = [
+    { id: "p", nome: "Proteína", g: p, kcal: Math.round(kp), pct: Math.round((kp / base) * 100), cor: CORES_BALANCE.p },
+    { id: "c", nome: "Carboidrato", g: c, kcal: Math.round(kc), pct: Math.round((kc / base) * 100), cor: CORES_BALANCE.c },
+    { id: "g", nome: "Gordura", g: g, kcal: Math.round(kg), pct: Math.round((kg / base) * 100), cor: CORES_BALANCE.g },
+  ];
+  if (alc > 0) partes.push({ id: "alc", nome: "Álcool", g: alc, kcal: Math.round(ka), pct: Math.round((ka / base) * 100), cor: CORES_BALANCE.alc });
+  const pesoN = numB(peso);
+  const macrosG = p + c + g + alc;
+  const resto = pesoN > 0 ? Math.max(0, Math.round((pesoN - macrosG - (numB(fib) || 0)) * 10) / 10) : null;
+  const avisos = [];
+  // a conta 4/4/9 contra as calorias: até 15% (ou 20 kcal) é arredondamento da tabela
+  const confere = !(k > 0) || !(conta > 0) ? null : Math.abs(conta - k) <= Math.max(20, k * 0.15);
+  if (confere === false) avisos.push("As calorias (" + Math.round(k) + " kcal) não fecham com os macros (" + Math.round(conta) + " kcal pela conta 4/4/9): confira os valores anotados.");
+  if (pesoN > 0 && macrosG + (numB(fib) || 0) > pesoN * 1.03) avisos.push("Os macros somam " + Math.round(macrosG) + " g, mais que o peso do item (" + pesoN + " g): algum valor está alto demais.");
+  if (k > 0 && !(conta > 0)) avisos.push("Este item tem só as calorias, sem os macros.");
+  return { partes: partes, k: Math.round(k), conta: Math.round(conta), peso: pesoN, fib: fib == null ? null : numB(fib), resto: resto, confere: confere, avisos: avisos,
+    ok: avisos.length === 0 };
 }
 // Um item anotado: a porção do alimento vezes a quantidade (ou o que a pessoa digitou)
 function valorItem(it) {
@@ -8742,6 +8801,7 @@ function linkBolso(snap, falar, fimFala, trazer, crono) {
   if (falar) q += "&f=" + encodeURIComponent(falar);
   if (fimFala) q += "&ff=" + encodeURIComponent(fimFala);
   if (bolsoComMusica()) q += "&mu=1";
+  else if (bolsoSoFalar()) q += "&mu=2";
   const ca = typeof localStorage !== "undefined" ? canalBolso() : "";
   if (ca) q += "&ca=" + encodeURIComponent(ca);
   return "intent://bolso?" + q + "#Intent;scheme=treinolivre;package=" + PACOTE_ANDROID +
@@ -8756,6 +8816,20 @@ function bolsoComMusica() {
   try { localStorage.removeItem("treinolivre:bolsoMusica"); } catch (e) {}
   return false;
 }
+// Com a tela travada, só falar (2026-11-30a, relato de um Xiaomi 14T Pro: a
+// música parava e picotava com a tela travada). Nesse aparelho o Android não
+// deixa o app ver a música de outro app (o diário mostrou o reconhecedor
+// abrindo com a música tocando), e cada vez que o reconhecedor do Google abre,
+// ele pega o foco do áudio. Com "só falar" o microfone fica desligado com a
+// tela travada: a voz, o descanso e o relógio continuam. Padrão ligado só nos
+// Xiaomi (Redmi, POCO); nos outros fica como estava, porque lá funciona.
+const CHAVE_SO_FALAR = "treinolivre:bolsoSoFalar";
+function bolsoSoFalarPadrao() { return /xiaomi|redmi|poco/.test(typeof FABRICANTE_APP === "string" ? FABRICANTE_APP : ""); }
+function bolsoSoFalar() {
+  try { const v = localStorage.getItem(CHAVE_SO_FALAR); if (v === "1") return true; if (v === "0") return false; } catch (e) {}
+  return bolsoSoFalarPadrao();
+}
+function mudarBolsoSoFalar(v) { try { localStorage.setItem(CHAVE_SO_FALAR, v ? "1" : "0"); } catch (e) {} }
 function linkBolsoParar() {
   return "intent://bolso?parar=1#Intent;scheme=treinolivre;package=" + PACOTE_ANDROID + ";end";
 }
@@ -36738,11 +36812,30 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     }
     setCrono(null);
   };
+  // Parar o ▶ do aeróbico antes do fim grava o tempo que passou de verdade
+  // (2026-11-30a, pergunta do dono: programou 3 h, parou com 106 min). Antes, o
+  // ■ só parava o relógio, e o ✓ depois gravava as 3 h programadas.
+  const cronoCardioSeg = (ei, si) => {
+    if (!crono || crono.ei !== ei || crono.si !== si) return 0;
+    const s = sessao.itens[ei] && sessao.itens[ei].series[si];
+    if (!s || !ehCardio(s)) return 0;
+    return Math.round((Date.now() - crono.inicio) / 1000);
+  };
+  const fecharCronoCardio = (ei, si) => {
+    const seg = cronoCardioSeg(ei, si);
+    pararCrono();
+    if (seg < 60) return false;
+    setSessao((ss) => ss && { ...ss, itens: ss.itens.map((it, i) => i !== ei ? it
+      : { ...it, series: it.series.map((x, j) => (j !== si ? x : { ...x, segundos: String(seg) })) }) });
+    setAnotarEsteira({ ei: ei, si: si });
+    return true;
+  };
 
   const marcarSerie = (ei, si) => {
     const item = sessao.itens[ei];
     const serie = item.series[si];
     const jaFeita = serie.feito;
+    if (!jaFeita && cronoCardioSeg(ei, si) >= 60) { fecharCronoCardio(ei, si); return; }
     upSerie(ei, si, "feito", !jaFeita);
     if (jaFeita) return;
     // Em bi-set/tri-set não se descansa no meio: o cronômetro só começa depois
@@ -37228,8 +37321,17 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     // o ▶ que o app conduz para de falar junto com o treino
     if (crono && cronoNoBolso.current === crono.inicio) { cronoNoBolso.current = 0; ligarBolso(null, crono.ei, null, null, undefined, false, { parar: 1 }); }
     const aberta = confirmouEst.current && segEst >= 60 ? anotarDaEsteira() : null;
-    if (aberta) setFinalizarPend(aberta);
-    else onFinalizar();
+    if (aberta) { setFinalizarPend(aberta); return; }
+    // o ▶ de um aeróbico ainda rodando: grava o tempo que passou antes de fechar
+    if (crono && cronoCardioSeg(crono.ei, crono.si) >= 60) {
+      const ei = crono.ei, si = crono.si, seg = cronoCardioSeg(ei, si);
+      setCrono(null);
+      setSessao((ss) => ss && { ...ss, itens: ss.itens.map((it, i) => i !== ei ? it
+        : { ...it, series: it.series.map((x, j) => (j !== si ? x : { ...x, segundos: String(seg), feito: true })) }) });
+      setFinalizarPend({ ei: ei, si: si });
+      return;
+    }
+    onFinalizar();
   };
   useEffect(() => {
     if (!finalizarPend) return;
@@ -38145,6 +38247,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
               <div style={{ marginTop: 8, fontSize: 12, color: "var(--cinza)", lineHeight: 1.45 }}>
                 🎵 <b>A sua música nunca para.</b> Com música tocando e a tela travada, o Jarvis fala por cima (a música só abaixa) e
                 avisa o fim do descanso, mas só ouve comandos quando a música para ou a tela destrava.
+                <SoFalarBolso />
               </div>
             )}
           </div>
@@ -38596,7 +38699,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
                           aria-label={rot + " da série " + (si + 1) + " de " + nomeEx}
                           onChange={(e) => upSerie(ei, si, k, e.target.value)} />
                       ))}
-                      {esteiraConduz && ehEsteiraItem(ei) ? null : <button onClick={() => (contando ? pararCrono() : iniciarIsometria(ei, si))}
+                      {esteiraConduz && ehEsteiraItem(ei) ? null : <button onClick={() => (contando ? (cronoCardioSeg(ei, si) >= 60 ? fecharCronoCardio(ei, si) : pararCrono()) : iniciarIsometria(ei, si))}
                         aria-label={(contando ? "Parar" : "Iniciar") + " o cronômetro da série " + (si + 1) + " de " + nomeEx}
                         style={{ width: 44, height: 42, borderRadius: 8, cursor: "pointer", fontWeight: 800, fontSize: 15, flexShrink: 0,
                           border: "1px solid " + (contando ? "var(--perigo-borda)" : "#E1306C66"),
@@ -38617,7 +38720,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
                           aria-label={"Segundos da série " + (si + 1) + " de " + nomeEx}
                           onChange={(e) => upSerie(ei, si, "segundos", e.target.value)} />
                       )}
-                      <button onClick={() => (contando ? pararCrono() : iniciarIsometria(ei, si))}
+                      <button onClick={() => (contando ? (cronoCardioSeg(ei, si) >= 60 ? fecharCronoCardio(ei, si) : pararCrono()) : iniciarIsometria(ei, si))}
                         aria-label={(contando ? "Parar" : "Iniciar") + " a contagem da série " + (si + 1) + " de " + nomeEx}
                         style={{ width: 44, height: 42, borderRadius: 8, cursor: "pointer", fontWeight: 800, fontSize: 15,
                           border: "1px solid " + (contando ? "var(--perigo-borda)" : "#E1306C66"),
@@ -41267,6 +41370,38 @@ function QtdIngrediente({ a, g, txt, emG, onTexto, onModo }) {
     </span>
   );
 }
+// A composição na tela: a barra das calorias por macro e a tabela em gramas
+function ComposicaoItem({ v, peso, fib, titulo }) {
+  const cp = composicaoNutrientes(v, peso, fib);
+  if (!(cp.k > 0) && !(cp.conta > 0)) return null;
+  const fg = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
+  const un = "g";
+  return (
+    <div style={{ padding: 12, borderRadius: 14, border: "1px solid var(--borda2)", background: "var(--superficie)", marginBottom: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8, gap: 8 }}>
+        <div style={{ ...S.label }}>{titulo || "Composição"}</div>
+        <div style={{ fontSize: 12.5, fontWeight: 800 }}>{cp.peso > 0 ? cp.peso + " " + un + " · " : ""}{cp.k} kcal</div>
+      </div>
+      {cp.conta > 0 && <div style={{ display: "flex", height: 12, borderRadius: 6, overflow: "hidden", marginBottom: 10, background: "var(--borda)" }}>
+        {cp.partes.filter((x) => x.kcal > 0).map((x) => <div key={x.id} title={x.nome} style={{ width: x.pct + "%", background: x.cor }} />)}
+      </div>}
+      <div style={{ display: "grid", gap: 6 }}>
+        {cp.partes.map((x) => (
+          <div key={x.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
+            <span style={{ width: 10, height: 10, borderRadius: 3, background: x.cor, flex: "none" }} />
+            <span style={{ flex: 1, fontWeight: 700 }}>{x.nome}</span>
+            <span style={{ fontWeight: 800 }}>{fg(x.g)} g</span>
+            <span style={{ width: 92, textAlign: "right", color: "var(--cinza)", fontSize: 12 }}>{x.kcal} kcal · {x.pct}%</span>
+          </div>
+        ))}
+        {cp.fib != null && <div style={{ display: "flex", gap: 8, fontSize: 12.5, color: "var(--cinza)" }}><span style={{ width: 10 }} /><span style={{ flex: 1 }}>Fibra</span><span style={{ fontWeight: 700 }}>{fg(cp.fib)} g</span><span style={{ width: 92 }} /></div>}
+        {cp.resto != null && cp.peso > 0 && <div style={{ display: "flex", gap: 8, fontSize: 12.5, color: "var(--cinza)" }}><span style={{ width: 10 }} /><span style={{ flex: 1 }}>Água e o resto</span><span style={{ fontWeight: 700 }}>{fg(cp.resto)} g</span><span style={{ width: 92 }} /></div>}
+      </div>
+      {cp.confere === true && <div style={{ fontSize: 11.5, color: "var(--ok)", marginTop: 8 }}>✓ Conferido: {cp.conta} kcal pela conta dos macros (4 · 4 · 9) para {cp.k} kcal anotadas.</div>}
+      {cp.avisos.map((t, i) => <div key={i} style={{ fontSize: 12, color: "#FFB21A", marginTop: 6, lineHeight: 1.4 }}>⚠ {t}</div>)}
+    </div>
+  );
+}
 function JanelaEditarComida({ item, receitas, onSalvar, onTirar, onFechar }) {
   const a = item.a ? ALIMENTOS_BR.find((x) => x.id === item.a) : null;
   const vz0 = Math.max(1, Math.round(numB(item.vz)) || 1);
@@ -41305,6 +41440,7 @@ function JanelaEditarComida({ item, receitas, onSalvar, onTirar, onFechar }) {
           <span style={{ fontSize: 36 }}>{item.ic || "🍽"}</span>
           <div><div style={{ fontWeight: 800, fontSize: 16 }}>{item.n}</div>{a && <div style={{ fontSize: 12, color: "var(--cinza)" }}>1 porção = {a.por}</div>}</div>
         </div>
+        <ComposicaoItem v={v || v0} peso={pesoDoItem(novo || item)} fib={fibraDoItem(novo || item)} titulo={v && (v.k !== v0.k || v.p !== v0.p || v.g !== v0.g || v.c !== v0.c) ? "Composição (com a correção)" : "Composição"} />
         {temRc && (
           <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
             <button onClick={() => setModo("receita")} style={{ ...chip(modo === "receita"), flex: 1 }}>🧩 Ingredientes</button>
@@ -41912,6 +42048,8 @@ function ConferirIA({ lista, setLista, prato, refeicao, onAdd, onDescartar }) {
   const marcados = lista.filter((x) => x.ok && x.gramas > 0);
   const itens = itensDaLeituraIA(marcados, ALIMENTOS_BR);
   const total = itens.reduce((a, it) => a + valorItem(it).k, 0);
+  const somaV = itens.reduce((t, it) => { const v = valorItem(it); return { k: t.k + v.k, p: t.p + v.p, c: t.c + v.c, g: t.g + v.g, alc: t.alc + v.alc }; }, { k: 0, p: 0, c: 0, g: 0, alc: 0 });
+  const pesoTot = marcados.reduce((t, x) => t + numB(x.gramas), 0);
   const kDe = (x) => { const it = itensDaLeituraIA([x], ALIMENTOS_BR)[0]; return it ? valorItem(it).k : 0; };
   const mudar = (uid, d) => setLista((l) => l.map((x) => (x.uid === uid ? Object.assign({}, x, d) : x)));
   return (
@@ -41938,6 +42076,7 @@ function ConferirIA({ lista, setLista, prato, refeicao, onAdd, onDescartar }) {
             É uma estimativa: confira os gramas, principalmente do óleo e do molho, que quase nunca aparecem (no teste do NIH de 2026, os apps de foto erraram para menos, quase sempre na gordura). As calorias saem da tabela do app.
           </div>
         </div>
+        {itens.length > 0 && <ComposicaoItem v={somaV} peso={pesoTot} titulo="Composição do que vai entrar" />}
         <button disabled={!itens.length} onClick={() => onAdd(itens, 0, refeicao)} style={{ ...S.btn, width: "100%", opacity: itens.length ? 1 : 0.5 }}>✓ Anotar {itens.length} {itens.length === 1 ? "item" : "itens"} no dia</button>
         {/* 2026-11-28j, pedido do dono: "falta um botão de voltar ou não anotar" */}
         {onDescartar && <button type="button" onClick={onDescartar} style={{ ...S.btnGhost, width: "100%", marginTop: 8 }}>✕ Não anotar: descartar esta leitura</button>}
@@ -42360,10 +42499,8 @@ function JanelaComida({ aba0, recentes, receitas, onSalvarReceita, onApagarRecei
               </div>
               <div style={{ fontSize: 11.5, color: "var(--cinza)", marginBottom: 10 }}>Comendo agora, deixe 1×. Anotando o dia inteiro de uma vez, marque quantas vezes comeu.</div>
               {qt.texto && <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: "center", marginBottom: 6 }}>{qt.texto}</div>}
-              <div style={{ display: "flex", gap: 10, justifyContent: "space-around", marginBottom: 12, fontSize: 12.5, fontWeight: 700 }}>
-                <span style={{ fontFamily: FONTE_JOGO, fontSize: 22 }}>{v.k} kcal</span>
-                <span style={{ color: CORES_BALANCE.p }}>P {v.p}g</span><span style={{ color: CORES_BALANCE.c }}>C {v.c}g</span><span style={{ color: CORES_BALANCE.g }}>G {v.g}g</span>
-              </div>
+              {qt.q > 0 ? <ComposicaoItem v={v} peso={qt.gm} fib={escolhido.f == null ? null : Math.round(escolhido.f * qt.q * 10) / 10} titulo={"O que vai entrar"} />
+                : <div style={{ fontSize: 12.5, color: "var(--cinza)", textAlign: "center", marginBottom: 12 }}>Escolha a quantidade para ver a composição.</div>}
               <button disabled={!(qt.q > 0)} onClick={() => onAdd([{ ...itemDeAlimento(escolhido, qt.q), vz: qt.vz, gm: qt.gm, qtx: qt.texto, md: modoQ === "gramas" && podeGramas ? "gramas" : modoQ === "unidades" && conta ? "unidades" : "porcao" }], 0, ref)} style={{ ...S.btn, width: "100%", opacity: qt.q > 0 ? 1 : 0.5 }}>+ Adicionar</button>
               {onCatalogo && <button onClick={irComparar} style={{ ...S.btnGhost, width: "100%", padding: "9px 6px", fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>⚖️ Comparar com outro alimento</button>}
               <button onClick={() => setEscolhido(null)} style={{ ...S.btnGhost, width: "100%", marginTop: 8 }}>← Outro alimento</button>
@@ -43788,8 +43925,20 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
   // Desde 2026-11-28s, sem a categoria a tela volta para a configuração: quem
   // já tinha objetivo escolhe a categoria, e quem chega passa por tudo de uma vez.
   const categoria = categoriaDoPerfil(perfil);
-  const completo = completoConta && !!categoria;
   const perfilG = nutricao.perfil || {};
+  // Quem chega confirma a configuração num botão (2026-11-30a, relato do dono:
+  // não havia o que tocar, e o app parecia preso). Quem já usava (com algo
+  // anotado ou com a configuração de antes) não precisa confirmar de novo.
+  const jaUsava = !!perfilG.inicio || Object.keys(nutricao.dias || {}).some((d) => ((nutricao.dias[d] || {}).itens || []).length > 0);
+  const completo = completoConta && !!categoria && jaUsava;
+  const faltaConfig = [
+    !perfil.objetivo && "o objetivo",
+    perfil.objetivo && !categoria && "a categoria",
+    !perfil.sexo && "homem ou mulher",
+    !(numB(perfil.idade) >= 12 && numB(perfil.idade) <= 100) && "a idade",
+    !(alturaEmCm(perfil.cm) >= 120 && alturaEmCm(perfil.cm) <= 240) && "a altura (em cm, por exemplo 175)",
+    !(numB(perfil.kg) >= 30 && numB(perfil.kg) <= 350) && "o peso",
+  ].filter(Boolean);
   const atual = dias.find((x) => x.d === diaVer) || comMeta(calcDia(diaVer));
   const ehHoje = diaVer === hoje;
   const meta = atual.meta;
@@ -43942,7 +44091,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 10 }}>
         <label style={{ fontSize: 12, fontWeight: 700, color: "var(--cinza)" }}>Idade<input inputMode="numeric" defaultValue={idade || ""} onBlur={(e) => mudarPerfil({ idade: numB(e.target.value) || null })} style={{ ...S.input, width: "100%", marginTop: 4 }} /></label>
-        <label style={{ fontSize: 12, fontWeight: 700, color: "var(--cinza)" }}>Altura (cm)<input inputMode="numeric" defaultValue={perfil.cm || ""} onBlur={(e) => mudarPerfil({ cm: numB(e.target.value) || null })} style={{ ...S.input, width: "100%", marginTop: 4 }} /></label>
+        <label style={{ fontSize: 12, fontWeight: 700, color: "var(--cinza)" }}>Altura (cm)<input inputMode="numeric" defaultValue={perfil.cm || ""} onBlur={(e) => { const c = alturaEmCm(e.target.value); if (c && String(c) !== e.target.value) e.target.value = String(c); mudarPerfil({ cm: c || null }); }} style={{ ...S.input, width: "100%", marginTop: 4 }} /></label>
         <label style={{ fontSize: 12, fontWeight: 700, color: "var(--cinza)" }}>Peso (kg)<input inputMode="decimal" defaultValue={perfilG.kg || ""} placeholder={pesoCorporal ? String(pesoCorporal).replace(".", ",") : ""} onBlur={(e) => mudarPerfil({ kg: numB(e.target.value) || null })} style={{ ...S.input, width: "100%", marginTop: 4 }} /></label>
       </div>
       <div style={{ fontSize: 11.5, color: "var(--cinza)", marginBottom: 10 }}>
@@ -43969,12 +44118,20 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
       {!completo && (
         <div>
           <div style={{ ...S.card, borderColor: "#4DEBFF66" }}>
-            <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 4 }}>{completoConta ? "✨ Escolha a sua categoria" : "⚡ Configure em 30 segundos"}</div>
-            <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5 }}>{completoConta
+            <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 4 }}>{completoConta && jaUsava ? "✨ Escolha a sua categoria" : "⚡ Configure em 30 segundos"}</div>
+            <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5 }}>{completoConta && jaUsava
               ? "O Balance ganhou categorias dentro de cada objetivo: modo praia, corredor de rua, modo atleta, modo open e as categorias de campeonato. Escolha a sua para a meta seguir o formato que você quer."
               : "Diga o objetivo, a categoria, a idade, a altura e o peso. Com isso o app calcula o seu gasto (e usa o relógio quando houver) e a meta de cada dia."}</div>
           </div>
           {perfilForm}
+          <div style={{ ...S.card, borderColor: faltaConfig.length ? "var(--borda2)" : "#4CD13788" }}>
+            {faltaConfig.length > 0
+              ? <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, marginBottom: 10 }}>Falta preencher: <b style={{ color: "var(--texto)" }}>{faltaConfig.join(", ")}</b>.</div>
+              : <div style={{ fontSize: 13, color: "var(--ok)", fontWeight: 700, lineHeight: 1.5, marginBottom: 10 }}>✓ Tudo certo: {ob.ic} {ob.nome}{categoria ? " · " + categoria.nome : ""} · {numB(perfil.idade)} anos · {alturaEmCm(perfil.cm)} cm · {String(numB(perfil.kg)).replace(".", ",")} kg</div>}
+            <button disabled={faltaConfig.length > 0} onClick={() => { mudarPerfil({ inicio: Date.now(), cm: alturaEmCm(perfil.cm) }); setSecao("hoje"); try { window.scrollTo(0, 0); } catch (e) {} }}
+              style={{ ...S.btn, width: "100%", opacity: faltaConfig.length ? 0.45 : 1, cursor: faltaConfig.length ? "default" : "pointer" }}>✓ Confirmar e começar</button>
+            <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 8, lineHeight: 1.4 }}>Depois de confirmar, tudo o que você anotar já entra na conta do dia. Dá para mudar tudo depois em Perfil.</div>
+          </div>
           <AvisoSaude />
         </div>
       )}
@@ -51869,6 +52026,26 @@ function BotaoCalarCardio({ escondido, direita }) {
   );
 }
 
+// A chave do "só falar" no cartão do Jarvis com a tela travada
+function SoFalarBolso({ onMudar }) {
+  const [v, setV] = useState(bolsoSoFalar());
+  return (
+    <div style={{ marginTop: 8, padding: 10, borderRadius: 12, border: "1px solid var(--borda2)" }}>
+      <div style={{ fontWeight: 700, color: "var(--texto)", marginBottom: 6 }}>Com a tela travada, o Jarvis…</div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {[[false, "🎙 Ouve e fala"], [true, "🔊 Só fala"]].map(([sf, rot]) => (
+          <button key={rot} onClick={() => { mudarBolsoSoFalar(sf); setV(sf); if (onMudar) onMudar(); }}
+            style={{ padding: "7px 12px", borderRadius: 10, fontWeight: 700, fontSize: 12.5, cursor: "pointer",
+              border: "1px solid " + (v === sf ? "var(--marca)" : "var(--borda2)"), background: v === sf ? "#E1306C1A" : "transparent", color: v === sf ? "var(--marca)" : "var(--texto)" }}>{rot}</button>
+        ))}
+      </div>
+      <div style={{ fontSize: 11.5, marginTop: 6, lineHeight: 1.4 }}>{v
+        ? "O microfone fica desligado com a tela travada: a música não para nem picota. A voz, o fim do descanso e o relógio continuam. Para ditar, destrave a tela. Vale a partir da próxima série marcada."
+        : "Se a música parar ou picotar com a tela travada (acontece em alguns celulares, como os Xiaomi), escolha \"Só fala\"."}
+        {bolsoSoFalarPadrao() && !v ? " Neste Xiaomi o recomendado é \"Só fala\"." : ""}</div>
+    </div>
+  );
+}
 function SecaoProfAluno({ children, usa, dono, onPainel }) {
   const [aberto, setAberto] = useState(() => !dono && usaAreaProf());
   useEffect(() => { if (usa && !dono) setAberto(true); }, [usa, dono]);

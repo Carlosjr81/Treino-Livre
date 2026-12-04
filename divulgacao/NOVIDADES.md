@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-11-30a — Toque no alimento e veja do que ele é feito
+
+**Em uma frase:** no Body Balance, tocar num alimento mostra a composição dele
+(gramas de proteína, carboidrato e gordura, a parte das calorias de cada um),
+conferida pela conta.
+
+**O que mudou:**
+- Na lista do dia, ao escolher um alimento para anotar e na leitura da IA: o
+  peso do item, a proteína, o carboidrato e a gordura em gramas, quanto cada
+  um dá de calorias, a fibra e o resto (água). O app confere se os números
+  fecham (4 kcal por grama de proteína e carboidrato, 9 de gordura) e avisa
+  quando não fecham.
+- A primeira configuração do Body Balance ganhou o botão "✓ Confirmar e
+  começar", com a lista do que ainda falta preencher. A altura pode ser digitada
+  em metros (1,93) ou centímetros (193).
+- No aeróbico sem esteira conectada, parar o ▶ antes do fim grava o tempo que
+  passou de verdade (programou 3 h e parou com 1 h 46: fica 1 h 46).
+- No app Android, com a tela travada, dá para escolher "Só fala": o microfone
+  fica desligado e a música não para nem picota (o padrão nos celulares Xiaomi).
+
+**Por que importa para quem treina:** saber do que é feita a comida é o que
+ajuda a escolher melhor, e o histórico passa a mostrar o treino que aconteceu.
+
+**Como usar:** Balance › toque num alimento da lista. No treino com a tela
+travada, o cartão 🔒 tem "Ouve e fala" ou "Só fala".
+
+**Ideias de vídeo:** tocar na carne moída e ver os gramas de proteína e de
+gordura; parar a esteira no meio e o histórico com o tempo real.
+
+**Não prometer:** a composição é a da tabela do app (média), não a do seu
+prato exato.
+
+---
+
 ## 2026-11-29k — Um toque cala o Jarvis na corrida e na esteira
 
 **Em uma frase:** durante a corrida, a caminhada e a esteira aparece o botão

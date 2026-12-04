@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-11-30f — Comida árabe e italiana, e a caminhada certa na correção do treino
+
+**Em uma frase:** mais 43 alimentos árabes e italianos no Body Balance, e a
+tela de corrigir um treino mostra o aeróbico como aeróbico (minutos,
+velocidade, inclinação, km e calorias), não como musculação.
+
+**O que mudou:**
+- Árabe: esfiha aberta, de queijo e de frango, quibe cru, tabule, homus,
+  babaganuche, coalhada seca, falafel, kafta, shawarma, charuto de uva e de
+  repolho, arroz com lentilha, fatuche, pão sírio integral, baklava e malabi.
+- Italiana: espaguete ao sugo, carbonara, ao pesto, fettuccine alfredo, penne
+  à bolonhesa, ravióli, capeletti, lasanha à bolonhesa e de frango, canelone,
+  nhoque à bolonhesa, risoto de cogumelos e de camarão, calzone, bruschetta,
+  caprese, muçarela de búfala, focaccia, minestrone, antepasto de berinjela,
+  tiramisù, panna cotta, cannoli, panetone e gelato.
+- Corrigir treino: as colunas do aeróbico têm os nomes certos, aparece o total
+  de minutos e de km, cada série ganha km e kcal, e uma velocidade impossível
+  é avisada.
+- Na esteira conectada, se o tempo do painel zerar e a distância não, o app
+  não grava mais uma velocidade impossível: o tempo sai da distância.
+
+**Por que importa para quem treina:** a comida do restaurante entra na conta,
+e o histórico da caminhada fica fácil de acertar.
+
+**Como usar:** Balance › + Comida › busque "árabe", "italiano" ou o nome. No
+Histórico, toque em Corrigir no treino.
+
+**Ideias de vídeo:** anotar o rodízio de massas; acertar os minutos de uma
+caminhada no histórico.
+
+**Não prometer:** os números são médias; mudam com a receita.
+
+---
+
 ## 2026-11-30e — Mais 83 alimentos: peixes, comida japonesa, doces e verduras
 
 **Em uma frase:** o Body Balance ganhou peixes, comida japonesa, doces (as

@@ -215,6 +215,18 @@ retransmissor do Desafio). E-mail do dono: `EMAIL_DONO`.
   **Validado no Firebase de verdade (28/10/2026)**: o dono criou a conta dele
   (confirmou o e-mail e entrou como dono) e uma segunda conta de teste.
 
+### Corrigir o aeróbico no histórico (2026-11-30f)
+
+Relato do dono, com print: a caminhada aparecia em "Corrigir treino" com as
+colunas "Peso (kg)" e "Reps", e uma série de 2 min a 95,6 km/h (com os 3,19 km
+da caminhada inteira de 106 min). Hoje `TelaEditarHistorico` dá às colunas os
+nomes do tipo da série (Minutos e os `camposCardio`, ou Segundos), mostra o
+total de minutos e km, km e "kcal do painel" em cada série de aeróbico, e
+avisa velocidade acima de 25 km/h; no topo, "Aeróbico: N min" no lugar do
+volume zerado. A causa: no `anotarDaEsteira`, o tempo do painel tinha zerado
+e a distância não. Agora média acima de 25 km/h tira o tempo da distância pela
+velocidade do painel (`segAnotar`), ou não grava a velocidade.
+
 ### O formato de painel em mais telas (2026-11-30d)
 
 Pedido do dono, com print do "O balanço do dia": "esse método de dashboard
@@ -7478,7 +7490,7 @@ baixo** ("Balance", ícone `balanca`), e tudo cruzado com o resto do app.
   (`gPrato` de cada alimento) e pergunta do óleo e do molho. **Desde
   2026-11-27z há também a leitura pela IA** (ver *A foto do prato lida pela
   IA*), acima do método do prato, que continua para quem não quer mandar foto.
-- **Os dados** (primeiro script): `ALIMENTOS_BR` (528 alimentos: mais 83 em 2026-11-30e (peixes, comida japonesa, doces e tortinhas, cebola e outras verduras, kcal pelos macros e a tradução em `TEXTOS_EN`); 419 desde 2026-11-28a e 26 sucos em 2026-11-28n, pedido do dono: "tudo que pode compor um prato no Brasil, de todas as regiões"; os novos têm as kcal saídas dos macros (4/4/9) e a tradução em `TEXTOS_EN`, e a grade do método do prato ganhou uma busca, porque mostrar ~100 alimentos de prato não cabia. Antes eram 210 alimentos e suplementos: farinhas de arroz, mandioca, trigo, aveia, milho, amêndoas, coco e linhaça, polvilho e amido; maltodextrina, dextrose, waxy maize, palatinose, gel, hipercalórico, whey isolado, caseína, albumina, proteína vegetal, creatina, BCAA, glutamina e outros; mais carboidratos, proteínas, frutas, doces, pratos e bebidas; o campo `b` são palavras a mais para a busca, e `GRUPOS_ALIMENTO` são os filtros por grupo na janela de anotar, que `teste-balance.js` cobra que cubram todo `cat`. Antes eram 58 alimentos brasileiros,
+- **Os dados** (primeiro script): `ALIMENTOS_BR` (571 alimentos: mais 43 árabes e italianos em 2026-11-30f e mais 83 em 2026-11-30e (peixes, comida japonesa, doces e tortinhas, cebola e outras verduras, kcal pelos macros e a tradução em `TEXTOS_EN`); 419 desde 2026-11-28a e 26 sucos em 2026-11-28n, pedido do dono: "tudo que pode compor um prato no Brasil, de todas as regiões"; os novos têm as kcal saídas dos macros (4/4/9) e a tradução em `TEXTOS_EN`, e a grade do método do prato ganhou uma busca, porque mostrar ~100 alimentos de prato não cabia. Antes eram 210 alimentos e suplementos: farinhas de arroz, mandioca, trigo, aveia, milho, amêndoas, coco e linhaça, polvilho e amido; maltodextrina, dextrose, waxy maize, palatinose, gel, hipercalórico, whey isolado, caseína, albumina, proteína vegetal, creatina, BCAA, glutamina e outros; mais carboidratos, proteínas, frutas, doces, pratos e bebidas; o campo `b` são palavras a mais para a busca, e `GRUPOS_ALIMENTO` são os filtros por grupo na janela de anotar, que `teste-balance.js` cobra que cubram todo `cat`. Antes eram 58 alimentos brasileiros,
   porção caseira, kcal e macros pela TACO; `liq` para as bebidas, `alc`
   para o álcool), `RAPIDOS_RELOGIO`, `CORES_BALANCE` (proteína #FF4D6D,
   carbo #FFB21A, gordura #B05BFF, álcool/outros #8A8F9E, água #35E0F0),

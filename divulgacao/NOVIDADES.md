@@ -16,6 +16,44 @@
 
 ---
 
+## 2026-11-30e — Mais 83 alimentos: peixes, comida japonesa, doces e verduras
+
+**Em uma frase:** o Body Balance ganhou peixes, comida japonesa, doces (as
+tortinhas e os docinhos de festa), a cebola e outras verduras e temperos.
+
+**O que mudou:**
+- Peixes e frutos do mar: salmão cru e defumado, atum fresco, truta, badejo,
+  linguado, robalo, pintado, tambaqui, pirarucu, cação, corvina, lula, polvo,
+  mexilhão e kani.
+- Comida japonesa: sashimi de salmão e de atum, niguiri, uramaki, hossomaki,
+  joe, combinado de 10 peças, poke, gohan, onigiri, missoshiru, guioza,
+  harumaki, tempurá (de legumes e de camarão), teppanyaki, lámen, udon,
+  yakitori, shimeji, sunomono, shoyu, tarê, mochi e dorayaki.
+- Doces: doce de morango, tortinha de limão, de morango e de frutas, torta de
+  limão, torta holandesa, cheesecake, banoffee, morango com chocolate,
+  brigadeiro gourmet e de colher, bicho-de-pé, cajuzinho, olho de sogra, trufa,
+  mousse de chocolate e de limão, petit gâteau, bolo de pote, romeu e julieta,
+  donut, macaron, suspiro, maria-mole e bananada.
+- Verduras e temperos: cebola crua, refogada e roxa, alho, pimentão,
+  cebolinha e salsinha, rúcula, agrião, espinafre, acelga, champignon,
+  rabanete, aspargo, broto de feijão, gengibre, picles e azeitona.
+- O que se conta (peça de sushi, docinho, fatia, dente de alho) anota em
+  unidades.
+
+**Por que importa para quem treina:** a comida do fim de semana também entra
+na conta, sem precisar digitar valor à mão.
+
+**Como usar:** Balance › + Comida › busque pelo nome ("temaki", "cebola",
+"tortinha").
+
+**Ideias de vídeo:** anotar um combinado de sushi peça por peça e ver os
+macros aparecerem.
+
+**Não prometer:** os números são médias de tabela; mudam com a receita e a
+marca.
+
+---
+
 ## 2026-11-30d — Telas mais limpas: toque no número e veja o detalhe
 
 **Em uma frase:** o "Seus números" do Histórico e os números do relógio na aba

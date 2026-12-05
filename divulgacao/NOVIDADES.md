@@ -16,6 +16,50 @@
 
 ---
 
+## 2026-12-05a — Ênfase em músculos: o bíceps (ou as pernas) com prioridade na sua própria ficha
+
+**Em uma frase:** escolha até 3 músculos que você quer desenvolver mais, e o app
+redesenha as suas fichas por 8 semanas para dar prioridade a eles, sem deixar o
+treino mais longo.
+
+**O que mudou:** dentro de cada treino (aba Fichas), o cartão "🎯 Ênfase em
+músculos". Você escolhe (bíceps, tríceps, ombros, peito, costas, pernas
+inteiras, quadríceps, posterior de coxa, glúteos, panturrilha, abdômen,
+trapézio, antebraço) e o app:
+- dá mais séries por semana aos escolhidos, em 2 ou 3 dias da semana;
+- põe os exercícios deles no começo de cada treino;
+- deixa os outros músculos na manutenção, com menos séries, para o tempo do
+  treino ficar parecido;
+- mostra, antes de aplicar, as séries de antes e de depois e o tempo de cada
+  treino.
+Depois, o cartão acompanha semana a semana: as séries na ficha, as que você fez,
+a carga desde o começo e as medidas de braço e coxa (se você anotar em Histórico
+› Corpo). No fim das 8 semanas, o app pergunta: mais 8 semanas, trocar de
+músculo ou voltar ao equilíbrio. O ajuste automático, se estiver ligado,
+respeita a ênfase. E dá para desfazer.
+
+**Por que importa para quem treina:** é o "treino de especialização" que os
+estudos usam: mais volume para o músculo atrasado, o resto em manutenção (manter
+custa bem menos do que crescer) e o atrasado primeiro no treino, quando você está
+descansado.
+
+**Como usar:** Fichas › abra o seu treino › "🎯 Dar ênfase a um músculo" ›
+escolha › "🎯 Aplicar por 8 semanas".
+
+**Ideias de vídeo:**
+- "Meu bíceps não cresce": mostrar a escolha e as séries subindo de 10 para 16
+  por semana, com o tempo do treino igual.
+- "Especializar é escolher pouco": o mesmo app com 1 músculo e com 5, e a
+  diferença no quanto cada um sobe.
+- O cartão de acompanhamento na semana 4: séries feitas, carga subindo.
+
+**Não prometer:** que o músculo vai crescer, quanto vai crescer, ou que o corpo
+vai ficar simétrico (cada músculo responde num ritmo e a genética pesa). Não é
+prescrição: é a ferramenta reorganizando as fichas pela literatura. Não usar a
+palavra "personal".
+
+---
+
 ## 2026-12-04c — O app Android novo (207) já chega a todo mundo
 
 **Em uma frase:** o app Android que traz o GPS do próprio celular para a

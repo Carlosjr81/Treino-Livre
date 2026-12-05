@@ -3023,7 +3023,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-04c";
+const VERSAO_APP = "2026-12-05a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -18300,8 +18300,11 @@ function planoDe(lista, faltamM, sobramM, catalogo, usados, alvos) {
 // teto (opcional): séries de um exercício numa ficha. Passou, a série nova vai
 // para a próxima sugestão que a ficha ainda não tem (outro ângulo do músculo).
 const GRUPOS_AFINS = { biceps: ["costas"], triceps: ["peito", "ombros"], ombros: ["peito", "triceps"], gluteos: ["pernas"], pernas: ["gluteos"], peito: ["triceps", "ombros"], costas: ["biceps"], abdomen: ["pernas", "gluteos"] };
-function aplicarPlanoNasFichas(fichas, plano, exPorId, novoId, vezes, teto) {
+function aplicarPlanoNasFichas(fichas, plano, exPorId, novoId, vezes, teto, opc) {
   const fator = Math.max(1, vezes || 1);
+  // livre: o teto vale só para as séries de um exercício; as fichas de destino
+  // são as de sempre (a ênfase quer o músculo em mais dias)
+  const restrito = teto && !(opc && opc.livre);
   const novas = fichas.map((f) => ({ ...f, itens: (f.itens || []).map((it) => ({ ...it })) }));
   const mudancas = [];
   const seriesDa = (f) => f.itens.reduce((a, it) => a + (parseInt(it.series) || 0), 0);
@@ -18318,9 +18321,9 @@ function aplicarPlanoNasFichas(fichas, plano, exPorId, novoId, vezes, teto) {
     // numa ficha: ela já dá a frequência de 2 vezes
     // sem ficha do grupo, a do grupo afim (bíceps no dia de costas, tríceps no
     // de peito ou ombro, glúteo no de pernas)
-    const afins = teto ? resto.filter((f) => (GRUPOS_AFINS[g] || []).some((a) => gruposDa(f).indexOf(a) >= 0)) : [];
-    const destino = teto && (temEx.length || comGrupo.length) ? temEx.concat(comGrupo) : teto && afins.length ? afins : temEx.concat(comGrupo, resto);
-    const dias = teto && (fator >= 2 || destino.length < 2) ? [fa.dias.reduce((a, b) => a + b, 0)] : fa.dias;
+    const afins = restrito ? resto.filter((f) => (GRUPOS_AFINS[g] || []).some((a) => gruposDa(f).indexOf(a) >= 0)) : [];
+    const destino = restrito && (temEx.length || comGrupo.length) ? temEx.concat(comGrupo) : restrito && afins.length ? afins : temEx.concat(comGrupo, resto);
+    const dias = restrito && (fator >= 2 || destino.length < 2) ? [fa.dias.reduce((a, b) => a + b, 0)] : fa.dias;
     dias.forEach((n0, k) => {
       const n1 = Math.max(1, Math.round(n0 / fator));
       const f = destino[k % Math.max(1, destino.length)];
@@ -18345,13 +18348,15 @@ function aplicarPlanoNasFichas(fichas, plano, exPorId, novoId, vezes, teto) {
     // tira 1 série de cada exercício em que o músculo é o principal, em rodízio,
     // sem deixar nenhum com menos de 2
     const alvos = [];
-    novas.forEach((f) => f.itens.forEach((it) => { const e = exPorId(it.exercicioId); if (e && e.musc && (e.musc.p || []).indexOf(so.musculo) >= 0) alvos.push({ f: f, it: it, e: e }); }));
+    // o exercício de um músculo protegido (a ênfase) nunca perde série aqui
+    const prot = plano.proteger || [];
+    novas.forEach((f) => f.itens.forEach((it) => { const e = exPorId(it.exercicioId); if (e && e.musc && (e.musc.p || []).indexOf(so.musculo) >= 0 && !(e.musc.p || []).some((x) => prot.indexOf(x) >= 0)) alvos.push({ f: f, it: it, e: e }); }));
     let mudou = true;
     while (falta > 0 && mudou) {
       mudou = false;
       alvos.forEach((a) => { if (falta > 0 && (parseInt(a.it.series) || 0) > 2) { a.it.series = (parseInt(a.it.series) || 0) - 1; falta--; mudou = true; a.cortou = (a.cortou || 0) + 1; } });
     }
-    alvos.filter((a) => a.cortou).forEach((a) => mudancas.push(a.f.nome + ": " + a.e.nome + " −" + a.cortou + " (" + so.nome.replace(/ \(.*\)/, "") + " acima de " + FAIXA_SERIES.max + ")"));
+    alvos.filter((a) => a.cortou).forEach((a) => mudancas.push(a.f.nome + ": " + a.e.nome + " −" + a.cortou + " (" + so.nome.replace(/ \(.*\)/, "") + (prot.length ? " na manutenção" : " acima de " + FAIXA_SERIES.max) + ")"));
   });
   return { fichas: novas, mudancas: mudancas };
 }
@@ -18718,11 +18723,16 @@ function reajusteAutomatico(fichas, historico, exPorId, catalogo, agora, opc) {
   // a sugestão nova é musculação com repetições (sem isometria, funcional,
   // aeróbico nem o exercício criado por outra pessoa que não está na ficha)
   const usados = exerciciosConhecidos(fichas, [], historico).peso;
-  const cat = (catalogo || []).filter((e) => e && !e.cardio && !e.func && !e.funcional && !e.tempo && !/mini band/i.test(e.equip || "") && (!e.custom || usados[e.id]));
+  const cat = catalogoDoAjuste(catalogo, usados);
   const faltamM = {}, sobramM = {}, alvos = {}, motivos = [];
   const nc = (x) => String(x.nome || "").replace(/ \(.*\)/, "");
+  // 🎯 com ênfase: o prioritário mira a faixa da especialização, e o resto fica
+  // na manutenção (não ganha série pela carga parada nem volta ao mínimo cheio)
+  const enf = Array.isArray(o.enfase) && o.enfase.length ? o.enfase : null;
   lista.forEach((x) => {
-    const alvo = alvoDoMusculo(x.id, fator);
+    const prior = !!(enf && enf.indexOf(x.id) >= 0);
+    const manut = !!(enf && !prior);
+    const alvo = prior ? alvoEnfase(x.id, o.nivel) : manut ? manutencaoMusculo(x.id) : alvoDoMusculo(x.id, fator);
     alvos[x.id] = alvo;
     const st = desemp[x.id];
     // adutor, lombar, oblíquo, antebraço e trapézio sem nenhuma série direta
@@ -18730,14 +18740,14 @@ function reajusteAutomatico(fichas, historico, exPorId, catalogo, agora, opc) {
     // os trabalham. O reajuste não enfia exercício novo para eles.
     if (x.total < alvo - 0.5 && !(MENORES_REAJUSTE.indexOf(x.id) >= 0 && !x.direto)) {
       faltamM[x.id] = Math.ceil(alvo - x.total);
-      motivos.push(nc(x) + ": ~" + num1v(x.total) + " séries por semana, abaixo do mínimo de " + alvo + ". Completa até o mínimo.");
+      motivos.push(nc(x) + ": ~" + num1v(x.total) + " séries por semana, abaixo " + (prior ? "da faixa da ênfase (" + alvo + ")" : manut ? "da manutenção (" + alvo + ")" : "do mínimo de " + alvo) + ". Completa até " + alvo + ".");
     } else if (x.total > FAIXA_SERIES.max && x.direto > 0) {
       sobramM[x.id] = Math.min(Math.ceil(x.total - FAIXA_SERIES.max), Math.floor(x.direto));
       motivos.push(nc(x) + ": ~" + num1v(x.total) + " séries por semana, acima de " + FAIXA_SERIES.max + ". Volta para " + FAIXA_SERIES.max + ".");
     } else if (st === "caiu" && x.direto > 0 && x.total - 2 >= alvo) {
       sobramM[x.id] = 2;
       motivos.push(nc(x) + ": a carga caiu nas últimas 5 semanas. Duas séries a menos, para recuperar.");
-    } else if (st === "parou" && adesao >= ADESAO_BOA && x.direto > 0 && x.total + 2 <= Math.min(FAIXA_SERIES.max, alvo + FOLGA_VOLUME)) {
+    } else if (st === "parou" && !manut && adesao >= ADESAO_BOA && x.direto > 0 && x.total + 2 <= Math.min(FAIXA_SERIES.max, alvo + FOLGA_VOLUME)) {
       faltamM[x.id] = 2;
       motivos.push(nc(x) + ": a carga parou, e você treinou bem. Duas séries a mais por semana.");
     } else if (st === "subiu") {
@@ -18746,9 +18756,234 @@ function reajusteAutomatico(fichas, historico, exPorId, catalogo, agora, opc) {
   });
   if (adesao < ADESAO_MINIMA) motivos.unshift("Você fez " + recentes.length + " de " + esperado + " treinos nas últimas 4 semanas. Carga parada não ganha séries: o que mais rende agora é a constância.");
   else motivos.unshift("Você fez " + recentes.length + " de " + esperado + " treinos nas últimas 4 semanas.");
+  if (enf) motivos.unshift("🎯 Ênfase em " + juntarFalado(enf.map((m) => MUSCULOS[m].replace(/ \(.*\)/, ""))) + ": eles na faixa da especialização, os outros na manutenção.");
   const plano = planoDe(lista, faltamM, sobramM, cat, usados, alvos);
+  if (enf) plano.proteger = enf;
   return { plano: plano, motivos: motivos, adesao: adesao, treinos: recentes.length, esperado: esperado, vezes: vezes, desempenho: desemp };
 }
+
+// ---------------- 🎯 A ÊNFASE EM MÚSCULOS (treino de especialização) ----------------
+// Pedido do dono (2026-12-05a): "quero desenvolver melhor bíceps e pernas; na
+// minha própria ficha, o app dar a ênfase necessária para esses músculos
+// aumentarem e chegarem à simetria com os outros".
+// O que a pesquisa sustenta, e o que foi escolhido daqui:
+// - VOLUME a mais só para o prioritário: perto de 16 a 20 séries por semana
+//   (o ganho sobe com o volume, cada vez menos: Schoenfeld 2017, Pelland 2024).
+// - MANUTENÇÃO para o resto: manter custa pouco, cerca de um terço do volume
+//   (Bickel 2011). O app deixa os outros em ~60% do mínimo (bem acima do terço,
+//   por segurança), e é esse corte que paga as séries novas: o treino não cresce.
+// - FREQUÊNCIA: o prioritário em 2 ou 3 dias (Schoenfeld 2016).
+// - ORDEM: o prioritário no começo de cada dia; o que vem primeiro rende mais
+//   repetições e mais carga (Simão 2012).
+// - FASE de 8 semanas (dentro do ciclo de 5 que o app já usa), e depois a
+//   pessoa escolhe: manter, trocar de músculo ou voltar ao equilíbrio.
+// Nada de promessa: quanto cada músculo cresce depende de cada um, e a tela diz.
+const OPCOES_ENFASE = [
+  { id: "biceps", nome: "Bíceps", m: ["biceps"] },
+  { id: "triceps", nome: "Tríceps", m: ["triceps"] },
+  { id: "ombros", nome: "Ombros", m: ["ombros"] },
+  { id: "peito", nome: "Peito", m: ["peito"] },
+  { id: "costas", nome: "Costas", m: ["dorsal"] },
+  { id: "pernas", nome: "Pernas inteiras", m: ["quadriceps", "posteriores", "gluteos", "panturrilha"] },
+  { id: "quadriceps", nome: "Quadríceps", m: ["quadriceps"] },
+  { id: "posteriores", nome: "Posterior de coxa", m: ["posteriores"] },
+  { id: "gluteos", nome: "Glúteos", m: ["gluteos"] },
+  { id: "panturrilha", nome: "Panturrilha", m: ["panturrilha"] },
+  { id: "abdomen", nome: "Abdômen", m: ["abdomen"] },
+  { id: "trapezio", nome: "Trapézio", m: ["trapezio"] },
+  { id: "antebraco", nome: "Antebraço", m: ["antebraco"] },
+];
+const MAX_ENFASE = 3, FASE_ENFASE_SEMANAS = 8;
+function musculosDaEnfase(ids) {
+  const r = [];
+  (ids || []).forEach((id) => { const o = OPCOES_ENFASE.find((x) => x.id === id); (o ? o.m : []).forEach((m) => { if (r.indexOf(m) < 0) r.push(m); }); });
+  return r;
+}
+function nomesDaEnfase(ids) {
+  return juntarFalado((ids || []).map((id) => { const o = OPCOES_ENFASE.find((x) => x.id === id); return o ? o.nome.toLowerCase() : null; }).filter(Boolean));
+}
+// a faixa da especialização: o mínimo + 8, entre 14 e 20 (16 para o iniciante)
+function alvoEnfase(m, nivel) { return Math.min(nivel === "iniciante" ? 16 : FAIXA_SERIES.max, Math.max(14, (ALVO_MUSCULO[m] || 6) + 8)); }
+function manutencaoMusculo(m) { return Math.max(3, Math.round((ALVO_MUSCULO[m] || 6) * 0.6)); }
+// o que serve de sugestão nova: musculação com repetições (sem isometria,
+// funcional, aeróbico, mini band, nem o exercício próprio que não está na ficha)
+function catalogoDoAjuste(catalogo, usados) {
+  return (catalogo || []).filter((e) => e && !e.cardio && !e.func && !e.funcional && !e.tempo && !/mini band/i.test(e.equip || "") && (!e.custom || (usados && usados[e.id])));
+}
+// O prioritário vai para o começo de cada ficha. Bi-set anda junto; o aeróbico
+// do começo (o aquecimento) continua no começo.
+function priorizarEnfase(itens, musculos, exPorId) {
+  const blocos = [];
+  (itens || []).forEach((it, i) => {
+    const ant = itens[i - 1];
+    if (it.conjunto && ant && ant.conjunto === it.conjunto) blocos[blocos.length - 1].push(it);
+    else blocos.push([it]);
+  });
+  let comecoCardio = true;
+  const chave = blocos.map((b) => {
+    const exs = b.map((it) => exPorId(it.exercicioId));
+    const cardio = exs.every((e) => !e || e.cardio);
+    if (cardio && comecoCardio) return -1;
+    comecoCardio = false;
+    return exs.some((e) => e && !e.cardio && musculosDoEx(e).p.some((m) => musculos.indexOf(m) >= 0)) ? 0 : 1;
+  });
+  const ordem = blocos.map((b, i) => ({ b: b, k: chave[i], i: i })).sort((a, b) => a.k - b.k || a.i - b.i);
+  const novos = [].concat(...ordem.map((x) => x.b));
+  const mudou = novos.some((it, i) => it !== itens[i]);
+  const primeiros = mudou ? [].concat(...ordem.filter((x) => x.k === 0 && x.i !== ordem.indexOf(x)).map((x) => x.b)) : [];
+  return { itens: novos, mudou: mudou, primeiros: primeiros };
+}
+// opc: { vezes, nivel, usados, historico }. Devolve o plano (faltam, sobram,
+// proteger), os alvos e os motivos, ou null sem músculo escolhido.
+function planoEnfase(fichas, exPorId, catalogo, ids, opc) {
+  const o = opc || {};
+  const musculos = musculosDaEnfase(ids);
+  if (!musculos.length || !(fichas || []).length) return null;
+  const vezes = Math.max(1, o.vezes || 1);
+  const lista = volumeDasFichas(fichas, exPorId, vezes);
+  const usados = o.usados || exerciciosConhecidos(fichas, [], o.historico).peso;
+  const cat = catalogoDoAjuste(catalogo, usados);
+  const faltamM = {}, sobramM = {}, alvos = {}, motivos = [];
+  const nc = (x) => String(x.nome || "").replace(/ \(.*\)/, "");
+  let entra = 0;
+  const atual = {}, metas = {};
+  lista.forEach((x) => { atual[x.id] = x.total; });
+  lista.forEach((x) => {
+    if (musculos.indexOf(x.id) < 0) return;
+    const a = alvoEnfase(x.id, o.nivel);
+    alvos[x.id] = a;
+    metas[x.id] = Math.min(Math.max(a, x.total), FAIXA_SERIES.max);
+    if (x.total < a - 0.5) { faltamM[x.id] = Math.ceil(a - x.total); entra += faltamM[x.id]; }
+    else if (x.total > FAIXA_SERIES.max && x.direto > 0) sobramM[x.id] = Math.min(Math.ceil(x.total - FAIXA_SERIES.max), Math.floor(x.direto));
+  });
+  // o que entra sai dos outros, um de cada vez, sempre do que está mais acima
+  // da manutenção; nunca abaixo dela
+  const resto = lista.filter((x) => musculos.indexOf(x.id) < 0 && x.direto > 0).map((x) => ({ x: x, sobra: x.total - manutencaoMusculo(x.id), tira: 0 }));
+  // O teto do que entra: o que dá para tirar dos outros mais 20% das séries de
+  // hoje. Muitos músculos de uma vez (pernas inteiras e mais um) não cabem na
+  // faixa toda: cada um sobe na proporção, e a tela diz que escolher menos vai
+  // mais longe. Especializar é escolher pouco.
+  const cabe = resto.reduce((a, y) => a + Math.max(0, Math.min(Math.floor(y.sobra), Math.floor(y.x.direto))), 0);
+  const semana = (fichas || []).reduce((a, f) => a + (f.itens || []).reduce((b, it) => { const e = exPorId(it.exercicioId); return b + (e && !e.cardio ? (parseInt(it.series) || 0) * vezes : 0); }, 0), 0);
+  const teto = cabe + Math.round(semana * 0.2);
+  const reduzido = entra > teto;
+  if (reduzido) {
+    const f0 = teto / entra;
+    entra = 0;
+    Object.keys(faltamM).forEach((m) => { faltamM[m] = Math.max(Math.min(2, faltamM[m]), Math.round(faltamM[m] * f0)); entra += faltamM[m]; });
+  }
+  lista.forEach((x) => {
+    if (musculos.indexOf(x.id) < 0) return;
+    if (faltamM[x.id]) { metas[x.id] = x.total + faltamM[x.id]; motivos.push(nc(x) + ": de ~" + num1v(x.total) + " para ~" + num1v(metas[x.id]) + " séries por semana."); }
+    else if (sobramM[x.id]) motivos.push(nc(x) + ": ~" + num1v(x.total) + " séries por semana, acima de " + FAIXA_SERIES.max + ". Volta para " + FAIXA_SERIES.max + ".");
+    else motivos.push(nc(x) + ": já tem ~" + num1v(x.total) + " séries por semana, dentro da faixa da ênfase.");
+  });
+  if (reduzido) motivos.push("São muitos músculos de uma vez: cada um sobe um pouco menos, para o treino não ficar longo demais. Com menos músculos escolhidos, cada um vai mais longe.");
+  let falta = Math.min(cabe, Math.round(entra * 0.9));
+  while (falta > 0) {
+    const r = resto.filter((y) => y.sobra - y.tira >= 1 && y.tira < Math.floor(y.x.direto)).sort((a, b) => (b.sobra - b.tira) - (a.sobra - a.tira))[0];
+    if (!r) break;
+    r.tira++; falta--;
+  }
+  resto.filter((y) => y.tira > 0).forEach((y) => {
+    sobramM[y.x.id] = Math.max(1, Math.round(y.tira / vezes));
+    motivos.push(nc(y.x) + ": de ~" + num1v(y.x.total) + " para ~" + num1v(Math.max(manutencaoMusculo(y.x.id), y.x.total - y.tira)) + " séries por semana (manutenção), para o treino não ficar mais longo.");
+  });
+  const plano = planoDe(lista, faltamM, sobramM, cat, usados, alvos);
+  plano.proteger = musculos;
+  return { plano: plano, alvos: alvos, metas: metas, faltamM: faltamM, sobramM: sobramM, reduzido: reduzido, motivos: motivos, musculos: musculos, lista: lista, vezes: vezes, usados: usados, cat: cat };
+}
+// Aplica nas fichas: o plano, uma segunda passada (o corte nos outros tira
+// também o indireto: a remada ajuda o bíceps) e a ordem. Devolve as fichas, as
+// mudanças e o volume de antes e de depois.
+function aplicarEnfase(fichas, exPorId, catalogo, ids, novoId, opc) {
+  const p = planoEnfase(fichas, exPorId, catalogo, ids, opc);
+  if (!p) return null;
+  const ap = { fichas: fichas, mudancas: [] };
+  const aplica = (pl) => { const a = aplicarPlanoNasFichas(ap.fichas, { ...pl, proteger: p.musculos }, exPorId, novoId, p.vezes, TETO_SERIES_EXERCICIO, { livre: true }); ap.fichas = a.fichas; ap.mudancas = ap.mudancas.concat(a.mudancas); };
+  // primeiro o corte nos outros
+  if (Object.keys(p.sobramM).length) aplica({ faltam: [], sobram: p.plano.sobram });
+  // depois um prioritário de cada vez, olhando o volume de agora: o indireto
+  // de um ajuda o outro (o stiff é posterior e também glúteo), e somar tudo de
+  // uma vez passava de 20. Os grandes antes; duas voltas.
+  const ordem = ORDEM_MUSCULOS_MONTAR.filter((m) => p.faltamM[m]);
+  for (let volta = 0; volta < 2; volta++) ordem.forEach((m) => {
+    const l = volumeDasFichas(ap.fichas, exPorId, p.vezes);
+    const cur = (l.find((x) => x.id === m) || { total: 0 }).total;
+    const precisa = Math.floor(p.metas[m] - cur + 0.25);
+    if (precisa >= 1) { const f1 = {}; f1[m] = precisa; aplica(planoDe(l, f1, {}, p.cat, p.usados, p.alvos)); }
+  });
+  const fichasN = ap.fichas.map((f) => {
+    const r = priorizarEnfase(f.itens, p.musculos, exPorId);
+    if (r.mudou && r.primeiros.length) ap.mudancas.push(f.nome + ": " + juntarFalado(r.primeiros.map((it) => { const e = exPorId(it.exercicioId); return e ? e.nome : "exercício"; })) + " para o começo do treino");
+    return r.mudou ? { ...f, itens: r.itens } : f;
+  });
+  const depois = volumeDasFichas(fichasN, exPorId, p.vezes);
+  const porM = (l) => { const o = {}; l.forEach((x) => { o[x.id] = x.total; }); return o; };
+  return { fichas: fichasN, mudancas: ap.mudancas, motivos: p.motivos, alvos: p.alvos, metas: p.metas, reduzido: p.reduzido, musculos: p.musculos, antes: porM(p.lista), depois: porM(depois), vezes: p.vezes };
+}
+// Voltar ao equilíbrio: todo músculo de volta ao mínimo, quem passou de 20
+// volta a 20 (os prioritários ficam onde estão, se couberem: manter o ganho)
+function aplicarEquilibrio(fichas, exPorId, catalogo, novoId, opc) {
+  const o = opc || {};
+  const vezes = Math.max(1, o.vezes || 1);
+  const usados = o.usados || exerciciosConhecidos(fichas, [], o.historico).peso;
+  const lista = volumeDasFichas(fichas, exPorId, vezes);
+  const plano = planoAjuste(lista, catalogoDoAjuste(catalogo, usados), usados);
+  return aplicarPlanoNasFichas(fichas, plano, exPorId, novoId, vezes, TETO_SERIES_EXERCICIO, { livre: true });
+}
+// O acompanhamento: as séries da ficha e as feitas, a carga e as medidas
+// desde o começo da fase. medidas: o registro do Corpo.
+const MEDIDA_DO_MUSCULO = { biceps: "braco", triceps: "braco", quadriceps: "coxa", posteriores: "coxa", adutores: "coxa", gluteos: "quadril", peito: "peito" };
+const NOME_MEDIDA = { braco: "braço", coxa: "coxa", quadril: "quadril", peito: "peito" };
+function acompanhamentoEnfase(enfase, fichas, historico, exPorId, medidas, agora, vezes) {
+  if (!enfase || !enfase.inicio) return null;
+  const musculos = enfase.musculos && enfase.musculos.length ? enfase.musculos : musculosDaEnfase(enfase.ids);
+  const semana = Math.max(1, Math.floor((agora - enfase.inicio) / (7 * 864e5)) + 1);
+  const fim = enfase.fim || enfase.inicio + FASE_ENFASE_SEMANAS * 7 * 864e5;
+  const plan = {};
+  volumeDasFichas(fichas || [], exPorId, vezes || 1).forEach((x) => { plan[x.id] = x.total; });
+  // as séries feitas: a média das semanas completas desde o começo (até 4); na
+  // primeira semana, esta
+  const inteiras = Math.min(4, Math.floor((segundaDaSemana(new Date(agora)).getTime() - segundaDaSemana(new Date(enfase.inicio)).getTime()) / (7 * 864e5)));
+  const feitas = {};
+  volumeFracionadoPeriodo(historico, exPorId, agora, inteiras).lista.forEach((x) => { feitas[x.id] = x.total; });
+  // a carga: o melhor 1RM estimado de cada exercício do músculo, desde o começo
+  // contra as 5 semanas antes dele
+  const melhor = (de, ate) => {
+    const r = {};
+    (historico || []).forEach((h) => {
+      const t0 = new Date(h.data).getTime();
+      if (!(t0 >= de && t0 < ate)) return;
+      (h.itens || []).forEach((it) => (it.series || []).forEach((s) => {
+        if (!serieConta(s) || ehCardio(s) || ehDrop(s) || (s && s.segundos)) return;
+        const p = parseFloat(s.peso) || 0, rp = parseInt(s.reps) || 0;
+        if (p <= 0 || rp <= 0 || rp > 30) return;
+        const e1 = p * (1 + rp / 30);
+        if (e1 > (r[it.exercicioId] || 0)) r[it.exercicioId] = e1;
+      }));
+    });
+    return r;
+  };
+  const antes = melhor(enfase.inicio - JANELA_REAJUSTE_DIAS * 864e5, enfase.inicio), depois = melhor(enfase.inicio, agora + 1);
+  const medidaDe = (campo) => {
+    const ms = (medidas || []).filter((m) => m && parseFloat(m[campo]) > 0).map((m) => ({ t: new Date(m.data).getTime(), v: parseFloat(m[campo]) })).sort((a, b) => a.t - b.t);
+    if (ms.length < 2) return null;
+    // a de antes: a última até o começo, ou a primeira até 14 dias depois dele
+    const base = ms.filter((m) => m.t <= enfase.inicio).pop() || ms.find((m) => m.t <= enfase.inicio + 14 * 864e5);
+    const ult = ms[ms.length - 1];
+    if (!base || ult.t <= base.t) return null;
+    return { campo: campo, nome: NOME_MEDIDA[campo] || campo, antes: base.v, agora: ult.v, dif: Math.round((ult.v - base.v) * 10) / 10 };
+  };
+  const linhas = musculos.map((m) => {
+    const ids = Object.keys(depois).filter((id) => antes[id] && exPorId(id) && musculosDoEx(exPorId(id)).p.indexOf(m) >= 0);
+    const pct = ids.length ? Math.round(ids.reduce((a, id) => a + (depois[id] / antes[id] - 1), 0) / ids.length * 100) : null;
+    return { m: m, nome: String(MUSCULOS[m] || m).replace(/ \(.*\)/, ""), alvo: alvoEnfase(m, enfase.nivel), ficha: Math.round((plan[m] || 0) * 10) / 10,
+      feitas: Math.round((feitas[m] || 0) * 10) / 10, carga: pct, nCarga: ids.length, medida: MEDIDA_DO_MUSCULO[m] ? medidaDe(MEDIDA_DO_MUSCULO[m]) : null };
+  });
+  return { semana: Math.min(semana, Math.ceil((fim - enfase.inicio) / (7 * 864e5))), semanas: Math.round((fim - enfase.inicio) / (7 * 864e5)), terminou: agora >= fim, fim: fim, inteiras: inteiras, linhas: linhas };
+}
+// ---------------- FIM DA ÊNFASE EM MÚSCULOS
 
 // Os dois áudios do cartão (pedido do dono): a análise com o ajuste proposto,
 // e o estudo por trás, com o porquê de o treino mudar. Quem treina ouve no fone
@@ -22325,10 +22560,171 @@ function CartaoAutoAjuste({ prog, onLigar, onReanalisar, onDesfazer }) {
   );
 }
 
+// ---- 🎯 A ênfase em músculos na tela (ver A ÊNFASE EM MÚSCULOS) ----
+function CartaoEnfase({ prog, fichas, historico, exPorId, medidas, vezes, onAbrir, onManter, onEquilibrio, onDesfazer }) {
+  const [ver, setVer] = useState(false);
+  const enf = prog.enfase;
+  const agora = Date.now();
+  const ac = useMemo(() => (enf ? acompanhamentoEnfase(enf, fichas, historico, exPorId, medidas, agora, vezes) : null),
+    [enf && enf.inicio, enf && (enf.ids || []).join(","), fichas, historico, medidas, vezes]);
+  const ult = (prog.ajustes || [])[0] || null;
+  const desfaz = ult && ult.enfaseMudou && ult.antes;
+  if (!enf) {
+    return (
+      <div style={S.card}>
+        <div style={S.label}>🎯 Ênfase em músculos</div>
+        <div style={{ fontSize: 13, lineHeight: 1.55, margin: "6px 0 10px" }}>
+          Quer desenvolver mais o <b>bíceps</b>, as <b>pernas</b> ou outro músculo? Escolha até {MAX_ENFASE}, e o app redesenha as suas fichas por {FASE_ENFASE_SEMANAS} semanas:
+          mais séries para eles em <b>2 ou 3 dias</b>, eles no <b>começo</b> de cada treino, e os outros na <b>manutenção</b>, para o treino não ficar mais longo.
+        </div>
+        <button style={{ ...S.btnGhost, width: "100%", fontWeight: 700 }} onClick={() => onAbrir(prog)}>🎯 Dar ênfase a um músculo</button>
+        {desfaz && <button onClick={() => onDesfazer(prog)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, cursor: "pointer", marginTop: 8, padding: 0 }}>↩ Desfazer o fim da ênfase</button>}
+      </div>
+    );
+  }
+  const dataC = (ms) => new Date(ms).toLocaleDateString("pt-BR", { day: "numeric", month: "numeric" });
+  const n1 = (x) => (Math.round(x * 10) / 10).toLocaleString("pt-BR");
+  return (
+    <div style={{ ...S.card, borderColor: "var(--marca)" }}>
+      <div style={S.label}>🎯 Ênfase: {nomesDaEnfase(enf.ids)}</div>
+      {ac && (
+        <div style={{ fontSize: 13, lineHeight: 1.5, margin: "6px 0 10px" }}>
+          {ac.terminou ? <b>As {ac.semanas} semanas terminaram ({dataC(ac.fim)}).</b>
+            : <><b>Semana {ac.semana} de {ac.semanas}</b> · até {dataC(ac.fim)}. Eles têm mais séries e vêm primeiro em cada treino; os outros estão na manutenção.</>}
+        </div>
+      )}
+      {ac && ac.linhas.map((l) => (
+        <div key={l.m} style={{ border: "1px solid var(--borda2)", borderRadius: 12, padding: "8px 10px", marginBottom: 6 }}>
+          <div style={{ fontWeight: 800, fontSize: 14 }}>{l.nome}</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+            <div style={{ ...blocoRelevo("#E1306C"), flex: "1 1 30%", padding: "6px 8px", borderRadius: 10 }}>
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{n1(l.ficha)}</div>
+              <div style={{ fontSize: 10.5, color: "var(--cinza)" }}>séries/semana na ficha</div>
+            </div>
+            <div style={{ ...blocoRelevo("#35E0F0"), flex: "1 1 30%", padding: "6px 8px", borderRadius: 10 }}>
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{n1(l.feitas)}</div>
+              <div style={{ fontSize: 10.5, color: "var(--cinza)" }}>{ac.inteiras ? "feitas por semana" : "feitas nesta semana"}</div>
+            </div>
+            <div style={{ ...blocoRelevo("#4CD137"), flex: "1 1 30%", padding: "6px 8px", borderRadius: 10 }}>
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{l.carga == null ? "—" : (l.carga > 0 ? "+" : "") + l.carga + "%"}</div>
+              <div style={{ fontSize: 10.5, color: "var(--cinza)" }}>carga desde o começo</div>
+            </div>
+          </div>
+          {l.medida && <div style={{ fontSize: 12, marginTop: 6 }}>📏 {l.medida.nome}: {n1(l.medida.antes)} → <b>{n1(l.medida.agora)} cm</b> ({l.medida.dif > 0 ? "+" : ""}{n1(l.medida.dif)})</div>}
+        </div>
+      ))}
+      {ac && ac.terminou ? (
+        <div style={{ marginTop: 8 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>E agora?</div>
+          <button style={{ ...S.btnGhost, width: "100%", fontWeight: 700, marginBottom: 6 }} onClick={() => onManter(prog)}>➕ Mais {FASE_ENFASE_SEMANAS} semanas com a mesma ênfase</button>
+          <button style={{ ...S.btnGhost, width: "100%", fontWeight: 700, marginBottom: 6 }} onClick={() => onAbrir(prog)}>🔄 Trocar os músculos</button>
+          <button style={{ ...S.btnGhost, width: "100%", fontWeight: 700 }} onClick={() => onEquilibrio(prog)}>⚖️ Voltar ao equilíbrio</button>
+        </div>
+      ) : (
+        <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+          <button style={{ ...S.btnGhost, flex: 1, fontSize: 12.5 }} onClick={() => onAbrir(prog)}>🔄 Trocar</button>
+          <button style={{ ...S.btnGhost, flex: 1, fontSize: 12.5 }} onClick={() => onEquilibrio(prog)}>Encerrar a ênfase</button>
+        </div>
+      )}
+      {desfaz && <button onClick={() => onDesfazer(prog)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, cursor: "pointer", marginTop: 8, padding: 0 }}>↩ Desfazer a mudança nas fichas</button>}
+      <button onClick={() => setVer((v) => !v)} style={{ display: "block", background: "none", border: "none", color: "var(--marca)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", marginTop: 8, padding: 0 }}>
+        {ver ? "Fechar" : "🔬 Por que funciona assim"}
+      </button>
+      {ver && <TextoCienciaEnfase />}
+      <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 8, lineHeight: 1.45 }}>
+        Cada músculo responde num ritmo próprio, e a genética pesa: o app mostra a ênfase sendo aplicada e os seus números, sem prometer resultado.
+      </div>
+      <AvisoSaude />
+    </div>
+  );
+}
+function TextoCienciaEnfase() {
+  return (
+    <div style={{ fontSize: 12.5, lineHeight: 1.55, marginTop: 6 }}>
+      <div>• <b>Mais séries só para quem precisa</b>: o escolhido sobe para perto de 14 a 20 séries por semana; o ganho cresce com o volume, cada vez menos (Schoenfeld 2017; Pelland 2024).</div>
+      <div>• <b>Os outros na manutenção</b>: manter um músculo pede bem menos do que fazê-lo crescer, cerca de um terço (Bickel 2011). O app deixa uns 60% do mínimo, por segurança, e é esse corte que abre espaço.</div>
+      <div>• <b>2 ou 3 dias por semana</b> para o escolhido (Schoenfeld 2016).</div>
+      <div>• <b>Primeiro no treino</b>: o exercício que vem antes rende mais repetições e mais carga (Simão 2012).</div>
+      <div>• <b>{FASE_ENFASE_SEMANAS} semanas</b> de cada vez, e depois manter, trocar ou voltar ao equilíbrio. O ajuste automático, se ligado, respeita a ênfase.</div>
+    </div>
+  );
+}
+function JanelaEnfase({ prog, fichas, exPorId, catalogo, historico, vezes, geral, modo, onAplicar, onFechar }) {
+  const [sel, setSel] = useState(() => (prog.enfase && prog.enfase.ids ? prog.enfase.ids.slice() : []));
+  const [verMud, setVerMud] = useState(false);
+  const DENTRO_PERNAS = ["quadriceps", "posteriores", "gluteos", "panturrilha"];
+  const alternar = (id) => setSel((s) => {
+    if (s.indexOf(id) >= 0) return s.filter((x) => x !== id);
+    const base = id === "pernas" ? s.filter((x) => DENTRO_PERNAS.indexOf(x) < 0) : s;
+    return base.length >= MAX_ENFASE ? s : [...base, id];
+  });
+  const r = useMemo(() => {
+    if (!sel.length) return null;
+    let k = 0;
+    return aplicarEnfase(fichas, exPorId, catalogo, sel, () => "previa" + (k++), { vezes: vezes, nivel: prog.nivel, historico: historico });
+  }, [sel.join(",")]);
+  const tempo = (fs) => {
+    const v = fs.map((f) => (estimarTempoFicha({ ...f, nome: "\u0000" }, exPorId, [], geral, modo) || { min: 0 }).min).filter((m) => m > 0);
+    return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0;
+  };
+  const tAntes = useMemo(() => tempo(fichas), [fichas]);
+  const tDepois = r ? tempo(r.fichas) : tAntes;
+  const n1 = (x) => (Math.round(x * 10) / 10).toLocaleString("pt-BR");
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(6,3,10,0.75)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", zIndex: 60, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={onFechar}>
+      <div role="dialog" aria-modal="true" aria-label="Dar ênfase a músculos" onClick={(e) => e.stopPropagation()}
+        style={{ ...S.card, width: "100%", maxWidth: 440, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", marginBottom: 0 }}>
+        <div style={{ fontSize: 19, fontWeight: 800 }}>🎯 Dar ênfase a músculos</div>
+        <div style={{ fontSize: 13, color: "var(--cinza)", margin: "6px 0 12px", lineHeight: 1.5 }}>
+          Escolha até {MAX_ENFASE} no "{prog.nome}". Quanto <b>menos</b> músculos, mais cada um sobe: especializar é escolher pouco.
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+          {OPCOES_ENFASE.map((o) => {
+            const marc = sel.indexOf(o.id) >= 0;
+            const dentro = sel.indexOf("pernas") >= 0 && DENTRO_PERNAS.indexOf(o.id) >= 0;
+            const cheio = !marc && !dentro && sel.length >= MAX_ENFASE;
+            return (
+              <button key={o.id} onClick={() => !dentro && alternar(o.id)} disabled={cheio || dentro} aria-pressed={marc}
+                style={{ ...S.btnGhost, width: "auto", padding: "8px 12px", fontSize: 13, fontWeight: 700, opacity: cheio ? 0.4 : 1,
+                  borderColor: marc || dentro ? "var(--marca)" : "var(--borda2)", ...(marc || dentro ? { background: "#E1306C14" } : {}) }}>
+                {marc || dentro ? "✓ " : ""}{o.nome}
+              </button>
+            );
+          })}
+        </div>
+        {r && (
+          <React.Fragment>
+            <div style={{ ...S.label, marginBottom: 6 }}>Séries por semana</div>
+            {r.musculos.map((m) => (
+              <div key={m} style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, padding: "4px 0", borderBottom: "1px solid var(--borda2)" }}>
+                <span>{String(MUSCULOS[m]).replace(/ \(.*\)/, "")}</span>
+                <span>{n1(r.antes[m] || 0)} → <b>{n1(r.depois[m] || 0)}</b></span>
+              </div>
+            ))}
+            <div style={{ fontSize: 12.5, color: "var(--cinza)", margin: "8px 0", lineHeight: 1.5 }}>
+              ⏱ Cada treino: ~{textoMinutos(tAntes)} hoje, ~{textoMinutos(tDepois)} com a ênfase.
+              {r.reduzido && <div style={{ marginTop: 4 }}>São muitos músculos de uma vez: cada um sobe um pouco menos, para o treino não ficar longo demais.</div>}
+            </div>
+            <button onClick={() => setVerMud((v) => !v)} style={{ background: "none", border: "none", color: "var(--marca)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", padding: 0, marginBottom: 8 }}>
+              {verMud ? "Fechar" : "Ver o que muda nas fichas (" + r.mudancas.length + ")"}
+            </button>
+            {verMud && <div style={{ fontSize: 12.5, lineHeight: 1.5, marginBottom: 8 }}>{r.mudancas.map((x, k) => <div key={k}>• {x}</div>)}</div>}
+            <button style={{ ...S.btn, width: "100%" }} onClick={() => onAplicar(prog, sel)}>🎯 Aplicar por {FASE_ENFASE_SEMANAS} semanas</button>
+            <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 6, lineHeight: 1.45 }}>Dá para desfazer depois. Cada músculo responde num ritmo próprio: o app não promete resultado.</div>
+          </React.Fragment>
+        )}
+        <AvisoSaude />
+        <button style={{ ...S.btnGhost, width: "100%", marginTop: 10 }} onClick={onFechar}>Fechar</button>
+      </div>
+    </div>
+  );
+}
+
 function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, onTreinar, onNovaFicha,
   onEditar, onExcluirFicha, onCompartilharFicha, onNovoPrograma, onRenomearPrograma, onExcluirPrograma,
   onCompartilharPrograma, onDuplicarFicha, onDuplicarPrograma, onLevarFicha, onMoverFicha, onAssistente, onTreinoLivre, pedirConfirmacao, historico, onAdaptado, nAdaptado,
-  onAutoAjuste, onReanalisar, onDesfazerAjuste, onAjustarTempo, onJuntar, onExtra, onFichaPorFoto }) {
+  onAutoAjuste, onReanalisar, onDesfazerAjuste, onAjustarTempo, onJuntar, onExtra, onFichaPorFoto,
+  onEnfase, onManterEnfase, onEquilibrio, medidas, vezesDe }) {
   // Dentro de um treino: lista de fichas. Se o programa aberto foi excluído,
   // cai de volta na lista em vez de alterar estado durante o render.
   const prog = progAberto ? programas.find((p) => p.id === progAberto) : null;
@@ -22339,6 +22735,8 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
         <button style={S.voltar} onClick={() => setProgAberto(null)}>← Todos os treinos</button>
         <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 12 }}>{prog.nome}</div>
         {onAutoAjuste && fichas.length > 0 && <CartaoAutoAjuste prog={prog} onLigar={onAutoAjuste} onReanalisar={onReanalisar} onDesfazer={onDesfazerAjuste} />}
+        {onEnfase && fichas.length > 0 && <CartaoEnfase prog={prog} fichas={fichas} historico={historico} exPorId={exPorId} medidas={medidas} vezes={vezesDe ? vezesDe(prog, fichas) : 1}
+          onAbrir={onEnfase} onManter={onManterEnfase} onEquilibrio={onEquilibrio} onDesfazer={onDesfazerAjuste} />}
         <button style={{ ...S.btn, marginBottom: onFichaPorFoto ? 8 : 14 }} onClick={() => onNovaFicha(prog.id)}><ComIcone nome="mais">Nova ficha neste treino</ComIcone></button>
         {onFichaPorFoto && <button style={{ ...S.btnGhost, width: "100%", marginBottom: 14, fontWeight: 800 }} onClick={() => onFichaPorFoto(prog.id)}>📷 Tenho a ficha no papel ou num print</button>}
         {onJuntar && fichas.filter((t) => t.itens.length).length > 1 && (
@@ -47160,7 +47558,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     const fichas = treinos.filter((t) => t.programaId === prog.id);
     if (!fichas.length) return null;
     const r = reajusteAutomatico(fichas, historico, exPorId, EXERCICIOS.concat(customEx), Date.now(),
-      { diasSemana: (nivelDias && nivelDias.dias) || prog.diasSemana, nivel: prog.nivel });
+      { diasSemana: (nivelDias && nivelDias.dias) || prog.diasSemana, nivel: prog.nivel, enfase: prog.enfase ? prog.enfase.musculos : null });
     const ap = r ? aplicarPlanoNasFichas(fichas, r.plano, exPorId, novoUid, r.vezes, TETO_SERIES_EXERCICIO) : null;
     // a ficha que tem limite de tempo (⏱ para sempre) continua cabendo nele
     if (ap) ap.fichas = ap.fichas.map((f) => {
@@ -47180,6 +47578,8 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     const entrada = { em: agora, ciclo: extra.ciclo || null, auto: !!extra.auto,
       mudancas: mudou ? c.ap.mudancas : [], motivos: c.r ? c.r.motivos : extra.motivos || [],
       antes: mudou ? c.fichas.map((f) => ({ id: f.id, itens: f.itens })) : null };
+    // a ênfase que estava antes, para o desfazer devolvê-la
+    if (extra.enfaseMudou) { entrada.enfaseMudou = true; entrada.enfasePrev = extra.enfasePrev || null; }
     if (mudou) setTreinos((ts) => ts.map((t) => { const n = c.ap.fichas.find((x) => x.id === t.id); return n ? { ...t, itens: n.itens } : t; }));
     setProgramas((ps) => ps.map((p) => (p.id !== prog.id ? p : { ...p, ...(extra.prog || {}), meso: mexerMeso ? mexerMeso(p) : p.meso,
       ajustes: [entrada, ...(p.ajustes || [])].slice(0, 6).map((a, i) => (i < 3 ? a : { ...a, antes: null })) })));
@@ -47239,7 +47639,56 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     if (!a || !a.antes) { avisar("Não há ajuste para desfazer."); return; }
     pedirConfirmacao({ msg: "Desfazer o ajuste de " + new Date(a.em).toLocaleDateString("pt-BR") + "? As fichas voltam a como estavam antes dele (" + a.mudancas.length + " " + plural(a.mudancas.length, "mudança", "mudanças") + ").", labelSim: "Desfazer" }, () => {
       setTreinos((ts) => ts.map((t) => { const v = a.antes.find((x) => x.id === t.id); return v ? { ...t, itens: v.itens } : t; }));
-      setProgramas((ps) => ps.map((p) => (p.id === prog.id ? { ...p, ajustes: (p.ajustes || []).slice(1) } : p)));
+      setProgramas((ps) => ps.map((p) => (p.id === prog.id ? { ...p, ajustes: (p.ajustes || []).slice(1), ...(a.enfaseMudou ? { enfase: a.enfasePrev || null } : {}) } : p)));
+    });
+  };
+  // ---- 🎯 A ênfase em músculos ----
+  const [enfaseProg, setEnfaseProg] = useState(null);
+  const vezesDoProg = (prog, fichas) => (prog.diasSemana ? Math.max(1, Math.round((prog.diasSemana / Math.max(1, fichas.length)) * 10) / 10)
+    : transicaoAjuste(historico, Date.now(), fichas.length).vezes);
+  const abrirEnfase = (prog) => { if (sessao) { avisar("Termine ou feche o treino aberto antes de mexer nas fichas."); return; } setEnfaseProg(prog.id); };
+  // a ficha com limite de tempo (⏱ para sempre) continua cabendo nele
+  const caberNoTempo = (fichasN, mudancas) => fichasN.map((f) => {
+    if (!f.tempoMax) return f;
+    const tt = ajustarFichaAoTempo(f, f.tempoMax, exPorId, descanso, descansoModo, 1);
+    if (!tt.mudancas.length) return f;
+    mudancas.push("⏱ " + f.nome + ": para caber em " + f.tempoMax + " min, " + tt.mudancas.length + " " + plural(tt.mudancas.length, "corte", "cortes"));
+    return { ...f, itens: tt.itens };
+  });
+  const aplicarEnfaseProg = (prog, ids) => {
+    const fichas = treinos.filter((x) => x.programaId === prog.id);
+    const r = aplicarEnfase(fichas, exPorId, EXERCICIOS.concat(customEx), ids, novoUid, { vezes: vezesDoProg(prog, fichas), nivel: prog.nivel, historico: historico });
+    if (!r) return;
+    const mud = r.mudancas.slice();
+    const fichasN = caberNoTempo(r.fichas, mud);
+    const agora = Date.now();
+    const mesma = prog.enfase && (prog.enfase.ids || []).join(",") === ids.join(",");
+    const inicio = mesma ? prog.enfase.inicio : segundaDaSemana(new Date(agora)).getTime();
+    const enf = { ids: ids.slice(), musculos: r.musculos, inicio: inicio, fim: mesma ? prog.enfase.fim : inicio + FASE_ENFASE_SEMANAS * 7 * 864e5, nivel: prog.nivel || null, em: agora };
+    gravarReajuste(prog, { fichas: fichas, r: { motivos: r.motivos }, ap: { fichas: fichasN, mudancas: mud } }, { enfaseMudou: true, enfasePrev: prog.enfase || null, prog: { enfase: enf } });
+    setEnfaseProg(null);
+    registrarEvento("enfase-aplicada");
+    setTimeout(() => avisar("🎯 Ênfase em " + nomesDaEnfase(ids) + " por " + FASE_ENFASE_SEMANAS + " semanas, até " + new Date(enf.fim).toLocaleDateString("pt-BR") + "." +
+      (mud.length ? " " + mud.length + " " + plural(mud.length, "mudança", "mudanças") + " nas fichas." : "") + " O acompanhamento fica em Fichas › " + prog.nome + "."), 200);
+  };
+  const manterEnfase = (prog) => {
+    if (!prog.enfase) return;
+    const fim = Math.max(prog.enfase.fim || 0, Date.now()) + FASE_ENFASE_SEMANAS * 7 * 864e5;
+    setProgramas((ps) => ps.map((p) => (p.id === prog.id && p.enfase ? { ...p, enfase: { ...p.enfase, fim: fim } } : p)));
+    avisar("🎯 Mais " + FASE_ENFASE_SEMANAS + " semanas de ênfase em " + nomesDaEnfase(prog.enfase.ids) + ", até " + new Date(fim).toLocaleDateString("pt-BR") + ".");
+  };
+  const voltarEquilibrio = (prog) => {
+    const fichas = treinos.filter((x) => x.programaId === prog.id);
+    const r = aplicarEquilibrio(fichas, exPorId, EXERCICIOS.concat(customEx), novoUid, { vezes: vezesDoProg(prog, fichas), historico: historico });
+    const mud = r.mudancas.slice();
+    const fichasN = caberNoTempo(r.fichas, mud);
+    pedirConfirmacao({ msg: "Encerrar a ênfase em " + nomesDaEnfase(prog.enfase ? prog.enfase.ids : []) + " e voltar ao equilíbrio?\n\n• Os outros músculos voltam ao mínimo que faz crescer.\n• Os da ênfase ficam com as séries que têm (até 20 por semana): é o que mantém o que foi ganho.\n\n" +
+      (mud.length ? "O que muda nas fichas (" + mud.length + "):\n" + mud.join("\n") : "As fichas já estão equilibradas: nada muda nelas.") + "\n\nDá para desfazer depois.\n\n⚕️ " + AVISO_SAUDE.curto,
+      positivo: true, labelSim: "Voltar ao equilíbrio" }, () => {
+      gravarReajuste(prog, { fichas: fichas, r: { motivos: ["Fim da ênfase: todo músculo de volta ao mínimo que faz crescer."] }, ap: { fichas: fichasN, mudancas: mud } },
+        { enfaseMudou: true, enfasePrev: prog.enfase || null, prog: { enfase: null } });
+      registrarEvento("enfase-encerrada");
+      setTimeout(() => avisar("⚖️ Ênfase encerrada." + (mud.length ? " " + mud.length + " " + plural(mud.length, "mudança", "mudanças") + " nas fichas." : "")), 200);
     });
   };
   // O automático: um mesociclo novo começou (semanaDoMeso.ciclo passou do
@@ -48905,6 +49354,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onDuplicarPrograma={duplicarPrograma}
             onAssistente={() => setAba("assistente")}
             onAutoAjuste={ligarAutoAjuste} onReanalisar={reanalisarAgora} onDesfazerAjuste={desfazerAjuste}
+            onEnfase={abrirEnfase} onManterEnfase={manterEnfase} onEquilibrio={voltarEquilibrio} medidas={medidas} vezesDe={vezesDoProg}
             onAdaptado={() => setAba("adaptado")} nAdaptado={registrosAtivosAdaptado(adaptado).length}
             onTreinoLivre={iniciarTreinoLivre} />
         )}
@@ -49000,6 +49450,13 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
       )}
       {abrindoZumbi && <AberturaZumbi som={som} onFim={() => { setAbrindoZumbi(false); setAba("zumbi"); }} />}
       {extraAberto && <JanelaExtra montar={montarExtra} exPorId={exPorId} onComecar={comecarExtra} onFechar={() => setExtraAberto(false)} />}
+      {enfaseProg && (() => {
+        const p = programas.find((x) => x.id === enfaseProg);
+        if (!p) return null;
+        const fs0 = treinos.filter((x) => x.programaId === p.id);
+        return <JanelaEnfase prog={p} fichas={fs0} exPorId={exPorId} catalogo={EXERCICIOS.concat(customEx)} historico={historico} vezes={vezesDoProg(p, fs0)}
+          geral={descanso} modo={descansoModo} onAplicar={aplicarEnfaseProg} onFechar={() => setEnfaseProg(null)} />;
+      })()}
       {juntando && (
         <JanelaJuntar programas={programas} treinos={treinos} inicial={juntando.inicial} exPorId={exPorId} historico={historico}
           geral={descanso} modo={descansoModo} semana={fichaDaSemanaJuntar} onComecar={comecarJunto} onFechar={() => setJuntando(null)} />

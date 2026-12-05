@@ -41,6 +41,7 @@ const SUITES = [
   ["teste-retrospectiva", "a retrospectiva do ano e os numeros da foto com os numeros do treino"],
   ["teste-medalha", "as anilhas, o esforco da serie, a medalha do mes e a sequencia com folga"],
   ["teste-montar", "montar o treino pela ciencia e o reajuste automatico pelo historico"],
+  ["teste-enfase", "a enfase em musculos: a faixa da especializacao, a manutencao, a ordem e o acompanhamento"],
   ["teste-esquecidos", "o musculo que voce parou de treinar, na regua do seu ritmo"],
   ["teste-volume", "series por musculo com o indireto, o plano de ajuste e a periodizacao"],
   ["teste-fotos", "o antes e depois: o tempo entre as fotos e o peso de cada uma"],

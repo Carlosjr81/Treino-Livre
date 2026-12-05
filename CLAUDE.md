@@ -1660,7 +1660,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v296) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v373) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |
@@ -7578,6 +7578,57 @@ dois blocos puros ficam no bloco do plano de ajuste (cobertos por
   **tempo** quando foi ajustado. O cartão "Seu treino de hoje" diz "🔁
   Ajustado pela ciência · semana N de 5", e o interruptor da lista diz o que
   muda por semana, por treino e por ciclo.
+
+## A ênfase em músculos (`aplicarEnfase`, `CartaoEnfase`, `JanelaEnfase`, 2026-12-05a)
+
+Pedido do dono: "quero desenvolver melhor bíceps e pernas; na minha própria
+ficha, o app dar a ênfase necessária para esses músculos aumentarem e atingirem a
+simetria com os outros". Bloco puro `🎯 A ÊNFASE EM MÚSCULOS` (logo depois do
+`reajusteAutomatico`), coberto por `teste-enfase.js` (72 checagens).
+
+- **A ciência** (o treino de especialização): mais volume só para o prioritário
+  (`alvoEnfase`: o mínimo + 8, entre 14 e 20; 16 no iniciante; Schoenfeld 2017,
+  Pelland 2024), os outros na **manutenção** (`manutencaoMusculo`: 60% do
+  mínimo, acima do terço de Bickel 2011), o prioritário em 2 ou 3 dias
+  (Schoenfeld 2016) e **primeiro no treino** (Simão 2012), em fases de
+  `FASE_ENFASE_SEMANAS` (8).
+- **As escolhas** (`OPCOES_ENFASE`, até `MAX_ENFASE` = 3): "Pernas inteiras" é
+  quadríceps, posterior, glúteo e panturrilha (escolhida, as quatro ficam
+  marcadas e não contam à parte).
+- **O corte paga as séries novas**: o que entra sai dos outros, uma série de cada
+  vez do que está mais acima da manutenção, nunca abaixo dela. **O teto**: o que
+  dá para tirar + 20% das séries da semana; muitos músculos de uma vez (pernas
+  inteiras e bíceps) não cabem na faixa toda, cada um sobe na proporção
+  (`reduzido`) e a tela diz que escolher menos vai mais longe.
+- **Um prioritário de cada vez** (`aplicarEnfase`): o corte primeiro, depois cada
+  músculo pela `ORDEM_MUSCULOS_MONTAR`, olhando o volume de agora, em duas
+  voltas. Somar tudo de uma vez passava de 20 (o stiff é posterior e glúteo).
+  Exercício de músculo prioritário nunca perde série (`plano.proteger` no
+  `aplicarPlanoNasFichas`), e o teto de 6 por exercício vale com `{ livre: true }`
+  (o teto sem restringir as fichas de destino: a ênfase quer o músculo em outros
+  dias).
+- **A ordem** (`priorizarEnfase`): o exercício do prioritário vai para o começo
+  da ficha; bi-set anda junto; o aeróbico do aquecimento continua primeiro.
+- **Na própria ficha, com desfazer**: grava pelo `gravarReajuste` (a entrada
+  leva `enfaseMudou` e `enfasePrev`, e o `desfazerAjuste` devolve a ênfase de
+  antes). O programa guarda `enfase = { ids, musculos, inicio, fim, nivel, em }`.
+- **O reajuste automático respeita**: com `opc.enfase`, o prioritário mira a
+  faixa da ênfase, os outros a manutenção (sem as +2 da carga parada), e o plano
+  protege os prioritários.
+- **No fim das 8 semanas**: "➕ Mais 8 semanas", "🔄 Trocar os músculos" ou
+  "⚖️ Voltar ao equilíbrio" (`aplicarEquilibrio`: os outros de volta ao mínimo;
+  os prioritários ficam onde estão, até 20, para manter o ganho). "Encerrar a
+  ênfase" faz o mesmo antes do fim.
+- **O acompanhamento** (`acompanhamentoEnfase`): por músculo, as séries por
+  semana na ficha, as feitas (média das semanas inteiras desde o começo, até 4;
+  na primeira, esta), a carga (o melhor 1RM estimado de cada exercício desde o
+  começo contra as 5 semanas antes) e a medida (`MEDIDA_DO_MUSCULO`: braço,
+  coxa, quadril, peito; sem medida, nada inventado).
+- **Nada de promessa**: a tela diz que cada músculo responde num ritmo próprio e
+  que a genética pesa, e leva o `AvisoSaude` (o teste cobra).
+- No navegador: a janela com bíceps e pernas inteiras (39 → 48 min com 5
+  músculos), o cartão com o acompanhamento, o desfazer e o encerrar. **Não
+  validado num celular.**
 
 ## Ajustar ao tempo do dia (`ajustarFichaAoTempo`, `ajustarSessaoAoTempo`, `JanelaTempo`)
 

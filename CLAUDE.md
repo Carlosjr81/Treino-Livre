@@ -1660,7 +1660,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v373) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v374) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |
@@ -7578,6 +7578,45 @@ dois blocos puros ficam no bloco do plano de ajuste (cobertos por
   **tempo** quando foi ajustado. O cartão "Seu treino de hoje" diz "🔁
   Ajustado pela ciência · semana N de 5", e o interruptor da lista diz o que
   muda por semana, por treino e por ciclo.
+
+## Como você vai usar e o passo a passo (`PERFIS_USO`, `passosDoPerfil`, `ComeceAqui`, 2026-12-05b)
+
+Pedido do dono: "teremos usuários novos que são instrutores, alunos, donos de
+academia e nutricionistas; que ninguém fique com dúvidas, mesmo quem usa pela
+primeira vez; telas limpas e intuitivas". Antes, todos caíam na tela de quem
+treina sozinho, e o caminho do aluno e do profissional ficava num cartão fechado
+dos Ajustes. Bloco puro `COMO VOCÊ VAI USAR` (antes do `SecaoProfAluno`),
+coberto por `teste-uso.js` (29 checagens).
+
+- **A pergunta** (`EscolhaPerfilUso`, no topo do Início, no raiz): só com
+  `algumaParteProf()` e nunca para o dono. Os públicos são os das partes que o
+  dono abriu (`perfisDeUso`): porta fechada, ninguém vê nada novo. A escolha
+  fica em `treinolivre:perfilUso`.
+- **O que aconteceu vence a escolha** (`perfilInferido`, `perfilDeUso`): vínculo
+  ativo é aluno (mesmo quem escolheu "sozinho"), e quem pediu o acesso é
+  profissional da área do pedido (`treinolivre:usoProf.tipo`, gravado por
+  `gravarUsoProf` no `CartaoProfissional`, no `sincronizarAluno` e na área).
+- **O passo a passo** (`passosDoPerfil`, `ComeceAqui`): cada passo se marca pelo
+  que aconteceu (vínculo, `recebeu` = programa `deProf` ou `metasNutri`,
+  primeiro treino, comida anotada, `souProf`, e da área do profissional
+  `usoProf.alunos`, `envios`, `grade`, `mural`, `convite`). O da vez fica em
+  `blocoRelevo` com a explicação e o botão (`ir`: comecar, codigo, pedir,
+  area, balance); os que dependem da aprovação ficam travados. Pronto, some.
+  "Esconder" grava `treinolivre:comeceEscondido`.
+- **O caminho até os Ajustes** (`irParaSecaoProf`, `ABRIR_SECAO_PROF`): abre a
+  seção e rola até o código (`aj-treinador`) ou até o pedido (`aj-sou-prof`,
+  com o formulário já aberto e o tipo do perfil escolhido).
+- **Os Ajustes**: "Como você usa o app" com "Ver o passo a passo" e "Trocar"; a
+  seção virou "Treinador, nutricionista, academia ou aluno"; o cartão que não é
+  do jeito da pessoa fica recolhido num link (`Recolhido`).
+- **A Central de Ajuda**: "por-onde" (Primeiros passos), e um item para
+  treinador, nutricionista, academia e aluno, com os caminhos novos
+  (destinos `perfilUso` e `areaProf:codigo`/`areaProf:pedir`).
+- **Quem treina sozinho**: nada muda (o `BemVindo` continua).
+- Ainda sem tradução para o inglês.
+- No navegador, com o cenário: a pergunta (Bia), o passo a passo do treinador até
+  o formulário aberto, a Ana com 1 de 4 e as metas logo abaixo, o João esperando
+  a conferência, e o dono sem nada novo. **Não validado num celular.**
 
 ## A ênfase em músculos (`aplicarEnfase`, `CartaoEnfase`, `JanelaEnfase`, 2026-12-05a)
 

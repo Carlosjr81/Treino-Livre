@@ -1483,11 +1483,24 @@ const AJUDA_CATEGORIAS = [
   { id: "problemas", icone: "\u{1F6E0}", nome: "Resolver problemas" },
 ];
 const AJUDA_APP = [
-  { id: "profissional", cat: "conta", icone: "\u{1F393}", titulo: "Sou profissional de Educação Física: os meus alunos",
+  { id: "por-onde", cat: "comecar", icone: "\u{1F9ED}", titulo: "Treinador, nutricionista, academia ou aluno: por onde começar",
+    resumo: "O app pergunta uma vez como você vai usar e mostra no Início o passo a passo do seu jeito, com um botão em cada passo.",
+    passos: [
+      "No **Início**, em **Como você vai usar o Treino Livre?**, escolha o seu jeito: treino sozinho, tenho treinador, nutricionista ou academia, sou treinador, sou nutricionista ou tenho uma academia.",
+      "Aparece **🧭 Comece por aqui** com os passos numerados. O passo da vez fica em destaque, com o botão que leva direto ao lugar certo.",
+      "Cada passo se marca sozinho quando acontece de verdade (o código aceito, a aprovação, o primeiro aluno, o primeiro envio). Terminou tudo, o cartão some.",
+    ],
+    dicas: [
+      "**Aluno:** o profissional manda um link ou um código de 6 letras. Abrindo o link, o app confere sozinho; o código também pode ser digitado em **Ajustes › 🎓 Treinador, nutricionista, academia ou aluno**.",
+      "**Profissional:** o pedido leva 1 minuto (nome, registro no conselho e o estado). O dono do app confere o registro e libera; depois, a sua área aparece no topo do Início.",
+      "Escolheu errado? **Ajustes › Como você usa o app › Trocar**, ou **Trocar** no próprio cartão.",
+    ],
+    ir: { destino: "perfilUso", rotulo: "Escolher como vou usar" } },
+  { id: "profissional", cat: "conta", icone: "\u{1F393}", titulo: "Sou treinador (Educação Física): os meus alunos",
     resumo: "Monte os treinos no app, mande para cada aluno com validade e acompanhe quem está em dia, quem sumiu e quem precisa de treino novo.",
     passos: [
-      "Em **Ajustes › 🎓 Sou profissional de Educação Física**, toque em **Pedir o acesso de profissional**, escreva o nome e o CREF e aceite as condições.",
-      "O dono do app confere o CREF e libera. Depois, a **Área do profissional** aparece nos Ajustes e na tela inicial.",
+      "Em **Ajustes › 🎓 Treinador, nutricionista, academia ou aluno › Sou profissional**, toque em **Pedir o acesso de profissional**, escreva o nome e o CREF e aceite as condições.",
+      "O dono do app confere o CREF e libera. Depois, a **Área do profissional** aparece nos Ajustes e no topo do Início.",
       "Mande o **convite** (o link ou o código de 6 letras) aos seus alunos. Quem entrar com o código aparece na sua carteira.",
       "Monte o treino nas **Fichas** e, no aluno, toque em **📤 Enviar um treino**: escolha o treino, a validade e um recado.",
     ],
@@ -1497,11 +1510,37 @@ const AJUDA_APP = [
       "**🤖 Copiar a carteira para o ChatGPT ou o Claude** copia um resumo (só o primeiro nome de cada aluno) para você colar e pedir ajuda para organizar a semana.",
       "Funciona igual no Android e no iPhone: é o mesmo app, no navegador ou instalado.",
     ],
-    ir: { destino: "ajustes", rotulo: "Abrir os Ajustes" } },
-  { id: "meu-treinador", cat: "conta", icone: "\u{1F468}\u{200D}\u{1F3EB}", titulo: "Treino com um profissional: o código dele",
-    resumo: "Entre com o código do seu treinador e receba os treinos montados para você, direto no app.",
+    ir: { destino: "areaProf:pedir", rotulo: "Pedir o acesso" } },
+  { id: "nutricionista", cat: "conta", icone: "\u{1F957}", titulo: "Sou nutricionista: os meus pacientes",
+    resumo: "Mande as metas (calorias, proteína, água e a orientação) e acompanhe o que cada paciente anota no Body Balance.",
     passos: [
-      "Abra o link de convite que o seu treinador mandou, ou vá em **Ajustes › 👨‍🏫 Meu treinador** e digite o código de 6 letras.",
+      "Em **Ajustes › 🎓 Treinador, nutricionista, academia ou aluno › Sou profissional**, escolha **Nutrição**, escreva o nome, o CRN (número, região e estado) e aceite as condições.",
+      "O dono do app confere o CRN e libera. A sua área aparece no topo do Início.",
+      "Mande o **convite** (o link ou o código de 6 letras) aos seus pacientes. Quem entrar aparece na sua lista.",
+      "No paciente, toque em **Enviar as metas**. Elas entram no Body Balance dele, e você acompanha os totais de cada dia.",
+    ],
+    dicas: [
+      "Você vê os totais do dia (calorias, proteína, água), nunca os nomes dos alimentos.",
+      "Os números do topo filtram a lista: metas vencidas, sem metas, sem anotar há dias.",
+    ],
+    ir: { destino: "areaProf:pedir", rotulo: "Pedir o acesso" } },
+  { id: "academia", cat: "conta", icone: "\u{1F3E2}", titulo: "Tenho uma academia: grade, mural e check-in",
+    resumo: "A grade de aulas com reserva, o mural de avisos, o check-in e os treinos dos professores, num lugar só.",
+    passos: [
+      "Em **Ajustes › 🎓 Treinador, nutricionista, academia ou aluno › Sou profissional**, escolha **Academia**, escreva o nome, o responsável técnico e o CREF dele.",
+      "O dono do app confere o CREF e libera. A área da academia aparece no topo do Início.",
+      "Monte a **grade de aulas** e o **mural**, e mande o **convite** aos alunos.",
+      "Os alunos veem a academia no Início: reservam a aula e fazem o check-in ao chegar.",
+    ],
+    dicas: [
+      "A mensalidade é combinada com a academia: o app só ajuda a controlar quem pagou.",
+      "Os números de presença mostram a frequência de cada aluno nos últimos 30 dias.",
+    ],
+    ir: { destino: "areaProf:pedir", rotulo: "Cadastrar a academia" } },
+  { id: "meu-treinador", cat: "conta", icone: "\u{1F468}\u{200D}\u{1F3EB}", titulo: "Sou aluno: o código do meu profissional",
+    resumo: "Entre com o código do seu treinador, nutricionista ou academia e receba os treinos ou as metas montados para você, direto no app.",
+    passos: [
+      "Abra o link de convite que o profissional mandou (o app confere sozinho), ou vá em **Ajustes › 🎓 Treinador, nutricionista, academia ou aluno** e digite o código de 6 letras.",
       "Confira o nome e o CREF do profissional e escolha se quer compartilhar o resumo dos seus treinos.",
       "Quando chegar um treino, aparece **📥 Treino novo do seu treinador** na tela inicial: toque em **Receber o treino**.",
     ],
@@ -1509,7 +1548,7 @@ const AJUDA_APP = [
       "O compartilhamento pode ser desligado a qualquer hora, e **Sair do vínculo** encerra tudo. Os treinos que você recebeu continuam no seu celular.",
       "Quando o treino passa da validade, o app avisa para você falar com o treinador.",
     ],
-    ir: { destino: "ajustes", rotulo: "Abrir os Ajustes" } },
+    ir: { destino: "areaProf:codigo", rotulo: "Digitar o código" } },
   { id: "treino-extra", cat: "fichas", icone: "➕", titulo: "Já treinei a semana toda: treino extra",
     resumo: "Um treino a mais, fora da ficha, só com os músculos descansados que não atrapalham os próximos treinos.",
     passos: [
@@ -3023,7 +3062,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-05a";
+const VERSAO_APP = "2026-12-05b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -20504,7 +20543,7 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
   todos, onImportarCsv, onDesfazerCsv,
   pedirAvisoDescanso,
   voz, setVoz, vozAtiva, onAlternarVoz, onAjudaVoz, onEscolaVoz, onDiagnosticoVoz, onAtualizar, onPainelUsuarios,
-  onProfissional, alunoProf, onSincronizarAluno, medidas }) {
+  onProfissional, alunoProf, onSincronizarAluno, medidas, perfilUso, onTrocarPerfil, onVerComece }) {
   const fmtSeg = (sg) => Math.floor(sg / 60) + ":" + (sg % 60 < 10 ? "0" : "") + (sg % 60);
   // Os ajustes finos da voz ficam fechados. Eram dois terços da página — modo de
   // ouvir, botão do fone, jeito de falar, voz, velocidade, peso da barra — e
@@ -20539,9 +20578,45 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
       <div id="aj-conta" style={{ scrollMarginTop: 90 }}><CartaoConta onPainel={onPainelUsuarios} /></div>
       {algumaParteProf() && (
         <div id="aj-treinador" style={{ scrollMarginTop: 90 }}>
-          <SecaoProfAluno usa={usaAreaProf() || !!(alunoProf && alunoProf.vinculos && alunoProf.vinculos.length)} dono={!!(CONTA_ATUAL && CONTA_ATUAL.dono)} onPainel={onPainelUsuarios}>
-            <CartaoMeuTreinador dados={alunoProf} onSincronizar={onSincronizarAluno || (async () => {})} historico={historico} medidas={medidas || []} avisar={avisar} />
-            <CartaoProfissional onAbrir={onProfissional} />
+          {!(CONTA_ATUAL && CONTA_ATUAL.dono) && onTrocarPerfil && (() => {
+            const pu = PERFIS_USO.find((x) => x.id === perfilUso);
+            return (
+              <div style={{ ...S.card, padding: "12px 14px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span aria-hidden="true" style={{ fontSize: 22 }}>{pu ? pu.ic : "🧭"}</span>
+                  <span style={{ flex: 1, fontSize: 14, lineHeight: 1.4 }}>
+                    <span style={{ display: "block", color: "var(--cinza)", fontSize: 12 }}>Como você usa o app</span>
+                    <b>{pu ? pu.nome : "Ainda não escolhido"}</b>
+                  </span>
+                </div>
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  {pu && pu.id !== "sozinho" && onVerComece && <button onClick={onVerComece} style={{ ...S.btnGhost, flex: 1, padding: "9px 10px", fontSize: 13 }}>🧭 Ver o passo a passo</button>}
+                  <button onClick={onTrocarPerfil} style={{ ...S.btnGhost, flex: 1, padding: "9px 10px", fontSize: 13 }}>Trocar</button>
+                </div>
+              </div>
+            );
+          })()}
+          <SecaoProfAluno usa={usaAreaProf() || (!!perfilUso && perfilUso !== "sozinho") || !!(alunoProf && alunoProf.vinculos && alunoProf.vinculos.length)} dono={!!(CONTA_ATUAL && CONTA_ATUAL.dono)} onPainel={onPainelUsuarios}>
+            {["treinador", "nutri", "academia"].indexOf(perfilUso) >= 0 ? (
+              <React.Fragment>
+                <CartaoProfissional onAbrir={onProfissional} />
+                <Recolhido rotulo="🙋 Também treino com um profissional: digitar o código dele">
+                  <CartaoMeuTreinador dados={alunoProf} onSincronizar={onSincronizarAluno || (async () => {})} historico={historico} medidas={medidas || []} avisar={avisar} />
+                </Recolhido>
+              </React.Fragment>
+            ) : perfilUso === "aluno" ? (
+              <React.Fragment>
+                <CartaoMeuTreinador dados={alunoProf} onSincronizar={onSincronizarAluno || (async () => {})} historico={historico} medidas={medidas || []} avisar={avisar} />
+                <Recolhido rotulo="🎓 Sou profissional ou tenho academia: pedir o acesso" aberto={ABRIR_SECAO_PROF === "pedir" || !!lerUsoProf().tipo}>
+                  <CartaoProfissional onAbrir={onProfissional} />
+                </Recolhido>
+              </React.Fragment>
+            ) : (
+              <React.Fragment>
+                <CartaoMeuTreinador dados={alunoProf} onSincronizar={onSincronizarAluno || (async () => {})} historico={historico} medidas={medidas || []} avisar={avisar} />
+                <CartaoProfissional onAbrir={onProfissional} />
+              </React.Fragment>
+            )}
           </SecaoProfAluno>
         </div>
       )}
@@ -46501,6 +46576,15 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   // *O profissional e os alunos*). E o profissional aprovado ganha o atalho.
   const [alunoProf, setAlunoProf] = useState(null);
   const [souProf, setSouProf] = useState(() => { try { return localStorage.getItem(CHAVE_SOU_PROF) || ""; } catch (e) { return ""; } });
+  // Como a pessoa vai usar o app (sozinho, aluno, treinador, nutricionista,
+  // academia) e se ela escondeu o passo a passo
+  const [perfilUso, setPerfilUso] = useState(() => lerPerfilEscolhido());
+  const [comeceEsc, setComeceEsc] = useState(() => { try { return localStorage.getItem(CHAVE_COMECE_ESCONDIDO) || ""; } catch (e) { return ""; } });
+  const escolherPerfilUso = (id) => {
+    try { if (id) localStorage.setItem(CHAVE_PERFIL_USO, id); else localStorage.removeItem(CHAVE_PERFIL_USO); localStorage.removeItem(CHAVE_COMECE_ESCONDIDO); } catch (e) {}
+    setPerfilUso(id || ""); setComeceEsc("");
+  };
+  const trocarPerfilUso = () => { escolherPerfilUso(""); setAba("inicio"); try { window.scrollTo(0, 0); } catch (e) {} };
   const [modoProfV, setModoProfV] = useState(0);
   const [marcaV, setMarcaV] = useState(0);
   const abrirRetrospectiva = () => {
@@ -49157,6 +49241,31 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
           <button key={v[0]} onClick={() => setAba(v[0])} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>{v[1]} · voltar para ela ▶</button>
         ))}
         {aba === "inicio" && parteProfLigada("academia") && <div style={{ padding: "0 18px" }}><MinhaAcademia compacto avisar={avisar} /></div>}
+        {aba === "inicio" && algumaParteProf() && !(CONTA_ATUAL && CONTA_ATUAL.dono) && (() => {
+          const partesUso = { treino: parteProfLigada("treino"), nutri: parteProfLigada("nutri"), academia: parteProfLigada("academia") };
+          const usoP = lerUsoProf();
+          const estadoUso = { treinos: historico.length, vinculos: lerJsonLocal(CHAVE_VINCULOS_ALUNO, []),
+            recebeu: programas.some((p) => p.deProf) || !!(nutricao.perfil && nutricao.perfil.metasNutri),
+            balanceOk: Object.keys(nutricao.dias || {}).some((d) => ((nutricao.dias[d] || {}).itens || []).length > 0),
+            souProf: (() => { try { return localStorage.getItem(CHAVE_SOU_PROF) || ""; } catch (e) { return ""; } })(), souProfTipo: usoP.tipo, usoProf: usoP };
+          const perfil = perfilDeUso(perfilUso, estadoUso, partesUso);
+          if (!perfil) return <div style={{ padding: "0 18px" }}><EscolhaPerfilUso perfis={perfisDeUso(partesUso)} onEscolher={escolherPerfilUso} /></div>;
+          if (perfil === "sozinho") return null;
+          const ps = passosDoPerfil(perfil, estadoUso);
+          if (ps.pronto || comeceEsc === perfil) return null;
+          return (
+            <div style={{ padding: "0 18px" }}>
+              <ComeceAqui perfil={perfil} passos={ps} onTrocar={trocarPerfilUso}
+                onEsconder={() => { try { localStorage.setItem(CHAVE_COMECE_ESCONDIDO, perfil); } catch (e) {} setComeceEsc(perfil); avisar("Escondido. Para ver de novo: Ajustes › Como você usa o app."); }}
+                onIr={(ir) => {
+                  if (ir === "comecar") { const h = fichaDeHoje(programas, treinos, historico); if (h && h.ficha) iniciarSessao(h.ficha); else setAba("treinos"); }
+                  else if (ir === "codigo" || ir === "pedir") irParaSecaoProf(ir, setAba);
+                  else if (ir === "area") setAba("profissional");
+                  else if (ir === "balance") setAba("balance");
+                }} />
+            </div>
+          );
+        })()}
         {aba === "inicio" && algumaParteProf() && <AvisosAluno dados={alunoProf} onReceber={receberEntrega} onReceberMetas={receberMetas}
           onRecados={() => { setAba("ajustes"); setTimeout(() => { const el = document.getElementById("aj-treinador"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, 400); }} />}
         {aba === "inicio" && souProf === "aprovado" && algumaParteProf() && (
@@ -49220,6 +49329,8 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onDiagnosticoVoz={() => setDiagVoz(true)} onAtualizar={atualizarApp}
             onPainelUsuarios={() => setAba("painelUsuarios")}
             onProfissional={() => setAba("profissional")} alunoProf={alunoProf} medidas={medidas}
+            perfilUso={perfilUso} onTrocarPerfil={trocarPerfilUso}
+            onVerComece={() => { try { localStorage.removeItem(CHAVE_COMECE_ESCONDIDO); } catch (e) {} setComeceEsc(""); setAba("inicio"); try { window.scrollTo(0, 0); } catch (e) {} }}
             onSincronizarAluno={async () => { try { const d = await sincronizarAluno(); if (d) setAlunoProf(d); } catch (e) {} }}
             onVoltar={() => setAba("inicio")} />
         )}
@@ -49709,6 +49820,8 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         if (d === "diagVoz") { setDiagVoz(true); return; }
         if (d === "apoio") { setApoio(true); return; }
         if (d === "instalarRelogio") { setAjuda(null); abrirInstalarRelogio(); return; }
+        if (d === "perfilUso") { setAjuda(null); trocarPerfilUso(); return; }
+        if (d.indexOf("areaProf:") === 0) { setAjuda(null); irParaSecaoProf(d.slice(9), setAba); return; }
         if (d.indexOf("historico:") === 0) { setSecaoHistorico(d.slice(10)); setAba("historico"); return; }
         setGrupoAberto(null); setExercicioAberto(null); setProgAberto(null);
         if (d === "historico") setSecaoHistorico("treinos");
@@ -52956,6 +53069,7 @@ async function sincronizarAluno() {
   try {
     const p = await contaApi.lerEm("profissionais/" + s.uid, s.idToken);
     if (p && p.status) localStorage.setItem(CHAVE_SOU_PROF, p.status); else localStorage.removeItem(CHAVE_SOU_PROF);
+    gravarUsoProf({ tipo: p && p.status ? areaDoProf(p) : "" });
   } catch (e) {}
   const vs = await contaApi.consultar("vinculos", "aluno", s.uid, s.idToken);
   gravarJsonLocal(CHAVE_VINCULOS_ALUNO, vs.map((v) => ({ uid: v.uid, prof: v.prof, profNome: v.profNome || "", status: v.status, consente: !!v.consente, area: areaV(v.area) })));
@@ -53058,9 +53172,175 @@ function SoFalarBolso({ onMudar }) {
     </div>
   );
 }
+// ---------------- COMO VOCÊ VAI USAR (o perfil de uso e o passo a passo) ----------------
+// Pedido do dono (2026-12-05b): "teremos usuários novos que são instrutores,
+// alunos, donos de academia e nutricionistas; que ninguém fique com dúvidas,
+// mesmo quem usa pela primeira vez". Cada público tem um caminho diferente, e
+// antes todos caíam na mesma tela de quem treina sozinho, com o caminho do aluno
+// e do profissional escondido num cartão fechado dos Ajustes. Agora o app
+// pergunta uma vez e mostra o passo a passo daquele público, com cada passo
+// conferido pelo que já aconteceu de verdade (o vínculo, a aprovação, o
+// primeiro aluno, o primeiro envio), e um botão que leva ao lugar certo.
+const CHAVE_PERFIL_USO = "treinolivre:perfilUso";
+const CHAVE_USO_PROF = "treinolivre:usoProf";
+const CHAVE_COMECE_ESCONDIDO = "treinolivre:comeceEscondido";
+const PERFIS_USO = [
+  { id: "sozinho", ic: "🏋️", nome: "Treino sozinho", diz: "Fichas prontas, o Jarvis e a câmera contando as repetições. Nada para configurar.", area: null },
+  { id: "aluno", ic: "🙋", nome: "Tenho treinador, nutricionista ou academia", diz: "Entro com o código que o profissional me mandou e recebo o treino ou as metas.", area: "aluno" },
+  { id: "treinador", ic: "🎓", nome: "Sou treinador (Educação Física)", diz: "Monto os treinos, mando aos meus alunos e acompanho quem está em dia.", area: "treino" },
+  { id: "nutri", ic: "🥗", nome: "Sou nutricionista", diz: "Mando as metas aos meus pacientes e acompanho o que eles anotam.", area: "nutri" },
+  { id: "academia", ic: "🏢", nome: "Tenho uma academia", diz: "Grade de aulas com reserva, mural, check-in e os treinos dos meus professores.", area: "academia" },
+];
+const PERFIL_DA_AREA = { treino: "treinador", nutri: "nutri", academia: "academia" };
+// Só aparecem os públicos das partes que o dono abriu: com a porta fechada,
+// todo mundo treina sozinho e nada muda.
+function perfisDeUso(partes) {
+  const p = partes || {};
+  const alguma = !!(p.treino || p.nutri || p.academia);
+  return PERFIS_USO.filter((x) => !x.area || (x.area === "aluno" ? alguma : !!p[x.area]));
+}
+// O que já aconteceu diz mais que a escolha: quem entrou com um código é aluno,
+// e quem pediu o acesso de profissional é profissional daquela área.
+function perfilInferido(e) {
+  const x = e || {};
+  if (x.souProf && x.souProfTipo && PERFIL_DA_AREA[x.souProfTipo]) return PERFIL_DA_AREA[x.souProfTipo];
+  if ((x.vinculos || []).some((v) => v && v.status === "ativo")) return "aluno";
+  return null;
+}
+function perfilDeUso(escolhido, e, partes) {
+  const disp = perfisDeUso(partes).map((x) => x.id);
+  const inf = perfilInferido(e);
+  if (escolhido && escolhido !== "sozinho" && disp.indexOf(escolhido) >= 0) return escolhido;
+  if (inf && disp.indexOf(inf) >= 0) return inf;
+  return escolhido && disp.indexOf(escolhido) >= 0 ? escolhido : null;
+}
+// O passo a passo de cada público. Cada passo tem o que fazer (t), o como (diz),
+// se já foi feito (conferido pelo que aconteceu de verdade), e para onde o botão
+// leva (ir): "comecar", "codigo", "pedir", "area", "balance".
+function passosDoPerfil(perfil, e) {
+  const x = e || {};
+  const ativos = (x.vinculos || []).filter((v) => v && v.status === "ativo");
+  const uso = x.usoProf || {};
+  const P = [];
+  const add = (id, tt, diz, feito, ir, rotulo, bloq) => P.push({ id: id, t: tt, diz: diz, feito: !!feito, ir: ir || null, rotulo: rotulo || "", bloq: !!bloq });
+  if (perfil === "aluno") {
+    add("codigo", "Entre com o código do seu profissional", "Ele manda um link ou um código de 6 letras (ex.: K7MP4Q). Abriu o link? O app confere sozinho.", ativos.length > 0, "codigo", "Digitar o código");
+    const nutriV = ativos.some((v) => v.area === "nutri");
+    const treinoV = !ativos.length || ativos.some((v) => v.area !== "nutri");
+    add("receber", treinoV && nutriV ? "Receba o treino e as metas" : nutriV ? "Receba as metas do nutricionista" : "Receba o treino do seu profissional",
+      "Quando ele mandar, aparece um aviso logo abaixo deste cartão: é só tocar em Receber (as metas: Usar no meu Body Balance).", x.recebeu, null, "", !ativos.length);
+    add("treinar", "Faça o primeiro treino", "No Início, toque em ▶ Começar e marque cada série no ✓. Ele acompanha se você deixou compartilhar.", (x.treinos || 0) > 0, "comecar", "▶ Começar o treino de hoje");
+    if (nutriV) add("comida", "Anote a comida no Body Balance", "Toque em + Comida (ou 📷 Foto do prato). O nutricionista vê os totais do dia, nunca os nomes dos alimentos.", x.balanceOk, "balance", "Abrir o Body Balance");
+  } else if (perfil === "treinador" || perfil === "nutri" || perfil === "academia") {
+    const nutri = perfil === "nutri", acad = perfil === "academia";
+    const reg = nutri ? "CRN" : "CREF";
+    const alunos = nutri ? "pacientes" : "alunos";
+    const st = x.souProf || "";
+    const barrado = st === "recusado" || st === "bloqueado";
+    add("pedir", acad ? "Cadastre a academia" : "Peça o seu acesso de profissional",
+      acad ? "O nome da academia, o responsável técnico e o CREF dele. Leva 1 minuto." : "O seu nome, o número do " + reg + " e o estado. Leva 1 minuto.", !!st && !barrado, "pedir", acad ? "Cadastrar a academia" : "Pedir o acesso");
+    add("aprovado", "Espere a conferência do " + reg,
+      barrado ? "O pedido não foi aprovado. Abra para ver o motivo e pedir de novo." : "O dono do app confere o registro no conselho e libera. Assim que for aprovado, a área aparece no topo do Início.",
+      st === "aprovado", barrado ? "pedir" : null, barrado ? "Ver o motivo" : "", !st);
+    const ok = st === "aprovado";
+    add("convite", "Convide os seus " + alunos,
+      uso.convite && !(uso.alunos > 0) ? "Convite enviado. Quando o " + (nutri ? "paciente" : "aluno") + " abrir o link e criar a conta, ele aparece na sua lista." : "Na sua área, toque em Mandar o convite: vai o link com o seu código de 6 letras pelo WhatsApp.",
+      (uso.alunos || 0) > 0, "area", "Mandar o convite", !ok);
+    if (nutri) add("enviar", "Mande as primeiras metas", "No paciente, toque em Enviar as metas: calorias, proteína, água e a orientação. Elas entram no Body Balance dele.", (uso.envios || 0) > 0, "area", "Abrir a minha área", !ok);
+    else if (acad) add("grade", "Monte a grade de aulas e o mural", "Os alunos veem a grade, reservam a aula e fazem o check-in pelo app.", uso.grade || uso.mural, "area", "Abrir a área da academia", !ok);
+    else add("enviar", "Mande o primeiro treino", "Monte nas Fichas (ou use um pronto) e, no aluno, toque em 📤 Enviar um treino, com a validade.", (uso.envios || 0) > 0, "area", "Abrir a minha área", !ok);
+  }
+  const feitos = P.filter((p) => p.feito).length;
+  return { passos: P, feitos: feitos, total: P.length, pronto: P.length > 0 && feitos === P.length, proximo: P.find((p) => !p.feito) || null };
+}
+// ---------------- FIM DO COMO VOCÊ VAI USAR ----------------
+function lerUsoProf() { return lerJsonLocal(CHAVE_USO_PROF, {}); }
+function lerPerfilEscolhido() { try { return localStorage.getItem(CHAVE_PERFIL_USO) || ""; } catch (e) { return ""; } }
+function gravarUsoProf(campos) {
+  gravarJsonLocal(CHAVE_USO_PROF, Object.assign({}, lerUsoProf(), campos));
+  try { window.dispatchEvent(new Event("treinolivre:usoProf")); } catch (e) {}
+}
+// O que a tela de Ajustes deve abrir ao chegar (o passo a passo leva até lá)
+let ABRIR_SECAO_PROF = null; // null | "codigo" | "pedir"
+function irParaSecaoProf(alvo, setAba) {
+  ABRIR_SECAO_PROF = alvo;
+  setAba("ajustes");
+  setTimeout(() => { const el = document.getElementById(alvo === "pedir" ? "aj-sou-prof" : "aj-treinador"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 450);
+}
+// O cartão que não é do seu jeito fica recolhido num link: a tela mostra
+// primeiro o que a pessoa veio fazer.
+function Recolhido({ rotulo, aberto, children }) {
+  const [ab, setAb] = useState(!!aberto);
+  if (ab) return <div>{children}</div>;
+  return (
+    <button onClick={() => setAb(true)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 13, cursor: "pointer", textDecoration: "underline", width: "100%", textAlign: "center", padding: "4px 0 16px" }}>{rotulo}</button>
+  );
+}
+function EscolhaPerfilUso({ perfis, onEscolher, atual }) {
+  return (
+    <div style={{ ...S.card, borderColor: "#E1306C66" }}>
+      <div style={{ ...S.label, color: "#E1306C" }}>👋 Bem-vindo</div>
+      <div style={{ fontSize: 18, fontWeight: 800, margin: "6px 0 4px", lineHeight: 1.3 }}>Como você vai usar o Treino Livre?</div>
+      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, marginBottom: 12 }}>Escolha um: o app mostra o passo a passo do seu jeito. Dá para trocar depois.</div>
+      {perfis.map((p) => (
+        <button key={p.id} onClick={() => onEscolher(p.id)} aria-pressed={atual === p.id}
+          style={{ ...blocoRelevo(atual === p.id ? "#E1306C" : "#4DEBFF"), width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", marginBottom: 8, cursor: "pointer", color: "var(--texto)", textAlign: "left", font: "inherit" }}>
+          <span aria-hidden="true" style={{ fontSize: 26, width: 32, textAlign: "center", flexShrink: 0 }}>{p.ic}</span>
+          <span style={{ flex: 1 }}>
+            <span style={{ display: "block", fontWeight: 800, fontSize: 14.5 }}>{p.nome}</span>
+            <span style={{ display: "block", fontSize: 12.5, color: "var(--cinza)", marginTop: 2, lineHeight: 1.45 }}>{p.diz}</span>
+          </span>
+          <span aria-hidden="true" style={{ color: "var(--cinza)", fontSize: 20 }}>›</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+function ComeceAqui({ perfil, passos, onIr, onTrocar, onEsconder }) {
+  const p = PERFIS_USO.find((x) => x.id === perfil) || PERFIS_USO[0];
+  const pct = passos.total ? Math.round((passos.feitos / passos.total) * 100) : 0;
+  return (
+    <div style={{ ...S.card, borderColor: "#4DEBFF88" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <div style={{ ...S.label, color: "var(--rotulo)" }}>🧭 Comece por aqui</div>
+        <button onClick={onTrocar} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12.5, cursor: "pointer", textDecoration: "underline", padding: 0 }}>Trocar</button>
+      </div>
+      <div style={{ fontSize: 17, fontWeight: 800, margin: "6px 0 2px", lineHeight: 1.3 }}>{p.ic} {p.nome}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "8px 0 12px" }}>
+        <div style={{ flex: 1, height: 8, borderRadius: 8, background: "var(--bg2)", overflow: "hidden" }}>
+          <div style={{ width: pct + "%", height: "100%", background: GRAD, transition: "width .4s" }} />
+        </div>
+        <span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--cinza)" }}>{passos.feitos} de {passos.total}</span>
+      </div>
+      {passos.passos.map((s, i) => {
+        const vez = passos.proximo && passos.proximo.id === s.id;
+        return (
+          <div key={s.id} style={vez ? { ...blocoRelevo("#4DEBFF"), padding: "12px 13px", marginBottom: 8 } : { display: "flex", gap: 11, padding: "7px 2px", opacity: s.feito ? 0.65 : 0.85 }}>
+            <div style={{ display: "flex", gap: 11, alignItems: "flex-start" }}>
+              <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 12, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: 800,
+                background: s.feito ? "var(--ok)" : vez ? "#4DEBFF" : "var(--bg2)", color: s.feito || vez ? "#06121A" : "var(--cinza)", border: s.feito || vez ? "none" : "1px solid var(--borda2)" }}>{s.feito ? "✓" : i + 1}</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 800, textDecoration: s.feito ? "line-through" : "none", color: s.feito ? "var(--cinza)" : "var(--texto)" }}>{s.t}</div>
+                {vez && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginTop: 2 }}>{s.diz}</div>}
+              </div>
+            </div>
+            {vez && s.ir && !s.bloq && (
+              <button onClick={() => onIr(s.ir)} style={{ ...S.btnGhost, marginTop: 10, fontWeight: 800, color: "#E1306C", borderColor: "#E1306C88" }}>{s.rotulo} ›</button>
+            )}
+          </div>
+        );
+      })}
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 6 }}>
+        <button onClick={() => abrirAjuda("por-onde")} style={{ background: "none", border: "none", color: "var(--marca)", fontSize: 12.5, cursor: "pointer", fontWeight: 700, padding: 0 }}>❓ Dúvidas? Veja o guia</button>
+        <button onClick={onEsconder} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12.5, cursor: "pointer", textDecoration: "underline", padding: 0 }}>Esconder</button>
+      </div>
+    </div>
+  );
+}
 function SecaoProfAluno({ children, usa, dono, onPainel }) {
-  const [aberto, setAberto] = useState(() => !dono && usaAreaProf());
+  const [aberto, setAberto] = useState(() => !dono && (usaAreaProf() || !!ABRIR_SECAO_PROF));
   useEffect(() => { if (usa && !dono) setAberto(true); }, [usa, dono]);
+  useEffect(() => { if (ABRIR_SECAO_PROF) setAberto(true); }, []);
   if (dono) {
     if (aberto) return (
       <div>
@@ -53090,8 +53370,8 @@ function SecaoProfAluno({ children, usa, dono, onPainel }) {
       style={{ ...S.card, width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left", color: "var(--texto)", font: "inherit" }}>
       <span style={{ fontSize: 26 }}>🎓</span>
       <span style={{ flex: 1 }}>
-        <span style={{ display: "block", fontWeight: 800, fontSize: 14.5 }}>Tem treinador ou nutricionista?</span>
-        <span style={{ display: "block", fontSize: 12.5, color: "var(--cinza)", marginTop: 2, lineHeight: 1.45 }}>Para quem tem o código de convite de um profissional de Educação Física ou de um nutricionista, e para o profissional que acompanha alunos. Quem treina sozinho não precisa de nada aqui.</span>
+        <span style={{ display: "block", fontWeight: 800, fontSize: 14.5 }}>Treinador, nutricionista, academia ou aluno</span>
+        <span style={{ display: "block", fontSize: 12.5, color: "var(--cinza)", marginTop: 2, lineHeight: 1.45 }}><b style={{ color: "var(--texto)" }}>Aluno:</b> digite aqui o código do seu profissional. <b style={{ color: "var(--texto)" }}>Profissional ou academia:</b> peça aqui o seu acesso. Quem treina sozinho não precisa de nada aqui.</span>
       </span>
       <span style={{ color: "var(--cinza)", fontSize: 20 }}>›</span>
     </button>
@@ -53926,8 +54206,10 @@ function AvisosAluno({ dados, onReceber, onRecados, onReceberMetas }) {
 function CartaoProfissional({ onAbrir }) {
   const ligado = contaProfLigada();
   const [p, setP] = useState(undefined);
-  const [f, setF] = useState({ nome: (CONTA_ATUAL && CONTA_ATUAL.nome) || "", cref: "", uf: "SP", whats: "", aceite: false, tipo: parteProfLigada("treino") ? "treino" : "nutri", regiao: "3" });
-  const [form, setForm] = useState(false);
+  const tipoUso = (() => { const pu = PERFIS_USO.find((x) => x.id === lerPerfilEscolhido()); return pu && pu.area && pu.area !== "aluno" && parteProfLigada(pu.area) ? pu.area : null; })();
+  const [f, setF] = useState({ nome: (CONTA_ATUAL && CONTA_ATUAL.nome) || "", cref: "", uf: "SP", whats: "", aceite: false, tipo: tipoUso || (parteProfLigada("treino") ? "treino" : "nutri"), regiao: "3" });
+  const [form, setForm] = useState(() => ABRIR_SECAO_PROF === "pedir");
+  useEffect(() => { ABRIR_SECAO_PROF = null; }, []);
   const [erro, setErro] = useState("");
   const [indo, setIndo] = useState(false);
   const carregar = async () => {
@@ -53936,6 +54218,8 @@ function CartaoProfissional({ onAbrir }) {
       const d = await contaApi.lerEm("profissionais/" + s.uid, s.idToken);
       setP(d);
       try { localStorage.setItem(CHAVE_SOU_PROF, d ? d.status : ""); } catch (x) {}
+      gravarUsoProf({ tipo: d ? areaDoProf(d) : "" });
+      if (d) setForm(false);
     } catch (x) { setP(null); setErro(erroDeConta(x.message)); }
   };
   useEffect(() => { if (ligado) carregar(); }, []);
@@ -53967,7 +54251,7 @@ function CartaoProfissional({ onAbrir }) {
   const st = p && p.status;
   const parteDele = p ? parteProfLigada(areaDoProf(p)) : true;
   return (
-    <div style={{ ...S.card, borderColor: st === "aprovado" ? "#4DEBFF88" : undefined }}>
+    <div id="aj-sou-prof" style={{ ...S.card, scrollMarginTop: 90, borderColor: st === "aprovado" ? "#4DEBFF88" : undefined }}>
       <div style={S.label}>🎓 Sou profissional{p ? ": " + minha.quem : " (Educação Física, Nutrição ou academia)"}</div>
       {p === undefined && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Conferindo…</div>}
       {p === null && !form && (
@@ -54440,6 +54724,11 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
     } catch (x) { setEu((e) => (e === undefined ? null : e)); setErro(erroDeConta(x.message) + (x.status === 403 ? " (Publique as regras versão 8 do Firebase.)" : "")); }
   };
   useEffect(() => { carregar(); }, []);
+  // o passo a passo do Início confere por aqui o primeiro aluno e o primeiro envio
+  useEffect(() => {
+    if (!eu || eu.status !== "aprovado") return;
+    gravarUsoProf({ tipo: areaDoProf(eu), alunos: vinculos.filter((v) => v.status === "ativo").length, envios: entregas.length, grade: lerGrade(eu.grade).length > 0, mural: !!String(eu.mural || "").trim() });
+  }, [eu, vinculos.length, entregas.length]);
   const alunos = vinculos.map((v) => ({ id: v.uid, vinculo: v, entregas: entregas.filter((e) => e.aluno === v.aluno), progresso: prog[v.uid] || null }));
   const rc = resumoCarteira(alunos, agora);
   const lim = limiteAlunosDoProf(eu, cfg);
@@ -54448,6 +54737,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const link = convite ? LINK_APP + "#aluno=" + convite.uid : "";
   const mandarConvite = async () => {
     const texto = "Vamos treinar pelo Treino Livre! Abra o link, crie a sua conta e use o meu código " + (convite && convite.uid) + ": " + link;
+    gravarUsoProf({ convite: Date.now() });
     if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
     window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
   };

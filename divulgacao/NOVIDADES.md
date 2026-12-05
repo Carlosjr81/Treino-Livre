@@ -16,6 +16,46 @@
 
 ---
 
+## 2026-12-05b — Primeira vez no app: cada um com o seu passo a passo (aluno, treinador, nutricionista e academia)
+
+**Em uma frase:** ao abrir o app, ele pergunta como você vai usar (treino sozinho,
+tenho treinador, sou treinador, sou nutricionista, tenho uma academia) e mostra o
+passo a passo do seu jeito, com um botão em cada passo.
+
+**O que mudou:** no Início, a pergunta "Como você vai usar o Treino Livre?". Escolhido,
+aparece o cartão "🧭 Comece por aqui" com os passos numerados e uma barra de
+progresso:
+- aluno: entrar com o código do profissional, receber o treino ou as metas, fazer o
+  primeiro treino (e, com nutricionista, anotar a comida);
+- treinador e nutricionista: pedir o acesso, esperar a conferência do registro,
+  convidar os alunos ou pacientes, mandar o primeiro treino ou as primeiras metas;
+- academia: cadastrar a academia, a conferência, convidar os alunos, montar a grade
+  e o mural.
+O passo da vez fica em destaque e o botão leva direto ao lugar certo (o formulário do
+pedido já abre preenchido). Cada passo se marca sozinho quando acontece de verdade, e
+o cartão some quando tudo está feito. Nos Ajustes, "Como você usa o app" com Trocar, e
+o que não é do seu jeito fica recolhido num link. A Central de Ajuda ganhou um guia
+para cada público.
+
+**Por que importa para quem treina:** quem chega pela mão de um treinador ou de uma
+academia sabe na hora o que fazer, sem procurar onde digitar o código. Quem treina
+sozinho continua com o app de sempre.
+
+**Como usar:** abra o app › escolha como vai usar › siga o "🧭 Comece por aqui".
+Para trocar: Ajustes › Como você usa o app › Trocar.
+
+**Ideias de vídeo:**
+- "Seu treinador te mandou um código? Em 30 segundos você recebe o treino": o aluno
+  do convite ao primeiro treino.
+- "Sou treinador: do cadastro ao primeiro aluno": os quatro passos se marcando.
+- A academia montando a grade e o aluno reservando a aula.
+
+**Não prometer:** que a aprovação do profissional é imediata (o registro é conferido
+à mão). Não usar a palavra "personal": é "treinador" ou "profissional de Educação
+Física". Não dizer que o app é grátis.
+
+---
+
 ## 2026-12-05a — Ênfase em músculos: o bíceps (ou as pernas) com prioridade na sua própria ficha
 
 **Em uma frase:** escolha até 3 músculos que você quer desenvolver mais, e o app

@@ -21,6 +21,7 @@ class AberturaActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) return
         Site.lembrarVersao(this)
+        try { Canal.marcarUso(this) } catch (e: Exception) { }
         if (BolsoService.instancia == null) try { Relogio.desligado(applicationContext) } catch (e: Exception) { }
         // abriu o Treino Livre no celular: abre no relógio também
         try { Relogio.chamarRelogio(applicationContext) } catch (e: Exception) { }

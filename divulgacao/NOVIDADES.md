@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-06d — Atualização nunca no meio do exercício
+
+**Em uma frase:** o app só se atualiza quando ninguém está treinando, correndo, caminhando ou numa aula.
+
+**O que mudou:** a atualização automática do site espera qualquer exercício acabar (treino, caminhada ou corrida na rua, esteira, intervalado, desafio, Monster Run, aula guiada); durante o exercício, nem o botão Atualizar aparece. O app Android só instala a versão nova com o app sem uso há pelo menos 2 horas.
+
+**Por que importa para quem treina:** uma atualização que fecha o app no meio da caminhada apagava o que estava em andamento.
+
+**Como usar:** nada muda: as atualizações entram sozinhas quando o app está parado.
+
+**Ideias de vídeo:** "o app que espera você terminar para se atualizar".
+
+**Não prometer:** que a versão nova chega na hora: ela pode esperar o fim do treino ou algumas horas sem uso.
+
+---
+
 ## 2026-12-06c — O aviso de "GPS parou" só quando parou mesmo
 
 **Em uma frase:** na caminhada na rua, o aviso de que o GPS parou com a tela apagada só aparece quando faltou posição de verdade.

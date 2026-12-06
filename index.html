@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06c";
+const VERSAO_APP = "2026-12-06d";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4835,7 +4835,7 @@ function sessaoDoRegistro(reg, guardada, treinos, agora, uid) {
 // run_number do Actions no main). Suba os dois números do link a cada
 // publicação que mexe em android/. O app abaixo dele é mandado atualizar (o
 // site se atualiza sozinho; o app do celular não).
-const LINK_APK = "https://github.com/carlosjr81/Treino-Livre/releases/download/android-207/treino-livre-207.apk";
+const LINK_APK = "https://github.com/carlosjr81/Treino-Livre/releases/download/android-209/treino-livre-209.apk";
 const APK_ATUAL = Number((LINK_APK.match(/android-(\d+)/) || [])[1]) || 0;
 // o app do relógio (Galaxy Watch, Wear OS): instalado no relógio, controla o
 // treino do celular pelo Jarvis da tela travada (BolsoService)
@@ -12766,7 +12766,18 @@ function mudarCalarCardio(calar) {
   if (calar && CARDIO_ATIVO.size) { try { window.speechSynthesis.cancel(); } catch (e) {} try { if (audioNarracao) audioNarracao.pause(); } catch (e) {} }
   try { window.dispatchEvent(new Event("treinolivre:cardioAtivo")); } catch (e) {}
 }
+// Qualquer exercício em andamento (2026-12-06d, regra do dono: "na hora de
+// atualizar, quem estiver fazendo qualquer exercício não pode perder o
+// progresso"). O aeróbico entra pelo marcarCardioAtivo; a aula guiada, aqui.
+// A atualização do site espera esse conjunto ficar vazio.
+const EXERCICIO_ATIVO = new Set();
+function marcarExercicioAtivo(chave, ativo) {
+  const tinha = EXERCICIO_ATIVO.has(chave);
+  if (ativo) EXERCICIO_ATIVO.add(chave); else EXERCICIO_ATIVO.delete(chave);
+  if (tinha !== !!ativo) { try { window.dispatchEvent(new Event("treinolivre:exercicioAtivo")); } catch (e) {} }
+}
 function marcarCardioAtivo(chave, ativo) {
+  marcarExercicioAtivo("cardio-" + chave, ativo);
   const tinha = CARDIO_ATIVO.has(chave);
   if (ativo) CARDIO_ATIVO.add(chave); else CARDIO_ATIVO.delete(chave);
   if (tinha !== !!ativo) { try { window.dispatchEvent(new Event("treinolivre:cardioAtivo")); } catch (e) {} }
@@ -17384,7 +17395,9 @@ function PlayerAula({ aula, exPorId, som, vozCfg, onSair, onConcluir }) {
   // ninguém vai atravessar a sala para acordá-lo a cada bloco.
   useEffect(() => {
     ligarTravaTela();
+    marcarExercicioAtivo("aula", true);
     return () => {
+      marcarExercicioAtivo("aula", false);
       desligarTravaTela();
       try { window.speechSynthesis.cancel(); } catch (e) {}
     };
@@ -23711,6 +23724,14 @@ function lerPercursoVivo(agora) {
 }
 function guardarPercursoVivo(o) {
   try { localStorage.setItem(PERCURSO_VIVO_CHAVE, JSON.stringify(estadoPercursoVivo(o))); return true; } catch (e) { return false; }
+}
+// barato, para quem confere toda hora (a atualização): só o começo do texto
+function temPercursoVivo(agora) {
+  try {
+    const t = localStorage.getItem(PERCURSO_VIVO_CHAVE);
+    const m = t && /"inicio":(\d+)/.exec(t.slice(0, 200));
+    return !!m && (agora || Date.now()) - Number(m[1]) <= PERCURSO_VIVO_MAX_MS;
+  } catch (e) { return false; }
 }
 function apagarPercursoVivo() { try { localStorage.removeItem(PERCURSO_VIVO_CHAVE); } catch (e) { /* segue */ } }
 // FIM DO PERCURSO EM ANDAMENTO
@@ -47079,7 +47100,15 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   // que se perderia. Recarregou e a versão continuou a mesma (o GitHub Pages
   // ainda servindo a cópia velha), não tenta de novo por 10 min: fica a faixa.
   const [atualizandoSo, setAtualizandoSo] = useState(false);
-  const algoVivo = Object.keys(vivos).some((k) => vivos[k]);
+  // o conjunto muda fora do React: o evento redesenha o raiz
+  const [, setExTique] = useState(0);
+  useEffect(() => {
+    const f = () => setExTique((n) => n + 1);
+    window.addEventListener("treinolivre:exercicioAtivo", f);
+    return () => window.removeEventListener("treinolivre:exercicioAtivo", f);
+  }, []);
+  const algoVivo = Object.keys(vivos).some((k) => vivos[k]) || EXERCICIO_ATIVO.size > 0 || temPercursoVivo();
+  const emExercicio = !!sessao || algoVivo;
   const podeAtualizarSo = !!versaoNova && !sessao && !algoVivo && !modal && !resumoAnim
     && ["inicio", "exercicios", "fichas", "historico", "balance"].indexOf(aba) >= 0;
   useEffect(() => {
@@ -50001,7 +50030,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
 
       {/* Atualizar recarrega a página: no meio de uma prova, perdia a prova (relato
           do dono). A faixa espera ela acabar. */}
-      {versaoNova && !Object.keys(vivos).some((k) => vivos[k]) && (
+      {versaoNova && !(algoVivo && !sessao) && (
         <div role="status" style={{ position: "fixed", left: 12, right: 12, zIndex: 47,
           top: "calc(10px + env(safe-area-inset-top))" }}>
           <div style={{ background: "var(--card)", border: "1px solid #E1306C", borderRadius: 14,
@@ -50015,7 +50044,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
                   : "Esta é a " + VERSAO_APP + ". Disponível: " + versaoNova + "."}
               </div>
             </div>
-            {!atualizandoSo && <button onClick={atualizarApp}
+            {!atualizandoSo && !emExercicio && <button onClick={atualizarApp}
               style={{ background: GRAD, color: "#FFFFFF", border: "none", borderRadius: 10,
                 padding: "10px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}>
               Atualizar

@@ -5876,6 +5876,16 @@ publicado na mesma versão (Release), ao lado do `treino-livre.apk`.
   - **O app do celular** (`AtualizaSozinho.kt`, só na versão direta; na loja é um vazio): um `JobService` (`TrabalhoAtualizar`) confere a cada 3 h e ao abrir o app (no máximo 1×/h) o número do "latest" (o desvio `…/android-N/…`), baixa a versão nova em silêncio (`files/auto.apk`, uma vez por versão) e instala **só com a tela apagada e sem Jarvis do bolso, corrida ou instalador do relógio** (instalar fecha o app); senão tenta de novo em 15 min. No Android 12+ vai sem perguntar (`USER_ACTION_NOT_REQUIRED`: vale porque quem instalou a versão de antes foi o próprio app); quando o Android ainda pede (a primeira vez, ou app instalado pelo navegador), `StatusAutoAtualizar` põe a notificação "versão N pronta: toque para atualizar". Sem "instalar desta fonte", uma notificação por dia leva ao `AtualizarApp`.
   - **O relógio** segue o caminho de antes (`CelularAtualizado` → `talvezAtualizar`), agora **só com a tela do celular ligada** (a instalação do celular acontece de madrugada, e a tela de atualizar acenderia no pulso de quem dorme); a conferida de 3 em 3 h pergunta a versão do relógio com o celular em uso. Exige o relógio já pareado uma vez (o código de 6 números).
   - **Não validado num aparelho** (a instalação sem toque e o job de verdade).
+  - **Nunca no meio de um exercício** (2026-12-06d, regra do dono: "quem estiver
+    fazendo qualquer exercício não pode perder o progresso"). No site,
+    `EXERCICIO_ATIVO` (`marcarExercicioAtivo`; o `marcarCardioAtivo` entra nele, e a
+    aula guiada marca "aula") e `temPercursoVivo()` somam ao `algoVivo`: a
+    atualização sozinha espera, e durante o exercício a faixa não mostra o botão
+    Atualizar (no treino, diz que entra quando acabar). No Android,
+    `AtualizaSozinho.seguro` também barra com o `GpsService` ligado, com a aba à
+    vista, e com uso nas últimas 2 h (`SEM_USO_MS`; `Canal.marcarUso` a cada
+    aparecer/sumir da aba e na `AberturaActivity`). **Atividade nova com progresso
+    na tela entra no `marcarExercicioAtivo`.**
 - **Atualizar com um toque** (pedido do dono, 2026-11-13b: "a atualização é
   complicada demais para os usuários comuns; só cliques"). O caminho antigo
   (Instalar no relógio agora → Já pareei antes, com a Depuração por Wi-Fi

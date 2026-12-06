@@ -8433,6 +8433,31 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### O dia típico não pode colapsar (`TETO_TREINO_NO_DIA`, 2026-12-06n)
+
+Relato do dono, com o print: a média dos 7 dias em **3.297** kcal de gasto e o
+dia mostrando **"Movimento e treino 226"** — o que o relógio tinha medido até
+aquela hora. Era um defeito **introduzido na 12-06k**, e é o que fez o gasto
+dele cair de 2.845 para 2.704 (a 12-06k chegou ao celular entre os dois prints).
+
+- **A causa**: `mediasAtivas.semTreino` descontava, de cada dia, o treino
+  calculado pelo app (`kcalTreinosDoDia`) das calorias ativas medidas pelo
+  relógio. **São duas réguas diferentes**: 90 min de musculação a 5 MET com
+  107 kg dão 674 kcal na conta do app, e o relógio mediu 600 no dia inteiro.
+  `Math.max(0, 600 - 674)` = **0**. Quem treina longo todo dia zerava todos os
+  14 dias, a projeção do dia típico ia a zero, e `base = max(medido, 0)` virava
+  o medido puro.
+- **A correção**: `TETO_TREINO_NO_DIA` (0,6). O desconto de um dia nunca passa
+  de 60% das calorias ativas dele — o resto do dia (andar, trabalhar, as
+  tarefas) sempre existe, e atribuir todo o movimento ao treino é dizer que a
+  pessoa ficou deitada o resto do dia.
+- **A régua que fica**: nunca descontar uma conta do app de uma medida do
+  relógio sem teto. As duas não têm a mesma escala, e a subtração vai a zero
+  justamente em quem mais treina.
+- O teste reproduz o número do print: com 14 dias de 600 kcal ativas e 90 min
+  de musculação por dia, o código anterior devolvia **226** e o novo devolve
+  240 (40% de 600). Coberto em `teste-balance.js`.
+
 ### A leitura velha do relógio, e o dia que valia menos que a caminhada (`ativasDoDia`, `relFora`, 2026-12-06m)
 
 Relato do dono, com o print do detalhe do gasto: caminhou 4,43 km (57:57,

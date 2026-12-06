@@ -16,6 +16,41 @@
 
 ---
 
+## 2026-12-06n — O gasto do dia voltou ao lugar
+
+**Em uma frase:** quem treina longo todo dia estava vendo o gasto previsto
+desabar; a conta do "dia típico" tinha um furo, e foi fechado.
+
+**O que mudou**
+Para prever o seu dia, o app separa o que é **treino** do que é o **resto do
+dia** (andar, trabalhar, as tarefas) e soma o treino de hoje por cima. O
+problema: a conta do app para uma hora e meia de musculação costuma dar mais
+calorias do que o relógio mediu no dia inteiro — então o "resto do dia" dava
+**zero**, e o gasto previsto caía para o pouco que o relógio tinha medido até
+aquela hora. Num caso real: média de 3.297 kcal nos sete dias, e o dia
+mostrando **226** de movimento.
+
+Agora o treino nunca responde por mais de 60% do movimento de um dia. O resto
+do dia sempre conta — porque ele existe.
+
+**Por que importa para quem treina**
+A meta de calorias sai do gasto. Com o gasto para baixo, a meta ficava apertada
+demais e o carboidrato era o primeiro a encolher.
+
+**Como usar**
+Nada a fazer. No Balance, toque no **gasto previsto do dia** e depois em
+**▾ detalhes** para ver as partes separadas.
+
+**Ideias de vídeo**
+- "De onde vem cada caloria que você gasta": repouso, movimento, digestão.
+- "Por que o seu gasto muda de um dia para o outro."
+
+**Não prometer**
+Calorias de exercício são estimativas, tanto no app quanto no relógio. O app
+não prescreve dieta nem treino.
+
+---
+
 ## 2026-12-06m — O Balance avisa quando o relógio ainda não contou o seu treino
 
 **Em uma frase:** se você caminhou e o número do gasto não mexeu, agora o app

@@ -105,6 +105,27 @@ teste("agregado maior que a atividade: fica o agregado", 900, B.ativasDoDia({ di
 // a mesma caminhada gravada pelo Samsung Health e pelo Google Fit conta uma vez
 const doisApps = { dias: [{ d: hj, kcal: 226 }], atividades: [cam2, Object.assign({}, cam2, { ini: cam2.ini + 60000, app: "fit" })] };
 teste("a mesma caminhada gravada por dois apps conta uma vez", 410, B.ativasDoDia(doisApps, hj));
+// O DIA TÍPICO NÃO PODE COLAPSAR (relato do dono, 2026-12-06, com o print:
+// média de 7 dias em 3.297 kcal de gasto e "Movimento e treino 226"). A conta
+// do app para 90 min de musculação (5 MET, 107 kg) dá 674 kcal; o relógio
+// mediu 600 naquele dia. Descontando o treino inteiro, cada dia zerava, a
+// projeção do dia típico ia a zero e o gasto de hoje caía para o que o relógio
+// tinha medido até aquela hora.
+(() => {
+  const dd = (n) => diaLocal(Date.now() - n * 864e5);
+  const dias = [{ d: hj, kcal: 226, passos: 6000 }], hist = [];
+  for (let i = 1; i <= 14; i++) {
+    dias.push({ d: dd(i), kcal: 600, passos: 9000 });
+    hist.push({ id: "t" + i, nome: "Treino", data: new Date(Date.now() - i * 864e5).toISOString(), duracaoMin: 90,
+      itens: [{ exercicioId: "supino-reto", series: [{ peso: 80, reps: 10 }] }] });
+  }
+  const cb = B.contasDoBalance({ nutricao: { perfil: { objetivo: "perder", ritmo: 0.6, sexo: "h", idade: 44, cm: 193, kg: 107, rotina: "sentado", inicio: 1 }, dias: {} },
+    historico: hist, exPorId: () => null, saude: { em: Date.now(), dias: dias, peso: [], atividades: [] },
+    pesoCorporal: 107, medidas: [], corredor: {}, preparo: false, sessao: null });
+  const hojeC = cb.dias[cb.dias.length - 1];
+  // 40% de 600 = 240 por dia, em vez de zero
+  teste("o dia típico não colapsa com treino longo todo dia", 240, hojeC.gasto.atividade);
+})();
 // a caminhada que veio do relógio: vale o gasto ativo que ele mediu, uma vez só (2026-12-06j)
 const histRel = hist.concat([{ id: "hc-1", relogio: { kcal: 312 }, data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "rua-caminhada", segundos: "3600", km: "5.2" }] }] }]);
 teste("a atividade do relógio entra no gasto do dia pelo que ele mediu", [420 + 312, 120], [B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).kcal, B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).min]);

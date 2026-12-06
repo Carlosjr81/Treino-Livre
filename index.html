@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06m";
+const VERSAO_APP = "2026-12-06n";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5168,6 +5168,7 @@ const KCAL_POR_KG = 7700;
 const MET_CAMINHADA_RAPIDA = 4.3;   // 5,5 km/h (Compendium, 17200)
 const MET_CORRIDA_LEVE = 8.3;       // 8 km/h (Compendium, 12030)
 const MET_MUSCULACAO = 5.0;
+const TETO_TREINO_NO_DIA = 0.6;   // o treino nunca é todo o movimento de um dia
 const MIN_POR_SERIE = 3;          // sem duração gravada, o tempo de uma série com descanso         // treino de força com pouco descanso
 const ROTINAS_BALANCE = [
   { id: "sentado", nome: "Sentado quase o dia todo", fator: 1.2 },
@@ -6146,7 +6147,14 @@ function contasDoBalance(o) {
     const l = ((saude && saude.dias) || []).filter((d) => d.d !== hoje && d.kcal > 0).slice(-14);
     if (l.length < 3) return { media: 0, semTreino: 0 };
     const soma = l.reduce((a, d) => a + d.kcal, 0);
-    const somaSem = l.reduce((a, d) => a + Math.max(0, d.kcal - kcalTreinosDoDia(historico, d.d, kg || 75, exPorId).kcal), 0);
+    // O TETO DO DESCONTO (relato do dono, 2026-12-06): o treino nunca responde
+    // por TODO o movimento de um dia — andar, trabalhar e as tarefas sempre
+    // entram. E a conta do app (5 MET na musculação) costuma passar do que o
+    // relógio mediu: sem teto, cada dia de treino longo zerava, a projeção do
+    // dia típico ia a zero e o gasto de hoje desabava para o que o relógio tinha
+    // medido até aquela hora (226 kcal num dia com média de 3.297).
+    const somaSem = l.reduce((a, d) => a + Math.max(d.kcal * (1 - TETO_TREINO_NO_DIA),
+      d.kcal - kcalTreinosDoDia(historico, d.d, kg || 75, exPorId).kcal), 0);
     return { media: Math.round(soma / l.length), semTreino: Math.round(somaSem / l.length) };
   })();
   const mediaAtivas = mediasAtivas.media;

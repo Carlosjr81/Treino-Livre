@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06k";
+const VERSAO_APP = "2026-12-06l";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -3886,8 +3886,11 @@ function medirCardio(s, pesoKg, perfil) {
     const v = (vel * 1000) / 60, i = incl / 100;
     corre = vel >= 7 || ((p === "corrida" || p === "rua-corrida") && vel >= 6);
     if (vel > 0) met = (corre ? 0.2 * v + 0.9 * v * i + 3.5 : 0.1 * v + 1.8 * v * i + 3.5) / 3.5;
-    else if (p === "rua-caminhada" || p === "rua-corrida") { met = p === "rua-corrida" ? 9.8 : 3.5; estimado = true; }
-    else met = 1;
+    // Sem velocidade e sem distância, vale a média do Compendium, como em todo
+    // o resto (bicicleta, remo, escada...). A esteira era a ÚNICA que caía em
+    // MET 1 — gente parada — e aí meia hora de caminhada ou o ▶ de uma série
+    // sem o painel preenchido somavam **zero** no gasto do dia (2026-12-06).
+    else { met = (p === "corrida" || p === "rua-corrida") ? 9.8 : 3.5; estimado = true; }
   } else if (p === "trilha") {
     met = 6.0;
     if (km && min) vel = km / (min / 60);
@@ -5164,7 +5167,8 @@ function diaLocal(ms) {
 const KCAL_POR_KG = 7700;
 const MET_CAMINHADA_RAPIDA = 4.3;   // 5,5 km/h (Compendium, 17200)
 const MET_CORRIDA_LEVE = 8.3;       // 8 km/h (Compendium, 12030)
-const MET_MUSCULACAO = 5.0;         // treino de força com pouco descanso
+const MET_MUSCULACAO = 5.0;
+const MIN_POR_SERIE = 3;          // sem duração gravada, o tempo de uma série com descanso         // treino de força com pouco descanso
 const ROTINAS_BALANCE = [
   { id: "sentado", nome: "Sentado quase o dia todo", fator: 1.2 },
   { id: "pe", nome: "Em pé ou andando parte do dia", fator: 1.35 },
@@ -5281,7 +5285,15 @@ function kcalTreinosDoDia(historico, dia, kg, exPorId) {
         k += Math.max(0, m.kcal - (m.min * kg * 3.5) / 200);
       });
     });
-    const dur = Math.min(300, numB(h.duracaoMin));
+    // sem duração (o histórico que veio de outro app, que nem sempre traz a
+    // coluna), os minutos de força saem das séries: ~3 min cada, com execução
+    // e descanso. Sem isso o treino importado somava zero no gasto do dia.
+    let dur = Math.min(300, numB(h.duracaoMin));
+    if (!dur) {
+      let n = 0;
+      (h.itens || []).forEach((it) => (it.series || []).forEach((s) => { if (serieConta(s) && !ehCardio(s)) n++; }));
+      dur = Math.min(180, Math.round(n * MIN_POR_SERIE));
+    }
     const forca = Math.max(0, dur - minCardio);
     k += ((MET_MUSCULACAO - 1) * 3.5 * kg / 200) * forca;
     min += dur;

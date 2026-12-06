@@ -48,6 +48,15 @@ teste("6,5 km/h na caminhada conta como caminhada", false, A.medirCardio({ segun
 teste("velocidade com virgula", 6.5, A.medirCardio({ segundos: "60", vel: "6,5" }).vel);
 teste("sem peso usa 75 kg", Math.round(cam.kcal), Math.round(A.medirCardio({ segundos: "1800", vel: "6", incl: "0" }, null, false).kcal));
 teste("ritmo de 9 km/h", "6:40 /km", A.fmtRitmo(60 / 9));
+// A ESTEIRA SEM O PAINEL PREENCHIDO (2026-12-06): o ▶ de uma série de tempo e
+// o Monster Run guiado gravam só os segundos. Era MET 1 (gente parada) e a
+// sessão inteira somava ZERO no gasto do dia; hoje vale a média do Compendium,
+// como já valia na rua, na bicicleta, no remo e na escada.
+const semP = A.medirCardio({ segundos: "1800", mod: "caminhada" }, 100);
+teste("esteira sem velocidade: a média da caminhada, marcada como estimada", [3.5, true], [semP.met, semP.estimado]);
+teste("esteira sem velocidade não conta como gente parada", true, semP.kcal > 100);
+teste("esteira em corrida sem velocidade: a média da corrida", 9.8, A.medirCardio({ segundos: "1800", mod: "corrida" }, 100).met);
+teste("com velocidade, a equação do ACSM continua mandando", false, A.medirCardio({ segundos: "1800", mod: "caminhada", vel: "6" }, 100).estimado);
 teste("texto da serie", "30 min a 6 km/h, 5% (3 km)", A.textoCardio({ segundos: "1800", vel: "6", incl: "5" }));
 
 console.log("--- o que e serie de esteira ---");

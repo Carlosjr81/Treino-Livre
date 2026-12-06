@@ -8433,6 +8433,44 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### Nenhum treino some do gasto (`medirCardio` sem painel, `MIN_POR_SERIE`, 2026-12-06l)
+
+Pedido do dono, depois da 12-06k: "faça essa mesma conferência com todos os
+tipos de exercício que pode somar no gasto calórico; veja qual mais não está
+sendo calculado". Um diagnóstico rodou o `kcalTreinosDoDia` de verdade sobre
+**um registro de cada formato que as telas gravam** (30 casos: musculação,
+isometria, esteira, esteira conectada, percurso na rua, bicicleta com e sem
+watts, elíptico, escada, remo, corda, natação, trilha, aula guiada, funcional
+livre, mini band, intervalado, desafio, Monster Run guiado e medido, o
+registro do relógio, aquecimento aeróbico, e cada um deles **sem o número do
+painel**). Dois davam **zero**:
+
+- **A esteira sem velocidade e sem distância** (`{ segundos, mod }`: o ▶ de uma
+  série de tempo com o painel em branco, e o Monster Run guiado na esteira).
+  Era a **única** modalidade sem média de reserva: `medirCardio` caía em
+  `met = 1` (gente parada), a conta "acima do repouso" dava 0 **e** os minutos
+  entravam no `minCardio`, então o ramo de força (5 MET) também não pegava
+  nada. Meia hora sumia inteira. Hoje vale a média do Compendium, igual à rua:
+  3,5 MET na caminhada e 9,8 na corrida, com `estimado: true`. Bicicleta,
+  remo, escada, corda, natação, elíptico, trilha e a rua já faziam isso.
+- **O treino importado de outro app sem a coluna de duração** (`duracaoMin: 0`,
+  o único caminho que grava zero: todas as telas põem piso de 1). Hoje, sem
+  duração, os minutos de força saem das séries (`MIN_POR_SERIE` = 3).
+
+**A régua que fica**: aeróbico sem o número do painel vale a média publicada da
+modalidade, nunca MET 1; e todo registro com série tem minutos. Ao criar uma
+modalidade nova em `medirCardio`, o ramo sem medida é obrigatório.
+
+**Os que subestimam, e ficaram como estão** (dito ao dono): a aula guiada, o
+funcional livre e o circuito de mini band gravam `{ segundos }` sem `mod`, ou
+`{ peso, reps }`, e caem no ramo de força a 5 MET — burpee e polichinelo são
+uns 8 MET. Corrigir pede um MET por exercício no catálogo. Não é zero, é
+conservador.
+
+Coberto por `teste-cardio.js` (a esteira sem painel, a corrida sem painel, e a
+equação do ACSM continuando a mandar quando há velocidade) e `teste-balance.js`
+(o treino importado sem duração).
+
 ### A caminhada tem de aparecer no gasto (`mediaSemTreino`, `medidoTreino`, 2026-12-06k)
 
 Relato do dono, com print do Balance: "depois da caminhada na rua, a barra do

@@ -16,6 +16,47 @@
 
 ---
 
+## 2026-12-06l — Nenhum treino some mais do gasto do dia
+
+**Em uma frase:** varremos todas as formas de treinar do app e achamos duas que
+somavam **zero** calorias no dia; agora todas contam.
+
+**O que mudou**
+- **A esteira sem o painel preenchido contava zero.** Quando você aperta o ▶ de
+  uma série de tempo e não digita a velocidade — ou quando o Monster, Run! conduz
+  a corrida sem medir nada —, o app só tinha os minutos. Ele tratava isso como
+  gente parada, e a sessão inteira desaparecia do gasto do dia. Agora vale a
+  média da caminhada (ou da corrida), que é exatamente o que o app já fazia na
+  rua, na bicicleta, no remo e na escada. Meia hora de caminhada na esteira
+  passou de 0 para cerca de 130 calorias (numa pessoa de 100 kg).
+- **O histórico que veio de outro app também contava zero** quando a planilha do
+  Strong, do Hevy ou do FitNotes não trazia a coluna de duração. Agora o tempo
+  sai das próprias séries.
+- Conferimos uma a uma as 30 formas de treinar que o app registra — musculação,
+  prancha, esteira, rua, bicicleta, elíptico, escada, remo, corda, natação,
+  trilha, aula guiada, funcional, mini band, intervalado, desafio, Monster, Run!
+  e o que o relógio grava sozinho. Nenhuma soma zero.
+
+**Por que importa para quem treina**
+A meta de calorias do dia sai do gasto, e o carboidrato é a sobra dessa conta.
+Treino que não entra no gasto é espaço que você deixou de ter no prato — sem
+saber por quê.
+
+**Como usar**
+Nada a fazer. Abra o Balance e toque em **▾ detalhes** no número do gasto: ali
+aparece quanto veio do repouso, do dia a dia e do treino.
+
+**Ideias de vídeo**
+- "Você treinou e o app não contou? A gente foi atrás" — mostrar o ▶ da esteira
+  sem velocidade e o número do gasto mudando.
+- "Onde o seu carboidrato foi parar": explicar que a meta sai do gasto.
+
+**Não prometer**
+Nenhuma conta de caloria de exercício é exata — nem a do relógio, nem a do app.
+São estimativas das equações publicadas. O app não prescreve dieta nem treino.
+
+---
+
 ## 2026-12-06k — A caminhada volta a abrir espaço no carboidrato
 
 **Em uma frase:** quem caminha ou corre com o relógio no pulso agora vê a meta

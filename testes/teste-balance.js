@@ -87,6 +87,12 @@ const hist = [{ data: new Date().toISOString(), duracaoMin: 60, itens: [{ exerci
 const tr = B.kcalTreinosDoDia(hist, diaLocal(Date.now()), 80, () => ({ cardio: "corrida" }));
 // corrida: (8 − 1) MET × 3,5 × 80 / 200 × 20 min = 196; força: 4 × 3,5 × 80/200 × 40 min = 224
 teste("o treino: aeróbico e força acima do repouso", [420, 60], [tr.kcal, tr.min]);
+// O TREINO QUE VEIO DE OUTRO APP (2026-12-06): o CSV do Strong, do Hevy e do
+// FitNotes nem sempre traz a coluna de duração. Sem ela o treino somava zero
+// no gasto do dia; hoje os minutos saem das séries (~3 min cada).
+const semDur = [{ data: new Date().toISOString(), duracaoMin: 0, itens: [{ exercicioId: "x", series: [{ peso: 40, reps: 10 }, { peso: 40, reps: 10 }, { peso: 40, reps: 10 }, { peso: 40, reps: 10 }] }] }];
+const tsd = B.kcalTreinosDoDia(semDur, diaLocal(Date.now()), 80, () => null);
+teste("treino importado sem duração: 4 séries viram 12 min", [12, 67], [tsd.min, tsd.kcal]);
 // a caminhada que veio do relógio: vale o gasto ativo que ele mediu, uma vez só (2026-12-06j)
 const histRel = hist.concat([{ id: "hc-1", relogio: { kcal: 312 }, data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "rua-caminhada", segundos: "3600", km: "5.2" }] }] }]);
 teste("a atividade do relógio entra no gasto do dia pelo que ele mediu", [420 + 312, 120], [B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).kcal, B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).min]);

@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-12-05c — Telas mais limpas: o principal à vista, o resto quando você precisa
+
+**Em uma frase:** as telas ficaram mais limpas: cada uma mostra o que se faz todo dia,
+e as explicações e as opções extras aparecem quando você toca.
+
+**O que mudou:**
+- Início: o cartão do treino de hoje tem só o **Começar**; "Tenho menos tempo",
+  "Faltei um dia", "Treino extra", "Hoje é descanso" e "Não vou conseguir" ficaram
+  em **⋯ Mais opções**, e as outras fichas em **Outra ficha**. As boas-vindas viraram
+  três botões (Dite, Câmera conta, Sem internet) que explicam no toque. Instalar o app
+  e Apoiar viraram uma linha cada. Os jeitos de treinar mostram 4, com "Ver todos".
+- Fichas: um botão "Novo treino", e as outras formas de montar em "⋯". Em cada treino
+  e em cada ficha, o principal à vista (Abrir fichas, Treinar) e o resto (renomear,
+  duplicar, enviar, excluir, ordem, levar, ajustar ao tempo) em **⋯ Mais opções**. A
+  lista de exercícios aparece no ⓘ.
+- Balance: as missões mostram o resumo ("2 de 6 missões · 🔥 3 dias") e abrem no
+  toque; as janelas dos nutrientes mostram só as que importam agora; a água mostra o
+  número e o ritmo, com "Por quê" para o resto.
+- Ajustes e treino: textos longos viraram um ⓘ ao lado do título; um só botão em
+  destaque (o backup).
+
+**Por que importa para quem treina:** menos coisa para ler antes de começar. Quem
+chega pela primeira vez acha o Começar de cara, e quem quer saber mais toca no ⓘ.
+
+**Como usar:** toque no ⓘ ao lado de qualquer título para ver a explicação, e em
+"⋯ Mais opções" para as ações que não são do dia a dia. Nada foi tirado do app.
+
+**Ideias de vídeo:** "antes e depois" da tela inicial; "o app que mostra só o que
+você precisa"; um toque no ⓘ explicando o descanso pela ciência.
+
+**Não prometer:** nenhuma função nova nesta versão; é a mesma coisa, mais organizada.
+
+---
+
 ## 2026-12-05b — Primeira vez no app: cada um com o seu passo a passo (aluno, treinador, nutricionista e academia)
 
 **Em uma frase:** ao abrir o app, ele pergunta como você vai usar (treino sozinho,

@@ -7579,6 +7579,37 @@ dois blocos puros ficam no bloco do plano de ajuste (cobertos por
   Ajustado pela ciência · semana N de 5", e o interruptor da lista diz o que
   muda por semana, por treino e por ciclo.
 
+## Telas limpas: o principal à vista, o resto no toque (`Info`, `Revelar`, `LinhaCompacta`, 2026-12-05c)
+
+Pedido do dono: "as telas ainda estão muito poluídas; deixe tudo mais clean, e
+quando precisar de informação ela deve aparecer de forma inteligente; otimize todo
+o sistema assim". Três moldes, logo depois do `BemVindo`, que **toda tela nova
+usa**:
+
+- **`Info({ rotulo, children })`**: o título à vista e um ⓘ; a explicação abre ali
+  mesmo no toque (`.fade-in`). Texto explicativo de mais de uma linha não fica
+  solto na tela: vai num `Info`.
+- **`Revelar({ rotulo, rotuloAberto, children })`**: o "⋯ Mais opções" discreto que
+  abre um grupo de ações. Ação que não é do dia a dia (renomear, duplicar, enviar,
+  excluir, juntar, extra, ajustar ao tempo) mora atrás dele.
+- **`LinhaCompacta({ icone, titulo, diz, acao, onAcao, href, onFechar })`**: um
+  convite numa linha, no lugar de um cartão com botão em degradê (instalar, apoiar).
+- `AvisoSaude mini`: uma linha ("não substitui o médico nem o profissional de
+  Educação Física. Ler ›") que abre o aviso inteiro; só onde o cartão está desligado.
+
+Onde foi aplicado: Início (Começar + "Outra ficha" + "⋯ Mais opções"; `BemVindo`
+em três pílulas; instalar, apoio e app Android numa linha; 4 jeitos e "Ver todos";
+"O que treinar hoje" com ⓘ; saiu o rodapé tracejado), Fichas (um "Novo treino" e
+"⋯ Outras formas de montar"; o treino adaptado lá dentro, ou à vista com registros;
+fichas e treinos com o principal à vista e o resto em ⋯; ajuste automático e ênfase
+desligados numa linha com ⓘ), Balance (missões no resumo, janelas só as de agora e
+"Ver as N janelas" com os avisos e os mitos, água com "Por quê", "Hoje tem treino?"
+com ⓘ), Ajustes (descanso, Jarvis, aparelhos, backup e "Vim de outro app" com ⓘ;
+um só botão em degradê, o backup) e o treino (descanso com ⓘ, a ordem num link, o
+aquecimento com ⓘ). **Nenhuma função saiu**: tudo continua a um toque.
+Cuidado: `font: "inherit"` num estilo apaga o `fontWeight` e o `fontSize` que vêm
+antes; nos moldes novos use `fontFamily: "inherit"`. **Não validado num celular.**
+
 ## Como você vai usar e o passo a passo (`PERFIS_USO`, `passosDoPerfil`, `ComeceAqui`, 2026-12-05b)
 
 Pedido do dono: "teremos usuários novos que são instrutores, alunos, donos de

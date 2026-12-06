@@ -146,6 +146,9 @@
   button { transition: transform .12s ease, filter .12s ease, background-color .15s ease, border-color .15s ease; }
   button:active:not(:disabled) { transform: translateY(1px) scale(.97); filter: brightness(1.08); }
   @media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.1); } }
+  @keyframes abreSuave { 0% { opacity: 0; transform: translateY(-4px); } 100% { opacity: 1; transform: none; } }
+  .fade-in { animation: abreSuave .22s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
   @keyframes cardEntra { 0% { opacity: 0; transform: translateY(10px) scale(.985); } 100% { opacity: 1; transform: none; } }
   @keyframes btnBrilho { 0%, 70% { background-position: 160% 0, 0 0; } 100% { background-position: -60% 0, 0 0; } }
   @media (prefers-reduced-motion: reduce) { :root { --anim-card: none; --anim-brilho: none; } }
@@ -3062,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-05b";
+const VERSAO_APP = "2026-12-05c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -17981,9 +17984,10 @@ function OQueTreinarHoje({ historico, exPorId, onAbrirGrupo }) {
   const selo = (estado) => (estado === "pronto" ? "Pronto" : estado === "quase" ? "Quase" : "Descansando");
   return (
     <div style={S.card}>
-      <div style={S.label}>O que treinar hoje</div>
-      <div style={{ fontSize: 12, color: "var(--cinza)", margin: "6px 0 12px", lineHeight: 1.5 }}>
-        Quanto tempo faz desde a última vez que você treinou cada grupo.
+      <div style={{ margin: "0 0 10px" }}>
+        <Info rotulo={<span style={S.label}>O que treinar hoje</span>}>
+          Quanto tempo faz desde a última vez que você treinou cada grupo. Toque num grupo para ver os exercícios.
+        </Info>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {lista.map((r) => (
@@ -19169,8 +19173,15 @@ function falarLongo(texto, cfg, aoTerminar, aoParte) {
 
 // O aviso de saúde na tela (ver AVISO_SAUDE). Curto, com o completo a um
 // toque; ou completo de saída (Ajustes).
-function AvisoSaude({ completo }) {
+function AvisoSaude({ completo, mini }) {
   const [aberto, setAberto] = useState(!!completo);
+  // mini (2026-12-05c): uma linha só, que abre o aviso inteiro no toque
+  if (mini && !aberto) return (
+    <button role="note" onClick={() => setAberto(true)}
+      style={{ display: "block", background: "none", border: "none", padding: "10px 0 0", color: "var(--cinza)", fontSize: 11.5, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+      ⚕️ <b>Aviso de saúde</b>: sugestão automática; não substitui o médico nem o profissional de Educação Física. <span style={{ color: "var(--marca)", fontWeight: 700 }}>Ler ›</span>
+    </button>
+  );
   return (
     <div role="note" style={{ border: "1px solid var(--borda2)", borderRadius: 12, padding: "10px 12px", marginTop: 12, fontSize: 11.5, lineHeight: 1.55, color: "var(--cinza)" }}>
       <b style={{ color: "var(--texto)" }}>⚕️ Aviso de saúde.</b>{" "}
@@ -19712,22 +19723,25 @@ function CartaoAppAndroid({ onDepois }) {
   );
   return (
     <div style={{ ...S.card, borderColor: "#E1306C99" }}>
-      <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 4 }}>📲 Baixe o app Android do Treino Livre</div>
-      <div style={{ fontSize: 13, color: "var(--cinza)", marginBottom: 10 }}>Com os mesmos treinos — e com o que o navegador não alcança:</div>
-      <div style={{ fontSize: 14, lineHeight: 1.7, marginBottom: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+        <span aria-hidden="true" style={{ fontSize: 22 }}>📲</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 800, fontSize: 14.5 }}>Baixe o app Android</div>
+          <div style={{ fontSize: 12, color: "var(--cinza)" }}>os mesmos treinos, com relógio e Samsung Health</div>
+        </div>
+        <a href={LINK_APK} style={{ flexShrink: 0, padding: "8px 12px", borderRadius: 10, border: "1px solid var(--marca)", color: "var(--marca)", fontWeight: 800, fontSize: 13, textDecoration: "none" }}>Baixar</a>
+        {onDepois && <button onClick={onDepois} aria-label="Agora não" style={{ flexShrink: 0, width: 28, height: 28, border: "none", background: "transparent", color: "var(--cinza)", fontSize: 14, cursor: "pointer" }}>✕</button>}
+      </div>
+      <div style={{ marginTop: 8 }}><Info rotulo={<span style={{ fontSize: 12.5, color: "var(--cinza)", fontWeight: 700 }}>O que muda com o app</span>}>
+      <div style={{ fontSize: 13, lineHeight: 1.7, marginBottom: 8, color: "var(--texto)" }}>
         <div>⌚ <b>Relógio, anel e Samsung Health</b>: passos, sono e batimento no app</div>
         <div>❤ O batimento do relógio entra em <b>cada treino</b></div>
         <div>👓 Contar a série com os <b>óculos Ray-Ban Meta</b></div>
         <div>📱 Abre direto do ícone, em tela cheia</div>
       </div>
-      <a href={LINK_APK} style={{ ...S.btnGhost, display: "block", boxSizing: "border-box", textAlign: "center", textDecoration: "none", color: "var(--marca)", borderColor: "var(--marca)", fontWeight: 800 }}>⬇ Baixar o app Android</a>
-      <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginTop: 8 }}>
-        Seus treinos vão junto: o app usa o mesmo Chrome. Abra o arquivo baixado e permita instalar; se o Play Protect avisar, toque em <b>Mais detalhes → Instalar mesmo assim</b>.
-      </div>
-      <div style={{ display: "flex", gap: 16, marginTop: 10, flexWrap: "wrap" }}>
+        Seus treinos vão junto: o app usa o mesmo Chrome. Abra o arquivo baixado e permita instalar; se o Play Protect avisar, toque em <b>Mais detalhes → Instalar mesmo assim</b>.{" "}
         <button style={link} onClick={() => abrirGuia("app")}>Passo a passo ›</button>
-        {onDepois && <button style={{ ...link, color: "var(--cinza)" }} onClick={onDepois}>Agora não</button>}
-      </div>
+      </Info></div>
     </div>
   );
 }
@@ -19741,6 +19755,8 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
   const temFichas = treinos.length > 0;
   const hoje = useMemo(() => fichaDeHoje(programas, treinos, historico), [programas, treinos, historico]);
   const [verTodas, setVerTodas] = useState(false);
+  const [maisOps, setMaisOps] = useState(false);
+  const [todosJeitos, setTodosJeitos] = useState(false);
   const [escolhaEsteira, setEscolhaEsteira] = useState(false);
   const novato = !historico.length;
   // Os outros jeitos de treinar, lado a lado: cada um com uma linha dizendo para
@@ -19783,14 +19799,8 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
   // No Android, o app de verdade é o APK: o cartão de "instalar na tela inicial"
   // (o atalho do Chrome) daria um segundo ícone igual sem o que importa
   const cartaoInstalar = !instalado && !androidNoNavegador && (
-    <div style={{ ...S.card, borderColor: "#E1306C44" }}>
-      <div style={S.label}>📲 Instalar na tela inicial</div>
-      <div style={{ fontSize: 14, lineHeight: 1.6, margin: "8px 0 12px", color: "var(--cinza)" }}>
-        Abre em tela cheia, direto do ícone, e funciona na academia mesmo sem internet.
-        Seus treinos também ficam mais seguros do que numa aba perdida.
-      </div>
-      <button style={S.btn} onClick={onInstalar}>Baixar o app</button>
-    </div>
+    <LinhaCompacta icone="📲" titulo="Instale o app na tela inicial" diz="abre em tela cheia e funciona sem internet"
+      acao="Instalar" onAcao={onInstalar} />
   );
   return (
     <div style={{ padding: "0 18px" }}>
@@ -19848,47 +19858,67 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
               const sm = pr && pr.meso && pr.meso.inicio ? semanaDoMeso(pr.meso, Date.now()) : null;
               if (!sm) return null;
               return (
-                <div style={{ fontSize: 12.5, lineHeight: 1.5, border: "1px solid var(--ok)", borderRadius: 10, padding: "7px 10px", marginBottom: 10 }}>
-                  <b>🔁 Ajustado pela ciência</b> · semana {sm.semana} de {MESOCICLO.length} ({MESOCICLO[sm.semana - 1].nome}).{" "}
-                  <span style={{ color: "var(--cinza)" }}>{pr.autoAjuste ? "As séries, a carga e o volume se ajustam sozinhos pelo seu histórico." : "As séries mudam pelo ciclo. Ligue o ajuste automático em Fichas para o volume seguir o seu histórico."}</span>
+                <div style={{ marginBottom: 10 }}>
+                  <Info rotulo={<span style={{ color: "var(--ok)", fontWeight: 700 }}>🔁 Ajustado pela ciência · semana {sm.semana} de {MESOCICLO.length}</span>}>
+                    {MESOCICLO[sm.semana - 1].nome}. {pr.autoAjuste ? "As séries, a carga e o volume se ajustam sozinhos pelo seu histórico." : "As séries mudam pelo ciclo. Ligue o ajuste automático em Fichas para o volume seguir o seu histórico."}
+                  </Info>
                 </div>
               );
             })()}
             <button style={{ ...S.btn, fontSize: 17, padding: "16px 12px" }} onClick={() => onTreinar(hoje.ficha)}><ComIcone nome="play" tamanho={18}>Começar este treino</ComIcone></button>
-            {onAjustarTempo && hoje.ficha.itens.length > 1 && (
-              <button style={{ ...S.btnGhost, marginTop: 8, fontWeight: 700 }} onClick={() => onAjustarTempo(hoje.ficha)}>⏱ Tenho menos tempo hoje: ajustar ao meu tempo</button>
-            )}
-            {onJuntar && treinos.filter((t) => t.itens && t.itens.length).length > 1 && (
-              <button style={{ ...S.btnGhost, marginTop: 8, fontWeight: 700 }} onClick={() => onJuntar(hoje.ficha)}>🔗 Faltei um dia: juntar com outro treino</button>
-            )}
-            {onExtra && historico.length > 0 && (
-              <button style={{ ...S.btnGhost, marginTop: 8, fontWeight: 700 }} onClick={onExtra}>➕ Já treinei tudo: fazer um treino extra</button>
-            )}
-            {onSemTreino && !treinouHoje && (semTreinoHoje ? (
+            {(() => {
+              // Pedido do dono (2026-12-05c): "telas muito poluídas". O que se faz
+              // todo dia é Começar; o resto fica a um toque, em "Mais opções".
+              const ops = [
+                onAjustarTempo && hoje.ficha.itens.length > 1 && ["⏱", "Tenho menos tempo hoje", () => onAjustarTempo(hoje.ficha)],
+                onJuntar && treinos.filter((t) => t.itens && t.itens.length).length > 1 && ["🔗", "Faltei um dia: juntar treinos", () => onJuntar(hoje.ficha)],
+                onExtra && historico.length > 0 && ["➕", "Já treinei tudo: treino extra", onExtra],
+                onSemTreino && !treinouHoje && !semTreinoHoje && ["\u{1F6CC}", "Hoje é descanso", () => onSemTreino("descanso")],
+                onSemTreino && !treinouHoje && !semTreinoHoje && ["\u{1F615}", "Não vou conseguir treinar hoje", () => onSemTreino("faltei")],
+              ].filter(Boolean);
+              const mini = { flex: 1, background: "none", border: "none", padding: "10px 4px 2px", color: "var(--cinza)", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
+              return (
+                <React.Fragment>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {treinos.length > 1 && (
+                      <button style={{ ...mini, color: verTodas ? "var(--marca)" : mini.color }} onClick={() => { setVerTodas((v) => !v); setMaisOps(false); }} aria-expanded={verTodas}>
+                        {verTodas ? "▴ Outra ficha" : "▾ Outra ficha (" + (treinos.length - 1) + ")"}
+                      </button>
+                    )}
+                    {ops.length > 0 && (
+                      <button style={{ ...mini, color: maisOps ? "var(--marca)" : mini.color }} onClick={() => { setMaisOps((v) => !v); setVerTodas(false); }} aria-expanded={maisOps}>
+                        {maisOps ? "▴ Menos opções" : "⋯ Mais opções"}
+                      </button>
+                    )}
+                  </div>
+                  {maisOps && (
+                    <div style={{ marginTop: 8, display: "grid", gap: 6 }}>
+                      {ops.map((o) => (
+                        <button key={o[1]} onClick={() => { setMaisOps(false); o[2](); }}
+                          style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700, fontSize: 14, padding: "11px 12px" }}>
+                          <span aria-hidden="true" style={{ marginRight: 8 }}>{o[0]}</span>{o[1]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </React.Fragment>
+              );
+            })()}
+            {onSemTreino && !treinouHoje && semTreinoHoje && (
               <div style={{ border: "1px solid var(--borda2)", borderRadius: 12, padding: "9px 11px", marginTop: 10, fontSize: 13, lineHeight: 1.5 }}>
                 <b>{semTreinoHoje === "descanso" ? "\u{1F6CC} Hoje é dia de descanso." : "\u{1F615} Hoje ficou sem o treino."}</b>{" "}
                 O dia é avaliado pela dieta, pela água e pelo sono.{" "}
                 <button onClick={onVerDia} style={{ background: "none", border: "none", padding: 0, color: "var(--marca)", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Ver o dia ›</button>{" "}
                 <button onClick={() => onSemTreino(null)} style={{ background: "none", border: "none", padding: 0, color: "var(--cinza)", fontSize: 12.5, cursor: "pointer", textDecoration: "underline" }}>vou treinar</button>
               </div>
-            ) : (
-              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                <button style={{ ...S.btnGhost, flex: 1, fontWeight: 700, fontSize: 13, padding: "10px 6px" }} onClick={() => onSemTreino("descanso")}>{"\u{1F6CC}"} Hoje é descanso</button>
-                <button style={{ ...S.btnGhost, flex: 1, fontWeight: 700, fontSize: 13, padding: "10px 6px" }} onClick={() => onSemTreino("faltei")}>{"\u{1F615}"} Não vou conseguir</button>
-              </div>
-            ))}
-            {novato && (
-              <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 10, lineHeight: 1.5 }}>
-                Um treino de iniciante, pronto para usar. Quer outro objetivo ou mais dias?{" "}
-                <button onClick={onAssistente} style={{ background: "none", border: "none", padding: 0, color: "#E1306C", fontWeight: 700, fontSize: 12.5, cursor: "pointer", textDecoration: "underline" }}>
-                  Monte o seu
-                </button>{" "}— são 3 perguntas.
-              </div>
             )}
-            {treinos.length > 1 && (
-              <button style={{ ...S.btnGhost, marginTop: 10, fontWeight: 700 }} onClick={() => setVerTodas((v) => !v)} aria-expanded={verTodas}>
-                {verTodas ? "▴ Esconder as outras fichas" : "▾ Escolher outra ficha (" + (treinos.length - 1) + ")"}
-              </button>
+            {novato && (
+              <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 8, lineHeight: 1.5, textAlign: "center" }}>
+                Treino de iniciante, pronto para usar.{" "}
+                <button onClick={onAssistente} style={{ background: "none", border: "none", padding: 0, color: "var(--marca)", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
+                  Outro objetivo? Monte o seu ›
+                </button>
+              </div>
             )}
             {verTodas && programas.map((p) => {
               const fichas = treinos.filter((t) => t.programaId === p.id && t !== hoje.ficha);
@@ -19926,7 +19956,7 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
       <div style={S.card}>
         <div style={S.label}>Outros jeitos de treinar</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
-          {jeitos.map((j) => (
+          {(todosJeitos || escolhaEsteira ? jeitos : jeitos.slice(0, 4)).map((j) => (
             <button key={j.nome} onClick={j.onClick}
               aria-expanded={j.ativo === undefined ? undefined : !!j.ativo}
               style={{ gridColumn: j.largo ? "1 / 3" : "auto", textAlign: "left", padding: "11px 12px", borderRadius: 12, cursor: "pointer",
@@ -19938,6 +19968,12 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
             </button>
           ))}
         </div>
+        {jeitos.length > 4 && !escolhaEsteira && (
+          <button onClick={() => setTodosJeitos((v) => !v)} aria-expanded={todosJeitos}
+            style={{ display: "block", width: "100%", background: "none", border: "none", padding: "10px 0 0", color: "var(--marca)", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+            {todosJeitos ? "▴ Mostrar menos" : "▾ Ver todos (" + jeitos.length + ")"}
+          </button>
+        )}
         {escolhaEsteira && onEsteira && (
           <div style={{ marginTop: 10, padding: 12, borderRadius: 12, border: "1px solid #4C9BE866", background: "#4C9BE80D" }}>
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Na esteira</div>
@@ -20007,12 +20043,6 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
         </div>
       )}
 
-      {!historico.length && (
-        <div style={{ ...S.card, borderStyle: "dashed", textAlign: "center", color: "var(--cinza)", fontSize: 14, lineHeight: 1.6 }}>
-          Depois do primeiro treino, aparecem aqui seu nível, sua sequência e o que já dá para
-          treinar hoje. Tudo fica guardado só no seu aparelho.
-        </div>
-      )}
     </div>
   );
 }
@@ -20056,37 +20086,83 @@ function DicaInicial({ icone, titulo, texto, acoes, onFechar }) {
 // ela parece uma agenda. As três linhas aqui são as três coisas que fazem
 // alguém ficar.
 function BemVindo({ onAssistente, onFuncional, onEscolaVoz }) {
-  const linha = (icone, titulo, texto) => (
-    <div style={{ display: "flex", gap: 11, alignItems: "flex-start", marginBottom: 11 }}>
-      <span aria-hidden="true" style={{ fontSize: 19, lineHeight: 1.2, width: 24, flexShrink: 0 }}>{icone}</span>
-      <div style={{ fontSize: 13.5, lineHeight: 1.55 }}>
-        <b>{titulo}</b> <span style={{ color: "var(--cinza)" }}>{texto}</span>
-      </div>
-    </div>
-  );
+  // Enxuto (2026-12-05c): três pílulas, e a explicação só da que for tocada.
+  const [aberta, setAberta] = useState("");
+  const itens = [
+    ["voz", "🎤", "Dite", "Diga “Jarvis, anote 80 por 10” e a série está registrada, sem tocar no celular.", "Testar a voz", onEscolaVoz],
+    ["cam", "👁", "Câmera conta", "Apoie o celular: a câmera conta as repetições em voz alta e registra a série sozinha.", null, null],
+    ["off", "📶", "Sem internet", "Funciona na academia sem sinal. Os seus treinos ficam no seu aparelho, sem anúncio.", null, null],
+  ];
+  const it = itens.find((x) => x[0] === aberta);
   return (
     <div style={{ ...S.card, borderColor: "#E1306C55" }}>
-      <div style={{ ...S.label, color: "#E1306C" }}>👋 Primeira vez por aqui</div>
-      <div style={{ fontSize: 17, fontWeight: 800, margin: "8px 0 12px", lineHeight: 1.35 }}>
-        Anotar o treino sem parar o treino
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+        <div style={{ fontSize: 15.5, fontWeight: 800 }}>👋 Primeira vez por aqui?</div>
+        <button onClick={() => abrirAjuda("comecar")}
+          style={{ background: "none", border: "none", padding: 0, color: "var(--marca)", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>Guia rápido ›</button>
       </div>
-      {linha("🎤", "Dite em vez de digitar.", "“Jarvis, anote 80 por 10” e a série está registrada.")}
-      {linha("👁", "Ou deixe a câmera contar.", "Ela conta em voz alta, corrige a forma e registra sozinha.")}
-      {linha("📶", "Funciona sem internet.", "Os seus treinos ficam no seu aparelho. Sem anúncio.")}
-      {linha("❓", "Ficou com dúvida?", "O ? no topo de qualquer tela tem o passo a passo de tudo e o que fazer quando algo não funciona.")}
-      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.6, margin: "4px 0 12px" }}>
-        O treino de hoje já está escolhido logo acima — é só tocar em Começar.
+      <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
+        {itens.map((x) => (
+          <button key={x[0]} onClick={() => setAberta((a) => (a === x[0] ? "" : x[0]))} aria-expanded={aberta === x[0]}
+            style={{ ...S.btnGhost, width: "auto", flex: 1, minWidth: 96, padding: "9px 8px", fontSize: 13, fontWeight: 700,
+              ...(aberta === x[0] ? { borderColor: "var(--marca)", color: "var(--marca)" } : {}) }}>
+            <span aria-hidden="true">{x[1]}</span> {x[2]}
+          </button>
+        ))}
       </div>
-      <button style={{ ...S.btnGhost, marginBottom: 8, color: "#E1306C", borderColor: "#E1306C66", fontWeight: 700 }}
-        onClick={onAssistente}>
-        🧭 Prefiro um treino montado para mim
+      {it && (
+        <div className="fade-in" style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.55, marginTop: 10 }}>
+          {it[3]}{it[4] && it[5] ? <React.Fragment>{" "}<button onClick={it[5]} style={{ background: "none", border: "none", padding: 0, color: "var(--marca)", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>{it[4]} ›</button></React.Fragment> : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------- MENOS NA TELA, MAIS QUANDO PRECISA (2026-12-05c) ----------------
+// Pedido do dono: "telas muito poluídas; a informação deve aparecer de forma
+// inteligente". Dois moldes para toda tela:
+//  - Info: o rótulo à vista e um ⓘ; a explicação abre ali mesmo, no toque.
+//  - LinhaCompacta: um convite numa linha (ícone, frase, botão pequeno, ✕),
+//    no lugar de um cartão inteiro com botão em degradê.
+function Info({ rotulo, children, aberto }) {
+  const [ver, setVer] = useState(!!aberto);
+  return (
+    <div>
+      <button onClick={() => setVer((v) => !v)} aria-expanded={ver}
+        style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", color: "var(--texto)", display: "inline-flex", alignItems: "center", gap: 6, textAlign: "left", fontSize: 13 }}>
+        {rotulo}
+        <span aria-label={ver ? "Esconder a explicação" : "O que é isto?"}
+          style={{ width: 17, height: 17, borderRadius: 9, border: "1px solid var(--borda2)", color: ver ? "var(--marca)" : "var(--cinza)", fontSize: 10.5, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontStyle: "normal" }}>{ver ? "✕" : "i"}</span>
       </button>
-      <button style={{ ...S.btnGhost, fontWeight: 700 }} onClick={onEscolaVoz}>
-        🎤 Quero testar os comandos de voz antes
+      {ver && <div className="fade-in" style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.55, marginTop: 6 }}>{children}</div>}
+    </div>
+  );
+}
+// Revelar: um botão discreto que abre um grupo de ações (o "⋯ Mais opções").
+function Revelar({ rotulo, rotuloAberto, children, alinhar }) {
+  const [ver, setVer] = useState(false);
+  return (
+    <React.Fragment>
+      <button onClick={() => setVer((v) => !v)} aria-expanded={ver}
+        style={{ display: "block", width: "100%", background: "none", border: "none", padding: "8px 0 2px", color: ver ? "var(--marca)" : "var(--cinza)", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit", textAlign: alinhar || "center" }}>
+        {ver ? (rotuloAberto || "▴ Menos opções") : (rotulo || "⋯ Mais opções")}
       </button>
-      <button style={{ ...S.btnGhost, marginTop: 8, fontWeight: 700 }} onClick={() => abrirAjuda("comecar")}>
-        ❓ Ver o guia rápido do app
-      </button>
+      {ver && <div className="fade-in" style={{ marginTop: 8 }}>{children}</div>}
+    </React.Fragment>
+  );
+}
+function LinhaCompacta({ icone, titulo, diz, acao, onAcao, href, onFechar }) {
+  const bt = { flexShrink: 0, padding: "8px 12px", borderRadius: 10, border: "1px solid var(--marca)", background: "transparent", color: "var(--marca)", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit", textDecoration: "none" };
+  return (
+    <div style={{ ...S.card, padding: "12px 14px", display: "flex", alignItems: "center", gap: 11 }}>
+      <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>{icone}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.3 }}>{titulo}</div>
+        {diz && <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.4, marginTop: 2 }}>{diz}</div>}
+      </div>
+      {acao && (href ? <a href={href} style={bt}>{acao}</a> : <button style={bt} onClick={onAcao}>{acao}</button>)}
+      {onFechar && <button onClick={onFechar} aria-label="Agora não" style={{ flexShrink: 0, width: 28, height: 28, border: "none", background: "transparent", color: "var(--cinza)", fontSize: 14, cursor: "pointer" }}>✕</button>}
     </div>
   );
 }
@@ -20410,13 +20486,12 @@ function ImportarDeOutroApp({ todos, historico, onAplicar, onDesfazer, onBaixarB
   return (
     <div style={S.card}>
       <div style={S.label}>Vim de outro app</div>
-      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.6, margin: "8px 0 12px" }}>
-        Já treinava com o <b>Strong</b>, o <b>Hevy</b>, o <b>FitNotes</b>, o <b>JEFIT</b> ou
-        anotava numa <b>planilha</b>? Exporte o CSV lá e traga para cá. Recorde, evolução
-        e sugestão de carga saem do histórico: você não perde nada ao trocar de app.
-      </div>
-      <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.55, margin: "0 0 12px" }}>
-        <b style={{ color: "var(--texto)" }}>O seu app não exporta?</b> Ficha no papel ou em print: Fichas › dentro de um treino › "Tenho a ficha no papel ou num print". Histórico em planilha: use a <b>planilha do Treino Livre</b> (uma linha por série), que qualquer academia ou treinador consegue gerar.
+      <div style={{ margin: "6px 0 12px" }}>
+        <Info rotulo={<span style={{ fontSize: 13, color: "var(--cinza)" }}>Strong, Hevy, FitNotes, JEFIT ou planilha</span>}>
+          Exporte o CSV lá e traga para cá. Recorde, evolução
+          e sugestão de carga saem do histórico: você não perde nada ao trocar de app.
+          <br /><b style={{ color: "var(--texto)" }}>O seu app não exporta?</b> Ficha no papel ou em print: Fichas › dentro de um treino › "Tenho a ficha no papel ou num print". Histórico em planilha: use a <b>planilha do Treino Livre</b> (uma linha por série), que qualquer academia ou treinador consegue gerar.
+        </Info>
       </div>
 
       <input ref={entradaRef} type="file" accept=".csv,text/csv,text/plain" style={{ display: "none" }}
@@ -20667,10 +20742,12 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
           </div>
           {(descansoModo || "ciencia") === "ciencia" ? (
             <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.55 }}>
+              <Info rotulo={<span style={{ fontSize: 12.5, color: "var(--cinza)" }}>Os tempos de cada tipo</span>}>
               Básicos pesados com barra <b style={{ color: "var(--texto)" }}>3:00</b> · vários músculos <b style={{ color: "var(--texto)" }}>2:00</b> ·
               isolados grandes <b style={{ color: "var(--texto)" }}>1:30</b> · braço e panturrilha <b style={{ color: "var(--texto)" }}>1:15</b> ·
               abdômen e prancha <b style={{ color: "var(--texto)" }}>1:00</b> · funcional <b style={{ color: "var(--texto)" }}>0:45</b>.
               {" "}O descanso que você escrever numa ficha vale mais.
+              </Info>
               <button onClick={() => setVerCiencia(!verCiencia)} aria-expanded={verCiencia}
                 style={{ display: "block", background: "none", border: "none", padding: 0, marginTop: 6, color: "var(--marca)", fontWeight: 700, font: "inherit", fontSize: 12.5, cursor: "pointer" }}>
                 {verCiencia ? "▴ Esconder" : "▾ Ver cada tipo e os estudos"}
@@ -20734,16 +20811,19 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
         <div style={S.label}>🎤 Jarvis — comandos por voz</div>
         {VOZ_OUVE ? (
           <React.Fragment>
-            <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.6, margin: "8px 0 12px" }}>
-              Diga <b>“Jarvis, anote 80 por 10”</b> e ele preenche a série, marca o ✓ e começa o
-              descanso. Treino inteiro sem tocar no celular.
+            <div style={{ margin: "8px 0 10px" }}>
+              <Info rotulo={<span style={{ fontSize: 13, color: "var(--cinza)" }}>Anote a série falando</span>}>
+                Diga <b>“Jarvis, anote 80 por 10”</b> e ele preenche a série, marca o ✓ e começa o
+                descanso. Treino inteiro sem tocar no celular.
+              </Info>
             </div>
-            <button style={{ ...(vozAtiva ? S.btnGhost : S.btn), marginBottom: 14 }} onClick={onAlternarVoz}>
+            <button style={{ ...S.btnGhost, marginBottom: 8, fontWeight: 800, ...(vozAtiva ? {} : { color: "var(--marca)", borderColor: "var(--marca)" }) }} onClick={onAlternarVoz}>
               {vozAtiva ? "⏹ Parar de ouvir" : "🎤 Ligar o Jarvis agora"}
             </button>
 
-            <button style={{ ...S.btnGhost, fontWeight: 700 }} onClick={() => setVozAberta((v) => !v)} aria-expanded={vozAberta}>
-              {vozAberta ? "▴ Esconder os ajustes da voz" : "⚙ Ajustes da voz (como ouve, voz, velocidade, barra) ▾"}
+            <button onClick={() => setVozAberta((v) => !v)} aria-expanded={vozAberta}
+              style={{ display: "block", width: "100%", background: "none", border: "none", padding: "4px 0 0", color: vozAberta ? "var(--marca)" : "var(--cinza)", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+              {vozAberta ? "▴ Esconder os ajustes da voz" : "⚙ Ajustes da voz ▾"}
             </button>
             {vozAberta && (
               <div style={{ marginTop: 16 }}>
@@ -20947,35 +21027,34 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
 
       <div id="aj-aparelhos" style={{ ...S.card, scrollMarginTop: 90 }}>
         <div style={S.label}>🔌 Conectar aparelhos</div>
-        <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.6, margin: "8px 0 12px" }}>
-          O passo a passo do app Android, relógio e anel, cinta, esteira, óculos Ray-Ban Meta e fone.
+        <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, margin: "6px 0 10px" }}>
+          Relógio, anel, cinta, esteira, óculos e fone.
         </div>
-        {EH_ANDROID && <button style={{ ...S.btn, marginBottom: 8 }} onClick={() => abrirInstalarRelogio()}>⌚ Instalar o app no relógio</button>}
-        <button style={S.btnGhost} onClick={() => abrirGuia(null)}>Ver o passo a passo</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          {EH_ANDROID && <button style={{ ...S.btnGhost, flex: 1, fontWeight: 700 }} onClick={() => abrirInstalarRelogio()}>⌚ Relógio</button>}
+          <button style={{ ...S.btnGhost, flex: 1, fontWeight: 700 }} onClick={() => abrirGuia(null)}>Passo a passo</button>
+        </div>
       </div>
 
       {EH_ANDROID && !NO_APP_ANDROID ? <CartaoAppAndroid /> : !instalado && (
-        <div style={{ ...S.card, borderColor: "#E1306C44" }}>
-          <div style={S.label}>📲 Instalar na tela inicial</div>
-          <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.6, margin: "8px 0 12px" }}>
-            Abre em tela cheia, direto do ícone, e funciona sem internet.
-          </div>
-          <button style={S.btn} onClick={onInstalar}>Baixar o app</button>
-        </div>
+        <LinhaCompacta icone="📲" titulo="Instale o app na tela inicial" diz="abre em tela cheia e funciona sem internet" acao="Instalar" onAcao={onInstalar} />
       )}
 
       <div id="aj-dados" style={{ ...S.card, scrollMarginTop: 90 }}>
         <div style={S.label}>💾 Seus dados (backup)</div>
-        <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.6, margin: "8px 0 12px" }}>
-          Seus treinos ficam salvos <b>somente neste aparelho</b>. Limpar os dados do site,
-          trocar de celular ou desinstalar sem backup apaga tudo — e não há como recuperar.
+        <div style={{ margin: "6px 0 10px" }}>
+          <Info rotulo={<span style={{ fontSize: 12.5, color: "var(--cinza)" }}>Seus treinos ficam <b style={{ color: "var(--texto)" }}>só neste aparelho</b></span>}>
+            Limpar os dados do site, trocar de celular ou desinstalar sem backup apaga tudo — e não há como recuperar.
+          </Info>
         </div>
-        <button style={{ ...S.btn, marginBottom: 8 }} onClick={onBaixarBackup}>⬇ Baixar backup (arquivo)</button>
+        <button style={{ ...S.btn, marginBottom: 2 }} onClick={onBaixarBackup}>⬇ Baixar backup (arquivo)</button>
+        <Revelar rotulo="⋯ Restaurar ou copiar">
         <div style={{ display: "flex", gap: 10 }}>
           <button style={{ ...S.btnGhost, flex: 1 }} onClick={onRestaurarArquivo}>⬆ Restaurar de arquivo</button>
           <button style={{ ...S.btnGhost, flex: 1 }} onClick={onExportar}>📋 Copiar texto</button>
         </div>
         <button style={{ ...S.btnGhost, marginTop: 8, fontSize: 13 }} onClick={onImportar}>Colar texto de backup</button>
+        </Revelar>
         <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 10, lineHeight: 1.5 }}>
           {ultimoBackup
             ? "Último backup: " + new Date(ultimoBackup).toLocaleDateString("pt-BR") + "."
@@ -22589,9 +22668,11 @@ function CartaoAutoAjuste({ prog, onLigar, onReanalisar, onDesfazer }) {
       <div style={S.label}>🔁 Ajuste automático pela ciência</div>
       {!ligado ? (
         <React.Fragment>
-          <div style={{ fontSize: 13, lineHeight: 1.55, margin: "6px 0 10px" }}>
-            Ligado, o app <b>reanalisa os seus treinos a cada 5 semanas</b> e reajusta as séries de cada músculo sozinho: completa o que está abaixo do mínimo,
-            <b> sobe</b> onde a carga parou, <b>tira</b> onde passou do limite ou onde a carga caiu, e deixa como está o que está funcionando. Você só treina.
+          <div style={{ margin: "6px 0 10px" }}>
+            <Info rotulo={<span style={{ fontSize: 13, color: "var(--cinza)" }}>Desligado · como funciona</span>}>
+              Ligado, o app <b>reanalisa os seus treinos a cada 5 semanas</b> e reajusta as séries de cada músculo sozinho: completa o que está abaixo do mínimo,
+              <b> sobe</b> onde a carga parou, <b>tira</b> onde passou do limite ou onde a carga caiu, e deixa como está o que está funcionando. Você só treina.
+            </Info>
           </div>
           <button style={{ ...S.btnGhost, width: "100%", fontWeight: 700, color: "var(--ok)", borderColor: "var(--ok)" }} onClick={() => onLigar(prog, true)}>
             Ligar o ajuste automático
@@ -22630,7 +22711,7 @@ function CartaoAutoAjuste({ prog, onLigar, onReanalisar, onDesfazer }) {
           </button>
         </React.Fragment>
       )}
-      <AvisoSaude />
+      <AvisoSaude mini={!ligado} />
     </div>
   );
 }
@@ -22648,9 +22729,11 @@ function CartaoEnfase({ prog, fichas, historico, exPorId, medidas, vezes, onAbri
     return (
       <div style={S.card}>
         <div style={S.label}>🎯 Ênfase em músculos</div>
-        <div style={{ fontSize: 13, lineHeight: 1.55, margin: "6px 0 10px" }}>
-          Quer desenvolver mais o <b>bíceps</b>, as <b>pernas</b> ou outro músculo? Escolha até {MAX_ENFASE}, e o app redesenha as suas fichas por {FASE_ENFASE_SEMANAS} semanas:
-          mais séries para eles em <b>2 ou 3 dias</b>, eles no <b>começo</b> de cada treino, e os outros na <b>manutenção</b>, para o treino não ficar mais longo.
+        <div style={{ margin: "6px 0 10px" }}>
+          <Info rotulo={<span style={{ fontSize: 13, color: "var(--cinza)" }}>Priorizar um músculo · como funciona</span>}>
+            Quer desenvolver mais o <b>bíceps</b>, as <b>pernas</b> ou outro músculo? Escolha até {MAX_ENFASE}, e o app redesenha as suas fichas por {FASE_ENFASE_SEMANAS} semanas:
+            mais séries para eles em <b>2 ou 3 dias</b>, eles no <b>começo</b> de cada treino, e os outros na <b>manutenção</b>, para o treino não ficar mais longo.
+          </Info>
         </div>
         <button style={{ ...S.btnGhost, width: "100%", fontWeight: 700 }} onClick={() => onAbrir(prog)}>🎯 Dar ênfase a um músculo</button>
         {desfaz && <button onClick={() => onDesfazer(prog)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, cursor: "pointer", marginTop: 8, padding: 0 }}>↩ Desfazer o fim da ênfase</button>}
@@ -22812,22 +22895,32 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
         {onAutoAjuste && fichas.length > 0 && <CartaoAutoAjuste prog={prog} onLigar={onAutoAjuste} onReanalisar={onReanalisar} onDesfazer={onDesfazerAjuste} />}
         {onEnfase && fichas.length > 0 && <CartaoEnfase prog={prog} fichas={fichas} historico={historico} exPorId={exPorId} medidas={medidas} vezes={vezesDe ? vezesDe(prog, fichas) : 1}
           onAbrir={onEnfase} onManter={onManterEnfase} onEquilibrio={onEquilibrio} onDesfazer={onDesfazerAjuste} />}
-        <button style={{ ...S.btn, marginBottom: onFichaPorFoto ? 8 : 14 }} onClick={() => onNovaFicha(prog.id)}><ComIcone nome="mais">Nova ficha neste treino</ComIcone></button>
-        {onFichaPorFoto && <button style={{ ...S.btnGhost, width: "100%", marginBottom: 14, fontWeight: 800 }} onClick={() => onFichaPorFoto(prog.id)}>📷 Tenho a ficha no papel ou num print</button>}
-        {onJuntar && fichas.filter((t) => t.itens.length).length > 1 && (
-          <button style={{ ...S.btnGhost, marginTop: -6, marginBottom: 14, fontWeight: 700 }} onClick={() => onJuntar(null)}>🔗 Faltei um dia: juntar fichas num treino só</button>
-        )}
-        {onExtra && fichas.filter((t) => t.itens.length).length > 0 && (
-          <button style={{ ...S.btnGhost, marginTop: -6, marginBottom: 14, fontWeight: 700 }} onClick={onExtra}>➕ Já treinei tudo: treino extra fora da ficha</button>
-        )}
+        <div style={{ marginBottom: 14 }}>
+          <button style={{ ...S.btnGhost, fontWeight: 800 }} onClick={() => onNovaFicha(prog.id)}><ComIcone nome="mais">Nova ficha neste treino</ComIcone></button>
+          {(onFichaPorFoto || onJuntar || onExtra) && (
+            <Revelar>
+              <div style={{ display: "grid", gap: 6 }}>
+                {onFichaPorFoto && <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700 }} onClick={() => onFichaPorFoto(prog.id)}>📷 Tenho a ficha no papel ou num print</button>}
+                {onJuntar && fichas.filter((t) => t.itens.length).length > 1 && (
+                  <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700 }} onClick={() => onJuntar(null)}>🔗 Faltei um dia: juntar fichas</button>
+                )}
+                {onExtra && fichas.filter((t) => t.itens.length).length > 0 && (
+                  <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700 }} onClick={onExtra}>➕ Já treinei tudo: treino extra</button>
+                )}
+              </div>
+            </Revelar>
+          )}
+        </div>
         {fichas.length === 0 && (
           <div style={{ ...S.card, textAlign: "center", color: "var(--cinza)" }}>
             Nenhuma ficha aqui ainda. Crie a primeira (ex.: Treino A - Peito).
           </div>
         )}
         {fichas.length > 1 && (
-          <div style={{ fontSize: 12, color: "var(--cinza)", margin: "-4px 0 10px" }}>
-            ▲ ▼ mudam a ordem das fichas. O treino de hoje segue esta ordem: depois da 1ª vem a 2ª, e assim por diante.
+          <div style={{ margin: "-4px 0 10px" }}>
+            <Info rotulo={<span style={{ fontSize: 12, color: "var(--cinza)", fontWeight: 700 }}>A ordem das fichas</span>}>
+              ▲ ▼ mudam a ordem. O treino de hoje segue esta ordem: depois da 1ª vem a 2ª, e assim por diante.
+            </Info>
           </div>
         )}
         {fichas.map((t, i) => (
@@ -22845,20 +22938,18 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
                 </React.Fragment>
               )}
             </div>
-            <div style={{ color: "var(--cinza)", fontSize: 13, margin: "4px 0 " + (t.itens.length ? 6 : 12) + "px" }}>
-              {t.itens.map((it) => { const e = exPorId(it.exercicioId); return e ? e.nome : null; }).filter(Boolean).join(" · ") || "Sem exercícios"}
+            <div style={{ margin: "4px 0 12px" }}>
+              {t.itens.length ? (
+                <Info rotulo={<span style={{ color: "var(--cinza)", fontSize: 13 }}>{t.itens.length} {plural(t.itens.length, "exercício", "exercícios")} · ⏱ {textoTempoFicha(estimarTempoFicha(t, exPorId, historico, DESCANSO_GERAL, MODO_DESCANSO))}{t.tempoMax ? " · até " + t.tempoMax + " min" : ""}</span>}>
+                  {t.itens.map((it) => { const e = exPorId(it.exercicioId); return e ? e.nome : null; }).filter(Boolean).join(" · ")}
+                </Info>
+              ) : <span style={{ color: "var(--cinza)", fontSize: 13 }}>Sem exercícios: toque em ⋯ › Editar.</span>}
             </div>
-            {t.itens.length > 0 && (
-              <div style={{ fontSize: 13, fontWeight: 700, margin: "0 0 12px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <span>⏱ {textoTempoFicha(estimarTempoFicha(t, exPorId, historico, DESCANSO_GERAL, MODO_DESCANSO))}{t.tempoMax ? " · ajustada para " + t.tempoMax + " min" : ""}</span>
-                {onAjustarTempo && (
-                  <button onClick={() => onAjustarTempo(t)} style={{ background: "none", border: "1px solid var(--borda2)", borderRadius: 8, padding: "4px 8px", color: "var(--marca)", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
-                    Ajustar ao meu tempo
-                  </button>
-                )}
-              </div>
+            <button style={{ ...S.btnGhost, fontWeight: 800 }} onClick={() => onTreinar(t)}><ComIcone nome="play">Treinar</ComIcone></button>
+            <Revelar>
+            {onAjustarTempo && t.itens.length > 0 && (
+              <button style={{ ...S.btnGhost, marginBottom: 8, fontWeight: 700 }} onClick={() => onAjustarTempo(t)}>⏱ Ajustar ao meu tempo</button>
             )}
-            <button style={{ ...S.btn, marginBottom: 8 }} onClick={() => onTreinar(t)}><ComIcone nome="play">Treinar</ComIcone></button>
             <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
               <button style={{ ...S.btnGhost, flex: 1 }} onClick={() => onEditar(t)}><ComIcone nome="lapis" tamanho={16}>Editar</ComIcone></button>
               {t.itens.length > 1 && (
@@ -22875,6 +22966,7 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
               <button style={{ ...S.btnGhost, flex: 1, color: "var(--perigo)", borderColor: "var(--perigo-borda)" }}
                 onClick={() => pedirConfirmacao("Excluir esta ficha?", () => onExcluirFicha(t.id))}><ComIcone nome="lixeira" tamanho={16}>Excluir</ComIcone></button>
             </div>
+            </Revelar>
           </div>
         ))}
       </div>
@@ -22888,18 +22980,22 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
   const emUso = hoje && hoje.ficha ? hoje.ficha.programaId : null;
   return (
     <div style={{ padding: "0 18px" }}>
-      <button style={{ ...(programas.length ? S.btnGhost : S.btn), marginBottom: 10, fontWeight: 700 }} onClick={onNovoPrograma}><ComIcone nome="mais">Novo treino</ComIcone></button>
-      <button style={{ ...S.btnGhost, marginBottom: 10, color: "#E1306C", borderColor: "#E1306C66" }} onClick={onAssistente}>
-        <ComIcone nome="bussola">Montar treino pra mim (assistente)</ComIcone>
-      </button>
-      <button style={{ ...S.btnGhost, marginBottom: 10, fontWeight: 700 }} onClick={onTreinoLivre}>
-        <ComIcone nome="haltere">Treino livre (montar na hora)</ComIcone>
-      </button>
-      {onAdaptado && (
-        <button style={{ ...S.btnGhost, marginBottom: 14, fontWeight: 700 }} onClick={onAdaptado}>
-          🩹 {TEXTOS_ADAPTADO.entrada}{nAdaptado ? " (" + nAdaptado + " " + plural(nAdaptado, "registro", "registros") + ")" : ""}
-        </button>
-      )}
+      {/* 2026-12-05c: um botão à vista; as outras formas a um toque */}
+      <div style={{ marginBottom: 14 }}>
+        <button style={{ ...(programas.length ? S.btnGhost : S.btn), fontWeight: 800 }} onClick={onNovoPrograma}><ComIcone nome="mais">Novo treino</ComIcone></button>
+        <Revelar rotulo="⋯ Outras formas de montar">
+          <div style={{ display: "grid", gap: 6 }}>
+            <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700 }} onClick={onAssistente}><ComIcone nome="bussola">Montar pra mim (3 perguntas)</ComIcone></button>
+            <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700 }} onClick={onTreinoLivre}><ComIcone nome="haltere">Treino livre (montar na hora)</ComIcone></button>
+            {onAdaptado && !nAdaptado && <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700 }} onClick={onAdaptado}>🩹 {TEXTOS_ADAPTADO.entrada}</button>}
+          </div>
+        </Revelar>
+        {onAdaptado && nAdaptado > 0 && (
+          <button style={{ ...S.btnGhost, marginTop: 8, fontWeight: 700 }} onClick={onAdaptado}>
+            🩹 Treino adaptado ({nAdaptado} {plural(nAdaptado, "registro", "registros")})
+          </button>
+        )}
+      </div>
       {programas.length === 0 && (
         <div style={{ ...S.card, textAlign: "center", color: "var(--cinza)" }}>
           Crie seu primeiro treino: ele agrupa suas fichas (ex.: "Treino Iniciante" com fichas A, B e C).
@@ -22912,9 +23008,12 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
           <div key={p.id} style={{ ...S.card, borderColor: usando ? "#E1306C66" : undefined }}>
             {usando && <div style={{ ...S.label, color: "var(--marca)", marginBottom: 4 }}>▶ Em uso: é dele o treino de hoje</div>}
             <div style={{ fontWeight: 800, fontSize: 19, display: "flex", alignItems: "center", gap: 8 }}><span style={{ color: "var(--marca)", display: "flex", flexShrink: 0 }}><Icone nome="prancheta" tamanho={21} /></span>{p.nome}</div>
-            <div style={{ color: "var(--cinza)", fontSize: 13, margin: "4px 0 12px" }}>
-              {fichas.length ? fichas.length + " " + plural(fichas.length, "ficha", "fichas") + ": " + fichas.map((f) => f.nome).join(" · ")
-                : "Nenhuma ficha ainda: abra e toque em + Nova ficha."}
+            <div style={{ margin: "4px 0 12px" }}>
+              {fichas.length ? (
+                <Info rotulo={<span style={{ color: "var(--cinza)", fontSize: 13 }}>{fichas.length} {plural(fichas.length, "ficha", "fichas")}</span>}>
+                  {fichas.map((f) => f.nome).join(" · ")}
+                </Info>
+              ) : <span style={{ color: "var(--cinza)", fontSize: 13 }}>Nenhuma ficha ainda: abra e toque em + Nova ficha.</span>}
             </div>
             {p.deProf && quemMontaProf("treino", p.deProfUid) === "prof" && parteProfLigada("treino") && fichas.length > 0 && <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.45, margin: "-4px 0 10px" }}>👨‍🏫 Treino de {p.deProf}: quem ajusta é o seu profissional.</div>}
             {onAutoAjuste && fichas.length > 0 && !(p.deProf && quemMontaProf("treino", p.deProfUid) === "prof" && parteProfLigada("treino")) && (
@@ -22930,13 +23029,20 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
                   <b>🔁 Atualizar sozinho pela ciência</b><br />
                   <span style={{ color: "var(--cinza)", fontSize: 12 }}>{p.autoAjuste
                     ? (() => { const sm = p.meso && p.meso.inicio ? semanaDoMeso(p.meso, Date.now()) : null;
-                      return (sm ? "Ligado · semana " + sm.semana + " de " + MESOCICLO.length + " (" + MESOCICLO[sm.semana - 1].nome + "). " : "Ligado. ") +
-                        "Toda semana as séries mudam pelo ciclo, todo treino a carga sobe pelo seu último resultado, e a cada " + MESOCICLO.length + " semanas o volume de cada músculo é reanalisado pelo seu histórico."; })()
-                    : "Desligado: toque para o app reajustar as fichas pelo seu histórico e pelos estudos."}</span>
+                      return sm ? "Ligado · semana " + sm.semana + " de " + MESOCICLO.length : "Ligado"; })()
+                    : "Desligado"}</span>
                 </span>
               </button>
             )}
-            <button style={{ ...(usando ? S.btn : S.btnGhost), marginBottom: 8, fontWeight: 700 }} onClick={() => setProgAberto(p.id)}>Abrir fichas ›</button>
+            {onAutoAjuste && fichas.length > 0 && !(p.deProf && quemMontaProf("treino", p.deProfUid) === "prof" && parteProfLigada("treino")) && (
+              <div style={{ margin: "-2px 0 10px" }}>
+                <Info rotulo={<span style={{ fontSize: 12, color: "var(--cinza)", fontWeight: 700 }}>O que o ajuste faz</span>}>
+                  Toda semana as séries mudam pelo ciclo, todo treino a carga sobe pelo seu último resultado, e a cada {MESOCICLO.length} semanas o volume de cada músculo é reanalisado pelo seu histórico e pelos estudos.
+                </Info>
+              </div>
+            )}
+            <button style={{ ...(usando ? S.btn : S.btnGhost), fontWeight: 700 }} onClick={() => setProgAberto(p.id)}>Abrir fichas ›</button>
+            <Revelar>
             <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
               <button style={{ ...S.btnGhost, flex: 1 }} onClick={() => onRenomearPrograma(p)}><ComIcone nome="lapis" tamanho={16}>Renomear</ComIcone></button>
               <button style={{ ...S.btnGhost, flex: 1 }} onClick={() => onDuplicarPrograma(p)}
@@ -22946,6 +23052,7 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
               <button style={{ ...S.btnGhost, flex: 1 }} onClick={() => onCompartilharPrograma(p)} aria-label={"Enviar o treino " + p.nome + " por link"}><ComIcone nome="enviar" tamanho={16}>Enviar</ComIcone></button>
               <button style={{ ...S.btnGhost, flex: 1, color: "var(--perigo)", borderColor: "var(--perigo-borda)" }} onClick={() => onExcluirPrograma(p)}><ComIcone nome="lixeira" tamanho={16}>Excluir</ComIcone></button>
             </div>
+            </Revelar>
           </div>
         );
       })}
@@ -39112,14 +39219,13 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
       )}
 
       {/* Configuração do descanso */}
-      <div style={{ ...S.card, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+      <div style={{ ...S.card, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <div style={{ flex: 1 }}>
-          <div style={S.label}>Descanso entre séries</div>
-          <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 2, lineHeight: 1.45 }}>
+          <Info rotulo={<span style={S.label}>Descanso {MODO_DESCANSO === "fixo" ? "igual para todos" : "pela ciência"}</span>}>
             {MODO_DESCANSO === "fixo"
               ? "Inicia ao marcar uma série ✓ · a tela fica acesa até acabar"
-              : "🔬 Pela ciência: cada exercício com o seu tempo (3:00 nos básicos pesados, 1:15 na rosca). Mude no ⏱ de cada um."}
-          </div>
+              : "Cada exercício com o seu tempo (3:00 nos básicos pesados, 1:15 na rosca). Mude no ⏱ de cada um."}
+          </Info>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {MODO_DESCANSO === "fixo" && <React.Fragment>
@@ -39209,7 +39315,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
 
       {sessao.itens.length > 1 && (
         <button onClick={() => setOrdenandoSessao(true)}
-          style={{ ...S.btnGhost, marginBottom: 10, fontSize: 14, color: "#E1306C", borderColor: "#E1306C66" }}>
+          style={{ display: "block", marginLeft: "auto", marginBottom: 8, background: "none", border: "none", padding: "4px 0", fontSize: 13, fontWeight: 700, color: "var(--marca)", cursor: "pointer", fontFamily: "inherit" }}>
           ↕ Mudar a ordem dos exercícios
         </button>
       )}
@@ -39703,8 +39809,10 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
               <PainelCardio it={it} ex={ex} historico={historico} exPorId={exPorId} pesoCorporal={pesoCorporal} vozCfg={vozCfg} onCorredor={onCorredor} />
             )}
             {it.series.some(ehAquecimento) && (
-              <div style={{ fontSize: 10, color: "var(--obs)", marginBottom: 6 }}>
-                A = aquecimento: conta no volume (kg), mas não nas séries do músculo nem nos recordes. Descanso de 1 min.
+              <div style={{ marginBottom: 6 }}>
+                <Info rotulo={<span style={{ fontSize: 11, color: "var(--obs)", fontWeight: 700 }}>A = aquecimento</span>}>
+                  Conta no volume (kg), mas não nas séries do músculo nem nos recordes. Descanso de 1 min.
+                </Info>
               </div>
             )}
             {it.series.some(ehDrop) && (
@@ -44019,6 +44127,7 @@ function CartaoEspacoTreino({ x }) {
 // LEITURA DA ÁGUA): o que cada faixa quer dizer para o corpo e o que fazer.
 function CartaoAgua({ bebeu, meta, ehHoje, dorme, noite, onAgua, onNoite }) {
   const [aberto, setAberto] = useState(false);
+  const [porque, setPorque] = useState(false);
   const agora = new Date();
   const lt = leituraAgua({ bebeu: bebeu, meta: meta, dorme: dorme, noite: noite, agoraMin: ehHoje ? agora.getHours() * 60 + agora.getMinutes() : undefined });
   if (!lt) return null;
@@ -44039,7 +44148,10 @@ function CartaoAgua({ bebeu, meta, ehHoje, dorme, noite, onAgua, onNoite }) {
         <span style={{ fontSize: 18 }} aria-hidden="true">{f.ic}</span>
         <b style={{ fontSize: 14, color: f.cor, flex: 1 }}>{f.nome}</b>
         <span style={{ fontSize: 11.5, color: "var(--cinza)", fontWeight: 700 }}>{Math.round(lt.pct * 100)}%</span>
+        <button onClick={() => setPorque((v) => !v)} aria-expanded={porque}
+          style={{ background: "none", border: "none", padding: 0, color: "var(--marca)", fontWeight: 700, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>{porque ? "▴" : "Por quê ▾"}</button>
       </div>
+      {porque && <div className="fade-in">
       <div style={{ fontSize: 12.5, lineHeight: 1.55, marginTop: 6 }}>{f.diz}</div>
       <div style={{ fontSize: 12.5, lineHeight: 1.55, marginTop: 5, color: "var(--cinza)" }}>
         <b style={{ color: "var(--texto)" }}>O que fazer: </b>{f.faca}
@@ -44051,6 +44163,7 @@ function CartaoAgua({ bebeu, meta, ehHoje, dorme, noite, onAgua, onNoite }) {
           <span style={{ color: "var(--cinza)" }}>{f.shape.texto}</span>
         </div>
       )}
+      </div>}
       {lt.noite && (
         <div style={{ fontSize: 12, lineHeight: 1.55, marginTop: 7 }}>
           <b>🌙 Da madrugada: {fmtLitros(lt.noite.ml)}</b> <span style={{ color: "var(--cinza)" }}>(já dentro do total)</span>
@@ -44069,15 +44182,17 @@ function CartaoAgua({ bebeu, meta, ehHoje, dorme, noite, onAgua, onNoite }) {
             : "🟠 Atrás do ritmo: até agora o esperado era uns " + fmtLitros(lt.ritmo.esperado) + ". Uns " + lt.ritmo.porHora + " ml por hora até as " + hhmmDoDia(lt.ritmo.ateMin) + " fecham o dia."}
         </div>
       )}
+      <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
       {ehHoje && onAgua && lt.falta > 0 && (
-        <button onClick={() => onAgua(250)} style={{ ...S.btnGhost, width: "100%", marginTop: 9, fontWeight: 800, color: "#35E0F0", borderColor: "#35E0F066" }}>💧 Bebi um copo (+250 ml)</button>
+        <button onClick={() => onAgua(250)} style={{ ...S.btnGhost, flex: 1, padding: "10px 6px", fontSize: 13, fontWeight: 800, color: "#35E0F0", borderColor: "#35E0F066" }}>💧 +250 ml</button>
       )}
       {onNoite && (
-        <button onClick={() => onNoite(250)} style={{ ...S.btnGhost, width: "100%", marginTop: 7, fontWeight: 800, color: "#B05BFF", borderColor: "#B05BFF66" }}>🌙 Bebi de madrugada (+250 ml)</button>
+        <button onClick={() => onNoite(250)} style={{ ...S.btnGhost, flex: 1, padding: "10px 6px", fontSize: 13, fontWeight: 800, color: "#B05BFF", borderColor: "#B05BFF66" }}>🌙 De madrugada</button>
       )}
-      <button onClick={() => setAberto(!aberto)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, padding: "7px 6px", fontSize: 12, fontWeight: 800 }}>
+      </div>
+      {porque && <button onClick={() => setAberto(!aberto)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, padding: "7px 6px", fontSize: 12, fontWeight: 800 }}>
         {aberto ? "▴ Esconder" : "▾ O que cada faixa quer dizer"}
-      </button>
+      </button>}
       {aberto && (
         <div style={{ marginTop: 8 }}>
           {FAIXAS_AGUA.slice().reverse().map((x, i, l) => {
@@ -44104,6 +44219,7 @@ function CartaoAgua({ bebeu, meta, ehHoje, dorme, noite, onAgua, onNoite }) {
 function CartaoJanelas({ x, ehHoje, perfil, onPerfil, onMarcar }) {
   const [aberta, setAberta] = useState(null);
   const [mitos, setMitos] = useState(false);
+  const [todas, setTodas] = useState(false);
   const q = x && x.janelas;
   if (!q || !x.meta) return null;
   const hhmm = (m) => String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0") + ":" + String(Math.round(m % 60)).padStart(2, "0");
@@ -44114,15 +44230,23 @@ function CartaoJanelas({ x, ehHoje, perfil, onPerfil, onMarcar }) {
         <div style={{ ...S.label, flex: 1, margin: 0 }}>⏱ As janelas dos nutrientes</div>
         <span style={{ fontFamily: FONTE_JOGO, fontSize: 15, color: q.acertos >= 2 ? "#4CD137" : "#FFB21A" }}>{q.acertos}/{q.total}</span>
       </div>
-      <div style={{ fontSize: 11.5, color: "var(--cinza)", marginBottom: 10, lineHeight: 1.5 }}>
-        O total do dia pesa muito mais que a hora. Estas são as faixas em que a literatura vê alguma diferença — e errar uma não é erro.
+      <div style={{ marginBottom: 10 }}>
+        <Info rotulo={<span style={{ fontSize: 11.5, color: "var(--cinza)" }}>O que são as janelas</span>}>
+          O total do dia pesa muito mais que a hora. Estas são as faixas em que a literatura vê alguma diferença — e errar uma não é erro.
+        </Info>
       </div>
       {q.treino && q.treino.planejado && (
         <div style={{ fontSize: 11.5, color: "#5CE1FF", fontWeight: 700, marginBottom: 8, lineHeight: 1.5 }}>
           🏋 Treino previsto às {hhmm(q.treino.ini)} (o seu horário de sempre). Quando você treinar, vale a hora de verdade.
         </div>
       )}
-      {q.lista.map((it) => {
+      {(() => {
+        // 2026-12-05c: à vista só as que pedem algo agora; o resto a um toque
+        const importa = (it) => !it.feito && (it.estado === "agora" || it.estado === "vem" || it.estado === "andando");
+        const vis = todas ? q.lista : q.lista.filter(importa).slice(0, 2);
+        return (
+          <React.Fragment>
+      {vis.map((it) => {
         const j = it.j, ab = aberta === j.id, chip = CHIP[it.estado] || CHIP.sempre;
         return (
           <div key={j.id} style={{ borderTop: "1px solid var(--borda)", padding: "8px 0" }}>
@@ -44166,9 +44290,18 @@ function CartaoJanelas({ x, ehHoje, perfil, onPerfil, onMarcar }) {
           </div>
         );
       })}
-      <button onClick={() => setMitos(!mitos)} style={{ ...S.btnGhost, width: "100%", marginTop: 9, padding: "7px 6px", fontSize: 12, fontWeight: 800 }}>
+      {vis.length < q.lista.length || todas ? (
+        <button onClick={() => setTodas((v) => !v)} aria-expanded={todas}
+          style={{ display: "block", width: "100%", background: "none", border: "none", padding: "8px 0 0", color: "var(--marca)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", fontFamily: "inherit" }}>
+          {todas ? "▴ Mostrar só as de agora" : "▾ Ver as " + q.lista.length + " janelas"}
+        </button>
+      ) : null}
+          </React.Fragment>
+        );
+      })()}
+      {todas && <button onClick={() => setMitos(!mitos)} style={{ ...S.btnGhost, width: "100%", marginTop: 9, padding: "7px 6px", fontSize: 12, fontWeight: 800 }}>
         {mitos ? "▴ Esconder" : "▾ " + MITOS_TIMING.length + " coisas que a academia repete e os estudos derrubaram"}
-      </button>
+      </button>}
       {mitos && (
         <div style={{ marginTop: 7 }}>
           {MITOS_TIMING.map((m) => (
@@ -44184,7 +44317,7 @@ function CartaoJanelas({ x, ehHoje, perfil, onPerfil, onMarcar }) {
           🟢 Aberta agora: {q.agora.map((a) => a.j.nome.toLowerCase()).join(", ")}.
         </div>
       )}
-      {onPerfil && (
+      {onPerfil && todas && (
         <div style={{ borderTop: "1px solid var(--borda)", marginTop: 10, paddingTop: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ flex: 1 }}>
@@ -44266,6 +44399,7 @@ function CartaoJanelas({ x, ehHoje, perfil, onPerfil, onMarcar }) {
 }
 function CartaoJogoBalance({ x, dias, nutricao, hoje, ehHoje }) {
   const [abriu, setAbriu] = useState(false);
+  const [verMiss, setVerMiss] = useState(false);
   const [festa, setFesta] = useState(false);
   const miss = missoesDoDia(x);
   const xp = xpDoDia(x);
@@ -44306,6 +44440,12 @@ function CartaoJogoBalance({ x, dias, nutricao, hoje, ehHoje }) {
             {"💯 Dia perfeito: as 5 missões cumpridas"}
           </div>
         )}
+        <button onClick={() => setVerMiss((v) => !v)} aria-expanded={verMiss}
+          style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", color: "var(--texto)", textAlign: "left" }}>
+          <span style={{ flex: 1, fontSize: 13 }}><b>{miss.filter((m) => m.pronto).length} de {miss.length}</b> missões{seq.atual > 0 ? " · 🔥 " + seq.atual + " " + plural(seq.atual, "dia", "dias") : ""} · {niv.ic} {niv.nome}</span>
+          <span style={{ color: "var(--marca)", fontWeight: 700, fontSize: 12.5 }}>{verMiss ? "▴" : "Ver ▾"}</span>
+        </button>
+        {verMiss && <div className="fade-in" style={{ marginTop: 8 }}>
         {miss.map((m) => (
           <div key={m.id} style={{ padding: "6px 0", borderTop: "1px solid var(--borda2)" }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 7 }}>
@@ -44362,6 +44502,7 @@ function CartaoJogoBalance({ x, dias, nutricao, hoje, ehHoje }) {
             </div>
           </div>
         )}
+        </div>}
       </div>
     </div>
   );
@@ -44383,11 +44524,10 @@ function CartaoDiaSemTreino({ x, ehHoje, onDeclarar, onResumo, onJuntar }) {
   const porque = <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.5, marginTop: 8 }}>Declarar separa descanso de falta (pesam ao contrário), tira do dia as janelas do treino e conta o descanso na missão.</div>;
   if (sit.id === "previsto" || sit.id === "aberto") return (
     <div style={{ ...S.card }}>
-      <div style={{ fontWeight: 800, fontSize: 15 }}>{"\u{1F3CB}"} Hoje tem treino?</div>
-      <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, marginTop: 4 }}>
-        {sit.plano ? "O seu treino está previsto para as " + hhmm(sit.plano.ini) + ". Se não for treinar hoje, diga: o dia passa a ser avaliado pela dieta, pela água e pelo sono." : "Se hoje não tiver treino, diga: o dia passa a ser avaliado pela dieta, pela água e pelo sono."}
-      </div>
-      {botoes}{porque}
+      <Info rotulo={<span style={{ fontWeight: 800, fontSize: 15 }}>{"\u{1F3CB}"} Hoje tem treino?{sit.plano ? <span style={{ fontWeight: 600, fontSize: 12.5, color: "var(--cinza)" }}>{" · previsto às " + hhmm(sit.plano.ini)}</span> : null}</span>}>
+        Se não for treinar hoje, diga: o dia passa a ser avaliado pela dieta, pela água e pelo sono. Declarar separa descanso de falta (pesam ao contrário), tira do dia as janelas do treino e conta o descanso na missão.
+      </Info>
+      {botoes}
     </div>
   );
   if (!av) return null;
@@ -52279,35 +52419,11 @@ function compartilharApp(avisar) {
 function CartaoApoioInicio({ onDepois }) {
   const s = lerSessaoConta();
   const ap = (s && s.cob && s.cob.apoio) || lerApoio(null);
+  // numa linha (2026-12-05c): o detalhe mora na tela de apoio
   return (
-    <div style={{ ...S.card, borderColor: "#E1306C55", position: "relative", overflow: "hidden",
-      background: "radial-gradient(130% 120% at 100% 0%, #E1306C26 0%, transparent 55%), var(--card)" }}>
-      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-        <span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>💛</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 800, fontSize: 17, lineHeight: 1.25 }}>Ajude o Treino Livre a crescer!</div>
-          <div style={{ fontSize: 13.5, color: "var(--cinza)", lineHeight: 1.5, marginTop: 6 }}>
-            Sem anúncio. Fazendo as <b style={{ color: "var(--texto)" }}>compras do dia a dia</b> pelo meu link no
-            Mercado Livre, na Shopee ou na Shein, a loja manda uma parte para o app, e <b style={{ color: "var(--texto)" }}>você não paga nada a mais</b>.
-          </div>
-          {ap.total > 0 && (
-            <div style={{ fontSize: 13, marginTop: 6, fontWeight: 700, color: "var(--marca)" }}>
-              {reais(ap.total)} já arrecadados{ap.pessoas > 0 ? " por " + ap.pessoas + " " + plural(ap.pessoas, "apoiador", "apoiadores") : ""} 💪
-            </div>
-          )}
-        </div>
-      </div>
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <button onClick={abrirVideoApoio}
-          style={{ ...S.btnGhost, flex: 1, borderColor: "var(--marca)", color: "var(--marca)", fontWeight: 800 }}>▶ Ver como</button>
-        <button onClick={abrirApoio}
-          style={{ ...S.btnGhost, flex: 1, borderColor: "var(--marca)", color: "var(--marca)", fontWeight: 800 }}>💛 Quero apoiar</button>
-      </div>
-      <button onClick={onDepois}
-        style={{ display: "block", margin: "8px auto 0", background: "none", border: "none", color: "var(--cinza)", font: "inherit", fontSize: 12.5, cursor: "pointer" }}>
-        Agora não
-      </button>
-    </div>
+    <LinhaCompacta icone="💛" titulo="Apoie o Treino Livre"
+      diz={ap.total > 0 ? reais(ap.total) + " já arrecadados · comprando pelo link você não paga a mais" : "comprando pelo meu link você não paga nada a mais"}
+      acao="Ver" onAcao={abrirApoio} onFechar={onDepois} />
   );
 }
 // No fim do treino (pedido do dono, 2026-11-16b): é a hora em que a pessoa está

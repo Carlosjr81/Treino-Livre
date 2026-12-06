@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-06a — O dia de hoje só conta quando acabar
+
+**Em uma frase:** no Body Balance, o dia de hoje não entra mais no acerto da semana e do mês enquanto não acabar.
+
+**O que mudou:** no calendário do mês e no gráfico da semana, hoje aparece tracejado, sem a cor de "na meta" ou "passou". O acerto, os dias na meta e o saldo do mês contam só os dias que já fecharam.
+
+**Por que importa para quem treina:** a meta do dia ainda sobe com o treino e os passos da tarde. Marcar o dia como "passou" no meio da tarde era julgar antes da hora.
+
+**Como usar:** nada muda: anote como sempre. O dia vira verde, laranja ou vermelho quando terminar.
+
+**Ideias de vídeo:** "o app que espera o seu dia acabar para te avaliar".
+
+**Não prometer:** nada de novo no cálculo; só a hora em que o dia entra na conta.
+
+---
+
 ## 2026-12-05c — Telas mais limpas: o principal à vista, o resto quando você precisa
 
 **Em uma frase:** as telas ficaram mais limpas: cada uma mostra o que se faz todo dia,

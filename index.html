@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-05c";
+const VERSAO_APP = "2026-12-06a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -43852,10 +43852,12 @@ function GraficoSemanaBalance({ dias }) {
     <svg viewBox="0 0 320 150" style={{ width: "100%", height: "auto" }} aria-hidden="true">
       {dias.map((d, i) => {
         const x = 12 + i * 44, h = ((d.comeu || 0) / max) * 110, mh = d.meta ? (d.meta.k / max) * 110 : 0;
-        const cor = d.status ? d.status.cor : "var(--cinza2)";
+        // hoje (2026-12-05d, pedido do dono): o dia não acabou, não é julgado
+        const aberto = d.aberto;
+        const cor = aberto ? "var(--cinza)" : d.status ? d.status.cor : "var(--cinza2)";
         return (
           <g key={i}>
-            <rect x={x} y={120 - h} width="28" height={h} rx="5" fill={cor} opacity={d.futuro ? 0.15 : 0.9} style={{ filter: "drop-shadow(0 0 4px " + (d.status ? d.status.cor : "#0000") + ")" }} />
+            <rect x={x} y={120 - h} width="28" height={h} rx="5" fill={cor} opacity={d.futuro ? 0.15 : aberto ? 0.35 : 0.9} stroke={aberto ? "var(--texto)" : "none"} strokeDasharray={aberto ? "3 2" : undefined} style={{ filter: aberto ? "none" : "drop-shadow(0 0 4px " + (d.status ? d.status.cor : "#0000") + ")" }} />
             {mh > 0 && <line x1={x - 4} x2={x + 32} y1={120 - mh} y2={120 - mh} stroke="#FFD23F" strokeWidth="2" strokeDasharray="3 2" />}
             <text x={x + 14} y="136" textAnchor="middle" fontSize="10" fill="var(--cinza)" fontWeight="800">{NOMES[i]}</text>
             {d.comeu > 0 && <text x={x + 14} y={Math.max(10, 115 - h)} textAnchor="middle" fontSize="8.5" fill="var(--texto)" fontWeight="900">{Math.round(d.comeu / 100) / 10}k</text>}
@@ -45546,14 +45548,15 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
           {secao === "semana" && (() => {
             const seg = (() => { const d = new Date(); const w = (d.getDay() + 6) % 7; return diaLocal(Date.now() - w * 864e5); })();
             const iSeg = dias.findIndex((x) => x.d === seg);
-            const sem = Array.from({ length: 7 }, (_, i) => { const x = dias[iSeg + i]; return x ? Object.assign({}, x, { futuro: x.d > hoje }) : { comeu: 0, futuro: true }; });
-            const r = resumoDias(sem.filter((x) => !x.futuro));
+            const sem = Array.from({ length: 7 }, (_, i) => { const x = dias[iSeg + i]; return x ? Object.assign({}, x, { futuro: x.d > hoje, aberto: x.d === hoje }) : { comeu: 0, futuro: true }; });
+            // o dia de hoje só entra na conta quando acabar: a meta ainda sobe com o treino e os passos
+            const r = resumoDias(sem.filter((x) => !x.futuro && !x.aberto));
             return (
               <div>
                 <div style={S.card}>
                   <div style={{ ...S.label, marginBottom: 6 }}>Esta semana</div>
                   <GraficoSemanaBalance dias={sem} />
-                  <div style={{ fontSize: 11.5, color: "var(--cinza)", textAlign: "center" }}>Linha amarela: a meta de cada dia · verde na meta · laranja perto · vermelho {ob.id === "ganhar" ? "faltou ou passou muito" : "passou"}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--cinza)", textAlign: "center" }}>Linha amarela: a meta de cada dia · verde na meta · laranja perto · vermelho {ob.id === "ganhar" ? "faltou ou passou muito" : "passou"} · tracejado: hoje, que só conta quando o dia acabar</div>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
                   {[["Acerto", r.acerto === null ? "—" : r.acerto + "%", "#4CD137"], ["Saldo da semana", (r.saldo > 0 ? "+" : "") + fmtKcal(r.saldo) + " kcal", r.saldo > 0 && ob.id !== "ganhar" ? "#FF4D6D" : "#4DEBFF"],
@@ -45585,7 +45588,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
             const primeiro = new Date(agora.getFullYear(), agora.getMonth(), 1);
             const nDias = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
             const vazio = (primeiro.getDay() + 6) % 7;
-            const doMes = dias.filter((x) => x.d.slice(0, 7) === diaLocal(Date.now()).slice(0, 7));
+            const doMes = dias.filter((x) => x.d.slice(0, 7) === diaLocal(Date.now()).slice(0, 7) && x.d !== hoje);
             const r = resumoDias(doMes);
             return (
               <div>
@@ -45597,10 +45600,11 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                     {Array.from({ length: nDias }, (_, i) => {
                       const d = diaLocal(new Date(agora.getFullYear(), agora.getMonth(), i + 1, 12).getTime());
                       const x = dias.find((y) => y.d === d);
-                      const cor = x && x.status && x.status.id !== "vazio" ? x.status.cor : null;
+                      // hoje fica em aberto: sem a cor do julgamento até o dia acabar
+                      const cor = d !== hoje && x && x.status && x.status.id !== "vazio" ? x.status.cor : null;
                       return (
-                        <button key={d} onClick={() => { setDiaVer(d > hoje ? hoje : d); setSecao("hoje"); }} style={{ aspectRatio: "1", borderRadius: 8, fontSize: 11.5, fontWeight: 800, cursor: "pointer",
-                          border: "1px solid " + (d === hoje ? "#fff" : "var(--borda2)"), background: cor ? cor + "cc" : "transparent", color: cor ? "#0b0418" : "var(--cinza)", boxShadow: cor ? "0 0 8px " + cor + "88" : "none" }}>{i + 1}</button>
+                        <button key={d} onClick={() => { setDiaVer(d > hoje ? hoje : d); setSecao("hoje"); }} aria-label={d === hoje ? "Hoje, em andamento" : undefined} style={{ aspectRatio: "1", borderRadius: 8, fontSize: 11.5, fontWeight: 800, cursor: "pointer",
+                          border: d === hoje ? "2px dashed var(--marca)" : "1px solid var(--borda2)", background: cor ? cor + "cc" : "transparent", color: cor ? "#0b0418" : d === hoje ? "var(--texto)" : "var(--cinza)", boxShadow: cor ? "0 0 8px " + cor + "88" : "none" }}>{i + 1}</button>
                       );
                     })}
                   </div>
@@ -45609,6 +45613,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                   <div style={{ fontFamily: FONTE_JOGO, fontSize: 24 }}>{r.acerto === null ? "—" : r.acerto + "% de acerto"}</div>
                   <div style={{ fontSize: 13, lineHeight: 1.6, marginTop: 4 }}>
                     ✅ {r.certo} na meta · 🟠 {r.perto} perto · 🔴 {r.errou} {ob.id === "ganhar" ? "fora" : "passou"} · ⚪ {r.vazio} sem registro
+                    <br /><span style={{ fontSize: 12, color: "var(--cinza)" }}>Hoje (tracejado) ainda está em andamento e só entra na conta quando o dia acabar.</span>
                     <br />Saldo do mês: {r.saldo > 0 ? "+" : ""}{fmtKcal(r.saldo)} kcal ({r.saldo > 0 ? "≈ +" : "≈ −"}{String(Math.abs(Math.round((r.saldo / KCAL_POR_KG) * 100) / 100)).replace(".", ",")} kg na conta).
                     {tendencia && tendencia.porSemana !== null && <span><br />Peso: tendência de {String(tendencia.atual).replace(".", ",")} kg, andando {tendencia.porSemana > 0 ? "+" : ""}{String(tendencia.porSemana).replace(".", ",")} kg/semana.</span>}
                   </div>

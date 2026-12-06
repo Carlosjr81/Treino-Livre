@@ -8330,6 +8330,13 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 
 ### Ajustes do Body Balance (2026-11-25k e 25l)
 
+- **Hoje só é julgado quando acabar** (2026-12-06a, relato do dono com print do
+  mês: "o dia nem acabou, não pode prejudicar o resultado"). Na Semana e no Mês,
+  o dia de hoje fica fora do `resumoDias` (acerto, dias na meta, saldo), a
+  célula do calendário fica tracejada sem a cor do `statusDoDia`, e a barra
+  da semana fica neutra (`aberto`). A meta de hoje ainda sobe com o treino e
+  os passos. O cartão Hoje continua mostrando o andamento.
+
 - **Os dois números do balanço dizem contra o quê comparam** (2026-11-25l,
   relato do dono: o quadro dizia "71 de superávit" e o cartão de baixo "você
   passou 826"). Os dois estavam certos e mediam coisas diferentes: o saldo é

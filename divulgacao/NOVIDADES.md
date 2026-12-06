@@ -16,6 +16,27 @@
 
 ---
 
+## 2026-12-06t — O botão de atualizar leva ao app Android 213
+
+**Em uma frase:** o app Android com a leitura automática do relógio (versão 213) já está no botão de atualizar.
+
+**O que mudou**
+Nos Ajustes, "Atualizar o app" agora baixa o app Android 213, que traz o relógio entrando sozinho no Treino Livre (ver a 2026-12-06s).
+
+**Por que importa para quem treina**
+Sem atualizar o app do celular, a leitura automática não acontece.
+
+**Como usar**
+Ajustes › App Android › Atualizar (ou espere: ele se atualiza sozinho com a tela apagada).
+
+**Ideias de vídeo**
+- Nenhuma: é manutenção.
+
+**Não prometer**
+- Nada além da 2026-12-06s.
+
+---
+
 ## 2026-12-06s — O relógio entra sozinho no app
 
 **Em uma frase:** passos, calorias, batimento e as caminhadas do relógio chegam

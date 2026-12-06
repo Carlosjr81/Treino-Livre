@@ -75,7 +75,7 @@ object AtualizaSozinho {
     fun seguro(c: Context): Boolean {
         val pm = c.getSystemService(PowerManager::class.java)
         if (pm != null && pm.isInteractive) return false
-        if (BolsoService.instancia != null || CorridaService.instancia != null) return false
+        if (BolsoService.instancia != null || CorridaService.instancia != null || GpsService.instancia != null) return false
         if (InstaladorRelogio.aberto) return false
         return true
     }

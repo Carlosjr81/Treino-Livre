@@ -3541,6 +3541,23 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   (`rotasDados`).
 - A voz avisa cada km com a parcial, e "Jarvis, pausa / continua / como estou /
   encerra" conduzem pelo mesmo `CONTROLE_AULA` da aula guiada.
+- **O percurso sobrevive a um reinício** (`PERCURSO_VIVO_CHAVE`, `guardarPercursoVivo`,
+  `lerPercursoVivo`, `retomarGpsApp`, 2026-12-06b; relato do dono: caminhada no
+  bolso, o Samsung S26 Ultra reiniciou o app e os 10 primeiros minutos sumiram, o
+  Xiaomi não). A cada 5 s, ao esconder a tela e a cada mudança de fase, o percurso
+  vai para `localStorage["treinolivre:percursoVivo"]` (modalidade, fase, começo, os
+  pontos em `compactarRota`, km falado, passos, ruas, a sessão do GPS do app). Ao
+  abrir, o raiz vai direto à aba `percurso` e a tela volta contando (até 8 h);
+  encerrado e não salvo volta pausado. Salvar e descartar apagam. **O mesmo trecho
+  (`seg`)**: o tempo fechado entra andando em linha reta, como a tela apagada. Com
+  o GPS do app, a página volta a ouvir a mesma sessão sem toque e, nos primeiros 9 s,
+  o Chrome espera as posições do app (as do tempo fechado entram antes, em ordem).
+  O app guarda as posições com folga: ponto a menos de 10 m do penúltimo substitui
+  o último, e as 300 cobrem uns 30 min de caminhada. E a **atualização automática
+  do app Android não instala com o `GpsService` ligado** (`AtualizaSozinho.seguro`:
+  era a suspeita principal; instalar fecha o app). Coberto em `teste-rota.js`; no
+  navegador, 10 min guardados voltaram com 0,9 km e 10:25 de tempo total. **Não
+  validado num celular.**
 - No histórico, **🗺 Ver percurso no mapa** (`ModalRota`).
 
 `teste-rota.js` simula corridas em coordenadas da Avenida Paulista com ruído:

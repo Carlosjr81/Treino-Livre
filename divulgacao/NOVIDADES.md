@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-06b — A caminhada na rua não se perde se o celular fechar o app
+
+**Em uma frase:** se o celular fechar o app no meio da caminhada ou da corrida na rua, ao abrir de novo ela volta sozinha, com o tempo contando desde o começo.
+
+**O que mudou:** o percurso em andamento fica guardado no celular a cada poucos segundos. Se o Android fechar o app (falta de memória, economia de bateria, uma atualização), ao abrir o Treino Livre ele vai direto para a caminhada, com o mapa, os quilômetros e o tempo de antes, e continua contando. A atualização automática do app Android também não se instala mais enquanto o GPS da caminhada estiver ligado.
+
+**Por que importa para quem treina:** antes, num celular que fechou o app no bolso, os primeiros 10 minutos de caminhada sumiam e era preciso começar de novo.
+
+**Como usar:** nada muda: comece a caminhada, ponha no modo bolso e guarde o celular. Se o app tiver sido fechado, é só abrir: aparece "♻ Recuperei o percurso".
+
+**Ideias de vídeo:** "guardei o celular no bolso, o celular fechou o app, e a caminhada continuou lá".
+
+**Não prometer:** que o trecho em que o app ficou fechado sai com o desenho exato da rua: ele pode entrar em linha reta. O tempo não se perde.
+
+---
+
 ## 2026-12-06a — O dia de hoje só conta quando acabar
 
 **Em uma frase:** no Body Balance, o dia de hoje não entra mais no acerto da semana e do mês enquanto não acabar.

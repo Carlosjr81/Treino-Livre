@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06a";
+const VERSAO_APP = "2026-12-06b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -23680,6 +23680,41 @@ function expandirRota(c) {
   }
   return pts;
 }
+// O PERCURSO EM ANDAMENTO SOBREVIVE A UM REINÍCIO (2026-12-06b, relato do
+// dono: caminhada na rua, celular no bolso; no Samsung o app reiniciou e os
+// 10 primeiros minutos sumiram, no Xiaomi não). O Android pode fechar o
+// Chrome (memória, bateria, uma atualização do app): tudo o que estava só na
+// memória da tela se perdia. Hoje o percurso é guardado no aparelho a cada
+// poucos segundos e, ao abrir de novo, a tela volta nele, contando.
+const PERCURSO_VIVO_CHAVE = "treinolivre:percursoVivo";
+const PERCURSO_VIVO_MAX_MS = 8 * 3600000;
+function estadoPercursoVivo(o) {
+  return { v: 1, modo: o.modo, fase: o.fase === "pausado" || o.fase === "fim" ? "pausado" : "rodando", inicio: o.inicio,
+    rota: compactarRota(o.pts || []), seg: o.seg || 0, km: o.kmFalado || 0, passos: o.passos || 0,
+    lugares: o.lugares || { ruas: [], bairros: [] }, inicioLocal: o.inicioLocal || null, gps: o.gps || null, em: o.em || Date.now() };
+}
+function lerEstadoPercursoVivo(x, agora) {
+  if (!x || x.v !== 1 || !MODALIDADES_ROTA.some((m) => m.id === x.modo)) return null;
+  const ag = agora || Date.now();
+  if (!(x.inicio > 0) || ag - x.inicio > PERCURSO_VIVO_MAX_MS || x.inicio > ag + 60000) return null;
+  const pts = expandirRota(x.rota).filter((p) => isFinite(p.lat) && isFinite(p.lng) && p.t >= x.inicio - 60000);
+  const lg = x.lugares && typeof x.lugares === "object" ? x.lugares : {};
+  const txt = (l) => (Array.isArray(l) ? l.filter((e) => typeof e === "string").slice(0, 30) : []);
+  return { modo: x.modo, fase: x.fase === "pausado" ? "pausado" : "rodando", inicio: x.inicio, pts: pts,
+    seg: Math.max(+x.seg || 0, pts.length ? pts[pts.length - 1].seg : 0), kmFalado: Math.max(0, +x.km || 0), passos: Math.max(0, +x.passos || 0),
+    lugares: { ruas: txt(lg.ruas), bairros: txt(lg.bairros) },
+    inicioLocal: x.inicioLocal && typeof x.inicioLocal === "object" ? x.inicioLocal : null,
+    gps: x.gps && typeof x.gps.sessao === "string" && typeof x.gps.canal === "string" ? { sessao: x.gps.sessao.slice(0, 24), canal: x.gps.canal } : null };
+}
+function lerPercursoVivo(agora) {
+  try { return lerEstadoPercursoVivo(JSON.parse(localStorage.getItem(PERCURSO_VIVO_CHAVE) || "null"), agora); } catch (e) { return null; }
+}
+function guardarPercursoVivo(o) {
+  try { localStorage.setItem(PERCURSO_VIVO_CHAVE, JSON.stringify(estadoPercursoVivo(o))); return true; } catch (e) { return false; }
+}
+function apagarPercursoVivo() { try { localStorage.removeItem(PERCURSO_VIVO_CHAVE); } catch (e) { /* segue */ } }
+// FIM DO PERCURSO EM ANDAMENTO
+
 // Os trechos separados pelas pausas, para o mapa não ligar o fim de um ao
 // começo do outro em linha reta
 function trechosRota(pts) {
@@ -26591,6 +26626,22 @@ function ligarGpsApp() {
   try { window.location.href = linkGpsApp({ ca: canal, s: GPS_PONTE.sessao }); } catch (e) { return false; }
   return true;
 }
+// A página reiniciou no meio do percurso e o GpsService continuou: volta a
+// ouvir a mesma sessão, sem toque (abrir a sala não precisa do app à frente).
+// As últimas posições que o app guardou chegam junto.
+function retomarGpsApp(gps) {
+  if (!temGpsDoApp() || !gps || !canalBolsoValido(gps.canal) || !gps.sessao) return false;
+  if (GPS_PONTE.sala && GPS_PONTE.sessao === gps.sessao) return true;
+  if (GPS_PONTE.sala) try { GPS_PONTE.sala.fechar(); } catch (e) { /* segue */ }
+  const canal = gps.canal;
+  GPS_PONTE.canal = canal; GPS_PONTE.sessao = gps.sessao;
+  GPS_PONTE.ultimoT = 0; GPS_PONTE.pontos = 0; GPS_PONTE.diag = null; GPS_PONTE.ultimaMsg = 0;
+  GPS_PONTE.sala = salaGps(canal, "pag", (uid, msg) => {
+    if (uid !== "app" || !msg || !msg.c) return;
+    decifrarBolso(canal, msg).then(receberGpsApp).catch(() => {});
+  }, (e) => { GPS_PONTE.estado = e; });
+  return true;
+}
 // Desligar não precisa de toque: a página manda "parar" pelo mesmo canal, e o
 // app confere a cada segundo.
 function pararGpsApp() {
@@ -26719,8 +26770,12 @@ function vigiarGps(aoLer, aoErro, opcoes) {
 }
 function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, onSalvar, onVoltar, historico,
   bpm, onConectarCardio, corredor, onPainel, onZumbi, onIntervalado, onDesafio }) {
-  const [modo, setModo] = useState("corrida-rua");
-  const [fase, setFase] = useState("preparo");     // preparo | rodando | pausado | fim
+  // o percurso que estava correndo quando o app reiniciou (ver PERCURSO_VIVO_CHAVE)
+  const salvoRef = useRef(undefined);
+  if (salvoRef.current === undefined) salvoRef.current = lerPercursoVivo();
+  const salvo = salvoRef.current;
+  const [modo, setModo] = useState(salvo ? salvo.modo : "corrida-rua");
+  const [fase, setFase] = useState(salvo ? salvo.fase : "preparo");     // preparo | rodando | pausado | fim
   useEffect(() => { marcarCardioAtivo("percurso", fase === "rodando" || fase === "pausado"); }, [fase]);
   useEffect(() => () => marcarCardioAtivo("percurso", false), []);
   const [erroMapa, setErroMapa] = useState("");
@@ -26728,13 +26783,14 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   const [gps, setGps] = useState(null);             // precisão da última leitura
   const [, setTique] = useState(0);
   const [local, setLocal] = useState(null);
-  const [inicioLocal, setInicioLocal] = useState(null);
+  const [inicioLocal, setInicioLocal] = useState(salvo ? salvo.inicioLocal : null);
   const [fimLocal, setFimLocal] = useState(null);
   const [bolso, setBolso] = useState(false);
   const [seguir, setSeguir] = useState(true);
-  const [aviso, setAviso] = useState("");
-  const pts = useRef([]);
-  const seg = useRef(0);
+  const [aviso, setAviso] = useState(salvo ? "♻ Recuperei o percurso que estava em andamento: o tempo continua contando desde o começo. Se o app ficou fechado um tempo, esse trecho entra em linha reta (a não ser que o GPS do app tenha guardado as posições)." : "");
+  const pts = useRef(salvo ? salvo.pts : []);
+  // o mesmo trecho: o tempo em que o app ficou fechado entra andando (em linha reta), como a tela apagada
+  const seg = useRef(salvo ? salvo.seg : 0);
   const saltos = useRef(0);
   const leitura = useRef(null);
   const faseRef = useRef("preparo");
@@ -26747,11 +26803,15 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   const [faixasRitmo, setFaixasRitmo] = useState(null);
   const posRef = useRef(null);
   const precRef = useRef(null);
-  const kmFalado = useRef(0);
+  const kmFalado = useRef(salvo ? salvo.kmFalado : 0);
   const geo = useRef({ m: -1e9, t: 0 });
-  const lugares = useRef({ ruas: [], bairros: [] });
+  const lugares = useRef(salvo ? salvo.lugares : { ruas: [], bairros: [] });
   const escondido = useRef(0);
-  const inicio = useRef(0);
+  const inicio = useRef(salvo ? salvo.inicio : 0);
+  const passosAntes = useRef(salvo ? salvo.passos : 0);
+  // recuperado com o GPS do app: nos primeiros segundos a posição do Chrome
+  // espera, para as do app (as do tempo fechado) entrarem antes, em ordem
+  const esperaPonte = useRef(salvo && salvo.gps && temGpsDoApp() ? Date.now() + 9000 : 0);
   const ultimoToque = useRef(0);
   // Passos pelo acelerômetro e batimento da cinta, os dois só enquanto corre
   const passos = useRef(null);
@@ -26794,6 +26854,11 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
       linhaRef.current = L.polyline([], { color: "#E1306C", weight: 5, opacity: 0.9 }).addTo(m);
       m.on("dragstart", () => setSeguir(false));
       mapaRef.current = m;
+      if (pts.current.length) {
+        linhaRef.current.setLatLngs(trechosRota(pts.current));
+        const u = pts.current[pts.current.length - 1];
+        if (!leitura.current) m.setView([u.lat, u.lng], 17);
+      }
       if (leitura.current) m.setView([leitura.current.lat, leitura.current.lng], 17);
       setTimeout(() => m.invalidateSize(), 200);
     }).catch(() => setErroMapa("O mapa não carregou (sem internet?). O GPS e os números funcionam assim mesmo."));
@@ -26821,6 +26886,11 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     const p = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, alt: c.altitude === null || c.altitude === undefined ? null : c.altitude, t: pos.ponte ? Math.min(Date.now(), pos.timestamp) : Date.now() };
     // a posição do app que chegou atrasada (a página dormiu) não vale antes do Começar
     if (pos.ponte && faseRef.current === "rodando" && p.t < inicio.current) return;
+    if (faseRef.current === "rodando") {
+      const ul = pts.current.length ? pts.current[pts.current.length - 1] : null;
+      if (ul && p.t <= ul.t) return;
+      if (!pos.ponte && esperaPonte.current && Date.now() < esperaPonte.current) { desenharPosicao(p); return; }
+    }
     // a posição rápida pela rede só põe o mapa no lugar: não vale como ponto
     if (grossa) { if (!leitura.current) { desenharPosicao(p); if (!local) procurarLugar(p, 0); } return; }
     leitura.current = p;
@@ -26876,6 +26946,35 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   const [, setDiagT] = useState(0);
   useEffect(() => { const iv = setInterval(() => setDiagT((n) => n + 1), 2000); return () => clearInterval(iv); }, []);
 
+  // Recuperado depois de um reinício: o que a tela fazia no Começar
+  useEffect(() => {
+    if (!salvo) return;
+    passos.current = criarContadorPassos();
+    if (salvo.fase === "rodando") ligarTravaTela();
+    if (salvo.gps) retomarGpsApp(salvo.gps);
+    if (som) beep(1200, 0.12, 0.2);
+    falar(MODALIDADES_ROTA.find((m) => m.id === salvo.modo).nome + " recuperada. O tempo continua contando desde o começo.");
+  }, []);
+  // Guarda o percurso no aparelho a cada 5 s, ao esconder a tela e a cada
+  // mudança de fase: é o que volta se o celular fechar o app.
+  const guardarAgora = () => {
+    const f = faseRef.current;
+    if (f !== "rodando" && f !== "pausado" && f !== "fim") return;
+    guardarPercursoVivo({ modo: modo, fase: f, inicio: inicio.current, pts: pts.current, seg: seg.current, kmFalado: kmFalado.current,
+      passos: passosAntes.current + (passos.current ? passos.current.passos : 0), lugares: lugares.current, inicioLocal: inicioLocal,
+      gps: GPS_PONTE.sessao && GPS_PONTE.canal ? { sessao: GPS_PONTE.sessao, canal: GPS_PONTE.canal } : null });
+  };
+  const guardarRef = useRef(guardarAgora);
+  guardarRef.current = guardarAgora;
+  useEffect(() => {
+    if (fase === "preparo") return undefined;
+    guardarRef.current();
+    const iv = setInterval(() => guardarRef.current(), 5000);
+    const aoEsconder = () => { if (document.visibilityState === "hidden") guardarRef.current(); };
+    document.addEventListener("visibilitychange", aoEsconder);
+    window.addEventListener("pagehide", aoEsconder);
+    return () => { clearInterval(iv); document.removeEventListener("visibilitychange", aoEsconder); window.removeEventListener("pagehide", aoEsconder); };
+  }, [fase]);
   // o relógio corre entre um ponto e outro
   useEffect(() => {
     if (fase !== "rodando") return;
@@ -26938,6 +27037,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
       } else if (typeof DeviceMotionEvent === "undefined") setSemSensor(true);
     } catch (e) { setSemSensor(true); }
     lugares.current = { ruas: [], bairros: [] };
+    passosAntes.current = 0; esperaPonte.current = 0;
     inicio.current = Date.now();
     if (linhaRef.current) linhaRef.current.setLatLngs([]);
     // no app: liga também o GPS do próprio Android (segue com a tela travada)
@@ -27009,7 +27109,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   const analiseParaGuardar = () => {
     const lista = pts.current;
     const fim = lista.length ? lista[lista.length - 1].t : Date.now();
-    const a = analiseCorrida(lista, { passos: passos.current ? passos.current.passos : 0, decorridoMs: Math.max(0, fim - inicio.current) });
+    const a = analiseCorrida(lista, { passos: passosAntes.current + (passos.current ? passos.current.passos : 0), decorridoMs: Math.max(0, fim - inicio.current) });
     const out = { esforcos: a.esforcos, perda: a.perda, gap: a.gap || null, melhorKm: a.melhorKm || null, metades: a.metades || null,
       decorridoMs: a.decorridoMs || null, vdot: a.vdot ? Math.round(a.vdot * 10) / 10 : null };
     if (a.passos > 30) { out.passos = a.passos; out.cadencia = a.cadencia; out.passada = Math.round(a.passada * 100) / 100; }
@@ -27022,7 +27122,8 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     }
     return out;
   };
-  const salvar = () => { pararGpsApp(); onSalvar(montarRegistro(), pts.current); };
+  const salvar = () => { pararGpsApp(); apagarPercursoVivo(); onSalvar(montarRegistro(), pts.current); };
+  const descartar = () => { pararGpsApp(); apagarPercursoVivo(); onVoltar(); };
 
   // "Jarvis, pausa", "continua", "como estou", "encerra": com as mãos ocupadas
   // e o celular no braço, é a voz que conduz. Mesmo ponteiro da aula guiada.
@@ -27103,7 +27204,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   return (
     <div>
       <button onClick={() => {
-        if (fase === "rodando" || fase === "pausado") { pedirConfirmacao("Sair agora descarta este percurso. Encerrar e salvar é no botão Encerrar.\n\nSair mesmo assim?", onVoltar); return; }
+        if (fase === "rodando" || fase === "pausado") { pedirConfirmacao("Sair agora descarta este percurso. Encerrar e salvar é no botão Encerrar.\n\nSair mesmo assim?", descartar); return; }
         onVoltar();
       }} style={{ background: "none", border: "none", color: "#E1306C", fontWeight: 700, fontSize: 14, cursor: "pointer", padding: "4px 0 12px" }}>
         ← Voltar
@@ -27300,7 +27401,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
           <button onClick={salvar} disabled={r.km < 0.05} style={{ ...S.btn, width: "100%", marginTop: 10 }}>
             {r.km < 0.05 ? "Percurso curto demais para salvar" : "Salvar no histórico"}
           </button>
-          <button onClick={() => pedirConfirmacao("Descartar este percurso?", onVoltar)}
+          <button onClick={() => pedirConfirmacao("Descartar este percurso?", descartar)}
             style={{ ...S.btnGhost, width: "100%", marginTop: 8, color: "var(--perigo)", borderColor: "var(--perigo-borda)" }}>
             Descartar
           </button>
@@ -47231,6 +47332,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     if (lb) setLembrete({ ativo: !!lb.ativo, hora: lb.hora || "18:00", dias: Array.isArray(lb.dias) ? lb.dias : [1, 2, 3, 4, 5] });
     if (vz) setVoz(lerVoz(vz));
     if (ss) { setSessao(ss); setAba("sessao"); }
+    else if (lerPercursoVivo()) setAba("percurso");
     // Recarregou no meio do treino (ou o sistema descarregou o app): quem já
     // escolheu treinar por voz volta ouvindo. A permissão do microfone já foi
     // dada antes para este site, então não há caixa nova de permissão aqui.
@@ -50158,7 +50260,13 @@ if (MODO_GPSPONTE) {
     },
     ponto(lat, lng, acc, alt, t) {
       const r = (x, n) => Math.round(x * n) / n;
-      pontos.push([Math.round(+t), r(+lat, 1e6), r(+lng, 1e6), r(+acc, 10), alt === null || alt === undefined || !isFinite(+alt) ? null : r(+alt, 10)]);
+      const novo = [Math.round(+t), r(+lat, 1e6), r(+lng, 1e6), r(+acc, 10), alt === null || alt === undefined || !isFinite(+alt) ? null : r(+alt, 10)];
+      // Parado ou devagar, o ponto a menos de 10 m do penúltimo toma o lugar do
+      // último: as 300 guardadas cobrem uns 30 min de caminhada, e não 5. É o
+      // que a página recupera se reiniciar no meio do percurso (2026-12-06b).
+      const n = pontos.length;
+      if (n >= 2 && distanciaM({ lat: pontos[n - 2][1], lng: pontos[n - 2][2] }, { lat: novo[1], lng: novo[2] }) < 10 && novo[0] - pontos[n - 2][0] < 30000) pontos[n - 1] = novo;
+      else pontos.push(novo);
       if (pontos.length > 300) pontos.splice(0, pontos.length - 300);
       novos = true;
       if (Date.now() - pubEm >= 2000) publicar();

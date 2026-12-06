@@ -5,7 +5,7 @@ const ini = html.indexOf("// ---------------- PERCURSO NA RUA (GPS)");
 const fim = html.indexOf("// ---------------- FIM DAS CONTAS DO PERCURSO");
 if (ini < 0 || fim < 0) { console.error("nao achei as contas do percurso no index.html"); process.exit(1); }
 eval(html.slice(ini, fim).replace(/\r\n/g, "\n") +
-  "\nglobalThis.A = { distanciaM, aceitarPonto, tempoEntre, resumoRota, ritmoRecente, fmtTempoRota, enderecoDe, compactarRota, expandirRota, trechosRota, MODALIDADES_ROTA };");
+  "\nglobalThis.A = { distanciaM, aceitarPonto, tempoEntre, resumoRota, ritmoRecente, fmtTempoRota, enderecoDe, compactarRota, expandirRota, trechosRota, MODALIDADES_ROTA, estadoPercursoVivo, lerEstadoPercursoVivo };");
 
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido, tol) {
@@ -123,6 +123,26 @@ teste("guardar e ler devolve a mesma distancia", r1.m, A.resumoRota(volta).m, r1
 teste("guardado e pequeno (menos de 40 KB por hora)", true, JSON.stringify(A.compactarRota(corrida)).length * (3600 / 1080) < 40000);
 teste("tempo formatado", "1:02:05", A.fmtTempoRota(3725000));
 teste("tempo curto", "6:00", A.fmtTempoRota(360000));
+
+// ---- O percurso em andamento sobrevive a um reinício (2026-12-06b) ----
+{
+  const T0 = 1765000000000;
+  const corrida2 = corrida.map((p) => Object.assign({}, p, { t: p.t + T0 }));
+  const agora = corrida2[corrida2.length - 1].t + 1000;
+  const g = A.estadoPercursoVivo({ modo: "caminhada-rua", fase: "rodando", inicio: corrida2[0].t, pts: corrida2, seg: 0, kmFalado: 2,
+    passos: 900, lugares: { ruas: ["Av. Paulista"], bairros: ["Bela Vista"] }, gps: { sessao: "abc", canal: "x.y" } });
+  const volta = A.lerEstadoPercursoVivo(JSON.parse(JSON.stringify(g)), agora);
+  teste("reinicio: volta rodando", "rodando", volta && volta.fase);
+  teste("reinicio: mesma modalidade", "caminhada-rua", volta && volta.modo);
+  teste("reinicio: mesma distancia", r1.m, volta ? A.resumoRota(volta.pts).m : 0, r1.m * 0.005);
+  teste("reinicio: o tempo conta desde o comeco", corrida2[0].t, volta && volta.inicio);
+  teste("reinicio: km ja falado, passos e ruas", [2, 900, "Av. Paulista"], volta ? [volta.kmFalado, volta.passos, volta.lugares.ruas[0]] : null);
+  teste("reinicio: a sessao do GPS do app", "abc", volta && volta.gps && volta.gps.sessao);
+  teste("reinicio: encerrado e nao salvo volta pausado", "pausado", A.lerEstadoPercursoVivo(A.estadoPercursoVivo({ modo: "corrida-rua", fase: "fim", inicio: agora - 60000, pts: [] }), agora).fase);
+  teste("reinicio: mais de 8 h nao volta", null, A.lerEstadoPercursoVivo(Object.assign({}, g, { inicio: agora - 9 * 3600000 }), agora));
+  teste("reinicio: modalidade que nao existe nao volta", null, A.lerEstadoPercursoVivo(Object.assign({}, g, { modo: "nado" }), agora));
+  teste("reinicio: lixo nao volta", null, A.lerEstadoPercursoVivo({ v: 1 }, agora));
+}
 
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

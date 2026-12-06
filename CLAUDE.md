@@ -11,6 +11,28 @@ botões do painel do dono que ligam e desligam a cobrança. Os Termos foram para
 versão 2026-11-27p (o acesso pode depender de plano pago).
 Publicado em https://carlosjr81.github.io/Treino-Livre/ (GitHub Pages).
 
+## Praticidade e automação primeiro (regra do dono, 06/12/2026)
+
+"Opte sempre pela praticidade e automação." Em toda decisão de produto e de
+trabalho:
+
+- **O app faz sozinho o que dá para fazer sozinho.** Se o app consegue deduzir,
+  calcular, preencher ou agendar, ele faz, e a pessoa só confirma ou corrige (como
+  a sugestão de carga, o treino de hoje, o dia sem treino deduzido, as janelas
+  agendadas, a atualização automática). Pedir para a pessoa fazer à mão o que o
+  app sabe é o último recurso.
+- **Menos toques.** Entre dois caminhos, o de menos passos. Padrões bons já vêm
+  escolhidos; configuração fica atrás de ⓘ ou "⋯" (ver *Telas limpas*).
+- **No trabalho também.** Publicar, conferir o Actions, subir as regras do
+  Firebase, montar o APK: tudo pelo caminho automático que já existe. Não peça ao
+  dono um passo manual que uma ferramenta, um fluxo do Actions ou um script resolve;
+  quando só ele puder fazer (console, conta, aparelho), diga o passo exato, uma vez.
+- **Os limites continuam valendo.** Automação não passa por cima de: aviso de
+  saúde e as regras de *A defesa legal* (nada decide treino, dose ou dieta pela
+  pessoa sem ela ver), a privacidade (nada sai do aparelho sem ela saber), e o que
+  é destrutivo ou irreversível (apagar, cobrar, mexer na conta de alguém), que
+  sempre pede confirmação.
+
 ## Dois scripts no `index.html`, de propósito
 
 O arquivo tem **dois** blocos de script:

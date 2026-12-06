@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06r";
+const VERSAO_APP = "2026-12-06s";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4904,6 +4904,15 @@ const JANELAS_APP = (() => {
     const m = typeof location !== "undefined" && location.search.match(/[?&]janelas=(\d+)/);
     if (m) localStorage.setItem("treinolivre:janelasApp", m[1]);
     return parseInt(localStorage.getItem("treinolivre:janelasApp")) || 0;
+  } catch (e) { return 0; }
+})();
+// saudeauto=1: o app lê o relógio sozinho e entrega à página sem recarregar
+// (SaudeAutoActivity, 2026-12-06r). Só com ele a página pede a leitura num toque.
+const SAUDE_AUTO_APP = (() => {
+  try {
+    const m = typeof location !== "undefined" && location.search.match(/[?&]saudeauto=(\d+)/);
+    if (m) localStorage.setItem("treinolivre:saudeAutoApp", m[1]);
+    return parseInt(localStorage.getItem("treinolivre:saudeAutoApp")) || 0;
   } catch (e) { return 0; }
 })();
 const COMIDA_APP = (() => {
@@ -47916,6 +47925,46 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   };
   const receberComidaRef = useRef(receberComida);
   receberComidaRef.current = receberComida;
+  // A saúde que o app leu sozinho (2026-12-06r), entregue sem recarregar:
+  // entra calada, sem trocar de tela (o pacote vem com s: 1)
+  const receberSaudeHash = (texto) => {
+    const pac = lerPacoteSaude(texto, b64Decodificar);
+    if (!pac) return;
+    const { fcTreinos, ...resto } = pac;
+    setSaude((antes) => juntarSaude(antes, resto));
+    if (fcTreinos.length) setHistorico((prev) => { const b = batimentoNosTreinos(prev, fcTreinos); return b.mudou ? b.historico : prev; });
+    if (pac.erro && !pac.silencioso) setTimeout(() => avisar(ERROS_SAUDE[pac.erro] || ERROS_SAUDE.falhou), 300);
+  };
+  const receberSaudeHashRef = useRef(receberSaudeHash);
+  receberSaudeHashRef.current = receberSaudeHash;
+  // O relógio entra sozinho (pedido do dono, 2026-12-06r: "sincronize tudo
+  // automaticamente"). O app lê quando a aba volta à tela, se tiver "Aparecer
+  // sobre outros apps"; sem ela, a página pede a leitura no primeiro toque
+  // depois de 15 min com o relógio velho (o Chrome só abre o app depois de um
+  // toque). Espera 0,7 s depois do toque, para o que ele faz acontecer antes,
+  // e nunca com treino, prova ou percurso abertos: a página sai da tela por um
+  // instante, e ali o Chrome corta o Bluetooth.
+  const saudeAutoRef = useRef({});
+  saudeAutoRef.current = { em: (saude && saude.em) || 0, ocupado: !!sessao };
+  useEffect(() => {
+    if (!NO_APP_ANDROID || !SAUDE_AUTO_APP) return undefined;
+    const aoToque = () => {
+      const st = saudeAutoRef.current;
+      if (!st.em || st.ocupado || Date.now() - st.em < 15 * 60000) return;
+      if (EXERCICIO_ATIVO.size > 0 || temPercursoVivo()) return;
+      let ult = 0;
+      try { ult = parseInt(localStorage.getItem("treinolivre:saudeAutoEm")) || 0; } catch (e) {}
+      if (Date.now() - ult < 15 * 60000) return;
+      try { localStorage.setItem("treinolivre:saudeAutoEm", String(Date.now())); } catch (e) {}
+      setTimeout(() => {
+        if (document.visibilityState !== "visible" || saudeAutoRef.current.ocupado) return;
+        try { store.set(STORAGE_KEY, dadosRef.current); } catch (e) {}
+        window.location.href = "intent://saude-auto#Intent;scheme=treinolivre;package=" + PACOTE_ANDROID + ";end";
+      }, 700);
+    };
+    document.addEventListener("pointerup", aoToque, true);
+    return () => document.removeEventListener("pointerup", aoToque, true);
+  }, []);
   const [avisoRelogioComida, setAvisoRelogioComida] = useState(0);
   useEffect(() => {
     if (!avisoRelogioComida) return undefined;
@@ -47924,7 +47973,10 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   }, [avisoRelogioComida]);
   useEffect(() => {
     const aoHash = () => {
+      const mSA = (window.location.hash || "").match(/#saude=([^&]+)/);
+      if (mSA) receberSaudeHashRef.current(mSA[1]);
       const mCAL = (window.location.hash || "").match(/[#&]comida=([^&]+)/);
+      if (mSA && !mCAL) { try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {} return; }
       if (mCAL) {
         try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
         receberComidaRef.current(mCAL[1]);

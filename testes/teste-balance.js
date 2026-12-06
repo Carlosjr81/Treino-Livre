@@ -795,7 +795,17 @@ teste("as mensagens dizem o que fazer", true, /Permissões/.test(B.textoErroGps(
   const pulso = lerKt("android/relogio/src/main/java/br/com/treinolivre/relogio/ComidaRelogio.kt");
 
   teste("o app sabe quando a aba do Treino Livre esta na tela", true,
-    /@Volatile var aVista = false/.test(canal) && /navigationEvent == TAB_HIDDEN\) aVista = false/.test(canal));
+    /@Volatile var aVista = false/.test(canal) && /navigationEvent == TAB_HIDDEN\) \{ aVista = false/.test(canal));
+  const sauto = lerKt("android/app/src/main/java/br/com/treinolivre/app/SaudeAutoActivity.kt");
+  teste("a saúde sozinha: lê com a aba à vista e de 15 em 15 min", true,
+    /SaudeSozinha\.talvezLer\(c\)/.test(canal) && /REPETIR_MS = 15 \* 60 \* 1000L/.test(canal));
+  teste("a saúde sozinha nunca no meio de corrida, percurso ou Jarvis do bolso", true,
+    /GpsService\.instancia != null \|\| CorridaService\.instancia != null \|\| BolsoService\.instancia != null/.test(sauto));
+  teste("a saúde sozinha entra calada (s: 1) e sem recarregar (mesma sessão)", true,
+    /\.put\("s", 1\)/.test(sauto) && /Site\.abrir\(/.test(sauto));
+  const htmlS = require("./app").lerApp();
+  teste("a página recebe a saúde sem recarregar (hashchange)", true, /const mSA = \(window\.location\.hash \|\| ""\)\.match\(\/#saude=/.test(htmlS));
+  teste("o pedido num toque nunca com treino aberto", true, /st\.ocupado \|\| Date\.now\(\) - st\.em < 15 \* 60000/.test(htmlS));
   teste("a comida do relogio tenta entrar na hora, nao so na notificacao", true,
     /Comida\.entregarSePuder\(contexto\)/.test(rel) && /Comida\.entregarSePuder\(c\)/.test(canal));
   teste("sem o app a vista, ou sem a permissao, continua a notificacao", true,

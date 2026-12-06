@@ -8433,6 +8433,16 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### A saúde sozinha (`SaudeAutoActivity`, `SaudeSozinha`, `SAUDE_AUTO_APP`, 2026-12-06s)
+
+Pedido do dono: "sincronize tudo automaticamente". Antes, o Health Connect só chegava ao site ao abrir pelo ícone (`AberturaActivity`) ou com o toque em Sincronizar.
+
+- **O app lê sozinho com a aba à vista**: o `Canal` chama `SaudeSozinha.talvezLer` no `TAB_SHOWN`/`NAVIGATION_FINISHED` e de 15 em 15 min (`REPETIR_MS`) enquanto `aVista`. Ele abre `treinolivre://saude-auto` (`SaudeAutoActivity`, transparente, `Tema.Bolso`): o Health Connect só deixa ler com o app à frente. Precisa de "Aparecer sobre outros apps" (abrir tela do segundo plano) e respeita 10 min entre leituras (`saude/ultima`, marcado ANTES de ler: a navegação da entrega dispara o `NAVIGATION_FINISHED` de novo).
+- **Entrega sem recarregar**: `Site.abrir` com a mesma sessão troca só o fragmento (`#saude=…&comida=…`, com `s: 1`), e o `aoHash` do raiz chama `receberSaudeHash` (calado, sem trocar de aba). A comida do relógio vai junto; sem leitura, a comida segue pelo `Comida.entregarSePuder` de sempre.
+- **Nunca com `GpsService`, `CorridaService` ou `BolsoService` ligados** (`SaudeSozinha.ocupado`): a página sai da tela por um instante, e ali o Chrome corta o Bluetooth e o GPS.
+- **Sem a permissão de sobrepor**, a página pede num toque (`SAUDE_AUTO_APP`, `saudeauto=1` no endereço): `pointerup` com o relógio lido há mais de 15 min, 0,7 s depois do toque (o que o toque faz acontece antes), uma vez a cada 15 min (`treinolivre:saudeAutoEm`), nunca com sessão, `EXERCICIO_ATIVO` ou percurso vivo, e só depois da primeira sincronização (`saude.em`).
+- Exige o APK novo (o `saudeauto=1`). No navegador, com o Firebase de mentira: o `#saude=` por hashchange entrou (8.765 passos) e o endereço voltou limpo. **Não validado num celular.**
+
 ### A auditoria do gasto: nada conta duas vezes (`PASSOS_DA_ROTINA`, `vitaisRelogio`, 2026-12-06r)
 
 Pedido do dono depois das versões l a q (feitas noutra conta): "audite se não estamos duplicando ou inflando o gasto". Simulado com `gastoDoDia` e achadas três inflações, todas corrigidas:

@@ -261,6 +261,20 @@
             </intent-filter>
         </activity>
 
+        <!-- A saúde sozinha (2026-12-06r): lê o Health Connect com a aba à vista e
+             entrega à página sem recarregar. Transparente: some em menos de 1 s. -->
+        <activity
+            android:name=".SaudeAutoActivity"
+            android:exported="true"
+            android:theme="@style/Tema.Bolso">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="treinolivre" android:host="saude-auto" />
+            </intent-filter>
+        </activity>
+
         <!-- O botão "Sincronizar" do site chama treinolivre://saude -->
         <activity
             android:name=".SaudeActivity"

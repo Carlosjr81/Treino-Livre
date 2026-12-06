@@ -49,6 +49,17 @@ object Canal {
         android.util.Log.i("TreinoLivre", "Canal: " + msg)
     }
 
+    // com a aba aberta, o relógio é lido de novo de 15 em 15 min
+    private const val REPETIR_MS = 15 * 60 * 1000L
+    private val repetir: Runnable = object : Runnable {
+        override fun run() {
+            val c = contexto ?: return
+            if (!aVista) return
+            try { SaudeSozinha.talvezLer(c) } catch (e: Exception) { }
+            principal.postDelayed(this, REPETIR_MS)
+        }
+    }
+
     private val retorno = object : CustomTabsCallback() {
         override fun onNavigationEvent(navigationEvent: Int, extras: Bundle?) {
             // O Treino Livre voltou à tela do celular (2026-11-20s, o dono: "o app
@@ -61,9 +72,14 @@ object Canal {
                 if (c != null) try { Relogio.chamarRelogio(c) } catch (e: Exception) { }
                 // a aba voltou: o que o relógio marcou enquanto ela estava
                 // fora entra agora, sem esperar a notificação
-                if (c != null) try { Comida.entregarSePuder(c) } catch (e: Exception) { }
+                // e o relógio entra sozinho no Balance (2026-12-06r): a leitura
+                // já leva a comida junto; sem ela, a comida vai pelo caminho de sempre
+                val leu = if (c != null) try { SaudeSozinha.talvezLer(c) } catch (e: Exception) { false } else false
+                if (c != null && !leu) try { Comida.entregarSePuder(c) } catch (e: Exception) { }
+                principal.removeCallbacks(repetir)
+                principal.postDelayed(repetir, REPETIR_MS)
             }
-            if (navigationEvent == TAB_HIDDEN) aVista = false
+            if (navigationEvent == TAB_HIDDEN) { aVista = false; principal.removeCallbacks(repetir) }
             // a última vez que a página esteve em uso (2026-12-06d): a atualização
             // automática só instala com o app parado há 2 h (AtualizaSozinho.seguro)
             contexto?.let { c -> try { marcarUso(c) } catch (e: Exception) { } }

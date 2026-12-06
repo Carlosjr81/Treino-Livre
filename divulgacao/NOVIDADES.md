@@ -16,6 +16,43 @@
 
 ---
 
+## 2026-12-06s — O relógio entra sozinho no app
+
+**Em uma frase:** passos, calorias, batimento e as caminhadas do relógio chegam
+ao Treino Livre sem ninguém tocar em "Sincronizar".
+
+**O que mudou**
+Antes, o relógio só entrava no app quando ele era aberto pelo ícone, ou com o
+toque em Sincronizar na aba Saúde. Com o app já aberto, a caminhada que o
+relógio mediu ficava fora do Body Balance até alguém lembrar.
+
+Agora, no app Android:
+- **Toda vez que o Treino Livre volta à tela**, e de 15 em 15 minutos com ele
+  aberto, o app lê o relógio e atualiza tudo **sem recarregar a página**.
+- A comida e a água marcadas no relógio vão junto.
+- Com a permissão **"Aparecer sobre outros apps"** (a mesma do Jarvis com a
+  tela travada), é tudo sem toque. Sem ela, a leitura acontece no primeiro
+  toque na tela depois de 15 minutos.
+- Nunca no meio de um treino, de uma corrida ou de um percurso: espera acabar.
+
+**Por que importa para quem treina**
+O gasto do dia, a meta e o carboidrato que a caminhada libera ficam em dia
+sozinhos.
+
+**Como usar**
+Atualize o app Android. Para ser 100% sem toque, dê ao Treino Livre a permissão
+"Aparecer sobre outros apps".
+
+**Ideias de vídeo**
+- Caminhar com o relógio, abrir o app e ver o Balance já com a caminhada.
+
+**Não prometer**
+- Leitura em tempo real: depende de o app do relógio (Samsung Health, Mi
+  Fitness) já ter passado os dados para a Conexão Saúde.
+- Funciona no iPhone: é só no app Android.
+
+---
+
 ## 2026-12-06r — O gasto do dia conferido: nada conta duas vezes
 
 **Em uma frase:** o Body Balance passou por uma auditoria do gasto calórico, e

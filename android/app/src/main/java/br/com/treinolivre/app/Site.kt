@@ -36,7 +36,8 @@ object Site {
     // comida=1: e recebe do relógio comida e água para o Jarvis Body Balance (ComidaActivity)
     // janelas=1: e agenda os avisos das janelas dos nutrientes (Janelas.kt)
     // gpsapp=1: e leva o GPS do Android à página quando o do Chrome falha (GpsService)
-    const val PARAMETROS = "app=android&bolso=2&corrida=1&relogio=3&comida=1&janelas=1&gpsapp=1"
+    // saudeauto=1: e lê o relógio sozinho, entregando sem recarregar (SaudeAutoActivity)
+    const val PARAMETROS = "app=android&bolso=2&corrida=1&relogio=3&comida=1&janelas=1&gpsapp=1&saudeauto=1"
 
     // o número deste app (o do build no GitHub), que o site mostra nos Ajustes
     var apk = 0L

@@ -8433,6 +8433,20 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### A conta do movimento fica à vista (`ga.conta`, 2026-12-06o)
+
+Depois de três rodadas deduzindo o gasto do dono a partir de prints, o painel
+passou a dizer a conta: `gastoDoDia` devolve `conta` (a base, o medido hoje, a
+média sem treino e de quantos dias ela saiu) e o painel escreve "O movimento é
+o dia típico fora do treino (X kcal, a média de N dias do relógio) mais o treino
+de hoje (Y kcal)". Com menos de 3 dias inteiros no relógio, a linha diz que a
+média ainda não existe e que vale só o medido hoje — o caso de quem acabou de
+conectar, e a explicação de um movimento baixo.
+
+**A régua que fica**: número do Balance que sai de uma projeção diz de onde
+saiu. Sem isso, nem quem usa nem quem conserta consegue separar "a conta está
+errada" de "o relógio não mandou os dados".
+
 ### O dia típico não pode colapsar (`TETO_TREINO_NO_DIA`, 2026-12-06n)
 
 Relato do dono, com o print: a média dos 7 dias em **3.297** kcal de gasto e o

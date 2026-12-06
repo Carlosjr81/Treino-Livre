@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06n";
+const VERSAO_APP = "2026-12-06o";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5331,7 +5331,7 @@ function gastoDoDia(o) {
   const tef = Math.round(0.1 * numB(o.comeu));
   const treino = o.treino || { kcal: 0, min: 0 };
   const rotina = ROTINAS_BALANCE.find((r) => r.id === o.rotina) || ROTINAS_BALANCE[0];
-  let atividade, fonte;
+  let atividade, fonte, conta = null;
   const medido = o.ativas > 0 ? o.ativas : 0;
   // o treino que já está dentro das calorias ativas do relógio. Vem separado
   // do `treino` porque o "mesmo dia sem o treino" (o espaço que ele abre)
@@ -5353,6 +5353,7 @@ function gastoDoDia(o) {
     const base = o.hoje ? Math.max(semTreino, mediaSem) : (medido ? semTreino : mediaSem);
     atividade = base + treino.kcal;
     fonte = medido ? "relogio" : "media";
+    conta = { base: Math.round(base), medido: Math.round(medido), semTreino: Math.round(semTreino), media: Math.round(mediaSem), dias: numB(o.diasMedia) };
   } else {
     atividade = Math.round(tmb * (rotina.fator - 1)) + treino.kcal + Math.round(numB(o.passos) * 0.04 * (numB(o.kg) / 75 || 1));
     fonte = "estimado";
@@ -5362,7 +5363,7 @@ function gastoDoDia(o) {
   // comida a mais subia a própria meta em 10% dela (2026-11-25h).
   const tefMeta = Math.round((tmb + atividade) / 9);
   return { tmb: tmb, atividade: Math.round(atividade), tef: tef, treino: treino.kcal, total: Math.round(tmb + atividade + tef),
-    totalMeta: Math.round(tmb + atividade + tefMeta), tefMeta: tefMeta, fonte: fonte };
+    totalMeta: Math.round(tmb + atividade + tefMeta), tefMeta: tefMeta, fonte: fonte, conta: conta };
 }
 // A meta do dia pelo objetivo. piso: nunca abaixo do repouso nem de
 // 1.200 (mulher) / 1.500 (homem), as menores que dispensam acompanhamento.
@@ -6145,7 +6146,7 @@ function contasDoBalance(o) {
   // engolido pelos treinos que já estão dentro da média (ver `gastoDoDia`).
   const mediasAtivas = (() => {
     const l = ((saude && saude.dias) || []).filter((d) => d.d !== hoje && d.kcal > 0).slice(-14);
-    if (l.length < 3) return { media: 0, semTreino: 0 };
+    if (l.length < 3) return { media: 0, semTreino: 0, dias: l.length };
     const soma = l.reduce((a, d) => a + d.kcal, 0);
     // O TETO DO DESCONTO (relato do dono, 2026-12-06): o treino nunca responde
     // por TODO o movimento de um dia — andar, trabalhar e as tarefas sempre
@@ -6155,7 +6156,7 @@ function contasDoBalance(o) {
     // medido até aquela hora (226 kcal num dia com média de 3.297).
     const somaSem = l.reduce((a, d) => a + Math.max(d.kcal * (1 - TETO_TREINO_NO_DIA),
       d.kcal - kcalTreinosDoDia(historico, d.d, kg || 75, exPorId).kcal), 0);
-    return { media: Math.round(soma / l.length), semTreino: Math.round(somaSem / l.length) };
+    return { media: Math.round(soma / l.length), semTreino: Math.round(somaSem / l.length), dias: l.length };
   })();
   const mediaAtivas = mediasAtivas.media;
   // o modo preparação: só com a chave do dono (o.preparo) e algum uso marcado
@@ -6179,7 +6180,7 @@ function contasDoBalance(o) {
     // gasto pelas calorias ativas (ver `ativasDoDia`) e aparece no painel
     const relFora = atividadesDoRelogio(saude, d).filter((a) => a.x && numB(a.x.kcal) > 0 &&
       !(historico || []).some((hh) => { const j = intervaloDoRegistro(hh); return j.ini < a.fim + 120000 && j.fim > a.ini - 120000; }));
-    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, passos: sd ? sd.passos : 0, kg: kg, hoje: d === hoje };
+    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, diasMedia: mediasAtivas.dias, passos: sd ? sd.passos : 0, kg: kg, hoje: d === hoje };
     const gasto = tmb ? gastoDoDia(arg) : null;
     // O mesmo dia sem o treino, que é o que mede o espaço que ele abriu (ver
     // O ESPAÇO QUE O TREINO ABRE). Com o relógio, as calorias ativas do dia já
@@ -6771,6 +6772,13 @@ function painelDoBalanco(qual, x, dias, obId, ehHoje) {
     const tk = Math.round((x.treino && x.treino.kcal) || 0);
     ins.push(tk > 0 ? { ic: "🏋", t: "Os treinos somaram ~" + fk(tk) + " kcal, " + pct(tk, g) + "% do gasto do dia.", cor: "#4CD137" }
       : { ic: "🛌", t: "Sem treino registrado neste dia: o gasto é o do repouso e do dia a dia." });
+    // DE ONDE SAI O MOVIMENTO PREVISTO: sem isto, um número baixo não tem como
+    // ser explicado — nem por quem usa, nem por quem conserta (2026-12-06).
+    const ct = ga.conta;
+    if (ct) ins.push({ ic: "🧮", t: "O movimento é o dia típico fora do treino (" + fk(ct.base) + " kcal" +
+      (ct.base === ct.media && ct.dias ? ", a média de " + ct.dias + " dias do relógio" : ct.base === ct.semTreino ? ", medido hoje" : "") +
+      ") mais o treino de hoje (" + fk(Math.round((x.treino && x.treino.kcal) || 0)) + " kcal)." +
+      (ct.dias < 3 ? " O relógio ainda não tem 3 dias inteiros para tirar a média: por enquanto vale só o medido hoje." : "") });
     const rf = (x.relFora || []).filter((a) => numB(a.x.kcal) > 0);
     if (rf.length) ins.push({ ic: "⌚", cor: "#4CD137", t: "O relógio mediu " + rf.map((a) => (a.nome || "atividade") + " de " +
       textoDuracao(Math.max(1, Math.round((a.fim - a.ini) / 60000)) * 60) + " (" + fk(numB(a.x.kcal)) + " kcal)").join(", ") +

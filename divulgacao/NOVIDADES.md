@@ -16,6 +16,39 @@
 
 ---
 
+## 2026-12-06o — O gasto mostra a conta por dentro
+
+**Em uma frase:** agora dá para ver de onde sai o número do movimento, em vez
+de só confiar nele.
+
+**O que mudou**
+No detalhe do gasto, uma linha nova explica a conta:
+
+> 🧮 O movimento é o dia típico fora do treino (820 kcal, a média de 11 dias do
+> relógio) mais o treino de hoje (410 kcal).
+
+E quando o relógio ainda não tem três dias inteiros para tirar essa média, ele
+diz isso também — é o caso de quem acabou de conectar o relógio, e explica por
+que o número pode parecer baixo.
+
+**Por que importa para quem treina**
+O gasto decide a sua meta de calorias. Número que não dá para explicar é número
+em que ninguém confia — e, quando algo sai errado, não há como saber onde.
+
+**Como usar**
+Balance → toque em **gasto previsto do dia** → **▾ detalhes**. A linha fica
+logo abaixo das partes do gasto, junto das outras leituras do dia.
+
+**Ideias de vídeo**
+- "Abrindo a caixa-preta: de onde vem cada caloria do seu gasto."
+- "Acabou de conectar o relógio? Os primeiros dias são assim."
+
+**Não prometer**
+Calorias de exercício são estimativas, no relógio e no app. O app não prescreve
+dieta nem treino.
+
+---
+
 ## 2026-12-06n — O gasto do dia voltou ao lugar
 
 **Em uma frase:** quem treina longo todo dia estava vendo o gasto previsto

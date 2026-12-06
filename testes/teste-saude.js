@@ -9,7 +9,7 @@ function pedaco(de, ate) {
 }
 const PACOTE_ANDROID = "br.com.treinolivre.app", LINK_APK = "https://github.com/carlosjr81/Treino-Livre/releases/latest/download/treino-livre.apk";
 eval(pedaco("// ---- SAÚDE: o que vem do Health Connect", "// ---- fim da saúde").replace(/^const (LINK_APK|PACOTE_ANDROID) .*$/gm, "") +
-  "\nglobalThis.H = { semRepetir, lerPacoteSaude, juntarSaude, resumoSaude, treinosParaSaude, batimentoNosTreinos, b64UrlParaPadrao, padraoParaB64Url, diaLocal, analiseCoracao, resumoCurvaFc, textoRecuperacao, notaDisposicao };");
+  "\nglobalThis.H = { semRepetir, lerPacoteSaude, juntarSaude, resumoSaude, treinosParaSaude, batimentoNosTreinos, b64UrlParaPadrao, padraoParaB64Url, diaLocal, analiseCoracao, resumoCurvaFc, textoRecuperacao, notaDisposicao, correcoesDoRelogio, registroDoRelogio, intervaloDoRegistro };");
 
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -199,6 +199,46 @@ console.log("\n--- como o corpo acordou (a nota do dia) ---");
     H.notaDisposicao({ vfc: [{ t: ag - 30 * Hh, ms: 60 }].concat(base(0, 0, 0).vfc), repouso: base(0, 0, 0).repouso.concat([{ t: ag - 30 * Hh, bpm: 50 }]), sono: [] }, ag));
   teste("nunca 'liberado' nem 'prescrição' nas frases", false, /liberad|prescri|personal/i.test(JSON.stringify([bom, ruim, igual].map((x) => x.faixa))));
   teste("a faixa baixa manda procurar um médico se algo estiver fora do normal", true, /médico/.test(ruim.faixa.frase));
+}
+// ---- O relógio conserta a corrida (2026-12-06h) ----
+{
+  globalThis.ehCardio = (s) => !!(s && (s.mod || s.vel));
+  const EX = { "caminhada-rua": { id: "caminhada-rua", nome: "Caminhada na rua", cardio: "rua-caminhada" }, "corrida-rua": { id: "corrida-rua", nome: "Corrida na rua", cardio: "rua-corrida" },
+    "esteira-caminhada": { id: "esteira-caminhada", nome: "Caminhada na esteira", cardio: "caminhada" }, supino: { id: "supino", nome: "Supino" } };
+  const exPorId = (id) => EX[id];
+  const T = AGORA - 3 * 3600000;   // a caminhada: 3 h atrás, 60 min, 5,2 km
+  const rel = { ini: T, fim: T + 60 * 60000, tipo: "caminhada", nome: "Caminhada", app: "com.sec.android.app.shealth",
+    x: { m: 5200, passos: 7100, kcal: 310 }, fc: { medio: 112, max: 138 } };
+  // o app: dois pedaços (reiniciou no meio), 1,1 km e 0,4 km
+  const p1 = { id: "a1", data: new Date(T + 60000).toISOString(), duracaoMin: 12, itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "720", mod: "rua-caminhada", km: "1.1" }] }], rota: { km: 1.1, ms: 720000 } };
+  const p2 = { id: "a2", data: new Date(T + 40 * 60000).toISOString(), duracaoMin: 5, itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "300", mod: "rua-caminhada", km: "0.4" }] }], rota: { km: 0.4, ms: 300000 } };
+  const outro = { id: "b", data: new Date(T - DIA).toISOString(), duracaoMin: 50, itens: [{ exercicioId: "supino", series: [{ peso: "60", reps: "10" }] }] };
+  const c = H.correcoesDoRelogio([p1, p2, outro], [rel], exPorId, AGORA, {});
+  teste("relogio: acha a caminhada mal gravada", ["corrigir", 2, 1.5, 5.2], c.length ? [c[0].tipo, c[0].sobre.length, Math.round(c[0].appKm * 10) / 10, c[0].relKm] : null);
+  const r = H.registroDoRelogio(rel, exPorId, c[0].base);
+  teste("relogio: registro com km, tempo, batimento e passos", ["5.2", "3600", 112, 7100, "hc-" + T], [r.itens[0].series[0].km, r.itens[0].series[0].segundos, r.bpm.medio, r.rota.passos, r.id]);
+  teste("relogio: a janela do registro novo e a do relogio", [T, T + 3600000], [H.intervaloDoRegistro(r).ini, H.intervaloDoRegistro(r).fim]);
+  teste("relogio: ja trazido nao volta a oferecer", 0, H.correcoesDoRelogio([r], [rel], exPorId, AGORA, {}).length);
+  teste("relogio: ignorado nao volta", 0, H.correcoesDoRelogio([p1], [rel], exPorId, AGORA, { [T]: 1 }).length);
+  // o app gravou bem: nada a fazer
+  const bom = { id: "c", data: new Date(T).toISOString(), duracaoMin: 60, itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "3540", mod: "rua-caminhada", km: "5.1" }] }], rota: { km: 5.1, ms: 3540000 } };
+  teste("relogio: gravado bem, nao oferece", 0, H.correcoesDoRelogio([bom], [rel], exPorId, AGORA, {}).length);
+  // musculação na mesma hora (a caminhada era o aquecimento): nunca troca o treino da academia
+  const gym = { id: "g", data: new Date(T + 70 * 60000).toISOString(), duracaoMin: 80, itens: [{ exercicioId: "supino", series: [{ peso: "60", reps: "10" }] }] };
+  teste("relogio: nunca troca o treino da academia", 0, H.correcoesDoRelogio([gym], [rel], exPorId, AGORA, {}).length);
+  // não gravou nada: oferece trazer
+  teste("relogio: nao gravou, oferece trazer", "faltou", (H.correcoesDoRelogio([outro], [rel], exPorId, AGORA, {})[0] || {}).tipo);
+  // esteira continua esteira
+  const est = { id: "e", data: new Date(T + 30 * 60000).toISOString(), duracaoMin: 30, itens: [{ exercicioId: "esteira-caminhada", series: [{ segundos: "1800", mod: "caminhada", vel: "5" }] }] };
+  const ce = H.correcoesDoRelogio([est], [rel], exPorId, AGORA, {})[0];
+  teste("relogio: a esteira continua esteira", "esteira-caminhada", ce && H.registroDoRelogio(rel, exPorId, ce.base).itens[0].exercicioId);
+  // velho demais, curto demais, outro esporte: fora
+  teste("relogio: mais de 7 dias fica fora", 0, H.correcoesDoRelogio([], [Object.assign({}, rel, { ini: T - 9 * DIA, fim: T - 9 * DIA + 3600000 })], exPorId, AGORA, {}).length);
+  teste("relogio: menos de 5 min fica fora", 0, H.correcoesDoRelogio([], [Object.assign({}, rel, { fim: T + 3 * 60000 })], exPorId, AGORA, {}).length);
+  teste("relogio: yoga fica fora", 0, H.correcoesDoRelogio([], [Object.assign({}, rel, { tipo: "yoga" })], exPorId, AGORA, {}).length);
+  // o pacote: lixo na medida nao entra
+  const pac = H.lerPacoteSaude(link({ v: 1, atividades: [{ ini: T, fim: T + 3600000, tipo: "caminhada", nome: "Caminhada", app: "x", x: { m: 5200, passos: -3, kcal: "x" }, medio: 112, max: 999 }] }), dec);
+  teste("relogio: o pacote aceita a distancia e recusa lixo", [5200, undefined, undefined], [pac.atividades[0].x.m, pac.atividades[0].x.passos, pac.atividades[0].fc]);
 }
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

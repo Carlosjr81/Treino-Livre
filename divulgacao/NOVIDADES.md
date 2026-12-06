@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-06h — O relógio conserta a caminhada que o celular gravou mal
+
+**Em uma frase:** se o celular falhar no meio da caminhada ou da corrida, o Treino Livre pega a distância, o tempo, os passos e o batimento que o relógio gravou e conserta o registro num toque.
+
+**O que mudou:** o app compara o que ele gravou com a atividade que o relógio gravou na mesma hora (Samsung Health, Google Fit e outros que passam pela Conexão Saúde). Quando o relógio tem a atividade mais completa, ou quando o app nem chegou a gravar, aparece no topo do Histórico o quadro "⌚ O relógio gravou melhor", com os dois números lado a lado e o botão "Usar os dados do relógio". O que o app tinha gravado vai para a lixeira (dá para recuperar) e entra um registro só, com o que o relógio mediu. Também avisa sozinho quando os dados do relógio chegam.
+
+**Por que importa para quem treina:** GPS que some, tela travada, celular que reinicia: nada disso apaga mais o treino de quem estava com o relógio no pulso.
+
+**Como usar:** depois da atividade, abra ❤ Saúde e toque em Sincronizar (o app também lê sozinho ao abrir). Se o relógio tiver gravado melhor, o aviso aparece: toque em "Usar os dados do relógio".
+
+**Ideias de vídeo:** a caminhada que o celular gravou pela metade e, com um toque, o registro completo vindo do relógio.
+
+**Não prometer:** o desenho do percurso no mapa (o relógio passa os números, não o traçado); funciona no app Android com o relógio sincronizado com a Conexão Saúde; no iPhone, não.
+
+---
+
 ## 2026-12-06g — A corrida na rua protegida contra as falhas mais comuns
 
 **Em uma frase:** caminhada, corrida, desafio, intervalado e Monster Run na rua ficaram mais difíceis de travar ou de perder.

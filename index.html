@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06g";
+const VERSAO_APP = "2026-12-06h";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4957,6 +4957,21 @@ function lerPacoteSaude(texto, decodificar) {
   const txt = (x, n) => (typeof x === "string" ? x.slice(0, n) : "");
   const lista = (x) => (Array.isArray(x) ? x : []);
   const t = (x) => num(x, 946684800000, 4102444800000);   // 2000 a 2100, em ms
+  // a curva do batimento (c: começo, passo em segundos e os bpm) e o que mais
+  // o relógio mediu (respiração, oxigênio, passos, calorias, distância)
+  const curvaDoRelogio = (c) => {
+    const ini = c && t(c.ini), passo = c && num(c.p, 5, 600);
+    const v = ini && passo && typeof c.v === "string" ? c.v.split(",").slice(0, 1000).map((n) => { const b = Number(n); return b >= 25 && b <= 250 ? Math.round(b) : 0; }) : null;
+    return v && v.filter((b) => b > 0).length >= 3 ? { ini: ini, p: passo, v: v } : null;
+  };
+  const extrasDoRelogio = (xx) => {
+    const ex = {};
+    if (xx && typeof xx === "object") {
+      [["resp", 4, 80], ["respMax", 4, 90], ["spo2", 70, 100], ["spo2Min", 70, 100], ["passos", 1, 100000], ["m", 10, 300000], ["kcal", 1, 5000]]
+        .forEach(([k, mn, mx]) => { const v = num(xx[k], mn, mx); if (v !== null) ex[k] = v; });
+    }
+    return Object.keys(ex).length ? ex : null;
+  };
   return {
     em: t(p.em) || Date.now(),
     erro: p.erro ? txt(p.erro, 40) : null,
@@ -4975,24 +4990,26 @@ function lerPacoteSaude(texto, decodificar) {
     // a respiração (do sono, quase sempre) e o VO2máx estimado pelo relógio (2026-11-21k)
     resp: lista(p.resp).map((x) => ({ t: t(x && x.t), rpm: num(x && x.rpm, 4, 60) })).filter((x) => x.t && x.rpm).slice(-120),
     vo2: lista(p.vo2).map((x) => ({ t: t(x && x.t), ml: num(x && x.ml, 10, 95) })).filter((x) => x.t && x.ml).slice(-60),
-    atividades: lista(p.atividades).map((a) => ({
-      ini: t(a && a.ini), fim: t(a && a.fim), tipo: txt(a && a.tipo, 20), nome: txt(a && a.nome, 60), app: txt(a && a.app, 80),
-    })).filter((a) => a.ini && a.fim && a.fim > a.ini).slice(-60),
+    atividades: lista(p.atividades).map((a) => {
+      const o = { ini: t(a && a.ini), fim: t(a && a.fim), tipo: txt(a && a.tipo, 20), nome: txt(a && a.nome, 60), app: txt(a && a.app, 80) };
+      // o que o relógio mediu na atividade (2026-12-06h): conserta a corrida que o celular gravou mal
+      const ex = extrasDoRelogio(a && a.x);
+      if (ex) o.x = ex;
+      const md = num(a && a.medio, 25, 250), mx = num(a && a.max, 25, 250);
+      if (md && mx) o.fc = { medio: Math.round(md), max: Math.round(mx) };
+      const cv = curvaDoRelogio(a && a.c);
+      if (cv) o.c = cv;
+      return o;
+    }).filter((a) => a.ini && a.fim && a.fim > a.ini).slice(-60),
     enviados: lista(p.enviados).filter((x) => typeof x === "string").map((x) => x.slice(0, 40)),
     // o batimento que o relógio (ou o anel) gravou durante cada treino daqui
     // e, desde 2026-11-21j, a curva (c: começo, passo em segundos e os bpm)
     fcTreinos: lista(p.fcTreinos).map((x) => {
-      const c = x && x.c, ini = c && t(c.ini), passo = c && num(c.p, 5, 600);
-      const v = ini && passo && typeof c.v === "string" ? c.v.split(",").slice(0, 1000).map((n) => { const b = Number(n); return b >= 25 && b <= 250 ? Math.round(b) : 0; }) : null;
-      const curva = v && v.filter((b) => b > 0).length >= 3 ? { ini: ini, p: passo, v: v } : null;
+      const curva = curvaDoRelogio(x && x.c);
       // e o que mais o relógio mediu no treino: respiração, oxigênio, passos, calorias, distância
-      const xx = x && x.x, ex = {};
-      if (xx && typeof xx === "object") {
-        [["resp", 4, 80], ["respMax", 4, 90], ["spo2", 70, 100], ["spo2Min", 70, 100], ["passos", 1, 100000], ["m", 10, 300000], ["kcal", 1, 5000]]
-          .forEach(([k, mn, mx]) => { const v = num(xx[k], mn, mx); if (v !== null) ex[k] = v; });
-      }
+      const ex = extrasDoRelogio(x && x.x);
       return { id: txt(x && x.id, 40), medio: num(x && x.medio, 25, 250), max: num(x && x.max, 25, 250), amostras: num(x && x.amostras, 1, 100000), curva: curva,
-        extras: Object.keys(ex).length ? ex : null };
+        extras: ex };
     }).filter((x) => x.id && ((x.medio && x.max) || x.curva || x.extras)),
   };
 }
@@ -5018,7 +5035,7 @@ function batimentoNosTreinos(historico, fcTreinos) {
     if (poeCurva) n.fcRelogio = f.curva;
     if (poeVitais) n.vitaisRelogio = f.extras;
     if (poeBpm) {
-      const d = f.medio ? { medio: f.medio, max: f.max } : resumoCurvaFc(f.curva, new Date(r.data).getTime());
+      const d = f.medio ? { medio: f.medio, max: f.max } : resumoCurvaFc(f.curva, intervaloDoRegistro(r).fim);
       if (d && d.medio) n.bpm = { medio: Math.round(d.medio), max: Math.round(d.max), amostras: f.amostras || 0, fonte: "relogio" };
     }
     return n;
@@ -5044,7 +5061,7 @@ const IDADE_PADRAO_FC = 35;
 function analiseCoracao(h, fcMax, fcRep, zonas, nomeDe) {
   const c = h && h.fcRelogio;
   if (!c || !Array.isArray(c.v) || !(c.p > 0)) return null;
-  const fim = new Date(h.data).getTime(), p = c.p * 1000;
+  const fim = intervaloDoRegistro(h).fim, p = c.p * 1000;
   const pts = [];
   c.v.forEach((b, k) => { if (b > 0) pts.push([c.ini + k * p, b]); });
   const durante = pts.filter((x) => x[0] <= fim);
@@ -8162,8 +8179,10 @@ function treinosParaSaude(historico, enviados, exPorId, agora) {
     // não pode crescer para sempre)
     .filter((r) => !ja[r.id] || !(r.bpm && r.bpm.medio) || (!r.fcRelogio && agora - new Date(r.data).getTime() < 3 * 86400000))
     .slice(0, 40).map((r) => {
-      const fim = new Date(r.data).getTime();
-      const ini = fim - Math.max(1, r.duracaoMin || 1) * 60000;
+      // o percurso, o desafio, o intervalado e o Monster Run guardam o COMEÇO
+      // em data (os outros, o fim): pedir a janela errada trazia o batimento de
+      // uma hora antes da caminhada
+      const { ini, fim } = intervaloDoRegistro(r);
       const cardios = (r.itens || []).map((it) => { const e = exPorId(it.exercicioId); return e && e.cardio; });
       const soCardio = cardios.length > 0 && cardios.every(Boolean);
       const tipo = soCardio ? TIPO_SAUDE_POR_CARDIO[cardios[0]] || "aerobico" : "musculacao";
@@ -8182,6 +8201,108 @@ const APPS_SAUDE = {
 function nomeAppSaude(pacote) {
   if (!pacote) return "";
   return APPS_SAUDE[pacote] || pacote.split(".").slice(-1)[0];
+}
+// ---- O RELÓGIO CONSERTA A CORRIDA (2026-12-06h) ----
+// Pedido do dono, depois de uma caminhada em que o celular falhou de tudo
+// (localização, atualização no meio, travamento): "no meu relógio tem todos os
+// dados; use isso como recurso quando os dados do Treino Livre falharem". O
+// relógio (Samsung Health, Google Fit...) grava a atividade na Conexão Saúde, e
+// o app Android manda, de cada uma das mais novas, a distância, os passos, as
+// calorias e o batimento. Aqui ela é comparada com o que o Treino Livre gravou na
+// mesma hora: faltou ou ficou bem menor, o app oferece trocar pelo relógio (os
+// registros falhos vão para a lixeira, nunca somem).
+const TIPO_RELOGIO_EX = { caminhada: "caminhada-rua", corrida: "corrida-rua", trilha: "trilha", pedalada: "bike-rua" };
+const RELOGIO_DIAS = 7;
+// A janela de um registro. O percurso, o desafio, o intervalado e o Monster Run
+// guardam o começo em data; os outros, o fim.
+function intervaloDoRegistro(h) {
+  const t = new Date(h && h.data).getTime() || 0;
+  const durMin = Math.max(1, (h && h.duracaoMin) || 1) * 60000;
+  if (h && (h.rota || h.desafio || h.intervalado || h.zumbi || h.relogio)) {
+    const ms = (h.rota && (h.rota.decorridoMs || h.rota.ms)) || durMin;
+    return { ini: t, fim: t + Math.max(ms, 60000) };
+  }
+  return { ini: t - durMin, fim: t };
+}
+// A distância (km) e o tempo (min) de aeróbico que um registro tem
+function medidasDoRegistro(h, exPorId) {
+  let km = 0, min = 0, cardio = 0, outro = 0;
+  (h.itens || []).forEach((it) => {
+    const e = exPorId(it.exercicioId);
+    if (e && e.cardio) cardio++; else outro++;
+    (it.series || []).forEach((s) => {
+      if (!ehCardio(s)) return;
+      const k = parseFloat(String(s.km || "").replace(",", "."));
+      if (k > 0) km += k;
+      const sg = parseFloat(String(s.segundos || "").replace(",", "."));
+      if (sg > 0) min += sg / 60;
+    });
+  });
+  if (h.rota && h.rota.km > 0) km = h.rota.km;
+  if (h.rota && h.rota.ms > 0) min = h.rota.ms / 60000;
+  return { km: km, min: min, soCardio: cardio > 0 && outro === 0 };
+}
+// O que o relógio tem e o Treino Livre não (ou tem pela metade). base: o
+// exercício que o app usou (a esteira continua esteira).
+function correcoesDoRelogio(historico, atividades, exPorId, agora, ignorados) {
+  const ign = ignorados || {};
+  const lista = [];
+  (atividades || []).forEach((a) => {
+    if (!a || !TIPO_RELOGIO_EX[a.tipo] || ign[a.ini]) return;
+    const dur = a.fim - a.ini;
+    if (dur < 5 * 60000 || agora - a.fim > RELOGIO_DIAS * 86400000 || a.fim > agora + 60000) return;
+    if ((historico || []).some((h) => h.id === "hc-" + a.ini)) return;
+    // os registros do app na mesma hora (com 2 min de folga nas pontas)
+    const sobre = (historico || []).filter((h) => {
+      const j = intervaloDoRegistro(h);
+      return j.ini < a.fim + 120000 && j.fim > a.ini - 120000;
+    });
+    const med = sobre.map((h) => ({ h: h, m: medidasDoRegistro(h, exPorId) }));
+    // na hora havia musculação (o relógio gravou a caminhada do aquecimento):
+    // o treino da academia nunca é trocado
+    if (med.some((x) => !x.m.soCardio)) return;
+    const relKm = a.x && a.x.m ? a.x.m / 1000 : 0, relMin = dur / 60000;
+    const appKm = med.reduce((t, x) => t + x.m.km, 0), appMin = med.reduce((t, x) => t + x.m.min, 0);
+    let tipo = null;
+    if (!sobre.length) tipo = "faltou";
+    else if ((relKm > 0.3 && appKm < relKm * 0.85) || appMin < relMin * 0.85) tipo = "corrigir";
+    if (!tipo) return;
+    const base = med.length && med[0].h.itens && med[0].h.itens[0] ? med[0].h.itens[0].exercicioId : null;
+    lista.push({ a: a, sobre: sobre, tipo: tipo, relKm: relKm, relMin: relMin, appKm: appKm, appMin: appMin, base: base });
+  });
+  return lista.sort((x, y) => y.a.ini - x.a.ini);
+}
+// O registro do Treino Livre feito com o que o relógio mediu
+function registroDoRelogio(a, exPorId, base) {
+  const exId = base && exPorId(base) && exPorId(base).cardio ? base : TIPO_RELOGIO_EX[a.tipo];
+  const ex = exPorId(exId);
+  if (!ex || !ex.cardio) return null;
+  const seg = Math.round((a.fim - a.ini) / 1000);
+  const x = a.x || {};
+  const km = x.m ? Math.round(x.m / 10) / 100 : 0;
+  const serie = { segundos: String(seg), mod: ex.cardio };
+  if (km > 0) serie.km = String(km);
+  if (x.passos) serie.passos = String(Math.round(x.passos));
+  if (x.kcal) serie.kcal = String(Math.round(x.kcal));
+  if (a.fc) { serie.bpm = String(a.fc.medio); serie.bpmMax = String(a.fc.max); }
+  const r = {
+    id: "hc-" + a.ini,
+    nome: ex.nome + " (pelo relógio)",
+    data: new Date(a.ini).toISOString(),
+    duracaoMin: Math.max(1, Math.min(300, Math.round(seg / 60))),
+    itens: [{ exercicioId: exId, obs: "", series: [serie] }],
+    relogio: { app: a.app || "", km: km, min: Math.round(seg / 60), passos: x.passos || 0, kcal: x.kcal || 0 },
+  };
+  if (/-rua$|^trilha$/.test(exId)) {
+    r.rota = { modo: exId, km: km, ms: seg * 1000, ritmo: km > 0 ? seg / 60 / km : null, ganho: 0, splits: [],
+      ruas: [], bairros: [], lacunaMin: 0, semTraco: true, relogio: true, decorridoMs: seg * 1000 };
+    if (a.fc) r.rota.fc = { medio: a.fc.medio, max: a.fc.max };
+    if (x.passos > 30 && seg > 60) { r.rota.passos = Math.round(x.passos); r.rota.cadencia = Math.round(x.passos / (seg / 60)); if (km > 0) r.rota.passada = Math.round((km * 1000 / x.passos) * 100) / 100; }
+  }
+  if (a.fc) r.bpm = { medio: a.fc.medio, max: a.fc.max, amostras: 0, fonte: "relogio" };
+  if (a.c) r.fcRelogio = a.c;
+  if (a.x) r.vitaisRelogio = a.x;
+  return r;
 }
 // ---- fim da saúde
 
@@ -40467,10 +40588,12 @@ function CardTreino({ h, exPorId, recordes, comparacao, onExcluir, onStory, onEd
             🗺 {num1(h.rota.km)} km · {fmtTempoRota(h.rota.ms || 0)}{h.rota.ritmo ? " · " + (h.rota.modo === "bike-rua" ? num1(60 / h.rota.ritmo) + " km/h" : fmtRitmo(h.rota.ritmo)) : ""}
             {h.rota.regiao ? " · " + h.rota.regiao : ""}
           </div>
-          <button onClick={() => setVerRota(true)}
-            style={{ ...S.btnGhost, marginTop: 8, padding: "9px 12px", fontSize: 13, fontWeight: 700 }}>
-            🗺 Ver percurso no mapa
-          </button>
+          {h.rota.relogio
+            ? <div style={{ marginTop: 4, fontSize: 12, color: "var(--cinza2)" }}>⌚ Dados do relógio{h.relogio && h.relogio.app ? " (" + nomeAppSaude(h.relogio.app) + ")" : ""}: sem o desenho do percurso.</div>
+            : <button onClick={() => setVerRota(true)}
+              style={{ ...S.btnGhost, marginTop: 8, padding: "9px 12px", fontSize: 13, fontWeight: 700 }}>
+              🗺 Ver percurso no mapa
+            </button>}
         </div>
       )}
       {verRota && <ModalRota h={h} onFechar={() => setVerRota(false)} />}
@@ -46203,6 +46326,36 @@ function TelaOculosNativa() {
 
 // A lixeira: os treinos apagados nos últimos 30 dias, o último treino
 // finalizado quando ele sumiu do histórico, e o caminho do arquivo de backup.
+// O relógio gravou melhor (2026-12-06h): uma linha por atividade, com os dois
+// números lado a lado e a troca num toque.
+function CorrecoesRelogio({ lista, onUsar, onIgnorar }) {
+  return (
+    <div style={{ ...S.card, borderColor: "var(--ok)", marginBottom: 12 }}>
+      <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>⌚ O relógio gravou melhor</div>
+      <div style={{ fontSize: 12.5, color: "var(--cinza)", marginBottom: 8 }}>
+        Quando o celular falha (GPS, tela travada, atualização no meio), o relógio continua medindo. Toque para usar os dados dele.
+      </div>
+      {lista.slice(0, 4).map((c, i) => (
+        <div key={c.a.ini} style={{ padding: "9px 0", borderTop: i ? "1px solid var(--borda)" : "none" }}>
+          <div style={{ fontSize: 13.5, fontWeight: 700 }}>
+            {c.a.nome || "Atividade"} · {new Date(c.a.ini).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })}, {new Date(c.a.ini).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+          </div>
+          <div style={{ fontSize: 12.5, marginTop: 3, lineHeight: 1.5 }}>
+            <div>⌚ Relógio: <b>{c.relKm ? num1(c.relKm) + " km em " : ""}{textoDuracao(Math.round(c.relMin) * 60)}</b>{c.a.fc ? " · ❤ " + c.a.fc.medio + " bpm" : ""}{c.a.x && c.a.x.passos ? " · " + Math.round(c.a.x.passos).toLocaleString("pt-BR") + " passos" : ""}</div>
+            <div style={{ color: "var(--cinza)" }}>📱 Treino Livre: {c.tipo === "faltou" ? "não gravou" : (c.appKm ? num1(c.appKm) + " km em " : "") + textoDuracao(Math.round(c.appMin) * 60) + (c.sobre.length > 1 ? " (" + c.sobre.length + " pedaços)" : "")}</div>
+            {!c.relKm && <div style={{ color: "var(--cinza2)", fontSize: 11.5 }}>A distância do relógio não veio: atualize o app Android e sincronize de novo em ❤ Saúde.</div>}
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 7 }}>
+            <button onClick={() => onUsar(c)} style={{ ...S.btnGhost, flex: 2, fontSize: 13, fontWeight: 800, color: "var(--ok)", borderColor: "var(--ok)", padding: "8px" }}>
+              {c.tipo === "faltou" ? "➕ Trazer para o Treino Livre" : "⌚ Usar os dados do relógio"}
+            </button>
+            <button onClick={() => onIgnorar(c)} style={{ ...S.btnGhost, flex: 1, fontSize: 12.5, padding: "8px" }}>Não</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 function JanelaLixeira({ lixeira, achado, exPorId, onRecuperar, onRecuperarTodos, onApagarDeVez, onBackup, onFechar }) {
   const linha = (reg, rodape, acoes) => {
     const series = (reg.itens || []).reduce((a, it) => a + (it.series || []).length, 0);
@@ -47548,9 +47701,22 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             comFc = b.mudou;
             if (b.mudou) setHistorico((prev) => batimentoNosTreinos(prev, fcTreinos).historico);
           }
-          if (!ss && !pac.silencioso) { setSecaoHistorico("saude"); setAba("historico"); }
+          // o relógio tem uma atividade que o app gravou mal (ou não gravou): avisa uma vez cada
+          let avRel = 0;
+          try {
+            const vistos = JSON.parse(localStorage.getItem("treinolivre:relogioAvisados") || "{}") || {};
+            const ign = JSON.parse(localStorage.getItem("treinolivre:relogioIgnorados") || "{}") || {};
+            const cr = correcoesDoRelogio(hi, resto.atividades, exPorId, Date.now(), ign).filter((c) => !vistos[c.a.ini]);
+            cr.forEach((c) => { vistos[c.a.ini] = Date.now(); });
+            avRel = cr.length;
+            if (avRel) localStorage.setItem("treinolivre:relogioAvisados", JSON.stringify(vistos));
+          } catch (e) { /* segue */ }
+          if (avRel && !ss) { setSecaoHistorico("treinos"); setAba("historico"); }
+          else if (!ss && !pac.silencioso) { setSecaoHistorico("saude"); setAba("historico"); }
+          if (avRel) setTimeout(() => avisar("⌚ O relógio gravou " + (avRel === 1 ? "uma atividade" : avRel + " atividades") +
+            " mais completa" + (avRel === 1 ? "" : "s") + " do que o Treino Livre. Confira no topo do Histórico e use os dados do relógio num toque."), 400);
           if (pac.erro) setTimeout(() => avisar(ERROS_SAUDE[pac.erro] || ERROS_SAUDE.falhou), 300);
-          else if (!pac.silencioso) {
+          else if (!pac.silencioso && !avRel) {
             const hoje = pac.dias.find((x) => x.d === diaLocal(Date.now()));
             const novos = pac.enviados.length;
             setTimeout(() => avisar("❤ Health Connect sincronizado." +
@@ -49041,6 +49207,44 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     setLixeira(l);
     try { localStorage.setItem(CHAVE_LIXEIRA, JSON.stringify(l)); } catch (e) {}
   };
+  // ---- O relógio conserta a corrida (2026-12-06h, ver correcoesDoRelogio) ----
+  const [relIgn, setRelIgn] = useState(() => { try { return JSON.parse(localStorage.getItem("treinolivre:relogioIgnorados") || "{}") || {}; } catch (e) { return {}; } });
+  const correcoesRel = useMemo(() => correcoesDoRelogio(historico, saude && saude.atividades, exPorId, Date.now(), relIgn),
+    [historico, saude, exPorId, relIgn]);
+  const ignorarRelogio = (c) => {
+    const n = Object.assign({}, relIgn, { [c.a.ini]: Date.now() });
+    // só os últimos 30 dias: o relógio não volta a oferecer o que já passou
+    Object.keys(n).forEach((k) => { if (Date.now() - n[k] > 30 * 86400000) delete n[k]; });
+    setRelIgn(n);
+    try { localStorage.setItem("treinolivre:relogioIgnorados", JSON.stringify(n)); } catch (e) {}
+  };
+  const usarRelogio = (c) => {
+    const novo = registroDoRelogio(c.a, exPorId, c.base);
+    if (!novo) { avisar("Esse tipo de atividade do relógio não dá para trazer."); return; }
+    const ids = c.sobre.map((h) => h.id);
+    const faz = () => {
+      if (ids.length) {
+        let l = lixeira;
+        c.sobre.forEach((h) => { l = lixeiraComApagado(l, Object.assign({}, h, { trocadoRelogio: true }), Date.now()); });
+        gravarLixeira(l);
+      }
+      setHistorico((prev) => {
+        const resto = prev.filter((h) => ids.indexOf(h.id) < 0 && h.id !== novo.id);
+        // no lugar pela data (a lista vem do mais novo para o mais velho)
+        const t = new Date(novo.data).getTime();
+        const i = resto.findIndex((h) => intervaloDoRegistro(h).ini < t);
+        return i < 0 ? resto.concat([novo]) : resto.slice(0, i).concat([novo], resto.slice(i));
+      });
+      avisar("⌚ Pronto: " + novo.nome.replace(" (pelo relógio)", "").toLowerCase() + " com os dados do relógio" +
+        (novo.relogio.km ? ", " + num1(novo.relogio.km) + " km" : "") + " em " + textoDuracao(novo.relogio.min * 60) + "." +
+        (ids.length ? " " + (ids.length === 1 ? "O registro do app foi" : "Os " + ids.length + " registros do app foram") + " para a lixeira (dá para recuperar)." : ""));
+    };
+    if (!ids.length) { faz(); return; }
+    pedirConfirmacao("Usar os dados do relógio?\n\nRelógio: " + (c.relKm ? num1(c.relKm) + " km em " : "") + textoDuracao(Math.round(c.relMin) * 60) +
+      "\nTreino Livre: " + (c.appKm ? num1(c.appKm) + " km em " : "") + textoDuracao(Math.round(c.appMin) * 60) +
+      (ids.length > 1 ? " (" + ids.length + " registros)" : "") +
+      "\n\nO que o app gravou nessa hora vai para a lixeira (fica 30 dias, dá para recuperar), e entra um registro só, com o que o relógio mediu.", faz);
+  };
   // a cópia do último treino finalizado, quando ele já não está no histórico
   const achadoUltimo = useMemo(() => {
     let g = null;
@@ -49899,10 +50103,13 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onResumoDia={(cenas) => setResumoAnim({ cenas: cenas })}
             onJuntar={() => { const f = fichaDeHoje(programas, treinos, historico); if (f) abrirJuntar(f.ficha); }} />
         )}
+        {aba === "historico" && correcoesRel.length > 0 && (
+          <div style={{ padding: "0 18px" }}><CorrecoesRelogio lista={correcoesRel} onUsar={usarRelogio} onIgnorar={ignorarRelogio} /></div>
+        )}
         {aba === "historico" && (
           <TelaHistorico historico={historico} exPorId={exPorId} onRetrospectiva={abrirRetrospectiva}
             nLixeira={lixeira.length + (achadoUltimo ? 1 : 0)} onLixeira={() => setLixeiraAberta(true)}
-            sugestaoLixeira={(lixeira[0] && Date.now() - lixeira[0].em < 2 * 86400000 ? lixeira[0].reg : null) || achadoUltimo}
+            sugestaoLixeira={(lixeira[0] && !lixeira[0].reg.trocadoRelogio && Date.now() - lixeira[0].em < 2 * 86400000 ? lixeira[0].reg : null) || achadoUltimo}
             onRecuperarSugestao={(r) => recuperarTreinos([r])}
             onExcluir={excluirHistorico} onStory={storyDeTreino} pedirConfirmacao={pedirConfirmacao}
             onEditar={(hh) => { setEditandoHistorico(hh); setAba("editarHistorico"); }}

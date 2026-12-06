@@ -3558,6 +3558,29 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   era a suspeita principal; instalar fecha o app). Coberto em `teste-rota.js`; no
   navegador, 10 min guardados voltaram com 0,9 km e 10:25 de tempo total. **Não
   validado num celular.**
+- **O relógio conserta a corrida** (`correcoesDoRelogio`, `registroDoRelogio`,
+  `intervaloDoRegistro`, `CorrecoesRelogio`, 2026-12-06h, pedido do dono: "no meu
+  relógio tem todos os dados dessa caminhada; use isso como recurso quando falhar").
+  O `LeitorSaude` manda, das 8 atividades mais novas dos últimos 7 dias de outros
+  apps, o `x` (distância, passos, kcal...), o batimento médio e máximo e a curva.
+  O site compara com os registros do Treino Livre na mesma hora (2 min de folga):
+  sem registro é "faltou"; com menos de 85% da distância ou do tempo do relógio,
+  "corrigir". **Musculação na mesma hora barra a troca** (era o aquecimento). O
+  quadro fica no topo do Histórico, e a chegada do pacote (também a leitura
+  automática ao abrir) avisa uma vez cada (`treinolivre:relogioAvisados`; "Não"
+  grava `treinolivre:relogioIgnorados`). Usar: os registros do app vão para a
+  lixeira (com `trocadoRelogio`, que não vira a sugestão "Apagou sem querer?") e
+  entra um com id `hc-<ini>`, `relogio`, `bpm`, `fcRelogio`, e uma `rota` com
+  `relogio: true` (sem o "Ver percurso no mapa": o traçado não vem). A esteira do
+  app continua esteira (`base`). Achado junto: o percurso, o desafio, o
+  intervalado e o Monster Run guardam o COMEÇO em `data`, e o `treinosParaSaude`
+  e o `analiseCoracao` liam como fim (o batimento do relógio vinha da hora antes);
+  hoje passam por `intervaloDoRegistro`. Exige o app Android novo (sem ele, só o
+  tempo, e a tela pede para atualizar). Coberto em `teste-saude.js`. No navegador:
+  dois pedaços de 1,1 e 0,4 km trocados pelos 5,23 km do relógio. **Não validado
+  num celular.**
+- **Lição**: `\n` dentro de template literal num script de edição vira quebra de
+  linha de verdade e quebra a string do JSX; o `verificar.js` pega.
 - **A varredura das falhas da corrida** (2026-12-06g, pedido do dono: "teste todas
   as possibilidades de dar erro numa corrida e corrija antes"). Simulado e corrigido:
   - **A trava de tela volta sozinha** (`travaQuerida`, no `ligarTravaTela`): o

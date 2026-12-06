@@ -339,16 +339,37 @@ object LeitorSaude {
         val atividades = JSONArray()
         if (tem(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) {
             try {
-                client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, janela, ascendingOrder = false, pageSize = 60)).records
+                // As 8 mais novas dos últimos 7 dias levam o que o relógio mediu
+                // (distância, passos, calorias, batimento): é o que deixa o site
+                // consertar uma caminhada que o celular gravou mal (2026-12-06h).
+                val medirDesde = System.currentTimeMillis() - 7L * 86400000L
+                var medidas = 0
+                val lista = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, janela, ascendingOrder = false, pageSize = 60)).records
                     .filter { it.metadata.dataOrigin.packageName != pacoteProprio }
-                    .forEach {
-                        val (tipo, nome) = nomeDoTipo(it.exerciseType)
-                        atividades.put(
-                            JSONObject().put("ini", it.startTime.toEpochMilli()).put("fim", it.endTime.toEpochMilli())
-                                .put("tipo", tipo).put("nome", it.title?.takeIf { t -> t.isNotBlank() } ?: nome)
-                                .put("app", it.metadata.dataOrigin.packageName)
-                        )
+                for (it in lista) {
+                    val (tipo, nome) = nomeDoTipo(it.exerciseType)
+                    val ini = it.startTime.toEpochMilli(); val fim = it.endTime.toEpochMilli()
+                    val o = JSONObject().put("ini", ini).put("fim", fim)
+                        .put("tipo", tipo).put("nome", it.title?.takeIf { t -> t.isNotBlank() } ?: nome)
+                        .put("app", it.metadata.dataOrigin.packageName)
+                    if (fim >= medirDesde && medidas < 8 && fim - ini in 60_000L..(8L * 3600_000L)) {
+                        medidas++
+                        val x = try { outrosDoTreino(client, ini, fim, tem) } catch (e: Exception) { null }
+                        if (x != null && x.length() > 0) o.put("x", x)
+                        if (tem(HealthPermission.getReadPermission(HeartRateRecord::class))) {
+                            try {
+                                val r = client.aggregate(AggregateRequest(
+                                    metrics = setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MAX),
+                                    timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochMilli(ini), Instant.ofEpochMilli(fim))))
+                                val md = r[HeartRateRecord.BPM_AVG]; val mx = r[HeartRateRecord.BPM_MAX]
+                                if (md != null && mx != null) o.put("medio", md).put("max", mx)
+                            } catch (e: Exception) { }
+                            val c = try { curvaFc(client, ini, fim) } catch (e: Exception) { null }
+                            if (c != null) o.put("c", c)
+                        }
                     }
+                    atividades.put(o)
+                }
             } catch (e: Exception) { }
         }
         saida.put("atividades", atividades)

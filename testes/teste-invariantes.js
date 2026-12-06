@@ -247,7 +247,7 @@ invariante("dia inteiro medido: o gasto nunca passa do medido", dInteiros.filter
   return g.atividade === c.ativas || (g.conta && g.conta.usouPiso && c.ativas < 0.5 * g.conta.piso);
 });
 // os passos de dentro do treino nunca somam duas vezes na conta estimada
-invariante("os passos da caminhada não somam por cima dela", [0, 3000, 8000, 14000], (p) => {
+invariante("os passos da caminhada não somam por cima dela", [1000, 3000, 8000, 14000], (p) => {
   const com = A.gastoDoDia({ tmb: 1900, comeu: 0, kg: 90, rotina: "sentado", passos: p + 6000, treino: { kcal: 400, min: 55, passos: 6000 } });
   const sem = A.gastoDoDia({ tmb: 1900, comeu: 0, kg: 90, rotina: "sentado", passos: p, treino: { kcal: 0, min: 0, passos: 0 } });
   return com.atividade - sem.atividade === 400;

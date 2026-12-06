@@ -16,6 +16,47 @@
 
 ---
 
+## 2026-12-06u — O gasto calórico mais perto do real, mesmo sem relógio
+
+**Em uma frase:** quem não tem relógio passou a ter a conta do gasto do dia
+feita com o que a ciência tem de mais firme: os passos, o peso e o tipo de
+treino.
+
+**O que mudou**
+- **Os passos do celular contam pelo seu corpo.** O gasto de cada passo agora
+  sai do seu peso e da sua altura (a conta do ACSM, o colégio americano de
+  medicina do esporte). Quem é mais pesado gasta mais por passo.
+- **O que o celular mediu vence o que foi declarado.** Quem marcou "em pé" na
+  rotina mas andou 3 mil passos gasta menos do que a rotina dizia; quem marcou
+  "sentado" e andou 12 mil gasta mais.
+- **Sem os passos do celular** (no iPhone, por exemplo), um cartão novo no
+  Balance deixa **digitar os passos** que o app de saúde do celular mostra.
+- **A musculação pela densidade do treino** (Compendium de atividades, 2024):
+  treino com descanso conta como treino com descanso, e o treino puxado, de
+  pouco descanso, conta mais.
+- **O peso corrige a conta.** Sem relógio, depois de 2 a 4 semanas anotando a
+  comida e se pesando, o app passa a confiar cada vez mais no que a balança
+  mostrou: se você comeu X e o peso fez Y, o gasto real aparece.
+
+**Por que importa para quem treina**
+A maioria das pessoas não tem relógio. Com uma conta mais honesta, a meta de
+comida e o déficit da tela ficam mais perto do que acontece na balança.
+
+**Como usar**
+No Android, sincronize a Conexão Saúde uma vez (os passos do celular entram
+sozinhos). No iPhone, toque em "✏️ Digitar os passos" no Balance. E se pese
+algumas vezes por semana, de manhã.
+
+**Ideias de vídeo**
+- "Não tem relógio? Seu gasto calórico pode estar errado. Veja como o app
+  calcula pelos seus passos e pelo seu peso."
+
+**Não prometer**
+- Que o número é exato: todo gasto calórico é estimativa.
+- Resultado na balança.
+
+---
+
 ## 2026-12-06t — O botão de atualizar leva ao app Android 213
 
 **Em uma frase:** o app Android com a leitura automática do relógio (versão 213) já está no botão de atualizar.

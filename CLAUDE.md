@@ -8433,6 +8433,17 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### Quem não tem relógio (`kcalPorPasso`, `metMusculacao`, `mediaPassos`, 2026-12-06u)
+
+Pedido do dono: "para quem não tem relógio, ache a melhor solução que chegue perto dos valores mais precisos; a grande maioria talvez não tenha". A conta estimada (`estimada` no `gastoDoDia`) usa agora:
+
+- **O passo pelo ACSM** (`kcalPorPasso`): 0,1 ml O2/kg/m acima do repouso (0,0005 kcal/kg/m) × passada de 41,4% da altura (sem altura, 0,72 m). 90 kg e 1,93 m: 0,036 kcal/passo. Era 0,04 × kg/75 para todos.
+- **O medido vence o declarado**: os passos fora dos treinos menos os da rotina (`PASSOS_DA_ROTINA`) podem ser **negativos** (andou menos que a rotina diz), nunca tirando mais que metade da base (celular na mesa). Hoje vale o maior entre os passos de agora e a média dos 14 dias inteiros sem os passos dos treinos (`mediaPassos`, 3 dias ou mais); sem média, os passos de hoje só somam. O piso é 10% do repouso.
+- **Os passos digitados** (`dia.passos` em `nutricao.dias`, guardado pelo `lerNutricao`): o cartão "👣 Passos" no Balance › Hoje aparece quando a Conexão Saúde não trouxe os passos do dia (iPhone, ou Android sem eles). `passosDoDia` usa o do celular primeiro.
+- **A musculação pela densidade** (`metMusculacao`, Compendium 2024): 3,5 MET com 12 séries por hora ou menos, 6 com 36 ou mais (20 séries/h ≈ 4,3). Era 5 fixo, que passava do que o relógio mede. Vale para todo mundo sem `vitaisRelogio`.
+- **O peso corrige mais sem relógio**: o ajuste do corpo (`corpo.vies`) vale de metade até inteiro em 28 dias anotados (`pesoCorpo`); com relógio continua metade.
+- Coberto em `teste-balance.js` e no `teste-invariantes.js`. No navegador: o cartão dos passos no Balance. **Não validado num celular.**
+
 ### A saúde sozinha (`SaudeAutoActivity`, `SaudeSozinha`, `SAUDE_AUTO_APP`, 2026-12-06s)
 
 Pedido do dono: "sincronize tudo automaticamente". Antes, o Health Connect só chegava ao site ao abrir pelo ícone (`AberturaActivity`) ou com o toque em Sincronizar.

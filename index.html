@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06t";
+const VERSAO_APP = "2026-12-06u";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4930,7 +4930,7 @@ function lerNutricao(n) {
   r.receitas = lerReceitas(n.receitas);
   if (n.dias && typeof n.dias === "object") {
     const corte = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
-    Object.keys(n.dias).forEach((d) => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= corte && n.dias[d] && typeof n.dias[d] === "object") r.dias[d] = { itens: Array.isArray(n.dias[d].itens) ? n.dias[d].itens.slice(0, 120) : [], agua: Number(n.dias[d].agua) || 0, aguaNoite: Math.max(0, Number(n.dias[d].aguaNoite) || 0), insulina: Array.isArray(n.dias[d].insulina) ? n.dias[d].insulina.filter((x) => x && x.t).slice(-20) : [], hipo: Array.isArray(n.dias[d].hipo) ? n.dias[d].hipo.filter((x) => x && x.t).slice(-20) : [], sono: Number(n.dias[d].sono) || 0, aguaEv: Array.isArray(n.dias[d].aguaEv) ? n.dias[d].aguaEv.slice(-60) : [], janelas: Array.isArray(n.dias[d].janelas) ? n.dias[d].janelas.filter((x) => typeof x === "string").slice(0, 12) : [],
+    Object.keys(n.dias).forEach((d) => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= corte && n.dias[d] && typeof n.dias[d] === "object") r.dias[d] = { itens: Array.isArray(n.dias[d].itens) ? n.dias[d].itens.slice(0, 120) : [], agua: Number(n.dias[d].agua) || 0, aguaNoite: Math.max(0, Number(n.dias[d].aguaNoite) || 0), insulina: Array.isArray(n.dias[d].insulina) ? n.dias[d].insulina.filter((x) => x && x.t).slice(-20) : [], hipo: Array.isArray(n.dias[d].hipo) ? n.dias[d].hipo.filter((x) => x && x.t).slice(-20) : [], sono: Number(n.dias[d].sono) || 0, passos: Math.max(0, Math.min(100000, Math.round(Number(n.dias[d].passos) || 0))), aguaEv: Array.isArray(n.dias[d].aguaEv) ? n.dias[d].aguaEv.slice(-60) : [], janelas: Array.isArray(n.dias[d].janelas) ? n.dias[d].janelas.filter((x) => typeof x === "string").slice(0, 12) : [],
       semTreino: lerSemTreino(n.dias[d].semTreino) }; });
   }
   if (Array.isArray(n.vistos)) r.vistos = n.vistos.filter((x) => typeof x === "string").slice(-400);
@@ -5176,7 +5176,24 @@ function diaLocal(ms) {
 const KCAL_POR_KG = 7700;
 const MET_CAMINHADA_RAPIDA = 4.3;   // 5,5 km/h (Compendium, 17200)
 const MET_CORRIDA_LEVE = 8.3;       // 8 km/h (Compendium, 12030)
-const MET_MUSCULACAO = 5.0;
+const MET_MUSCULACAO = 5.0;   // (o teto: ver metMusculacao)
+// QUEM NÃO TEM RELÓGIO (pedido do dono, 2026-12-06u: "a grande maioria talvez
+// não tenha o relógio"). A conta sem relógio usa o que a ciência tem de mais
+// firme para cada parte:
+// - o passo pelo ACSM: andar custa ~0,1 ml de O2 por kg por metro acima do
+//   repouso (0,5 kcal/kg/km), e a passada é ~41% da altura. Um passo de quem
+//   tem 90 kg e 1,93 m gasta 0,036 kcal; de quem tem 60 kg e 1,60 m, 0,020.
+// - a musculação pelo Compendium 2024 (Herrmann e colegas): 3,5 MET no treino
+//   comum com descanso, até 6 no treino denso (pouco descanso, bi-set). A
+//   densidade sai das séries por hora: 12 ou menos é 3,5; 36 ou mais é 6.
+function kcalPorPasso(kg, cm) {
+  const passada = cm > 0 ? 0.414 * cm / 100 : 0.72;
+  return 0.0005 * (kg > 0 ? kg : 75) * passada;
+}
+function metMusculacao(seriesPorHora) {
+  const r = Math.max(0, Math.min(1, (seriesPorHora - 12) / 24));
+  return Math.min(MET_MUSCULACAO + 1, 3.5 + 2.5 * r);
+}
 const TETO_TREINO_NO_DIA = 0.6;   // o treino nunca é todo o movimento de um dia
 const MIN_POR_SERIE = 3;          // sem duração gravada, o tempo de uma série com descanso         // treino de força com pouco descanso
 const ROTINAS_BALANCE = [
@@ -5315,13 +5332,13 @@ function kcalTreinosDoDia(historico, dia, kg, exPorId) {
     // coluna), os minutos de força saem das séries: ~3 min cada, com execução
     // e descanso. Sem isso o treino importado somava zero no gasto do dia.
     let dur = Math.min(300, numB(h.duracaoMin));
-    if (!dur) {
-      let n = 0;
-      (h.itens || []).forEach((it) => (it.series || []).forEach((s) => { if (serieConta(s) && !ehCardio(s)) n++; }));
-      dur = Math.min(180, Math.round(n * MIN_POR_SERIE));
-    }
+    let nForca = 0;
+    (h.itens || []).forEach((it) => (it.series || []).forEach((s) => { if (serieConta(s) && !ehCardio(s)) nForca++; }));
+    if (!dur) dur = Math.min(180, Math.round(nForca * MIN_POR_SERIE));
     const forca = Math.max(0, dur - minCardio);
-    k += ((MET_MUSCULACAO - 1) * 3.5 * kg / 200) * forca;
+    // sem série de força contada (aula, funcional sem série), vale o treino comum
+    const met = forca > 0 && nForca > 0 ? metMusculacao(nForca / (forca / 60)) : 3.5;
+    k += ((met - 1) * 3.5 * kg / 200) * forca;
     min += dur;
   });
   return { kcal: Math.round(k), min: Math.round(min), passos: Math.round(passos) };
@@ -5364,8 +5381,21 @@ function gastoDoDia(o) {
   // num dia de 6.511 passos (relato do dono, 2026-12-06).
   // AUDITORIA (2026-12-06r): os passos da caminhada já estão no treino, e os
   // do dia a dia comum já estão no fator da rotina. Só soma o que sobra.
-  const passosExtra = Math.max(0, numB(o.passos) - numB(treino.passos) - (PASSOS_DA_ROTINA[rotina.id] || 0));
-  const estimada = Math.round(tmb * (rotina.fator - 1)) + treino.kcal + Math.round(passosExtra * 0.04 * (numB(o.kg) / 75 || 1));
+  // Os passos fora dos treinos. O medido vence o declarado: quem marcou "em
+  // pé" e andou 3 mil passos gasta menos que a rotina diz, e quem marcou
+  // "sentado" e andou 12 mil gasta mais (2026-12-06u). Hoje, o dia ainda não
+  // acabou: vale o maior entre o de agora e a média dos dias inteiros, e sem
+  // média os passos de agora só somam (cedo, o dia ainda não mostrou nada).
+  const base = PASSOS_DA_ROTINA[rotina.id] || 0;
+  const mediaPassos = numB(o.mediaPassos);
+  let passosSem = numB(o.passos) > 0 ? Math.max(0, numB(o.passos) - numB(treino.passos)) : null;
+  if (o.hoje && mediaPassos > 0) passosSem = Math.max(passosSem || 0, mediaPassos);
+  let passosExtra = passosSem === null ? 0 : passosSem - base;
+  if (o.hoje && !(mediaPassos > 0)) passosExtra = Math.max(0, passosExtra);
+  // o celular fica na mesa: nunca tira mais que metade dos passos da rotina
+  passosExtra = Math.max(passosExtra, -0.5 * base);
+  const kPasso = kcalPorPasso(numB(o.kg), alturaEmCm(o.cm));
+  const estimada = Math.max(Math.round(tmb * 0.1), Math.round(tmb * (rotina.fator - 1) + passosExtra * kPasso)) + treino.kcal;
   const medido = o.ativas > 0 ? o.ativas : 0;
   // o treino que já está dentro das calorias ativas do relógio. Vem separado
   // do `treino` porque o "mesmo dia sem o treino" (o espaço que ele abre)
@@ -6212,6 +6242,22 @@ function contasDoBalance(o) {
     return { media: Math.round(soma / l.length), semTreino: Math.round(somaSem / l.length), dias: l.length };
   })();
   const mediaAtivas = mediasAtivas.media;
+  // os passos de cada dia: os do celular (Conexão Saúde) ou os digitados
+  const passosDoDia = (d) => {
+    const sd = ((saude && saude.dias) || []).find((x) => x.d === d);
+    if (sd && numB(sd.passos) > 0) return numB(sd.passos);
+    const di = (nutricao.dias || {})[d];
+    return di ? numB(di.passos) : 0;
+  };
+  // a média dos dias inteiros, sem os passos de dentro dos treinos (14 dias, 3 ou mais)
+  const mediaPassos = (() => {
+    const l = [];
+    for (let i = 1; i <= 14; i++) {
+      const d = diaLocal(Date.now() - i * 864e5), p = passosDoDia(d);
+      if (p > 0) l.push(Math.max(0, p - kcalTreinosDoDia(historico, d, kg || 75, exPorId).passos));
+    }
+    return l.length >= 3 ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0;
+  })();
   // o modo preparação: só com a chave do dono (o.preparo) e algum uso marcado
   const prep = o.preparo && perfilG.preparo && typeof perfilG.preparo === "object" ? perfilG.preparo : null;
   const usosNoDia = (d) => prep ? SUBSTANCIAS_PREPARO.filter((x) => { const u = prep.usos && prep.usos[x.id]; return u && u.desde && u.desde <= d && (!u.ate || u.ate >= d); }) : [];
@@ -6233,7 +6279,7 @@ function contasDoBalance(o) {
     // gasto pelas calorias ativas (ver `ativasDoDia`) e aparece no painel
     const relFora = atividadesDoRelogio(saude, d).filter((a) => a.x && numB(a.x.kcal) > 0 &&
       !(historico || []).some((hh) => { const j = intervaloDoRegistro(hh); return j.ini < a.fim + 120000 && j.fim > a.ini - 120000; }));
-    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, diasMedia: mediasAtivas.dias, passos: sd ? sd.passos : 0, kg: kg, hoje: d === hoje };
+    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, diasMedia: mediasAtivas.dias, passos: passosDoDia(d), mediaPassos: mediaPassos, cm: perfil.cm, kg: kg, hoje: d === hoje };
     const gasto = tmb ? gastoDoDia(arg) : null;
     // O mesmo dia sem o treino, que é o que mede o espaço que ele abriu (ver
     // O ESPAÇO QUE O TREINO ABRE). Com o relógio, as calorias ativas do dia já
@@ -6283,7 +6329,11 @@ function contasDoBalance(o) {
   const rotina = rotinaDoHistorico(historico, hoje);
   const comMeta = (x) => {
     if (!x.gasto) return Object.assign({}, x, { meta: null, status: statusDoDia(0, null) });
-    const geral = corpo ? 0.5 * corpo.vies : 0;
+    // Sem relógio, a conta é mais aproximada e o peso é a melhor régua: o
+    // ajuste do corpo cresce de metade até inteiro em 4 semanas de anotações
+    // (a ideia do MacroFactor). Com o relógio, metade, como sempre foi.
+    const pesoCorpo = corpo ? (mediaAtivas > 0 ? 0.5 : Math.max(0.5, Math.min(1, numB(corpo.dias) / 28))) : 0;
+    const geral = corpo ? pesoCorpo * corpo.vies : 0;
     let ajuste = Math.round(geral), preparo = null;
     const usos = usosNoDia(x.d).filter((u) => u.efeito);
     if (usos.length) {
@@ -6842,7 +6892,7 @@ function painelDoBalanco(qual, x, dias, obId, ehHoje) {
       ins.push({ ic: dif >= 0 ? "📈" : "📉", t: Math.abs(dif) < 50 ? "Perto da média dos seus últimos dias anotados (" + fk(mg) + " kcal)."
         : fk(dif) + " kcal " + (dif > 0 ? "a mais" : "a menos") + " que a média dos seus últimos dias anotados (" + fk(mg) + " kcal).", cor: Math.abs(dif) < 50 ? null : dif > 0 ? "#4CD137" : "#FFB21A" });
     }
-    if (ga.fonte === "estimado") ins.push({ ic: "⌚", t: "O movimento é estimado. Com o relógio sincronizado na aba Saúde, ele passa a ser medido." });
+    if (ga.fonte === "estimado") ins.push({ ic: "👣", t: "Sem relógio, o movimento sai da sua rotina, dos passos do celular (ou dos digitados) e dos treinos daqui. Com 2 a 4 semanas de comida anotada e pesagens, o seu peso passa a corrigir a conta sozinho." });
     // A LEITURA VELHA DO RELÓGIO (relato do dono, 2026-12-06): ele caminhou
     // 4,43 km, o relógio marcou 410 kcal e o Balance continuou mostrando o que
     // tinha lido antes da caminhada, sem dizer que era antigo.
@@ -45983,7 +46033,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                   <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.6 }}>
                     Repouso (metabolismo basal) {fmtKcal(atual.gasto.tmb)} + dia a dia e treino {fmtKcal(atual.gasto.atividade)}{atual.treino.kcal ? " (treinos do app " + fmtKcal(atual.treino.kcal) + ")" : ""} + digestão {fmtKcal(atual.gasto.tefMeta)}{atual.ajusteCorpo ? " " + (atual.ajusteCorpo > 0 ? "+" : "−") + " ajuste do seu corpo " + fmtKcal(Math.abs(atual.ajusteCorpo)) : ""} = {fmtKcal(atual.gastoUsado || atual.gasto.totalMeta)} kcal.
                     <br />A meta ({fmtKcal(meta.k)}) sai desse gasto e do seu objetivo{meta.delta ? " (" + (meta.delta > 0 ? "+" : "−") + fmtKcal(Math.abs(meta.delta)) + ")" : ""}, e o passou ou não passou compara o que você comeu com ela.
-                    <br />{atual.gasto.fonte === "relogio" ? "⌚ Atividade medida pelo relógio (Conexão Saúde)." : atual.gasto.fonte === "media" ? "⌚ Atividade pela média do seu relógio (hoje ainda não sincronizou)." : "📐 Atividade estimada pela sua rotina e pelos treinos do app. Com o relógio sincronizado na aba Saúde, fica medida."}
+                    <br />{atual.gasto.fonte === "relogio" ? "⌚ Atividade medida pelo relógio (Conexão Saúde)." : atual.gasto.fonte === "media" ? "⌚ Atividade pela média do seu relógio (hoje ainda não sincronizou)." : "📐 Atividade estimada pela sua rotina, pelos passos e pelos treinos do app; o seu peso corrige a conta com o tempo. Com o relógio sincronizado na aba Saúde, fica medida."}
                     {corpo && <span><br />🧬 Seu corpo mostra um gasto de ~{fmtKcal(corpo.kcal)} kcal por dia (comida de {corpo.dias} dias × o peso que mudou){corpo.vies ? ": a conta corrige metade da diferença" : ""}.</span>}
                     {atual.preparo && <span><br />🧪 Modo preparação ({atual.preparo.usos.join(", ")}): {atual.preparo.peso >= 1
                       ? "o ajuste é o que o seu corpo mostrou desde o começo do uso (" + atual.preparo.dias + " dias)."
@@ -46057,6 +46107,38 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                   </div>
                 )}
               </div>
+
+              {(() => {
+                // OS PASSOS SEM O RELÓGIO NEM A CONEXÃO SAÚDE (2026-12-06u): no
+                // iPhone, ou no Android sem os passos do celular, a pessoa digita
+                // o número que o app de saúde do celular mostra. É o que tira a
+                // conta do "chute" da rotina.
+                const sdPas = ((saude && saude.dias) || []).find((y) => y.d === diaVer);
+                if (sdPas && sdPas.passos > 0) return null;
+                const dig = numB(atual.dia && atual.dia.passos);
+                const pedir = () => {
+                  const t = window.prompt("Quantos passos o celular marcou " + (ehHoje ? "hoje até agora" : "neste dia") + "? (o app de saúde do celular mostra)", dig ? String(dig) : "");
+                  if (t === null) return;
+                  const n = Math.max(0, Math.min(100000, Math.round(Number(String(t).replace(/\D/g, "")) || 0)));
+                  mudarDia(diaVer, (d) => Object.assign({}, d, { passos: n }));
+                };
+                return (
+                  <div style={S.card}>
+                    <div style={{ ...S.label, marginBottom: 6 }}>👣 Passos {ehHoje ? "de hoje" : "do dia"}</div>
+                    {dig > 0 ? (
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div style={{ fontFamily: FONTE_JOGO, fontSize: 22, flex: 1 }}>{dig.toLocaleString("pt-BR")} <span style={{ fontSize: 11, color: "var(--cinza)", fontFamily: "inherit" }}>✏️ digitado</span></div>
+                        <button onClick={pedir} style={{ ...S.btnGhost, width: "auto", flex: "none", padding: "6px 14px" }}>Corrigir</button>
+                      </div>
+                    ) : (
+                      <div>
+                        <div style={{ fontSize: 12.5, color: "var(--cinza)", marginBottom: 8, lineHeight: 1.5 }}>Sem relógio, o gasto sai da sua rotina. Com os passos que o celular marcou (o app Saúde do celular mostra), a conta fica bem mais perto da real.</div>
+                        <button onClick={pedir} style={{ ...S.btnGhost }}>✏️ Digitar os passos</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div style={S.card}>
                 <div style={{ ...S.label, marginBottom: 2 }}>O que você comeu</div>

@@ -28,7 +28,7 @@ const semAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(
 eval(pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
   pedaco("// ---------------- JARVIS BODY BALANCE: AS CONTAS", "// ---------------- FIM DO BODY BALANCE") +
   "const ROTA_PRECISAO_MAX = 35; const NO_APP_ANDROID = false, GPS_APP = 0, PACOTE_ANDROID = 'br.com.treinolivre.app', LINK_APK = 'x';\n" + pedaco("const GPS_TOPICO", "function TelaPercurso(") +
-  "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
+  "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, kcalPorPasso, metMusculacao, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
   " minutosParaGastar, compensacaoDeHoje, planoCompensacao, tendenciaPeso, gastoPeloCorpo, faseReal, sonoDoDia, conselhoSono, resumoDias, itensDoPrato, itemDeAlimento, quantidadeComida, itemEditado, plUnidade, abreEmUnidades, contasDoBalance, resumoBalanceDia, SUBSTANCIAS_PREPARO, prontidaoCorpo," +
   " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, textoDiagGps, GPS_PONTE, receberGpsApp, linkGpsApp, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso, ativasDoDia, atividadesDoRelogio, statusDoDia, resumoDias };");
 const B = globalThis.B;
@@ -82,6 +82,16 @@ teste("os passos da caminhada não somam por cima da caminhada", Math.round(1758
 const hv = [{ id: "v1", data: new Date().toISOString(), duracaoMin: 60, vitaisRelogio: { kcal: 280, passos: 900 },
   itens: [{ exercicioId: "supino-reto", series: [{ peso: 80, reps: 10 }] }] }];
 teste("treino com o relógio no pulso: vale o que ele mediu na janela", [280, 900], (() => { const t = B.kcalTreinosDoDia(hv, diaLocal(Date.now()), 86, () => null); return [t.kcal, t.passos]; })());
+// QUEM NÃO TEM RELÓGIO (2026-12-06u)
+teste("o passo pelo ACSM: 90 kg e 1,93 m gastam ~0,036 kcal", 0.036, Math.round(B.kcalPorPasso(90, 193) * 1000) / 1000);
+teste("o passo de quem é leve e baixo gasta menos", true, B.kcalPorPasso(60, 160) < B.kcalPorPasso(90, 193));
+teste("musculação com descanso: 3,5 MET; densa: 6", [3.5, 6], [B.metMusculacao(10), B.metMusculacao(40)]);
+const semRel = (passos, extra) => B.gastoDoDia(Object.assign({ tmb: 1850, comeu: 0, rotina: "pe", kg: 90, cm: 193, passos: passos, treino: { kcal: 0, min: 0 } }, extra || {})).atividade;
+teste("o medido vence o declarado: 3 mil passos gastam menos que a rotina", true, semRel(3000) < semRel(0));
+teste("e 12 mil gastam mais", true, semRel(12000) > semRel(0));
+teste("hoje cedo, sem média, os passos de agora não tiram nada", semRel(0, { hoje: true }), semRel(1500, { hoje: true }));
+teste("hoje com a média dos dias inteiros: vale a média até o dia alcançar", semRel(9000, { hoje: true }), semRel(2000, { hoje: true, mediaPassos: 9000 }));
+teste("o celular na mesa nunca tira mais que metade da rotina", true, semRel(100) >= Math.round(1850 * 0.35 - 3500 * B.kcalPorPasso(90, 193)) - 1);
 const gp3 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 0, min: 0 }, ativas: 900, passos: 12000, rotina: "pe", kg: 86 });
 teste("dia inteiro medido: o relógio manda, sem a conta por cima", 900, gp3.atividade);
 const g3 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 0, min: 0 }, ativas: 120, mediaAtivas: 600, hoje: true, kg: 86 });
@@ -100,14 +110,15 @@ const gSemT = B.gastoDoDia(Object.assign({}, cam, { treino: { kcal: 0, min: 0 },
 teste("o espaço que o treino abre é exatamente o treino", true, Math.abs(250 - (gCam.totalMeta - gSemT.totalMeta - Math.round(250 / 9))) <= 1);
 const hist = [{ data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "corrida", segundos: 1200 }, { peso: 40, reps: 10 }] }] }];
 const tr = B.kcalTreinosDoDia(hist, diaLocal(Date.now()), 80, () => ({ cardio: "corrida" }));
-// corrida: (8 − 1) MET × 3,5 × 80 / 200 × 20 min = 196; força: 4 × 3,5 × 80/200 × 40 min = 224
-teste("o treino: aeróbico e força acima do repouso", [420, 60], [tr.kcal, tr.min]);
+// corrida: (8 − 1) MET × 3,5 × 80 / 200 × 20 min = 196; força: 1 série em 40 min é treino
+// com descanso, 3,5 MET (Compendium 2024): 2,5 × 3,5 × 80/200 × 40 = 140
+teste("o treino: aeróbico e força acima do repouso", [336, 60], [tr.kcal, tr.min]);
 // O TREINO QUE VEIO DE OUTRO APP (2026-12-06): o CSV do Strong, do Hevy e do
 // FitNotes nem sempre traz a coluna de duração. Sem ela o treino somava zero
 // no gasto do dia; hoje os minutos saem das séries (~3 min cada).
 const semDur = [{ data: new Date().toISOString(), duracaoMin: 0, itens: [{ exercicioId: "x", series: [{ peso: 40, reps: 10 }, { peso: 40, reps: 10 }, { peso: 40, reps: 10 }, { peso: 40, reps: 10 }] }] }];
 const tsd = B.kcalTreinosDoDia(semDur, diaLocal(Date.now()), 80, () => null);
-teste("treino importado sem duração: 4 séries viram 12 min", [12, 67], [tsd.min, tsd.kcal]);
+teste("treino importado sem duração: 4 séries viram 12 min", [12, 56], [tsd.min, tsd.kcal]);
 // O AGREGADO DO DIA QUE VEM MENOR QUE A PRÓPRIA CAMINHADA (relato do dono,
 // 2026-12-06, com o print do relógio: 4,43 km, 57:57, 410 kcal, e o painel do
 // gasto dizendo "Movimento e treino 226, medido pelo relógio").
@@ -162,7 +173,7 @@ teste("a mesma caminhada gravada por dois apps conta uma vez", 410, B.ativasDoDi
 })();
 // a caminhada que veio do relógio: vale o gasto ativo que ele mediu, uma vez só (2026-12-06j)
 const histRel = hist.concat([{ id: "hc-1", relogio: { kcal: 312 }, data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "rua-caminhada", segundos: "3600", km: "5.2" }] }] }]);
-teste("a atividade do relógio entra no gasto do dia pelo que ele mediu", [420 + 312, 120], [B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).kcal, B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).min]);
+teste("a atividade do relógio entra no gasto do dia pelo que ele mediu", [336 + 312, 120], [B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).kcal, B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).min]);
 const g4 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 732, min: 120 }, kg: 86 });
 teste("sem as calorias ativas do relógio, o treino do relógio soma na atividade", true, g4.atividade >= 732);
 

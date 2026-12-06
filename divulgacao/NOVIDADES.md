@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-06e — O app Android novo no botão de atualizar
+
+**Em uma frase:** o botão de baixar e atualizar o app Android aponta para a versão nova, a que só se atualiza com o app parado.
+
+**O que mudou:** só o link do app Android.
+
+**Por que importa para quem treina:** é essa versão que não fecha o app no meio da caminhada.
+
+**Como usar:** Ajustes › atualizar o app do celular.
+
+**Ideias de vídeo:** nenhuma: é um ajuste.
+
+**Não prometer:** nada novo.
+
+---
+
 ## 2026-12-06d — Atualização nunca no meio do exercício
 
 **Em uma frase:** o app só se atualiza quando ninguém está treinando, correndo, caminhando ou numa aula.

@@ -68,9 +68,22 @@ const g1 = B.gastoDoDia({ tmb: 1758, comeu: 2000, treino: { kcal: 300, min: 60 }
 // 1758 + 1758·0,2 (352) + 300 do treino + 10% de 2000
 teste("sem relógio: repouso + rotina + treino + digestão", [1758 + 352 + 300 + 200, "estimado"], [g1.total, g1.fonte]);
 const g2 = B.gastoDoDia({ tmb: 1758, comeu: 2000, treino: { kcal: 300, min: 60 }, ativas: 650, kg: 86 });
-// 652 e não 650: o piso da rotina (20% do repouso) mais o treino dão 652, e o
-// relógio mediu 650 — quem está acordado não gasta menos que a própria rotina.
-teste("com o relógio: a atividade medida (sem somar o treino de novo)", [1758 + 652 + 200, "relogio"], [g2.total, g2.fonte]);
+// num dia que acabou, vale o que o relógio mediu (650), sem a conta da rotina
+// por cima: o piso só entra hoje ou com o relógio medindo menos da metade
+teste("com o relógio: a atividade medida (sem somar o treino de novo)", [1758 + 650 + 200, "relogio"], [g2.total, g2.fonte]);
+const g2b = B.gastoDoDia({ tmb: 1758, comeu: 2000, treino: { kcal: 300, min: 60 }, ativas: 200, kg: 86 });
+teste("relógio na mesa (menos da metade do esperado): vale a rotina", 652, g2b.atividade);
+// A AUDITORIA DA DUPLA CONTAGEM (2026-12-06r): os passos da caminhada já estão
+// no treino, e os do dia a dia comum no fator da rotina.
+const gp1 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 0, min: 0, passos: 0 }, rotina: "sentado", passos: 4000, kg: 86 });
+teste("4 mil passos são a rotina sentada: não somam de novo", Math.round(1758 * 0.2), gp1.atividade);
+const gp2 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 410, min: 58, passos: 6500 }, rotina: "sentado", passos: 10500, kg: 86 });
+teste("os passos da caminhada não somam por cima da caminhada", Math.round(1758 * 0.2) + 410, gp2.atividade);
+const hv = [{ id: "v1", data: new Date().toISOString(), duracaoMin: 60, vitaisRelogio: { kcal: 280, passos: 900 },
+  itens: [{ exercicioId: "supino-reto", series: [{ peso: 80, reps: 10 }] }] }];
+teste("treino com o relógio no pulso: vale o que ele mediu na janela", [280, 900], (() => { const t = B.kcalTreinosDoDia(hv, diaLocal(Date.now()), 86, () => null); return [t.kcal, t.passos]; })());
+const gp3 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 0, min: 0 }, ativas: 900, passos: 12000, rotina: "pe", kg: 86 });
+teste("dia inteiro medido: o relógio manda, sem a conta por cima", 900, gp3.atividade);
 const g3 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 0, min: 0 }, ativas: 120, mediaAtivas: 600, hoje: true, kg: 86 });
 teste("hoje com o relógio no meio do dia: vale a média dos dias inteiros", 1758 + 600, g3.total);
 // A CAMINHADA DE HOJE TEM DE APARECER NO GASTO (relato do dono, 2026-12-06):
@@ -144,7 +157,8 @@ teste("a mesma caminhada gravada por dois apps conta uma vez", 410, B.ativasDoDi
   const hojeC = cb.dias[cb.dias.length - 1];
   // o colapso dava 226 (o número do print). Hoje valem os dois pisos: o teto do
   // desconto (40% de 600 = 240) e o da rotina com os passos, que aqui é maior.
-  teste("o dia típico não colapsa com treino longo todo dia", true, hojeC.gasto.atividade >= 700);
+  // (a rotina sentada já conta 4 mil passos; os 2 mil a mais somam: ~526)
+  teste("o dia típico não colapsa com treino longo todo dia", true, hojeC.gasto.atividade >= 500);
 })();
 // a caminhada que veio do relógio: vale o gasto ativo que ele mediu, uma vez só (2026-12-06j)
 const histRel = hist.concat([{ id: "hc-1", relogio: { kcal: 312 }, data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "rua-caminhada", segundos: "3600", km: "5.2" }] }] }]);

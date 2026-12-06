@@ -16,6 +16,44 @@
 
 ---
 
+## 2026-12-06r — O gasto do dia conferido: nada conta duas vezes
+
+**Em uma frase:** o Body Balance passou por uma auditoria do gasto calórico, e
+saíram duas contas que inflavam o número.
+
+**O que mudou**
+- **Os passos da caminhada não somam mais por cima da caminhada.** Quando o app
+  estimava o movimento do dia, a caminhada entrava como treino e os passos dela
+  entravam de novo pelo contador de passos. Os passos do dia a dia comum também
+  já estavam no tipo de rotina escolhido. Agora só soma o que passa disso.
+- **Num dia inteiro medido pelo relógio, vale o relógio.** A conta aproximada
+  (rotina + passos) não entra mais por cima de uma medida de verdade. Ela só
+  vale para o dia de hoje, que ainda está em andamento, ou quando o relógio
+  mediu menos da metade do esperado (ficou na mesa).
+- **O treino feito com o relógio no pulso usa o que o relógio mediu** naquele
+  horário, e não a conta do app. A conta do app para musculação costuma passar
+  do que o corpo gastou de verdade.
+
+**Por que importa para quem treina**
+Gasto inflado é meta de comida inflada: no cutting, o déficit que aparece na
+tela não acontece na balança. Com o número conferido, a meta e o carboidrato
+que a caminhada libera ficam do tamanho certo.
+
+**Como usar**
+Nada muda no uso: sincronize o relógio na aba Saúde depois do treino, e o
+Balance passa a usar o que ele mediu.
+
+**Ideias de vídeo**
+- "Seu app de dieta conta a caminhada duas vezes? O meu não."
+- Mostrar o painel do gasto (tocar no número do gasto no Balance) explicando
+  de onde vem cada parte.
+
+**Não prometer**
+- Que o número é exato: todo gasto calórico é estimativa, com relógio ou sem.
+- Resultado na balança.
+
+---
+
 ## 2026-12-06q — Faltou e passou deixaram de ser a mesma cor
 
 **Em uma frase:** no calendário e na semana, o dia amarelo agora diz se você

@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06q";
+const VERSAO_APP = "2026-12-06r";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5175,6 +5175,11 @@ const ROTINAS_BALANCE = [
   { id: "pe", nome: "Em pé ou andando parte do dia", fator: 1.35 },
   { id: "ativo", nome: "Trabalho físico ou muito ativo", fator: 1.5 },
 ];
+// Os passos que o fator da rotina já conta (Tudor-Locke 2011: menos de 5 mil é
+// sedentário, 7,5 mil pouco ativo, 10 mil ativo). Só o que passa disso soma no
+// gasto estimado: sem isso a rotina e os passos contavam o mesmo andar duas vezes.
+const PASSOS_DA_ROTINA = { sentado: 4000, pe: 7000, ativo: 10000 };
+const PERFIS_A_PE = ["caminhada", "corrida", "rua-caminhada", "rua-corrida", "trilha"];
 const numB = (x) => { const n = typeof x === "number" ? x : parseFloat(String(x || "").replace(",", ".")); return isFinite(n) ? n : 0; };
 
 // O gasto em repouso (Mifflin-St Jeor)
@@ -5269,12 +5274,22 @@ function kcalMacros(t) {
 }
 // O gasto líquido dos treinos de um dia (acima do repouso, que a TMB já conta)
 function kcalTreinosDoDia(historico, dia, kg, exPorId) {
-  let k = 0, min = 0;
+  // passos: os dados dentro dos treinos a pé, que o contador do dia também
+  // contou. O gasto estimado os tira antes de somar os passos do dia.
+  let k = 0, min = 0, passos = 0;
   (historico || []).forEach((h) => {
     if (diaLocal(new Date(h.data).getTime()) !== dia) return;
     // a atividade que veio do relógio: vale o gasto ativo que ele mediu
     // (já sem o repouso), que é mais preciso que a conta pela velocidade
-    if (h.relogio && h.relogio.kcal > 0) { k += h.relogio.kcal; min += Math.min(300, numB(h.duracaoMin)); return; }
+    if (h.relogio && h.relogio.kcal > 0) { k += h.relogio.kcal; min += Math.min(300, numB(h.duracaoMin)); passos += numB(h.relogio.passos) || Math.min(300, numB(h.duracaoMin)) * 110; return; }
+    // O treino feito com o relógio no pulso: vale o que o relógio mediu naquela
+    // janela (vitaisRelogio, depois de sincronizar), e não a conta do app. A
+    // conta de 5 MET na musculação passa do medido, e era ela que entrava por
+    // cima do dia típico: o gasto de hoje ficava maior que o do próprio relógio
+    // (auditoria, 2026-12-06r). Como o medido do dia tem exatamente esse
+    // número dentro, tirar e pôr de volta fecha sem sobra.
+    const vr = h.vitaisRelogio;
+    if (vr && numB(vr.kcal) > 0) { k += numB(vr.kcal); min += Math.min(300, numB(h.duracaoMin)); passos += numB(vr.passos); return; }
     let minCardio = 0;
     (h.itens || []).forEach((it) => {
       const e = exPorId ? exPorId(it.exercicioId) : null;
@@ -5283,6 +5298,7 @@ function kcalTreinosDoDia(historico, dia, kg, exPorId) {
         const m = medirCardio(s, kg, e && e.cardio);
         if (!m || !m.min) return;
         minCardio += m.min;
+        if (PERFIS_A_PE.indexOf(m.perfil) >= 0) passos += numDe(s.passos) || m.min * (m.corre ? 160 : 110);
         k += Math.max(0, m.kcal - (m.min * kg * 3.5) / 200);
       });
     });
@@ -5299,7 +5315,7 @@ function kcalTreinosDoDia(historico, dia, kg, exPorId) {
     k += ((MET_MUSCULACAO - 1) * 3.5 * kg / 200) * forca;
     min += dur;
   });
-  return { kcal: Math.round(k), min: Math.round(min) };
+  return { kcal: Math.round(k), min: Math.round(min), passos: Math.round(passos) };
 }
 // AS ATIVIDADES DO RELÓGIO DO DIA, sem a mesma gravada por dois apps
 function atividadesDoRelogio(saude, dia) {
@@ -5337,7 +5353,10 @@ function gastoDoDia(o) {
   // ficou na mesa, a pessoa saiu sem ele). Sem este piso o gasto DESPENCAVA
   // assim que o relógio dava o primeiro sinal do dia — 226 kcal de movimento
   // num dia de 6.511 passos (relato do dono, 2026-12-06).
-  const estimada = Math.round(tmb * (rotina.fator - 1)) + treino.kcal + Math.round(numB(o.passos) * 0.04 * (numB(o.kg) / 75 || 1));
+  // AUDITORIA (2026-12-06r): os passos da caminhada já estão no treino, e os
+  // do dia a dia comum já estão no fator da rotina. Só soma o que sobra.
+  const passosExtra = Math.max(0, numB(o.passos) - numB(treino.passos) - (PASSOS_DA_ROTINA[rotina.id] || 0));
+  const estimada = Math.round(tmb * (rotina.fator - 1)) + treino.kcal + Math.round(passosExtra * 0.04 * (numB(o.kg) / 75 || 1));
   const medido = o.ativas > 0 ? o.ativas : 0;
   // o treino que já está dentro das calorias ativas do relógio. Vem separado
   // do `treino` porque o "mesmo dia sem o treino" (o espaço que ele abre)
@@ -5361,7 +5380,12 @@ function gastoDoDia(o) {
     fonte = medido ? "relogio" : "media";
     conta = { base: Math.round(base), medido: Math.round(medido), semTreino: Math.round(semTreino), media: Math.round(mediaSem),
       dias: numB(o.diasMedia), piso: estimada, usouPiso: false };
-    if (estimada > atividade) { atividade = estimada; conta.usouPiso = true; conta.base = estimada - treino.kcal; }
+    // O piso é para a medida que ainda não diz o dia: hoje (em andamento), ou
+    // um dia que acabou em que o relógio mediu menos da metade do esperado
+    // (ficou na mesa). Num dia inteiro medido de verdade, vale o relógio: a
+    // conta aproximada por cima dele inflava o gasto (auditoria, 2026-12-06r).
+    const medidaFraca = o.hoje || medido < 0.5 * estimada;
+    if (medidaFraca && estimada > atividade) { atividade = estimada; conta.usouPiso = true; conta.base = estimada - treino.kcal; }
   } else {
     atividade = estimada;
     fonte = "estimado";

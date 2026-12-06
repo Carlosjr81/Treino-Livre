@@ -8433,6 +8433,17 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### A auditoria do gasto: nada conta duas vezes (`PASSOS_DA_ROTINA`, `vitaisRelogio`, 2026-12-06r)
+
+Pedido do dono depois das versões l a q (feitas noutra conta): "audite se não estamos duplicando ou inflando o gasto". Simulado com `gastoDoDia` e achadas três inflações, todas corrigidas:
+
+- **Os passos contavam duas vezes no estimado** (e o estimado virou piso na 06p): a caminhada entrava em `treino.kcal` e os passos dela de novo, e os passos do dia a dia comum já estavam no fator da rotina. Num dia de 900 kcal medidas, com a caminhada de 410 dentro, o app usava 1.634 (+734). Hoje `kcalTreinosDoDia` devolve `passos` (os de dentro dos treinos a pé: `numDe(s.passos)` ou 110/160 por minuto, `relogio.passos`, `vitaisRelogio.passos`; `PERFIS_A_PE`) e só soma `passos − passos do treino − PASSOS_DA_ROTINA[rotina]` (4/7/10 mil, Tudor-Locke 2011).
+- **O piso da rotina só vale hoje** (dia em andamento) **ou com o relógio medindo menos da metade do estimado** (ficou na mesa). Num dia inteiro medido, vale o medido.
+- **Treino com `vitaisRelogio.kcal` usa a medida do relógio** naquela janela, não os 5 MET do app (que passavam do medido e entravam por cima do dia típico). Como o medido do dia tem esse número dentro, tirar (`medidoTreino`) e pôr de volta fecha sem sobra.
+- Conferido sem problema: `ativasDoDia` é o maior (não a soma) entre o agregado e as atividades; `LeitorSaude` lê calorias **ativas** (sem o repouso); as atividades do mesmo horário em dois apps contam uma vez; o registro `hc-` do relógio é tirado do medido antes de entrar.
+- **Limite que fica**: musculação sem o relógio sincronizado ainda usa a conta do app (5 MET) até a sincronização trazer a medida.
+- Coberto em `teste-balance.js` e na seção 6 do `teste-invariantes.js` ("SEM INFLAR").
+
 ### Faltou e passou não são a mesma cor (`status.dir`, 2026-12-06q)
 
 Pedido do dono, depois de os dias do mês virarem amarelos quando o gasto foi

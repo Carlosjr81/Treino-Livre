@@ -236,5 +236,21 @@ invariante("o dia nunca vale menos que o agregado do relógio", saudes, (s) => A
 invariante("o dia nunca vale menos que a atividade que o relógio mediu", saudes.filter((s) => s.temAtv), (s) => A.ativasDoDia(s, hj) >= 410);
 invariante("sem atividade, o dia é exatamente o agregado", saudes.filter((s) => !s.temAtv), (s) => A.ativasDoDia(s, hj) === s.agregado);
 
+console.log("\n6. SEM INFLAR (auditoria 2026-12-06r)");
+// num dia que acabou, medido pelo relógio, o gasto é o medido: a conta da
+// rotina e dos passos nunca entra por cima (só com o relógio na mesa)
+const dInteiros = [];
+[300, 600, 900, 1400].forEach((ativas) => [0, 150, 410].forEach((tk) => [0, 6000, 15000].forEach((passos) =>
+  ["sentado", "pe", "ativo"].forEach((rotina) => dInteiros.push({ ativas, tk, passos, rotina })))));
+invariante("dia inteiro medido: o gasto nunca passa do medido", dInteiros.filter((c) => c.tk <= c.ativas), (c) => {
+  const g = A.gastoDoDia({ tmb: 1900, comeu: 2000, kg: 90, rotina: c.rotina, ativas: c.ativas, passos: c.passos, treino: { kcal: c.tk, min: 40, passos: 4000 } });
+  return g.atividade === c.ativas || (g.conta && g.conta.usouPiso && c.ativas < 0.5 * g.conta.piso);
+});
+// os passos de dentro do treino nunca somam duas vezes na conta estimada
+invariante("os passos da caminhada não somam por cima dela", [0, 3000, 8000, 14000], (p) => {
+  const com = A.gastoDoDia({ tmb: 1900, comeu: 0, kg: 90, rotina: "sentado", passos: p + 6000, treino: { kcal: 400, min: 55, passos: 6000 } });
+  const sem = A.gastoDoDia({ tmb: 1900, comeu: 0, kg: 90, rotina: "sentado", passos: p, treino: { kcal: 0, min: 0, passos: 0 } });
+  return com.atividade - sem.atividade === 400;
+});
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

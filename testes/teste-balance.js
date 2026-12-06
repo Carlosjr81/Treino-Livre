@@ -30,7 +30,7 @@ eval(pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
   "const ROTA_PRECISAO_MAX = 35; const NO_APP_ANDROID = false, GPS_APP = 0, PACOTE_ANDROID = 'br.com.treinolivre.app', LINK_APK = 'x';\n" + pedaco("const GPS_TOPICO", "function TelaPercurso(") +
   "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
   " minutosParaGastar, compensacaoDeHoje, planoCompensacao, tendenciaPeso, gastoPeloCorpo, faseReal, sonoDoDia, conselhoSono, resumoDias, itensDoPrato, itemDeAlimento, quantidadeComida, itemEditado, plUnidade, abreEmUnidades, contasDoBalance, resumoBalanceDia, SUBSTANCIAS_PREPARO, prontidaoCorpo," +
-  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, textoDiagGps, GPS_PONTE, receberGpsApp, linkGpsApp, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso, ativasDoDia, atividadesDoRelogio };");
+  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, textoDiagGps, GPS_PONTE, receberGpsApp, linkGpsApp, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso, ativasDoDia, atividadesDoRelogio, statusDoDia, resumoDias };");
 const B = globalThis.B;
 B.semAcentoT = (t) => semAcento(t);
 
@@ -107,6 +107,23 @@ teste("agregado maior que a atividade: fica o agregado", 900, B.ativasDoDia({ di
 // a mesma caminhada gravada pelo Samsung Health e pelo Google Fit conta uma vez
 const doisApps = { dias: [{ d: hj, kcal: 226 }], atividades: [cam2, Object.assign({}, cam2, { ini: cam2.ini + 60000, app: "fit" })] };
 teste("a mesma caminhada gravada por dois apps conta uma vez", 410, B.ativasDoDia(doisApps, hj));
+// A DIREÇÃO DO "PERTO" (pedido do dono, 2026-12-06): faltar e passar viravam o
+// mesmo amarelo, e num cutting são opostos.
+(() => {
+  const meta = { k: 2600 };
+  const faltou = B.statusDoDia(2000, meta, "perder", 5);   // 77% da meta
+  const passou = B.statusDoDia(2900, meta, "perder", 5);   // 112% da meta
+  teste("perto por falta diz a direção", ["perto", "faltou", "perto (faltou)"], [faltou.id, faltou.dir, faltou.nome]);
+  teste("perto por excesso diz a direção", ["perto", "passou", "perto (passou)"], [passou.id, passou.dir, passou.nome]);
+  teste("as duas direções têm cores diferentes", true, faltou.cor !== passou.cor);
+  const certo = B.statusDoDia(2500, meta, "perder", 5);
+  teste("na meta não tem direção", ["certo", null, "na meta"], [certo.id, certo.dir, certo.nome]);
+  // o id continua "perto": os filtros, as missões e o resumo leem ele
+  teste("o id não mudou (as missões e o resumo dependem dele)", ["perto", "perto"], [faltou.id, passou.id]);
+  const r = B.resumoDias([{ status: faltou, comeu: 2000, meta: meta }, { status: faltou, comeu: 2000, meta: meta },
+    { status: passou, comeu: 2900, meta: meta }, { status: certo, comeu: 2500, meta: meta }]);
+  teste("o resumo conta as duas direções em separado", [2, 1, 3, 1], [r.pertoFaltou, r.pertoPassou, r.perto, r.certo]);
+})();
 // O DIA TÍPICO NÃO PODE COLAPSAR (relato do dono, 2026-12-06, com o print:
 // média de 7 dias em 3.297 kcal de gasto e "Movimento e treino 226"). A conta
 // do app para 90 min de musculação (5 MET, 107 kg) dá 674 kcal; o relógio

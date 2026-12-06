@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06p";
+const VERSAO_APP = "2026-12-06q";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5625,9 +5625,14 @@ function statusDoDia(comeu, meta, objetivo, itens) {
     : objetivo === "perder" ? [[0.8, 1.05, "certo"], [0.65, 1.15, "perto"]]
     : [[0.92, 1.08, "certo"], [0.85, 1.15, "perto"]];
   const id = r >= faixas[0][0] && r <= faixas[0][1] ? "certo" : r >= faixas[1][0] && r <= faixas[1][1] ? "perto" : "errou";
-  const nomes = { certo: "na meta", perto: "perto", errou: r > 1 ? "passou" : "faltou" };
-  const cores = { certo: "#4CD137", perto: "#FFB21A", errou: "#FF4D6D" };
-  return { id: id, nome: nomes[id], cor: cores[id], razao: r };
+  // A DIREÇÃO DO "PERTO" (pedido do dono, 2026-12-06): faltar e passar viravam
+  // o mesmo amarelo, e num cutting são coisas opostas — passar atrapalha a
+  // gordura, faltar demais atrapalha o músculo. O `id` continua "perto" (é o
+  // que os filtros, as missões e o resumo leem); o que muda é o nome e o tom.
+  const dir = r > 1 ? "passou" : "faltou";
+  const nomes = { certo: "na meta", perto: "perto (" + dir + ")", errou: dir };
+  const cores = { certo: "#4CD137", perto: dir === "passou" ? "#FFB21A" : "#FFD23F", errou: "#FF4D6D" };
+  return { id: id, dir: id === "certo" ? null : dir, nome: nomes[id], cor: cores[id], razao: r };
 }
 // Quantos minutos de aeróbico gastam um tanto de kcal (o líquido, acima do repouso)
 function minutosParaGastar(kcal, kg) {
@@ -5759,10 +5764,12 @@ function conselhoSono(h, objetivo) {
 }
 // A semana e o mês: quantos dias acertaram, passaram ou faltaram
 function resumoDias(dias) {
-  const r = { certo: 0, perto: 0, errou: 0, vazio: 0, comeu: 0, meta: 0, julgados: 0 };
+  const r = { certo: 0, perto: 0, errou: 0, vazio: 0, comeu: 0, meta: 0, julgados: 0,
+    pertoFaltou: 0, pertoPassou: 0, errouFaltou: 0, errouPassou: 0 };
   (dias || []).forEach((d) => {
     const id = d.status ? d.status.id : "vazio";
     r[id] = (r[id] || 0) + 1;
+    if (d.status && d.status.dir) r[id + (d.status.dir === "passou" ? "Passou" : "Faltou")]++;
     if (id !== "vazio") { r.julgados++; r.comeu += d.comeu; r.meta += d.meta ? d.meta.k : 0; }
   });
   r.acerto = r.julgados ? Math.round(((r.certo + r.perto * 0.5) / r.julgados) * 100) : null;
@@ -46059,7 +46066,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                 <div style={S.card}>
                   <div style={{ ...S.label, marginBottom: 6 }}>Esta semana</div>
                   <GraficoSemanaBalance dias={sem} />
-                  <div style={{ fontSize: 11.5, color: "var(--cinza)", textAlign: "center" }}>Linha amarela: a meta de cada dia · verde na meta · laranja perto · vermelho {ob.id === "ganhar" ? "faltou ou passou muito" : "passou"} · tracejado: hoje, que só conta quando o dia acabar</div>
+                  <div style={{ fontSize: 11.5, color: "var(--cinza)", textAlign: "center" }}>Linha amarela: a meta de cada dia · verde na meta · <span style={{ color: "#FFD23F" }}>amarelo claro perto, faltou</span> · <span style={{ color: "#FFB21A" }}>laranja perto, passou</span> · vermelho longe da meta · tracejado: hoje, que só conta quando o dia acabar</div>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
                   {[["Acerto", r.acerto === null ? "—" : r.acerto + "%", "#4CD137"], ["Saldo da semana", (r.saldo > 0 ? "+" : "") + fmtKcal(r.saldo) + " kcal", r.saldo > 0 && ob.id !== "ganhar" ? "#FF4D6D" : "#4DEBFF"],
@@ -46115,7 +46122,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                 <div style={S.card}>
                   <div style={{ fontFamily: FONTE_JOGO, fontSize: 24 }}>{r.acerto === null ? "—" : r.acerto + "% de acerto"}</div>
                   <div style={{ fontSize: 13, lineHeight: 1.6, marginTop: 4 }}>
-                    ✅ {r.certo} na meta · 🟠 {r.perto} perto · 🔴 {r.errou} {ob.id === "ganhar" ? "fora" : "passou"} · ⚪ {r.vazio} sem registro
+                    ✅ {r.certo} na meta{r.pertoFaltou > 0 ? " · 🟡 " + r.pertoFaltou + " perto (faltou)" : ""}{r.pertoPassou > 0 ? " · 🟠 " + r.pertoPassou + " perto (passou)" : ""}{r.perto > 0 && !r.pertoFaltou && !r.pertoPassou ? " · 🟠 " + r.perto + " perto" : ""}{r.errouFaltou > 0 ? " · 🔴 " + r.errouFaltou + " faltou" : ""}{r.errouPassou > 0 ? " · 🔴 " + r.errouPassou + " passou" : ""} · ⚪ {r.vazio} sem registro
                     <br /><span style={{ fontSize: 12, color: "var(--cinza)" }}>Hoje (tracejado) ainda está em andamento e só entra na conta quando o dia acabar.</span>
                     <br />Saldo do mês: {r.saldo > 0 ? "+" : ""}{fmtKcal(r.saldo)} kcal ({r.saldo > 0 ? "≈ +" : "≈ −"}{String(Math.abs(Math.round((r.saldo / KCAL_POR_KG) * 100) / 100)).replace(".", ",")} kg na conta).
                     {tendencia && tendencia.porSemana !== null && <span><br />Peso: tendência de {String(tendencia.atual).replace(".", ",")} kg, andando {tendencia.porSemana > 0 ? "+" : ""}{String(tendencia.porSemana).replace(".", ",")} kg/semana.</span>}

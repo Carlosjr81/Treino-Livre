@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-12-06q — Faltou e passou deixaram de ser a mesma cor
+
+**Em uma frase:** no calendário e na semana, o dia amarelo agora diz se você
+ficou **abaixo** ou **acima** da meta — são coisas opostas.
+
+**O que mudou**
+Até aqui, o dia que não bateu a meta virava um amarelo só, tivesse você comido
+demais ou de menos. Num cutting, passar atrapalha a perda de gordura e faltar
+demais atrapalha o músculo: a mesma cor para as duas escondia a informação que
+importa.
+
+- **🟡 amarelo claro** — perto da meta, **faltou**.
+- **🟠 laranja** — perto da meta, **passou**.
+- A legenda do mês conta as duas em separado: "✅ 1 na meta · 🟡 3 perto
+  (faltou) · 🔴 1 passou".
+- A legenda das cores do gráfico da semana explica as duas.
+
+**Por que importa para quem treina**
+Olhando o mês, você vê de relance se o seu padrão é comer a mais ou a menos —
+e os dois pedem ajustes diferentes.
+
+**Como usar**
+Balance → **Mês** (ou **Semana**). A cor de cada dia já diz a direção.
+
+**Ideias de vídeo**
+- "Seu mês em cores: o que cada tom quer dizer."
+- "Comer de menos também não é acertar a meta."
+
+**Não prometer**
+A classificação compara o que você anotou com a meta do próprio app, que é uma
+estimativa. O app não prescreve dieta.
+
+---
+
 ## 2026-12-06p — O relógio não apaga mais a sua rotina
 
 **Em uma frase:** o gasto do dia despencava assim que o relógio dava o primeiro

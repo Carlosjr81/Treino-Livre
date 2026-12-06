@@ -8433,6 +8433,25 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### Faltou e passou não são a mesma cor (`status.dir`, 2026-12-06q)
+
+Pedido do dono, depois de os dias do mês virarem amarelos quando o gasto foi
+corrigido (a meta subiu ~600 kcal e o mesmo prato passou de 101% para 79% dela):
+o amarelo não distinguia **faltou** de **passou**, e num cutting são opostos —
+passar atrapalha a gordura, faltar demais atrapalha o músculo.
+
+- `statusDoDia` ganhou `dir` ("faltou"/"passou"), o `nome` virou "perto
+  (faltou)" e a cor se divide: #FFD23F (amarelo claro) para a falta, #FFB21A
+  (laranja) para o excesso. **O `id` continua "perto"**: as missões, os
+  filtros, o resumo animado e o `resumoDias` leem ele, e mudar o id quebraria
+  os quatro.
+- `resumoDias` conta `pertoFaltou`, `pertoPassou`, `errouFaltou` e
+  `errouPassou`; a legenda do mês só mostra as que existem.
+- A legenda das cores do gráfico da semana explica os dois tons.
+
+Coberto em `teste-balance.js` (a direção, as cores diferentes, o id intacto, o
+resumo). No navegador: "✅ 1 na meta · 🟡 3 perto (faltou) · 🔴 1 passou".
+
 ### As invariantes do Balance (`teste-invariantes.js`, piso da rotina, 2026-12-06p)
 
 Pedido do dono, depois de três relatos seguidos do mesmo feitio: "avalie todos

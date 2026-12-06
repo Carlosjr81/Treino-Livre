@@ -16,6 +16,27 @@
 
 ---
 
+## 2026-12-06g — A corrida na rua protegida contra as falhas mais comuns
+
+**Em uma frase:** caminhada, corrida, desafio, intervalado e Monster Run na rua ficaram mais difíceis de travar ou de perder.
+
+**O que mudou:**
+- A tela continua acesa no modo bolso mesmo depois de apagar por um instante (antes ela podia apagar de vez minutos depois, e o GPS parava).
+- Entre prédios, onde o GPS fica impreciso, a distância continua contando (com um aviso de que pode variar um pouco).
+- Uma posição errada do GPS logo no começo não trava mais a distância do desafio, do intervalado e do Monster Run.
+- Salvar a caminhada nunca perde a caminhada: se algo travar, ela volta na próxima abertura, e tocar duas vezes em Salvar não cria dois treinos.
+- Se o relógio do celular se acertar sozinho no meio da corrida, a distância não para.
+
+**Por que importa para quem treina:** a corrida é contada inteira, sem surpresa no final.
+
+**Como usar:** nada muda: é só correr.
+
+**Ideias de vídeo:** correr no centro da cidade, entre prédios, e mostrar o percurso completo no fim.
+
+**Não prometer:** precisão perfeita do GPS; entre prédios a distância pode variar um pouco.
+
+---
+
 ## 2026-12-06f — O percurso não congela mais no modo bolso
 
 **Em uma frase:** na caminhada e na corrida na rua, pôr o celular no modo bolso não para mais a distância e o tempo.

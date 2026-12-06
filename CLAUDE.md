@@ -3558,6 +3558,28 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   era a suspeita principal; instalar fecha o app). Coberto em `teste-rota.js`; no
   navegador, 10 min guardados voltaram com 0,9 km e 10:25 de tempo total. **Não
   validado num celular.**
+- **A varredura das falhas da corrida** (2026-12-06g, pedido do dono: "teste todas
+  as possibilidades de dar erro numa corrida e corrija antes"). Simulado e corrigido:
+  - **A trava de tela volta sozinha** (`travaQuerida`, no `ligarTravaTela`): o
+    navegador solta o wake lock quando a página some (tela apagada pela
+    proximidade no bolso) e ninguém pedia de novo; minutos depois a tela apagava e
+    o GPS do Chrome parava. Vale para tudo que usa a trava (descanso, aula).
+  - **GPS impreciso entre prédios** (`ROTA_PRECISAO_FOLGA` 65 m depois de
+    `ROTA_FOLGA_APOS_MS` 30 s sem ponto aceito; 4º parâmetro do `aceitarPonto`):
+    antes nada acima de 35 m entrava e a distância congelava; a tela avisa uma vez.
+  - **`filtrarPontoRota(f, lista, p, velMax)`** no desafio (página e
+    `criarCorridaApp`), no intervalado e no Monster Run: a regra dos 8 saltos (um
+    primeiro ponto errado fazia todo ponto bom parecer salto, e a distância da
+    prova inteira parava) e a folga da precisão, pelo relógio do próprio ponto.
+  - **O relógio do celular voltou para trás**: o ponto do Chrome entra logo depois
+    do último, em vez de ser descartado até o relógio alcançar.
+  - **Salvar**: o `percursoVivo` só é apagado depois de o treino ir ao histórico
+    (`onSalvar` devolve a promessa), o IndexedDB que não responde tem prazo de 6 s
+    (o treino vai sem o traçado), e dois toques não fazem dois treinos.
+  - Coberto em `teste-rota.js` (45). No navegador: GPS de ±50 m contando com o
+    aviso, a trava pedida de novo, salvar normal e com o IndexedDB mudo.
+  - **Ainda não**: o desafio e o intervalado não voltam se o app reiniciar no meio
+    (o Monster Run e o percurso voltam). **Não validado num celular.**
 - **O modo bolso não congela o percurso** (2026-12-06f, print do dono: 0 km e o
   tempo parado, "GPS do app: sem notícias do app"). O `vigiarGps` calava o Chrome
   10 s depois de cada posição do app, também das guardadas que chegam de uma vez

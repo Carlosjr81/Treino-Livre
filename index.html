@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06f";
+const VERSAO_APP = "2026-12-06g";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -10375,17 +10375,30 @@ const DIAS_SEMANA = [
 // "descanso concluído" nunca toca. A trava de tela resolve isso justamente no
 // único momento em que o aparelho fica parado.
 let travaTela = null;
+// O navegador SOLTA a trava sozinho quando a página some (a tela apagou pela
+// proximidade no bolso, outro app na frente). Quem pediu a trava continua
+// querendo: na volta ela é pedida de novo. Sem isso a tela apagava minutos
+// depois e o GPS do Chrome parava no meio da corrida.
+let travaQuerida = false;
 async function ligarTravaTela() {
+  travaQuerida = true;
   try {
     if (!navigator.wakeLock || travaTela) return;
-    travaTela = await navigator.wakeLock.request("screen");
-    travaTela.addEventListener("release", () => { travaTela = null; });
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    const t = await navigator.wakeLock.request("screen");
+    if (!travaQuerida) { try { t.release(); } catch (e) { /* segue */ } return; }
+    travaTela = t;
+    t.addEventListener("release", () => { if (travaTela === t) travaTela = null; });
   } catch (e) { travaTela = null; }
 }
 async function desligarTravaTela() {
+  travaQuerida = false;
   try { if (travaTela) await travaTela.release(); } catch (e) {}
   travaTela = null;
 }
+try {
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && travaQuerida && !travaTela) ligarTravaTela(); });
+} catch (e) { /* sem documento */ }
 
 // ---------------- GRUPOS MUSCULARES ----------------
 const GRUPOS = [
@@ -23531,6 +23544,10 @@ const MODALIDADES_ROTA = [
   { id: "trilha", nome: "Trilha", icone: "🥾", velMax: 12 },
 ];
 const ROTA_PRECISAO_MAX = 35;
+// Entre prédios o GPS pode ficar em ±40 a 60 m por minutos. Recusar tudo
+// congelava a distância: depois de 30 s sem nenhum ponto aceito, vale até 65 m.
+const ROTA_PRECISAO_FOLGA = 65;
+const ROTA_FOLGA_APOS_MS = 30000;
 const ROTA_PARADO_MS = 15000;
 const ROTA_LACUNA_MS = 20000;
 function distanciaM(a, b) {
@@ -23542,8 +23559,8 @@ function distanciaM(a, b) {
 }
 // "ok", "impreciso", "parado", "salto" ou "substitui". ult é o último ponto
 // aceito do mesmo trecho (null no começo de um trecho).
-function aceitarPonto(ult, p, velMax) {
-  if (!(p.acc <= ROTA_PRECISAO_MAX)) return "impreciso";
+function aceitarPonto(ult, p, velMax, precMax) {
+  if (!(p.acc <= (precMax || ROTA_PRECISAO_MAX))) return "impreciso";
   if (!ult) return "ok";
   // O GPS acha a pessoa com ±30 m e segundos depois melhora para ±8 m. Ligar o
   // ponto ruim ao bom inventava dezenas de metros: o bom toma o lugar dele.
@@ -23556,6 +23573,28 @@ function aceitarPonto(ult, p, velMax) {
   const real = Math.max(0, d - (ult.acc || 0) - (p.acc || 0));
   if (dt > 0 && (real / dt) * 3.6 > velMax) return "salto";
   return "ok";
+}
+// O filtro de quem não guarda o percurso inteiro (desafio, intervalado,
+// Monster Run). Sem as duas regras do percurso, um primeiro ponto errado fazia
+// todo ponto bom seguinte parecer salto (a distância parava a prova inteira),
+// e entre prédios (±40 a 60 m) nada entrava. f guarda o estado: { saltos, ultOk }.
+// O relógio é o do próprio ponto (o app da corrida tem relógio próprio).
+function filtrarPontoRota(f, lista, p, velMax) {
+  if (f.ultOk === undefined || f.ultOk === null) f.ultOk = p.t;
+  const folga = p.t - f.ultOk > ROTA_FOLGA_APOS_MS;
+  const ult = lista.length && lista[lista.length - 1].seg === p.seg ? lista[lista.length - 1] : null;
+  let v = aceitarPonto(ult, p, velMax, folga ? ROTA_PRECISAO_FOLGA : ROTA_PRECISAO_MAX);
+  if (v === "salto") {
+    f.saltos = (f.saltos || 0) + 1;
+    if (f.saltos < 8) return v;
+    // oito seguidos: o errado era o ponto de antes
+    lista.pop();
+    v = "ok";
+  } else if (v !== "ok" && v !== "substitui") return v;
+  if (v === "substitui") lista.pop();
+  f.saltos = 0; f.ultOk = p.t;
+  lista.push(p);
+  return v;
 }
 // O tempo que conta entre dois pontos. Mais de 15 s sem andar é parada; mas
 // mais de 15 s andando (a tela apagou e o GPS sumiu) conta inteiro.
@@ -26847,6 +26886,9 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
   const passosAntes = useRef(salvo ? salvo.passos : 0);
   // recuperado com o GPS do app: nos primeiros segundos a posição do Chrome
   // espera, para as do app (as do tempo fechado) entrarem antes, em ordem
+  const ultAceito = useRef(salvo ? Date.now() : 0);
+  const avisoFolga = useRef(false);
+  const salvando = useRef(false);
   const esperaPonte = useRef(salvo && salvo.gps && temGpsDoApp() ? Date.now() + 9000 : 0);
   const ultimoToque = useRef(0);
   // Passos pelo acelerômetro e batimento da cinta, os dois só enquanto corre
@@ -26930,11 +26972,19 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     if (pos.ponte && faseRef.current === "rodando" && p.t < inicio.current) return;
     if (faseRef.current === "rodando") {
       const ul = pts.current.length ? pts.current[pts.current.length - 1] : null;
-      if (ul && p.t <= ul.t) return;
+      // posição do app mais velha que a última: já entrou (ou é de antes)
+      if (ul && p.t <= ul.t) {
+        if (pos.ponte) return;
+        // o relógio do celular voltou para trás (acerto de hora): a leitura do
+        // Chrome é de agora, então entra logo depois da última
+        p.t = ul.t + 1000;
+      }
       if (!pos.ponte && esperaPonte.current && Date.now() < esperaPonte.current) { desenharPosicao(p); return; }
     }
     // a posição rápida pela rede só põe o mapa no lugar: não vale como ponto
-    if (grossa) { if (!leitura.current) { desenharPosicao(p); if (!local) procurarLugar(p, 0); } return; }
+    const semPonto = faseRef.current === "rodando" && Date.now() - Math.max(ultAceito.current, inicio.current) > ROTA_FOLGA_APOS_MS;
+    const precMax = semPonto ? ROTA_PRECISAO_FOLGA : ROTA_PRECISAO_MAX;
+    if (grossa && !(semPonto && p.acc <= ROTA_PRECISAO_FOLGA && Date.now() - (pos.timestamp || 0) < 10000)) { if (!leitura.current) { desenharPosicao(p); if (!local) procurarLugar(p, 0); } return; }
     leitura.current = p;
     setGps(Math.round(p.acc));
     setErroGps("");
@@ -26950,7 +27000,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     p.seg = seg.current;
     const lista = pts.current;
     const ult = lista.length && lista[lista.length - 1].seg === p.seg ? lista[lista.length - 1] : null;
-    const v = aceitarPonto(ult, p, mod.velMax);
+    const v = aceitarPonto(ult, p, mod.velMax, precMax);
     if (v === "substitui") lista.pop();
     else if (v === "salto") {
       // Oito saltos seguidos não são o GPS errando: é o ponto de antes que estava
@@ -26961,6 +27011,11 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
       p.seg = seg.current;
     } else if (v !== "ok") return;
     saltos.current = 0;
+    if (precMax > ROTA_PRECISAO_MAX && p.acc > ROTA_PRECISAO_MAX && !avisoFolga.current) {
+      avisoFolga.current = true;
+      setAviso("O GPS está impreciso aqui (±" + Math.round(p.acc) + " m, prédios ou lugar fechado). Para não parar de contar, as posições menos precisas estão entrando: a distância pode variar um pouco.");
+    }
+    ultAceito.current = Date.now();
     lista.push(p);
     if (linhaRef.current) linhaRef.current.setLatLngs(trechosRota(lista));
     const r = resumoRota(lista);
@@ -27097,7 +27152,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
       } else if (typeof DeviceMotionEvent === "undefined") setSemSensor(true);
     } catch (e) { setSemSensor(true); }
     lugares.current = { ruas: [], bairros: [] };
-    passosAntes.current = 0; esperaPonte.current = 0;
+    passosAntes.current = 0; esperaPonte.current = 0; ultAceito.current = 0; avisoFolga.current = false; salvando.current = false;
     inicio.current = Date.now();
     if (linhaRef.current) linhaRef.current.setLatLngs([]);
     // no app: liga também o GPS do próprio Android (segue com a tela travada)
@@ -27116,6 +27171,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     seg.current++;
     const p = leitura.current;
     if (p) pts.current.push(Object.assign({}, p, { t: Date.now(), seg: seg.current }));
+    ultAceito.current = Date.now();
     setFase("rodando");
     falar("Continuando.");
   };
@@ -27182,7 +27238,15 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     }
     return out;
   };
-  const salvar = () => { pararGpsApp(); apagarPercursoVivo(); onSalvar(montarRegistro(), pts.current); };
+  // O percurso guardado só sai depois de o treino ir para o histórico: se o
+  // salvar travar ou o app fechar no meio, a corrida volta na próxima abertura.
+  // Dois toques seguidos não viram dois treinos.
+  const salvar = () => {
+    if (salvando.current) return;
+    salvando.current = true;
+    pararGpsApp();
+    Promise.resolve(onSalvar(montarRegistro(), pts.current)).then(() => apagarPercursoVivo(), () => { salvando.current = false; });
+  };
   const descartar = () => { pararGpsApp(); apagarPercursoVivo(); onVoltar(); };
 
   // "Jarvis, pausa", "continua", "como estou", "encerra": com as mãos ocupadas
@@ -28733,6 +28797,7 @@ function TelaZumbi({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onVivo
 
   // ---- a fonte de movimento ----
   const ultimaPos = useRef(null);
+  const filtroR = useRef({});
   const lerGps = (pos) => {
     const m = motor.current;
     if (!m || cfgFinal.fonte !== "gps") return;
@@ -28740,8 +28805,7 @@ function TelaZumbi({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onVivo
     if (Date.now() - pos.timestamp > 5000) return;   // leitura velha não vale
     const p = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, t: Date.now(), alt: null, seg: meta.current.seg };
     const lista = meta.current.pts, ult = lista.length && lista[lista.length - 1].seg === p.seg ? lista[lista.length - 1] : null;
-    const v = m.s.pausado ? "pausa" : aceitarPonto(ult, p, cfg.atividade === "caminhada" ? 12 : 30);
-    if (v === "ok" || v === "substitui") { if (v === "substitui") lista.pop(); lista.push(p); }
+    if (!m.s.pausado) filtrarPontoRota(filtroR.current, lista, p, cfg.atividade === "caminhada" ? 12 : 30);
     let valor = null;
     if (c.speed !== null && c.speed !== undefined && c.accuracy <= 25) valor = c.speed;
     else if (lista.length >= 2) {
@@ -28881,6 +28945,7 @@ function TelaZumbi({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onVivo
     if (monstroDe(missaoR.current).fotoCorpo) setIntro(true);
     roteiroDeVozes([missaoR.current]).forEach((l) => { if (gravadasR.current.has(l.id)) fetch("vozes/" + l.id + ".mp3").catch(() => {}); });
     meta.current = { id: "zr-" + Date.now(), inicio: new Date().toISOString(), pausadoMs: 0, pausaDesde: null, pts: [], seg: 0, missao: missaoR.current.id };
+    filtroR.current = {};
     fatos.current = {}; usadas.current = []; maisPertoR.current = null;
     filaR.current = criarFilaFalas(falarUma);
     mult.current = 1;
@@ -28900,6 +28965,7 @@ function TelaZumbi({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onVivo
     if (!m) { setGuardado(null); return; }
     motor.current = m;
     meta.current = Object.assign({}, g.meta, { pts: [], pausaDesde: Date.now() });
+    filtroR.current = {};
     missaoR.current = missaoZumbiPorId(g.meta && g.meta.missao);
     fatos.current = g.fatos || {}; usadas.current = g.usadas || [];
     setCfg(g.cfg);
@@ -29671,7 +29737,7 @@ function TelaIntervalado({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, 
   const [, setTique] = useState(0);
   const [legenda, setLegenda] = useState("");
   const [salvo, setSalvo] = useState(false);
-  const sessao = useRef(null), filaR = useRef(null), meta = useRef({}), ultimaPos = useRef(null), pts = useRef([]);
+  const sessao = useRef(null), filaR = useRef(null), meta = useRef({}), ultimaPos = useRef(null), pts = useRef([]), filtroR = useRef({});
   const up = (k, v) => setCfg((c) => Object.assign({}, c, { [k]: v }));
   const modelo = modeloIntervalo(cfg.modelo) || modeloEsteira(cfg.modelo);
   const reps = cfg.reps || modelo.reps;
@@ -29796,8 +29862,7 @@ function TelaIntervalado({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, 
     if (Date.now() - pos.timestamp > 5000) return;
     const p = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, t: Date.now(), alt: null, seg: meta.current.seg || 0 };
     const lista = pts.current, ult = lista.length && lista[lista.length - 1].seg === p.seg ? lista[lista.length - 1] : null;
-    const v = sessao.current && sessao.current.s.pausado ? "pausa" : aceitarPonto(ult, p, cfg.atividade === "caminhada" ? 12 : 30);
-    if (v === "ok" || v === "substitui") { if (v === "substitui") lista.pop(); lista.push(p); }
+    if (!(sessao.current && sessao.current.s.pausado)) filtrarPontoRota(filtroR.current, lista, p, cfg.atividade === "caminhada" ? 12 : 30);
     let ms = null;
     if (c.speed !== null && c.speed !== undefined && c.accuracy <= 25) ms = c.speed;
     else if (lista.length >= 2) {
@@ -29854,7 +29919,7 @@ function TelaIntervalado({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, 
     if (!esteira) gpsAppAoComecar();
     sessao.current = criarSessaoIntervalado(plano);
     meta.current = { id: "iv-" + Date.now(), inicio: new Date().toISOString(), pausadoMs: 0, pausaDesde: null, seg: 0 };
-    pts.current = [];
+    pts.current = []; filtroR.current = {};
     filaR.current = criarFilaFalas(falarUma);
     ligarTravaTela();
     setSalvo(false);
@@ -30803,6 +30868,7 @@ function criarCorridaApp(cfg, deps) {
   const outros = {};
   const n = novoNarradorDesafio(cfg.boletim || null);
   const pts = [];
+  const filtroGps = {};
   let kmh = cfg.kmh || 9, ant = null, largou = false, ultPub = 0, sala = null;
   const e = { t: cfg.t0 || 0, d: cfg.d0 || 0, trilha: cfg.trilha0 && cfg.trilha0.length ? cfg.trilha0.slice() : [[0, 0]], fim: null, pausado: false,
     inicio: new Date(cfg.comeca).toISOString(), id: "dsf-" + cfg.comeca, seg: 0, ultAmostra: cfg.t0 || 0, kmhSoma: 0 };
@@ -30832,9 +30898,7 @@ function criarCorridaApp(cfg, deps) {
     gps(lat, lng, acc, ts) {
       if (!largou || e.pausado || e.fim || esteira) return;
       const p = { lat: lat, lng: lng, acc: acc, t: ts || agora(), alt: null, seg: e.seg };
-      const ult = pts.length && pts[pts.length - 1].seg === p.seg ? pts[pts.length - 1] : null;
-      const v = aceitarPonto(ult, p, cfg.atividade === "caminhada" ? 12 : 30);
-      if (v === "ok" || v === "substitui") { if (v === "substitui") pts.pop(); pts.push(p); }
+      filtrarPontoRota(filtroGps, pts, p, cfg.atividade === "caminhada" ? 12 : 30);
       const r = resumoRota(pts);
       if (r.m + (cfg.d0 || 0) > dGps) dGps = r.m + (cfg.d0 || 0);
     },
@@ -32140,7 +32204,7 @@ function TelaDesafio({ vozCfg, som, corredor, setCorredor, convite, onConviteUsa
   const [legenda, setLegenda] = useState("");
   const [salvo, setSalvo] = useState(false);
   const [kmh, setKmh] = useState(9);
-  const outros = useRef({}), conRef = useRef(null), filaR = useRef(null), euR = useRef(null), pts = useRef([]);
+  const outros = useRef({}), conRef = useRef(null), filaR = useRef(null), euR = useRef(null), pts = useRef([]), filtroR = useRef({});
   const kmhRef = useRef(9), salaR = useRef(null), cfgR = useRef(cfg), etapaR = useRef(etapa);
   const narr = useRef(novoNarradorDesafio(regraBoletimDesafio(vozCfg)));
   // No app Android, a corrida é conduzida pelo CorridaService (tela travada no
@@ -32331,7 +32395,7 @@ function TelaDesafio({ vozCfg, som, corredor, setCorredor, convite, onConviteUsa
       const c = condR.current;
       euR.current = { t: 0, d: 0, trilha: [[0, 0]], fim: null, pausado: false, inicio: c ? c.dt : new Date().toISOString(), id: "dsf-" + (c ? c.comeca : Date.now()), seg: 0, ultAmostra: 0, ultPub: 0, ultNarr: 0, kmhSoma: 0,
         tBase: 0, recebidoEm: Date.now() };
-      pts.current = [];
+      pts.current = []; filtroR.current = {};
       narr.current = novoNarradorDesafio(regraBoletimDesafio(vozCfg));
       Object.keys(outros.current).forEach((k) => { narr.current.vistos[k] = true; });
       ligarTravaTela();
@@ -32385,9 +32449,7 @@ function TelaDesafio({ vozCfg, som, corredor, setCorredor, convite, onConviteUsa
     if (!e || Date.now() - pos.timestamp > 5000) return;
     const p = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, t: Date.now(), alt: null, seg: e.seg };
     if (e.pausado) return;
-    const lista = pts.current, ult = lista.length && lista[lista.length - 1].seg === p.seg ? lista[lista.length - 1] : null;
-    const v = aceitarPonto(ult, p, cfgR.current.atividade === "caminhada" ? 12 : 30);
-    if (v === "ok" || v === "substitui") { if (v === "substitui") lista.pop(); lista.push(p); }
+    filtrarPontoRota(filtroR.current, pts.current, p, cfgR.current.atividade === "caminhada" ? 12 : 30);
   };
   useEffect(() => {
     if (etapa !== "corrida" || esteira || !navigator.geolocation || condR.current) return;
@@ -49682,7 +49744,9 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onSalvar={(registro, pts) => {
               // a rota vai antes do registro: ao contrário, uma falha deixaria um
               // treino prometendo um mapa que não existe
-              guardarRota(registro.id, pts)
+              // o IndexedDB pode não responder nunca (aberto em outra aba, disco
+              // cheio): em 6 s o treino vai assim mesmo, sem o traçado
+              return Promise.race([guardarRota(registro.id, pts), new Promise((_, nao) => setTimeout(() => nao(new Error("demorou")), 6000))])
                 .catch(() => { registro.rota = Object.assign({}, registro.rota, { semTraco: true }); })
                 .then(() => guardarTreino(registro, "percurso-concluido"));
             }} />

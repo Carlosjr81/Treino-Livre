@@ -3579,6 +3579,24 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   tempo, e a tela pede para atualizar). Coberto em `teste-saude.js`. No navegador:
   dois pedaços de 1,1 e 0,4 km trocados pelos 5,23 km do relógio. **Não validado
   num celular.**
+- **Sem perguntar, e o relógio conta no gasto** (2026-12-06j, pedido do dono: "inclua
+  como exercício na lista do dia para entrar no gasto calórico; não duplique; nem me
+  pergunte qual é o melhor"). `correcoesDoRelogio` e o quadro com botões saíram;
+  `resolverComRelogio(historico, atividades, exPorId, agora, fora)` devolve
+  {adicionar, remover}, e um efeito no raiz aplica sozinho (nunca com treino,
+  percurso vivo, `EXERCICIO_ATIVO` ou `vivos`), manda o que sai para a lixeira
+  (`trocadoRelogio`) e avisa. Regras: `semRepetir` antes (Samsung e Google Fit);
+  `hc-<ini>` que está na lixeira não volta (`fora`); outro `hc-` na mesma hora
+  barra; app bom (85% da distância e do tempo) fica e o `hc-` sai; app pela
+  metade sai. **O gasto**: `kcalTreinosDoDia` usa `relogio.kcal` (as calorias
+  ativas da janela) no registro do relógio; com as calorias ativas do dia medidas,
+  o `gastoDoDia` continua no `max(base, treino)` (a caminhada já está nelas, não
+  soma de novo). **A série corrigida manda** (`rotaComSeries`, no salvar do
+  "Corrigir treino" e uma vez ao abrir): a rota recebe km, tempo e ritmo da série
+  e perde o que só valia para o traçado (parciais, esforços, cadência), com
+  `editado: true`; resumo e foto não desenham o traçado editado. E
+  `resumoCardio` usa a caloria da série (`s.kcal`) quando há. Coberto em
+  `teste-saude.js`, `teste-balance.js` e `teste-rota.js`. **Não validado num celular.**
 - **Lição**: `\n` dentro de template literal num script de edição vira quebra de
   linha de verdade e quebra a string do JSX; o `verificar.js` pega.
 - **A varredura das falhas da corrida** (2026-12-06g, pedido do dono: "teste todas

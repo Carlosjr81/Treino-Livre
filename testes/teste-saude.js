@@ -9,7 +9,7 @@ function pedaco(de, ate) {
 }
 const PACOTE_ANDROID = "br.com.treinolivre.app", LINK_APK = "https://github.com/carlosjr81/Treino-Livre/releases/latest/download/treino-livre.apk";
 eval(pedaco("// ---- SAÚDE: o que vem do Health Connect", "// ---- fim da saúde").replace(/^const (LINK_APK|PACOTE_ANDROID) .*$/gm, "") +
-  "\nglobalThis.H = { semRepetir, lerPacoteSaude, juntarSaude, resumoSaude, treinosParaSaude, batimentoNosTreinos, b64UrlParaPadrao, padraoParaB64Url, diaLocal, analiseCoracao, resumoCurvaFc, textoRecuperacao, notaDisposicao, correcoesDoRelogio, registroDoRelogio, intervaloDoRegistro };");
+  "\nglobalThis.H = { semRepetir, lerPacoteSaude, juntarSaude, resumoSaude, treinosParaSaude, batimentoNosTreinos, b64UrlParaPadrao, padraoParaB64Url, diaLocal, analiseCoracao, resumoCurvaFc, textoRecuperacao, notaDisposicao, resolverComRelogio, registroDoRelogio, intervaloDoRegistro };");
 
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -213,29 +213,29 @@ console.log("\n--- como o corpo acordou (a nota do dia) ---");
   const p1 = { id: "a1", data: new Date(T + 60000).toISOString(), duracaoMin: 12, itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "720", mod: "rua-caminhada", km: "1.1" }] }], rota: { km: 1.1, ms: 720000 } };
   const p2 = { id: "a2", data: new Date(T + 40 * 60000).toISOString(), duracaoMin: 5, itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "300", mod: "rua-caminhada", km: "0.4" }] }], rota: { km: 0.4, ms: 300000 } };
   const outro = { id: "b", data: new Date(T - DIA).toISOString(), duracaoMin: 50, itens: [{ exercicioId: "supino", series: [{ peso: "60", reps: "10" }] }] };
-  const c = H.correcoesDoRelogio([p1, p2, outro], [rel], exPorId, AGORA, {});
-  teste("relogio: acha a caminhada mal gravada", ["corrigir", 2, 1.5, 5.2], c.length ? [c[0].tipo, c[0].sobre.length, Math.round(c[0].appKm * 10) / 10, c[0].relKm] : null);
-  const r = H.registroDoRelogio(rel, exPorId, c[0].base);
+  const R = (h, at, fora) => H.resolverComRelogio(h, at || [rel], exPorId, AGORA, fora || {});
+  const ids = (x) => [x.adicionar.map((a) => a.reg.id), x.remover.map((r) => r.reg.id)];
+  const c = R([p1, p2, outro]);
+  teste("relogio: pela metade, entra o do relogio e saem os pedacos", [["hc-" + T], ["a1", "a2"]], ids(c));
+  const r = c.adicionar[0].reg;
   teste("relogio: registro com km, tempo, batimento e passos", ["5.2", "3600", 112, 7100, "hc-" + T], [r.itens[0].series[0].km, r.itens[0].series[0].segundos, r.bpm.medio, r.rota.passos, r.id]);
   teste("relogio: a janela do registro novo e a do relogio", [T, T + 3600000], [H.intervaloDoRegistro(r).ini, H.intervaloDoRegistro(r).fim]);
-  teste("relogio: ja trazido nao volta a oferecer", 0, H.correcoesDoRelogio([r], [rel], exPorId, AGORA, {}).length);
-  teste("relogio: ignorado nao volta", 0, H.correcoesDoRelogio([p1], [rel], exPorId, AGORA, { [T]: 1 }).length);
-  // o app gravou bem: nada a fazer
+  teste("relogio: depois de aplicado, nada mais a fazer", [[], []], ids(R([r, outro])));
+  teste("relogio: a mesma atividade em dois apps entra uma vez", 1, R([outro], [rel, Object.assign({}, rel, { ini: T + 30000, app: "com.google.android.apps.fitness" })]).adicionar.length);
+  teste("relogio: apagado pela pessoa nao volta", [[], []], ids(R([outro], null, { ["hc-" + T]: true })));
   const bom = { id: "c", data: new Date(T).toISOString(), duracaoMin: 60, itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "3540", mod: "rua-caminhada", km: "5.1" }] }], rota: { km: 5.1, ms: 3540000 } };
-  teste("relogio: gravado bem, nao oferece", 0, H.correcoesDoRelogio([bom], [rel], exPorId, AGORA, {}).length);
-  // musculação na mesma hora (a caminhada era o aquecimento): nunca troca o treino da academia
+  teste("relogio: o app gravou bem, fica o do app", [[], []], ids(R([bom])));
+  teste("relogio: o app salvou depois do relogio, completo: sai o do relogio", [[], ["hc-" + T]], ids(R([bom, r])));
+  teste("relogio: o app salvou depois, pela metade: sai o pedaco do app", [[], ["a1"]], ids(R([r, p1])));
   const gym = { id: "g", data: new Date(T + 70 * 60000).toISOString(), duracaoMin: 80, itens: [{ exercicioId: "supino", series: [{ peso: "60", reps: "10" }] }] };
-  teste("relogio: nunca troca o treino da academia", 0, H.correcoesDoRelogio([gym], [rel], exPorId, AGORA, {}).length);
-  // não gravou nada: oferece trazer
-  teste("relogio: nao gravou, oferece trazer", "faltou", (H.correcoesDoRelogio([outro], [rel], exPorId, AGORA, {})[0] || {}).tipo);
-  // esteira continua esteira
+  teste("relogio: nunca mexe no treino da academia", [[], []], ids(R([gym])));
+  teste("relogio: nao gravou, entra sozinho", [["hc-" + T], []], ids(R([outro])));
   const est = { id: "e", data: new Date(T + 30 * 60000).toISOString(), duracaoMin: 30, itens: [{ exercicioId: "esteira-caminhada", series: [{ segundos: "1800", mod: "caminhada", vel: "5" }] }] };
-  const ce = H.correcoesDoRelogio([est], [rel], exPorId, AGORA, {})[0];
-  teste("relogio: a esteira continua esteira", "esteira-caminhada", ce && H.registroDoRelogio(rel, exPorId, ce.base).itens[0].exercicioId);
-  // velho demais, curto demais, outro esporte: fora
-  teste("relogio: mais de 7 dias fica fora", 0, H.correcoesDoRelogio([], [Object.assign({}, rel, { ini: T - 9 * DIA, fim: T - 9 * DIA + 3600000 })], exPorId, AGORA, {}).length);
-  teste("relogio: menos de 5 min fica fora", 0, H.correcoesDoRelogio([], [Object.assign({}, rel, { fim: T + 3 * 60000 })], exPorId, AGORA, {}).length);
-  teste("relogio: yoga fica fora", 0, H.correcoesDoRelogio([], [Object.assign({}, rel, { tipo: "yoga" })], exPorId, AGORA, {}).length);
+  const ce = R([est]).adicionar[0];
+  teste("relogio: a esteira continua esteira", "esteira-caminhada", ce && ce.reg.itens[0].exercicioId);
+  teste("relogio: mais de 7 dias fica fora", 0, R([], [Object.assign({}, rel, { ini: T - 9 * DIA, fim: T - 9 * DIA + 3600000 })]).adicionar.length);
+  teste("relogio: menos de 5 min fica fora", 0, R([], [Object.assign({}, rel, { fim: T + 3 * 60000 })]).adicionar.length);
+  teste("relogio: yoga fica fora", 0, R([], [Object.assign({}, rel, { tipo: "yoga" })]).adicionar.length);
   // o pacote: lixo na medida nao entra
   const pac = H.lerPacoteSaude(link({ v: 1, atividades: [{ ini: T, fim: T + 3600000, tipo: "caminhada", nome: "Caminhada", app: "x", x: { m: 5200, passos: -3, kcal: "x" }, medio: 112, max: 999 }] }), dec);
   teste("relogio: o pacote aceita a distancia e recusa lixo", [5200, undefined, undefined], [pac.atividades[0].x.m, pac.atividades[0].x.passos, pac.atividades[0].fc]);

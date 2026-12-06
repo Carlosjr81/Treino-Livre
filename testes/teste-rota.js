@@ -5,7 +5,7 @@ const ini = html.indexOf("// ---------------- PERCURSO NA RUA (GPS)");
 const fim = html.indexOf("// ---------------- FIM DAS CONTAS DO PERCURSO");
 if (ini < 0 || fim < 0) { console.error("nao achei as contas do percurso no index.html"); process.exit(1); }
 eval(html.slice(ini, fim).replace(/\r\n/g, "\n") +
-  "\nglobalThis.A = { distanciaM, aceitarPonto, tempoEntre, resumoRota, ritmoRecente, fmtTempoRota, enderecoDe, compactarRota, expandirRota, trechosRota, MODALIDADES_ROTA, estadoPercursoVivo, lerEstadoPercursoVivo, filtrarPontoRota };");
+  "\nglobalThis.A = { distanciaM, aceitarPonto, tempoEntre, resumoRota, ritmoRecente, fmtTempoRota, enderecoDe, compactarRota, expandirRota, trechosRota, MODALIDADES_ROTA, estadoPercursoVivo, lerEstadoPercursoVivo, filtrarPontoRota, rotaComSeries };");
 
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido, tol) {
@@ -190,5 +190,18 @@ teste("tempo curto", "6:00", A.fmtTempoRota(360000));
   teste("folga: 80 m nunca", "impreciso", A.aceitarPonto(null, { lat: 0, lng: 0, acc: 80, t: 1 }, 30, 65));
 }
 
+// ---- O percurso corrigido à mão: a série manda (2026-12-06j) ----
+{
+  const h = { id: "x", rota: { km: 0.6, ms: 455000, ritmo: 13.4, splits: [], esforcos: [{ m: 400, ms: 300000 }], cadencia: 100 },
+    itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "3420", km: "4.4", kcal: "410", mod: "rua-caminhada" }] }] };
+  const n = A.rotaComSeries(h);
+  teste("corrigido: a rota fica com a distancia e o tempo da serie", [4.4, 3420000, true], [n.rota.km, n.rota.ms, n.rota.editado]);
+  teste("corrigido: o ritmo sai dos numeros novos", 12.95, n.rota.ritmo, 0.01);
+  teste("corrigido: o recorde do traçado velho sai", [undefined, undefined], [n.rota.esforcos, n.rota.cadencia]);
+  const igual = { rota: { km: 4.4, ms: 3420000 }, itens: h.itens };
+  teste("sem correcao: o mesmo objeto (nada muda)", true, A.rotaComSeries(igual) === igual);
+  const rel = { rota: { km: 5, ms: 3600000, relogio: true }, itens: h.itens };
+  teste("o do relogio nao muda", true, A.rotaComSeries(rel) === rel);
+}
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

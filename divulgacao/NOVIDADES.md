@@ -16,6 +16,26 @@
 
 ---
 
+## 2026-12-06j — O que o relógio gravou entra sozinho, e a correção vale em todo lugar
+
+**Em uma frase:** a caminhada (ou corrida, trilha, pedalada) que o relógio gravou entra sozinha no Treino Livre e conta no gasto do dia do Body Balance, sem perguntar e sem duplicar.
+
+**O que mudou:**
+- Toda atividade que o relógio gravou e o Treino Livre não tem entra sozinha na lista de treinos, com a distância, o tempo, os passos, o batimento e as calorias que o relógio mediu. Ela passa a contar no gasto do dia, e a meta de comida do Body Balance acompanha.
+- Quando o app e o relógio gravaram a mesma atividade, fica o mais completo, sem perguntar: o app gravou bem, fica o do app (ele tem o desenho no mapa); gravou pela metade, fica o do relógio. A mesma atividade gravada por dois apps do relógio entra uma vez só. Musculação na mesma hora nunca é trocada.
+- Corrigir uma caminhada à mão agora corrige tudo: o resumo animado, a foto com os números e o painel do corredor passam a mostrar os números corrigidos (antes continuavam os do GPS).
+- As calorias medidas (pelo relógio, pelo painel da esteira ou corrigidas à mão) valem mais que a conta do app.
+
+**Por que importa para quem treina:** o que você fez conta, mesmo quando o celular falha, e a comida do dia acompanha o que foi gasto de verdade.
+
+**Como usar:** nada a fazer: o app lê o relógio ao abrir e avisa o que entrou.
+
+**Ideias de vídeo:** a caminhada só com o relógio e, ao abrir o app, ela já está lá e a meta de comida do dia subiu.
+
+**Não prometer:** o desenho do percurso de uma atividade que só o relógio gravou; precisa do app Android e do relógio sincronizado com a Conexão Saúde.
+
+---
+
 ## 2026-12-06i — O app Android que lê a caminhada do relógio
 
 **Em uma frase:** o botão de atualizar o app Android aponta para a versão que manda a distância, os passos e o batimento do relógio.

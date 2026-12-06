@@ -75,6 +75,11 @@ const hist = [{ data: new Date().toISOString(), duracaoMin: 60, itens: [{ exerci
 const tr = B.kcalTreinosDoDia(hist, diaLocal(Date.now()), 80, () => ({ cardio: "corrida" }));
 // corrida: (8 − 1) MET × 3,5 × 80 / 200 × 20 min = 196; força: 4 × 3,5 × 80/200 × 40 min = 224
 teste("o treino: aeróbico e força acima do repouso", [420, 60], [tr.kcal, tr.min]);
+// a caminhada que veio do relógio: vale o gasto ativo que ele mediu, uma vez só (2026-12-06j)
+const histRel = hist.concat([{ id: "hc-1", relogio: { kcal: 312 }, data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "rua-caminhada", segundos: "3600", km: "5.2" }] }] }]);
+teste("a atividade do relógio entra no gasto do dia pelo que ele mediu", [420 + 312, 120], [B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).kcal, B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).min]);
+const g4 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 732, min: 120 }, kg: 86 });
+teste("sem as calorias ativas do relógio, o treino do relógio soma na atividade", true, g4.atividade >= 732);
 
 console.log("--- o dia certo e o errado ---");
 const mt = { k: 2000 };

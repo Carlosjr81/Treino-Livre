@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06l";
+const VERSAO_APP = "2026-12-06m";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5300,6 +5300,25 @@ function kcalTreinosDoDia(historico, dia, kg, exPorId) {
   });
   return { kcal: Math.round(k), min: Math.round(min) };
 }
+// AS ATIVIDADES DO RELÓGIO DO DIA, sem a mesma gravada por dois apps
+function atividadesDoRelogio(saude, dia) {
+  const l = ((saude && saude.atividades) || []).filter((a) => a && a.ini && diaLocal(a.ini) === dia).sort((a, b) => b.ini - a.ini);
+  const fica = [];
+  l.forEach((a) => { if (!fica.some((b) => Math.abs(a.ini - b.ini) < 3 * 60000)) fica.push(a); });
+  return fica;
+}
+// As calorias ativas que o relógio mediu num dia. O agregado diário do Health
+// Connect chega atrasado ou incompleto: numa caminhada de 4,43 km o relógio
+// tinha gravado 410 kcal NA ATIVIDADE e o agregado do dia devolvia 226 para o
+// dia inteiro (relato do dono, 2026-12-06). O dia nunca vale menos do que as
+// atividades que o próprio relógio mediu nele. Sem dupla contagem: quem soma o
+// treino por cima (`gastoDoDia`) tira antes o que já está no medido.
+function ativasDoDia(saude, dia) {
+  const sd = ((saude && saude.dias) || []).find((x) => x.d === dia);
+  const base = sd ? numB(sd.kcal) : 0;
+  const soma = atividadesDoRelogio(saude, dia).reduce((t, a) => t + (a.x ? numB(a.x.kcal) : 0), 0);
+  return Math.max(base, Math.round(soma));
+}
 // O gasto do dia: repouso + o dia a dia + treino + digestão (10% do que comeu).
 // Com o relógio (as calorias ativas do Health Connect), a atividade é a
 // medida; sem ele, o fator da rotina e os treinos daqui. Num dia que ainda não
@@ -6148,14 +6167,18 @@ function contasDoBalance(o) {
     const tot = totaisDoDia(dia);
     const treino = kcalTreinosDoDia(historico, d, kg || 75, exPorId);
     const sd = ((saude && saude.dias) || []).find((x) => x.d === d);
-    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: sd ? sd.kcal : 0, mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, passos: sd ? sd.passos : 0, kg: kg, hoje: d === hoje };
+    // o que o relógio mediu no dia e não virou registro no histórico: conta no
+    // gasto pelas calorias ativas (ver `ativasDoDia`) e aparece no painel
+    const relFora = atividadesDoRelogio(saude, d).filter((a) => a.x && numB(a.x.kcal) > 0 &&
+      !(historico || []).some((hh) => { const j = intervaloDoRegistro(hh); return j.ini < a.fim + 120000 && j.fim > a.ini - 120000; }));
+    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, passos: sd ? sd.passos : 0, kg: kg, hoje: d === hoje };
     const gasto = tmb ? gastoDoDia(arg) : null;
     // O mesmo dia sem o treino, que é o que mede o espaço que ele abriu (ver
     // O ESPAÇO QUE O TREINO ABRE). Com o relógio, as calorias ativas do dia já
     // contêm o treino: `medidoTreino` o tira também de lá, e aí a diferença
     // entre os dois gastos é exatamente o treino — nem mais, nem menos.
     const gastoSem = tmb ? gastoDoDia(Object.assign({}, arg, { treino: { kcal: 0, min: 0 }, medidoTreino: treino.kcal })) : null;
-    return { d: d, dia: dia, tot: tot, comeu: tot.k, treino: treino, gasto: gasto, gastoSem: gastoSem };
+    return { d: d, dia: dia, tot: tot, comeu: tot.k, treino: treino, gasto: gasto, gastoSem: gastoSem, relFora: relFora, saudeEm: (saude && saude.em) || 0 };
   };
   // os últimos 35 dias, para a semana, o mês e o gasto pelo corpo
   const ultimos = (() => {
@@ -6740,6 +6763,10 @@ function painelDoBalanco(qual, x, dias, obId, ehHoje) {
     const tk = Math.round((x.treino && x.treino.kcal) || 0);
     ins.push(tk > 0 ? { ic: "🏋", t: "Os treinos somaram ~" + fk(tk) + " kcal, " + pct(tk, g) + "% do gasto do dia.", cor: "#4CD137" }
       : { ic: "🛌", t: "Sem treino registrado neste dia: o gasto é o do repouso e do dia a dia." });
+    const rf = (x.relFora || []).filter((a) => numB(a.x.kcal) > 0);
+    if (rf.length) ins.push({ ic: "⌚", cor: "#4CD137", t: "O relógio mediu " + rf.map((a) => (a.nome || "atividade") + " de " +
+      textoDuracao(Math.max(1, Math.round((a.fim - a.ini) / 60000)) * 60) + " (" + fk(numB(a.x.kcal)) + " kcal)").join(", ") +
+      " fora do histórico. Já conta no gasto do dia; para aparecer como treino, abra a aba Saúde e sincronize." });
     const mg = media(antes, (y) => y.gasto);
     if (mg) {
       const dif = g - mg;
@@ -6747,6 +6774,15 @@ function painelDoBalanco(qual, x, dias, obId, ehHoje) {
         : fk(dif) + " kcal " + (dif > 0 ? "a mais" : "a menos") + " que a média dos seus últimos dias anotados (" + fk(mg) + " kcal).", cor: Math.abs(dif) < 50 ? null : dif > 0 ? "#4CD137" : "#FFB21A" });
     }
     if (ga.fonte === "estimado") ins.push({ ic: "⌚", t: "O movimento é estimado. Com o relógio sincronizado na aba Saúde, ele passa a ser medido." });
+    // A LEITURA VELHA DO RELÓGIO (relato do dono, 2026-12-06): ele caminhou
+    // 4,43 km, o relógio marcou 410 kcal e o Balance continuou mostrando o que
+    // tinha lido antes da caminhada, sem dizer que era antigo.
+    if (ehHoje && ga.fonte !== "estimado" && x.saudeEm) {
+      const atras = Math.round((Date.now() - x.saudeEm) / 60000);
+      if (atras >= 90) ins.push({ ic: "⌚", cor: "#FFB21A", t: "O relógio foi lido pela última vez às " +
+        new Date(x.saudeEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + " (há " + (atras >= 120 ? Math.floor(atras / 60) + " horas" : atras >= 60 ? "1 hora e " + (atras - 60) + " min" : atras + " min") +
+        "). O que você fez depois disso ainda não entrou nesta conta: abra o Histórico › ❤ Saúde e toque em Sincronizar." });
+    }
     if (ehHoje) ins.push({ ic: "⏳", t: "Hoje é a previsão do dia inteiro, não o que já foi gasto até agora." });
     return { qual: qual, total: g, partes: partes, sete: sete, serie: sete.map((y) => y.gasto), media: mg, ins: ins };
   }

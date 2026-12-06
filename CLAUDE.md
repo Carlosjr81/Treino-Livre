@@ -8433,6 +8433,42 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### A leitura velha do relógio, e o dia que valia menos que a caminhada (`ativasDoDia`, `relFora`, 2026-12-06m)
+
+Relato do dono, com o print do detalhe do gasto: caminhou 4,43 km (57:57,
+410 kcal no relógio) e o gasto previsto **caiu** de 2.845 para 2.704. O
+detalhe entregou a causa: "Movimento e treino · medido pelo relógio **226**" e
+"🛌 Sem treino registrado neste dia". A caminhada não existia para o app.
+
+- **O agregado do dia chega atrasado, e valia menos que a própria atividade.**
+  A Conexão Saúde entrega os dois: `saude.dias[].kcal` (o total do dia) e
+  `saude.atividades[].x.kcal` (cada atividade). Os dois saem do mesmo
+  `ACTIVE_CALORIES_TOTAL`, mas o agregado do dia pode vir atrás. O app usava só
+  ele. **`ativasDoDia(saude, dia)`**: o maior entre o agregado e a soma das
+  atividades do dia (`atividadesDoRelogio`, sem a mesma gravada por dois apps,
+  3 min de folga). Sem dupla contagem: quem soma o treino por cima
+  (`gastoDoDia`) já tira antes o que está no medido (`noMedido`).
+- **A leitura velha deixou de ser silenciosa.** Com a fonte do relógio e
+  `saude.em` com 90 min ou mais, o painel do gasto diz a hora da última leitura
+  e manda sincronizar. Era o que faltava: o app mostrava números de antes da
+  caminhada sem dizer que eram de antes.
+- **O que o relógio mediu e não virou treino aparece** (`relFora` no `calcDia`,
+  pelas atividades do dia que não cruzam nenhum registro do histórico): "⌚ O
+  relógio mediu Caminhada de 58 minutos (410 kcal) fora do histórico. Já conta
+  no gasto do dia."
+- **Conferido no navegador que o caminho automático funciona**: com a atividade
+  no pacote, o `resolverComRelogio` cria o `hc-` e o gasto sobe sozinho. No
+  celular do dono ele não rodou porque `saude.atividades` ainda não tinha a
+  caminhada — a leitura automática é no máximo uma a cada 10 min, com prazo de
+  4 s, e ele abriu o Balance antes dela.
+- **A régua que fica**: todo número do Balance que depende do relógio diz
+  **quando** foi lido. Número velho sem data é o que gerou três rodadas de
+  diagnóstico.
+- Coberto por `teste-balance.js` (o agregado menor que a atividade, o agregado
+  maior, a mesma caminhada em dois apps). No navegador: o aviso da leitura de
+  3 h atrás e a linha da atividade fora do histórico (movimento de 226 para
+  900). **Não validado num celular.**
+
 ### Nenhum treino some do gasto (`medirCardio` sem painel, `MIN_POR_SERIE`, 2026-12-06l)
 
 Pedido do dono, depois da 12-06k: "faça essa mesma conferência com todos os

@@ -16,6 +16,46 @@
 
 ---
 
+## 2026-12-06m — O Balance avisa quando o relógio ainda não contou o seu treino
+
+**Em uma frase:** se você caminhou e o número do gasto não mexeu, agora o app
+diz por quê — e o dia nunca vale menos do que a atividade que o relógio mediu.
+
+**O que mudou**
+- **O dia nunca conta menos que a sua caminhada.** A Conexão Saúde entrega dois
+  números: o total do dia e cada atividade separada. O total do dia às vezes
+  chega atrasado — numa caminhada de 4,43 km o relógio já tinha gravado 410
+  calorias na atividade e o total do dia ainda dizia 226. O app usava o número
+  menor. Agora vale sempre o maior dos dois, sem contar nada duas vezes.
+- **"O relógio foi lido pela última vez às 17:58 (há 3 horas)."** Toque em
+  **▾ detalhes** no gasto: quando a leitura está velha, o app diz a hora e
+  manda sincronizar. Antes ele mostrava números antigos calado — e parecia que
+  o treino não tinha contado.
+- **"O relógio mediu Caminhada de 58 minutos (410 kcal) fora do histórico."**
+  Quando o relógio registrou algo que ainda não virou treino no app, a linha
+  aparece no mesmo lugar, dizendo que aquilo já está contando no gasto.
+
+**Por que importa para quem treina**
+A meta de calorias sai do gasto do dia. Treino que não entrou no gasto é espaço
+que você deixou de ter no prato — e, pior, sem nenhum aviso de que faltava
+sincronizar.
+
+**Como usar**
+Balance → toque no número do **gasto previsto do dia** → **▾ detalhes**. As
+linhas de aviso aparecem embaixo das partes do gasto.
+
+**Ideias de vídeo**
+- "Por que o app não contou minha caminhada?" — mostrar o detalhe do gasto com
+  a hora da última leitura do relógio.
+- "Onde ver de onde vem cada caloria do seu dia."
+
+**Não prometer**
+O app não lê o relógio sozinho a todo momento: quem entrega os dados é a
+Conexão Saúde do Android, e às vezes com atraso. Calorias de exercício são
+estimativas, no relógio e no app.
+
+---
+
 ## 2026-12-06l — Nenhum treino some mais do gasto do dia
 
 **Em uma frase:** varremos todas as formas de treinar do app e achamos duas que

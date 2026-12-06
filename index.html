@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06e";
+const VERSAO_APP = "2026-12-06f";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -26728,7 +26728,11 @@ function vigiarGps(aoLer, aoErro, opcoes) {
   const largarApp = ouvirGpsApp((pos) => {
     if (!vivo) return;
     if (!(opcoes && opcoes.historico) && Date.now() - pos.timestamp > 5000) return;
-    ultApp = ultAlta = ultQualquer = Date.now(); DIAG_GPS.app++; anotar(pos);
+    // Só a posição de agora cala o Chrome. As guardadas pelo app (a página
+    // dormiu) chegam de uma vez e diziam "o app está falando" sem ele estar:
+    // o Chrome ficava quieto e o percurso congelava (relato do dono, modo bolso).
+    if (Date.now() - pos.timestamp < 15000) ultApp = ultAlta = ultQualquer = Date.now();
+    DIAG_GPS.app++; anotar(pos);
     erroPendente = null; erroDado = false;
     aoLer(pos);
   });
@@ -26773,6 +26777,14 @@ function vigiarGps(aoLer, aoErro, opcoes) {
     }, erro, { enableHighAccuracy: false, maximumAge: 5000 });
   };
   ligar();
+  // A tela voltou (apagou no bolso, o Samsung trava a tela pela proximidade):
+  // o watchPosition do Chrome às vezes não volta sozinho. Sem posição nos
+  // últimos 5 s, religa na hora em vez de esperar o relógio de 60 s.
+  const aoVoltar = () => {
+    if (!vivo || document.visibilityState !== "visible") return;
+    if (Date.now() - Math.max(ultQualquer, ligadoEm) > 5000) { DIAG_GPS.religadas++; ligar(); }
+  };
+  try { document.addEventListener("visibilitychange", aoVoltar); window.addEventListener("pageshow", aoVoltar); window.addEventListener("focus", aoVoltar); } catch (e) { /* segue */ }
   if (opcoes && opcoes.rapida) {
     try {
       geo.getCurrentPosition((pos) => { if (vivo) { anotar(pos); aoLer(pos, true); } }, () => {},
@@ -26787,7 +26799,10 @@ function vigiarGps(aoLer, aoErro, opcoes) {
     else if (!erroDado && !ultQualquer && agora - ligadoEm >= GPS_ERRO_APOS_MS * 2) { erroDado = true; if (aoErro) aoErro({ code: 3 }); }
     if (agora - desde >= GPS_RELIGAR_MS && DIAG_GPS.ultimoErro.indexOf("código 1") !== 0) { DIAG_GPS.religadas++; ligar(); }
   }, 2000);
-  return () => { vivo = false; clearInterval(relogio); parar(); largarApp(); };
+  return () => {
+    vivo = false; clearInterval(relogio); parar(); largarApp();
+    try { document.removeEventListener("visibilitychange", aoVoltar); window.removeEventListener("pageshow", aoVoltar); window.removeEventListener("focus", aoVoltar); } catch (e) { /* segue */ }
+  };
 }
 function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, onSalvar, onVoltar, historico,
   bpm, onConectarCardio, corredor, onPainel, onZumbi, onIntervalado, onDesafio }) {
@@ -26900,6 +26915,12 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
     }
   };
 
+  // O toque no Modo bolso é um gesto: dá para religar o GPS do app que calou
+  // (no bolso a tela trava, e sem ele o Chrome para de medir).
+  const entrarBolso = () => {
+    if (temGpsDoApp() && !gpsAppAoVivo()) ligarGpsApp();
+    setBolso(true);
+  };
   // ---- cada leitura do GPS ----
   const lerRef = useRef(() => {});
   lerRef.current = (pos, grossa) => {
@@ -27367,7 +27388,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
             {fase === "rodando"
               ? <button onClick={pausar} style={{ ...S.btnGhost, flex: 1, fontWeight: 800 }}>⏸ Pausar</button>
               : <button onClick={continuar} style={{ ...S.btn, flex: 1 }}>▶ Continuar</button>}
-            <button onClick={() => setBolso(true)} style={{ ...S.btnGhost, flex: 1, fontWeight: 700 }}>🌑 Modo bolso</button>
+            <button onClick={entrarBolso} style={{ ...S.btnGhost, flex: 1, fontWeight: 700 }}>🌑 Modo bolso</button>
           </div>
           <button onClick={() => pedirConfirmacao("Encerrar o percurso?", terminar)}
             style={{ ...S.btnGhost, width: "100%", marginTop: 8, color: "var(--perigo)", borderColor: "var(--perigo-borda)", fontWeight: 800 }}>
@@ -27460,6 +27481,16 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
           <div style={{ fontSize: 30, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{fmtTempoRota(r.ms)}</div>
           <div style={{ fontSize: 18 }}>{pedala ? (r.vel ? num1(r.vel) + " km/h" : "") : (ritmoAgora ? fmtRitmo(ritmoAgora) : "")}</div>
           {fase === "pausado" && <div style={{ fontSize: 16, color: "#c9a94b" }}>pausado</div>}
+          {fase === "rodando" && (() => {
+            const ult = pts.current.length ? pts.current[pts.current.length - 1].t : 0;
+            const sem = ult ? Math.round((Date.now() - ult) / 1000) : 0;
+            return (
+              <div style={{ fontSize: 13, color: sem > 30 ? "#c9a94b" : "#6a6a6a", textAlign: "center", padding: "0 24px" }}>
+                {temGpsDoApp() ? (gpsAppAoVivo() ? "📡 GPS do app ligado" : "📡 GPS do app sem notícias") : "📡 GPS do Chrome"}
+                {sem > 30 ? " · nenhuma posição nova há " + textoDuracao(sem) + (sem > 60 ? ". Andando? Toque duas vezes e use Procurar o GPS de novo." : "") : ""}
+              </div>
+            );
+          })()}
           <div style={{ position: "absolute", bottom: 40, fontSize: 12, color: "#555555" }}>toque duas vezes para voltar</div>
         </div>
       )}

@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-06f — O percurso não congela mais no modo bolso
+
+**Em uma frase:** na caminhada e na corrida na rua, pôr o celular no modo bolso não para mais a distância e o tempo.
+
+**O que mudou:** quando o GPS do app ficava em silêncio, o GPS do celular também ficava parado esperando por ele, e os números congelavam. Agora o celular volta a medir na hora. Ao voltar a tela, o GPS é religado sozinho, o toque no Modo bolso religa o GPS do app se ele tiver parado, e a tela preta mostra se o GPS está mandando posições.
+
+**Por que importa para quem treina:** o celular vai no bolso e a caminhada é contada inteira.
+
+**Como usar:** Caminhada ou corrida na rua › Começar › 🌑 Modo bolso. Se aparecer "nenhuma posição nova há…", toque duas vezes e use "Procurar o GPS de novo".
+
+**Ideias de vídeo:** a caminhada com o celular no bolso e, no fim, o mapa e os números completos.
+
+**Não prometer:** precisão perfeita do GPS em qualquer lugar; prédios altos e lugares fechados atrapalham.
+
+---
+
 ## 2026-12-06e — O app Android novo no botão de atualizar
 
 **Em uma frase:** o botão de baixar e atualizar o app Android aponta para a versão nova, a que só se atualiza com o app parado.

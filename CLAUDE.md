@@ -3558,6 +3558,15 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   era a suspeita principal; instalar fecha o app). Coberto em `teste-rota.js`; no
   navegador, 10 min guardados voltaram com 0,9 km e 10:25 de tempo total. **Não
   validado num celular.**
+- **O modo bolso não congela o percurso** (2026-12-06f, print do dono: 0 km e o
+  tempo parado, "GPS do app: sem notícias do app"). O `vigiarGps` calava o Chrome
+  10 s depois de cada posição do app, também das guardadas que chegam de uma vez
+  quando a página acorda: o app parecia falar sem falar, e nada entrava. Hoje só
+  posição do app com menos de 15 s cala o Chrome; ao voltar a tela
+  (visibilitychange, pageshow, focus) sem posição nos últimos 5 s, os watchers
+  são religados na hora; o toque no 🌑 Modo bolso (`entrarBolso`, um gesto)
+  religa o GPS do app que calou; e a tela preta diz se o GPS do app está ligado e
+  há quanto tempo não chega posição. **Não validado num celular.**
 - **O aviso "a tela ficou apagada e o GPS parou" só sai com buraco de verdade**
   (2026-12-06c, print do dono: com o "GPS do app: ligado", o aviso aparecia na
   volta, antes de as posições guardadas pelo app chegarem). Hoje espera 6 s e

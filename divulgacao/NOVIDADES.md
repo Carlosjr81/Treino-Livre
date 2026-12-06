@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-06i — O app Android que lê a caminhada do relógio
+
+**Em uma frase:** o botão de atualizar o app Android aponta para a versão que manda a distância, os passos e o batimento do relógio.
+
+**O que mudou:** só o link do app Android.
+
+**Por que importa para quem treina:** é essa versão que deixa o Treino Livre consertar a caminhada com os dados do relógio.
+
+**Como usar:** Ajustes › atualizar o app do celular.
+
+**Ideias de vídeo:** nenhuma: é um ajuste.
+
+**Não prometer:** nada além do que a 2026-12-06h já diz.
+
+---
+
 ## 2026-12-06h — O relógio conserta a caminhada que o celular gravou mal
 
 **Em uma frase:** se o celular falhar no meio da caminhada ou da corrida, o Treino Livre pega a distância, o tempo, os passos e o batimento que o relógio gravou e conserta o registro num toque.

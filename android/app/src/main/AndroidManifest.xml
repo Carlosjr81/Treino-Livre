@@ -231,6 +231,24 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- O GPS do app (2026-12-04b): o GPS do Android levado à página quando o
+             do Chrome falha, e que segue com a tela travada (GpsService). -->
+        <activity
+            android:name=".GpsActivity"
+            android:exported="true"
+            android:theme="@style/Tema.Bolso">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="treinolivre" android:host="gps" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".GpsService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <!-- O ícone. Abre o site no Chrome (os dados do navegador continuam os
              mesmos) e, se a leitura já foi permitida, leva junto o Health Connect. -->
         <activity

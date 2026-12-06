@@ -11,6 +11,28 @@ botões do painel do dono que ligam e desligam a cobrança. Os Termos foram para
 versão 2026-11-27p (o acesso pode depender de plano pago).
 Publicado em https://carlosjr81.github.io/Treino-Livre/ (GitHub Pages).
 
+## Praticidade e automação primeiro (regra do dono, 06/12/2026)
+
+"Opte sempre pela praticidade e automação." Em toda decisão de produto e de
+trabalho:
+
+- **O app faz sozinho o que dá para fazer sozinho.** Se o app consegue deduzir,
+  calcular, preencher ou agendar, ele faz, e a pessoa só confirma ou corrige (como
+  a sugestão de carga, o treino de hoje, o dia sem treino deduzido, as janelas
+  agendadas, a atualização automática). Pedir para a pessoa fazer à mão o que o
+  app sabe é o último recurso.
+- **Menos toques.** Entre dois caminhos, o de menos passos. Padrões bons já vêm
+  escolhidos; configuração fica atrás de ⓘ ou "⋯" (ver *Telas limpas*).
+- **No trabalho também.** Publicar, conferir o Actions, subir as regras do
+  Firebase, montar o APK: tudo pelo caminho automático que já existe. Não peça ao
+  dono um passo manual que uma ferramenta, um fluxo do Actions ou um script resolve;
+  quando só ele puder fazer (console, conta, aparelho), diga o passo exato, uma vez.
+- **Os limites continuam valendo.** Automação não passa por cima de: aviso de
+  saúde e as regras de *A defesa legal* (nada decide treino, dose ou dieta pela
+  pessoa sem ela ver), a privacidade (nada sai do aparelho sem ela saber), e o que
+  é destrutivo ou irreversível (apagar, cobrar, mexer na conta de alguém), que
+  sempre pede confirmação.
+
 ## Dois scripts no `index.html`, de propósito
 
 O arquivo tem **dois** blocos de script:
@@ -1660,7 +1682,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v296) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v374) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |
@@ -3463,6 +3485,53 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   fechado) e há "🔄 Procurar o GPS de novo". O mesmo vigia está nos quatro.
   Coberto em `teste-balance.js`; no navegador, com um GPS de mentira que
   demora: religou 3 vezes, o Começar iniciou e a distância entrou depois.
+- **O vigia não religa mais a cada erro** (`GPS_RELIGAR_MS`, `DIAG_GPS`,
+  `textoDiagGps`, 2026-12-04a, relato de usuários com print: "esperando a
+  primeira posição" e "o celular não está entregando a localização" por
+  minutos). O de 25a religava o GPS 3 s depois de CADA erro, e o Chrome do
+  Android manda "posição indisponível" (código 2) enquanto o GPS ainda procura
+  o satélite: a busca recomeçava sem parar e nunca achava. Hoje o watch fica
+  ligado com erro e tudo, sem `timeout`; só religa com 60 s sem posição
+  nenhuma (permissão negada, nunca); um segundo watch de precisão normal
+  (`enableHighAccuracy: false`) entra quando o preciso está mudo há 10 s (o
+  que passa de 35 m só põe o mapa); o erro só aparece depois de 15 s sem
+  posição (a permissão negada, na hora). Na tela, "🔄 Procurar o GPS de novo"
+  também correndo, a linha do diagnóstico (permissão, posições, erros com a
+  mensagem do Chrome, religadas) e "📋 Copiar o detalhe do GPS": **o próximo
+  relato diz a causa**. Se o diagnóstico mostrar posições 0 e normais 0 com a
+  permissão "granted", o Chrome não está recebendo nada do Android (permissão
+  do Chrome, localização precisa, economia de bateria no Xiaomi), e o caminho
+  seguinte é o GPS do próprio app (o do `CorridaService`). No navegador:
+  o "indisponível" logo no começo não religou (2 ligados, 0 limpos) e a posição
+  entrou quando chegou. **Não validado num celular.**
+- **O GPS do app** (`GpsService`, `GpsActivity`, `MODO_GPSPONTE`,
+  `GPS_PONTE`, `ligarGpsApp`, `pararGpsApp`, `receberGpsApp`,
+  2026-12-04b, pedido do dono: "faça tudo que for possível supondo que tudo
+  possa dar errado, atacando em todas as frentes"). No app Android novo
+  (`gpsapp=1` no endereço, `GPS_APP`), o Começar do percurso (e do
+  intervalado e do Monster Run na rua, `gpsAppAoComecar`) chama
+  `treinolivre://gps?ca=&s=`: o `GpsService` (serviço de localização,
+  segue com a tela travada; GPS_PROVIDER e NETWORK_PROVIDER) passa cada posição
+  a uma página escondida `?modo=gps`, que publica as últimas 300 cifradas
+  (o canal e a chave do bolso, `canalBolso`) com retain no tópico
+  `treinolivre/gps/v1/<canal>/app`. A página visível assina
+  (`salaGps`, id "pag"), decifra, ignora outra sessão (`s`) e entrega
+  as novas, em ordem, aos ouvintes do `vigiarGps`: com o app falando
+  (10 s), o Chrome fica quieto; a posição atrasada (a página dormiu) só vale
+  com `historico: true` (o percurso, que usa a hora dela e ignora o que é de
+  antes do Começar). Desligar não precisa de toque: a página publica `parar`
+  (ao salvar, ou 8 s depois de a última tela de rua sair), e o serviço confere
+  a cada segundo; também pelo "Parar o GPS" da notificação e em 5 h. O app
+  manda o diagnóstico (`dg`: Localização ligada, permissões do app e **do
+  Chrome** por `packageManager.checkPermission`, satélites, provedor), que a
+  tela mostra com "📍 Ligar a Localização" e "⚙ Permissões do Chrome"
+  (`treinolivre://gps?acao=localizacao|chrome`). O manifesto ganhou o Chrome
+  no `<queries>`. App antigo vê "Atualize o app"; navegador do Android, o link
+  do APK. No navegador, numa página só, com o Chrome sempre "indisponível", um
+  retransmissor de mentira e um "app" de mentira: 22 posições, 0,1 km, e o
+  diagnóstico dizendo "Chrome: só aproximada"; a página `?modo=gps` conecta
+  e publica. O primeiro APK com isto é o 207 (compilado sem erro pelo Actions).
+  **Não validado num celular.**
 - **A rota vai para o IndexedDB** (`guardarRota`, chave `rota-<id>`, a loja das
   fotos), no formato de linha do Google Maps (`compactarRota`): uma hora cabe em
   uns 20 KB. O resumo (km, tempo, ritmo, parciais, subida, ruas, bairros) vai em
@@ -3472,6 +3541,101 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   (`rotasDados`).
 - A voz avisa cada km com a parcial, e "Jarvis, pausa / continua / como estou /
   encerra" conduzem pelo mesmo `CONTROLE_AULA` da aula guiada.
+- **O percurso sobrevive a um reinício** (`PERCURSO_VIVO_CHAVE`, `guardarPercursoVivo`,
+  `lerPercursoVivo`, `retomarGpsApp`, 2026-12-06b; relato do dono: caminhada no
+  bolso, o Samsung S26 Ultra reiniciou o app e os 10 primeiros minutos sumiram, o
+  Xiaomi não). A cada 5 s, ao esconder a tela e a cada mudança de fase, o percurso
+  vai para `localStorage["treinolivre:percursoVivo"]` (modalidade, fase, começo, os
+  pontos em `compactarRota`, km falado, passos, ruas, a sessão do GPS do app). Ao
+  abrir, o raiz vai direto à aba `percurso` e a tela volta contando (até 8 h);
+  encerrado e não salvo volta pausado. Salvar e descartar apagam. **O mesmo trecho
+  (`seg`)**: o tempo fechado entra andando em linha reta, como a tela apagada. Com
+  o GPS do app, a página volta a ouvir a mesma sessão sem toque e, nos primeiros 9 s,
+  o Chrome espera as posições do app (as do tempo fechado entram antes, em ordem).
+  O app guarda as posições com folga: ponto a menos de 10 m do penúltimo substitui
+  o último, e as 300 cobrem uns 30 min de caminhada. E a **atualização automática
+  do app Android não instala com o `GpsService` ligado** (`AtualizaSozinho.seguro`:
+  era a suspeita principal; instalar fecha o app). Coberto em `teste-rota.js`; no
+  navegador, 10 min guardados voltaram com 0,9 km e 10:25 de tempo total. **Não
+  validado num celular.**
+- **O relógio conserta a corrida** (`correcoesDoRelogio`, `registroDoRelogio`,
+  `intervaloDoRegistro`, `CorrecoesRelogio`, 2026-12-06h, pedido do dono: "no meu
+  relógio tem todos os dados dessa caminhada; use isso como recurso quando falhar").
+  O `LeitorSaude` manda, das 8 atividades mais novas dos últimos 7 dias de outros
+  apps, o `x` (distância, passos, kcal...), o batimento médio e máximo e a curva.
+  O site compara com os registros do Treino Livre na mesma hora (2 min de folga):
+  sem registro é "faltou"; com menos de 85% da distância ou do tempo do relógio,
+  "corrigir". **Musculação na mesma hora barra a troca** (era o aquecimento). O
+  quadro fica no topo do Histórico, e a chegada do pacote (também a leitura
+  automática ao abrir) avisa uma vez cada (`treinolivre:relogioAvisados`; "Não"
+  grava `treinolivre:relogioIgnorados`). Usar: os registros do app vão para a
+  lixeira (com `trocadoRelogio`, que não vira a sugestão "Apagou sem querer?") e
+  entra um com id `hc-<ini>`, `relogio`, `bpm`, `fcRelogio`, e uma `rota` com
+  `relogio: true` (sem o "Ver percurso no mapa": o traçado não vem). A esteira do
+  app continua esteira (`base`). Achado junto: o percurso, o desafio, o
+  intervalado e o Monster Run guardam o COMEÇO em `data`, e o `treinosParaSaude`
+  e o `analiseCoracao` liam como fim (o batimento do relógio vinha da hora antes);
+  hoje passam por `intervaloDoRegistro`. Exige o app Android novo (sem ele, só o
+  tempo, e a tela pede para atualizar). Coberto em `teste-saude.js`. No navegador:
+  dois pedaços de 1,1 e 0,4 km trocados pelos 5,23 km do relógio. **Não validado
+  num celular.**
+- **Sem perguntar, e o relógio conta no gasto** (2026-12-06j, pedido do dono: "inclua
+  como exercício na lista do dia para entrar no gasto calórico; não duplique; nem me
+  pergunte qual é o melhor"). `correcoesDoRelogio` e o quadro com botões saíram;
+  `resolverComRelogio(historico, atividades, exPorId, agora, fora)` devolve
+  {adicionar, remover}, e um efeito no raiz aplica sozinho (nunca com treino,
+  percurso vivo, `EXERCICIO_ATIVO` ou `vivos`), manda o que sai para a lixeira
+  (`trocadoRelogio`) e avisa. Regras: `semRepetir` antes (Samsung e Google Fit);
+  `hc-<ini>` que está na lixeira não volta (`fora`); outro `hc-` na mesma hora
+  barra; app bom (85% da distância e do tempo) fica e o `hc-` sai; app pela
+  metade sai. **O gasto**: `kcalTreinosDoDia` usa `relogio.kcal` (as calorias
+  ativas da janela) no registro do relógio. **O `max(base, treino)` desta versão
+  foi trocado em 2026-12-06k** (ver *A caminhada tem de aparecer no gasto*): ele
+  evitava somar de novo, mas também **engolia** o treino de hoje quando a média
+  vencia. Hoje quem evita a dupla contagem é o `noMedido`. **A série corrigida manda** (`rotaComSeries`, no salvar do
+  "Corrigir treino" e uma vez ao abrir): a rota recebe km, tempo e ritmo da série
+  e perde o que só valia para o traçado (parciais, esforços, cadência), com
+  `editado: true`; resumo e foto não desenham o traçado editado. E
+  `resumoCardio` usa a caloria da série (`s.kcal`) quando há. Coberto em
+  `teste-saude.js`, `teste-balance.js` e `teste-rota.js`. **Não validado num celular.**
+- **Lição**: `\n` dentro de template literal num script de edição vira quebra de
+  linha de verdade e quebra a string do JSX; o `verificar.js` pega.
+- **A varredura das falhas da corrida** (2026-12-06g, pedido do dono: "teste todas
+  as possibilidades de dar erro numa corrida e corrija antes"). Simulado e corrigido:
+  - **A trava de tela volta sozinha** (`travaQuerida`, no `ligarTravaTela`): o
+    navegador solta o wake lock quando a página some (tela apagada pela
+    proximidade no bolso) e ninguém pedia de novo; minutos depois a tela apagava e
+    o GPS do Chrome parava. Vale para tudo que usa a trava (descanso, aula).
+  - **GPS impreciso entre prédios** (`ROTA_PRECISAO_FOLGA` 65 m depois de
+    `ROTA_FOLGA_APOS_MS` 30 s sem ponto aceito; 4º parâmetro do `aceitarPonto`):
+    antes nada acima de 35 m entrava e a distância congelava; a tela avisa uma vez.
+  - **`filtrarPontoRota(f, lista, p, velMax)`** no desafio (página e
+    `criarCorridaApp`), no intervalado e no Monster Run: a regra dos 8 saltos (um
+    primeiro ponto errado fazia todo ponto bom parecer salto, e a distância da
+    prova inteira parava) e a folga da precisão, pelo relógio do próprio ponto.
+  - **O relógio do celular voltou para trás**: o ponto do Chrome entra logo depois
+    do último, em vez de ser descartado até o relógio alcançar.
+  - **Salvar**: o `percursoVivo` só é apagado depois de o treino ir ao histórico
+    (`onSalvar` devolve a promessa), o IndexedDB que não responde tem prazo de 6 s
+    (o treino vai sem o traçado), e dois toques não fazem dois treinos.
+  - Coberto em `teste-rota.js` (45). No navegador: GPS de ±50 m contando com o
+    aviso, a trava pedida de novo, salvar normal e com o IndexedDB mudo.
+  - **Ainda não**: o desafio e o intervalado não voltam se o app reiniciar no meio
+    (o Monster Run e o percurso voltam). **Não validado num celular.**
+- **O modo bolso não congela o percurso** (2026-12-06f, print do dono: 0 km e o
+  tempo parado, "GPS do app: sem notícias do app"). O `vigiarGps` calava o Chrome
+  10 s depois de cada posição do app, também das guardadas que chegam de uma vez
+  quando a página acorda: o app parecia falar sem falar, e nada entrava. Hoje só
+  posição do app com menos de 15 s cala o Chrome; ao voltar a tela
+  (visibilitychange, pageshow, focus) sem posição nos últimos 5 s, os watchers
+  são religados na hora; o toque no 🌑 Modo bolso (`entrarBolso`, um gesto)
+  religa o GPS do app que calou; e a tela preta diz se o GPS do app está ligado e
+  há quanto tempo não chega posição. **Não validado num celular.**
+- **O aviso "a tela ficou apagada e o GPS parou" só sai com buraco de verdade**
+  (2026-12-06c, print do dono: com o "GPS do app: ligado", o aviso aparecia na
+  volta, antes de as posições guardadas pelo app chegarem). Hoje espera 6 s e
+  procura, nos pontos desde que a tela apagou, um intervalo maior que 3 ×
+  `ROTA_LACUNA_MS`; só aí avisa (com o GPS do app, diz que nem ele mandou).
 - No histórico, **🗺 Ver percurso no mapa** (`ModalRota`).
 
 `teste-rota.js` simula corridas em coordenadas da Avenida Paulista com ruído:
@@ -5785,6 +5949,16 @@ publicado na mesma versão (Release), ao lado do `treino-livre.apk`.
   - **O app do celular** (`AtualizaSozinho.kt`, só na versão direta; na loja é um vazio): um `JobService` (`TrabalhoAtualizar`) confere a cada 3 h e ao abrir o app (no máximo 1×/h) o número do "latest" (o desvio `…/android-N/…`), baixa a versão nova em silêncio (`files/auto.apk`, uma vez por versão) e instala **só com a tela apagada e sem Jarvis do bolso, corrida ou instalador do relógio** (instalar fecha o app); senão tenta de novo em 15 min. No Android 12+ vai sem perguntar (`USER_ACTION_NOT_REQUIRED`: vale porque quem instalou a versão de antes foi o próprio app); quando o Android ainda pede (a primeira vez, ou app instalado pelo navegador), `StatusAutoAtualizar` põe a notificação "versão N pronta: toque para atualizar". Sem "instalar desta fonte", uma notificação por dia leva ao `AtualizarApp`.
   - **O relógio** segue o caminho de antes (`CelularAtualizado` → `talvezAtualizar`), agora **só com a tela do celular ligada** (a instalação do celular acontece de madrugada, e a tela de atualizar acenderia no pulso de quem dorme); a conferida de 3 em 3 h pergunta a versão do relógio com o celular em uso. Exige o relógio já pareado uma vez (o código de 6 números).
   - **Não validado num aparelho** (a instalação sem toque e o job de verdade).
+  - **Nunca no meio de um exercício** (2026-12-06d, regra do dono: "quem estiver
+    fazendo qualquer exercício não pode perder o progresso"). No site,
+    `EXERCICIO_ATIVO` (`marcarExercicioAtivo`; o `marcarCardioAtivo` entra nele, e a
+    aula guiada marca "aula") e `temPercursoVivo()` somam ao `algoVivo`: a
+    atualização sozinha espera, e durante o exercício a faixa não mostra o botão
+    Atualizar (no treino, diz que entra quando acabar). No Android,
+    `AtualizaSozinho.seguro` também barra com o `GpsService` ligado, com a aba à
+    vista, e com uso nas últimas 2 h (`SEM_USO_MS`; `Canal.marcarUso` a cada
+    aparecer/sumir da aba e na `AberturaActivity`). **Atividade nova com progresso
+    na tela entra no `marcarExercicioAtivo`.**
 - **Atualizar com um toque** (pedido do dono, 2026-11-13b: "a atualização é
   complicada demais para os usuários comuns; só cliques"). O caminho antigo
   (Instalar no relógio agora → Já pareei antes, com a Depuração por Wi-Fi
@@ -7532,6 +7706,127 @@ dois blocos puros ficam no bloco do plano de ajuste (cobertos por
   Ajustado pela ciência · semana N de 5", e o interruptor da lista diz o que
   muda por semana, por treino e por ciclo.
 
+## Telas limpas: o principal à vista, o resto no toque (`Info`, `Revelar`, `LinhaCompacta`, 2026-12-05c)
+
+Pedido do dono: "as telas ainda estão muito poluídas; deixe tudo mais clean, e
+quando precisar de informação ela deve aparecer de forma inteligente; otimize todo
+o sistema assim". Três moldes, logo depois do `BemVindo`, que **toda tela nova
+usa**:
+
+- **`Info({ rotulo, children })`**: o título à vista e um ⓘ; a explicação abre ali
+  mesmo no toque (`.fade-in`). Texto explicativo de mais de uma linha não fica
+  solto na tela: vai num `Info`.
+- **`Revelar({ rotulo, rotuloAberto, children })`**: o "⋯ Mais opções" discreto que
+  abre um grupo de ações. Ação que não é do dia a dia (renomear, duplicar, enviar,
+  excluir, juntar, extra, ajustar ao tempo) mora atrás dele.
+- **`LinhaCompacta({ icone, titulo, diz, acao, onAcao, href, onFechar })`**: um
+  convite numa linha, no lugar de um cartão com botão em degradê (instalar, apoiar).
+- `AvisoSaude mini`: uma linha ("não substitui o médico nem o profissional de
+  Educação Física. Ler ›") que abre o aviso inteiro; só onde o cartão está desligado.
+
+Onde foi aplicado: Início (Começar + "Outra ficha" + "⋯ Mais opções"; `BemVindo`
+em três pílulas; instalar, apoio e app Android numa linha; 4 jeitos e "Ver todos";
+"O que treinar hoje" com ⓘ; saiu o rodapé tracejado), Fichas (um "Novo treino" e
+"⋯ Outras formas de montar"; o treino adaptado lá dentro, ou à vista com registros;
+fichas e treinos com o principal à vista e o resto em ⋯; ajuste automático e ênfase
+desligados numa linha com ⓘ), Balance (missões no resumo, janelas só as de agora e
+"Ver as N janelas" com os avisos e os mitos, água com "Por quê", "Hoje tem treino?"
+com ⓘ), Ajustes (descanso, Jarvis, aparelhos, backup e "Vim de outro app" com ⓘ;
+um só botão em degradê, o backup) e o treino (descanso com ⓘ, a ordem num link, o
+aquecimento com ⓘ). **Nenhuma função saiu**: tudo continua a um toque.
+Cuidado: `font: "inherit"` num estilo apaga o `fontWeight` e o `fontSize` que vêm
+antes; nos moldes novos use `fontFamily: "inherit"`. **Não validado num celular.**
+
+## Como você vai usar e o passo a passo (`PERFIS_USO`, `passosDoPerfil`, `ComeceAqui`, 2026-12-05b)
+
+Pedido do dono: "teremos usuários novos que são instrutores, alunos, donos de
+academia e nutricionistas; que ninguém fique com dúvidas, mesmo quem usa pela
+primeira vez; telas limpas e intuitivas". Antes, todos caíam na tela de quem
+treina sozinho, e o caminho do aluno e do profissional ficava num cartão fechado
+dos Ajustes. Bloco puro `COMO VOCÊ VAI USAR` (antes do `SecaoProfAluno`),
+coberto por `teste-uso.js` (29 checagens).
+
+- **A pergunta** (`EscolhaPerfilUso`, no topo do Início, no raiz): só com
+  `algumaParteProf()` e nunca para o dono. Os públicos são os das partes que o
+  dono abriu (`perfisDeUso`): porta fechada, ninguém vê nada novo. A escolha
+  fica em `treinolivre:perfilUso`.
+- **O que aconteceu vence a escolha** (`perfilInferido`, `perfilDeUso`): vínculo
+  ativo é aluno (mesmo quem escolheu "sozinho"), e quem pediu o acesso é
+  profissional da área do pedido (`treinolivre:usoProf.tipo`, gravado por
+  `gravarUsoProf` no `CartaoProfissional`, no `sincronizarAluno` e na área).
+- **O passo a passo** (`passosDoPerfil`, `ComeceAqui`): cada passo se marca pelo
+  que aconteceu (vínculo, `recebeu` = programa `deProf` ou `metasNutri`,
+  primeiro treino, comida anotada, `souProf`, e da área do profissional
+  `usoProf.alunos`, `envios`, `grade`, `mural`, `convite`). O da vez fica em
+  `blocoRelevo` com a explicação e o botão (`ir`: comecar, codigo, pedir,
+  area, balance); os que dependem da aprovação ficam travados. Pronto, some.
+  "Esconder" grava `treinolivre:comeceEscondido`.
+- **O caminho até os Ajustes** (`irParaSecaoProf`, `ABRIR_SECAO_PROF`): abre a
+  seção e rola até o código (`aj-treinador`) ou até o pedido (`aj-sou-prof`,
+  com o formulário já aberto e o tipo do perfil escolhido).
+- **Os Ajustes**: "Como você usa o app" com "Ver o passo a passo" e "Trocar"; a
+  seção virou "Treinador, nutricionista, academia ou aluno"; o cartão que não é
+  do jeito da pessoa fica recolhido num link (`Recolhido`).
+- **A Central de Ajuda**: "por-onde" (Primeiros passos), e um item para
+  treinador, nutricionista, academia e aluno, com os caminhos novos
+  (destinos `perfilUso` e `areaProf:codigo`/`areaProf:pedir`).
+- **Quem treina sozinho**: nada muda (o `BemVindo` continua).
+- Ainda sem tradução para o inglês.
+- No navegador, com o cenário: a pergunta (Bia), o passo a passo do treinador até
+  o formulário aberto, a Ana com 1 de 4 e as metas logo abaixo, o João esperando
+  a conferência, e o dono sem nada novo. **Não validado num celular.**
+
+## A ênfase em músculos (`aplicarEnfase`, `CartaoEnfase`, `JanelaEnfase`, 2026-12-05a)
+
+Pedido do dono: "quero desenvolver melhor bíceps e pernas; na minha própria
+ficha, o app dar a ênfase necessária para esses músculos aumentarem e atingirem a
+simetria com os outros". Bloco puro `🎯 A ÊNFASE EM MÚSCULOS` (logo depois do
+`reajusteAutomatico`), coberto por `teste-enfase.js` (72 checagens).
+
+- **A ciência** (o treino de especialização): mais volume só para o prioritário
+  (`alvoEnfase`: o mínimo + 8, entre 14 e 20; 16 no iniciante; Schoenfeld 2017,
+  Pelland 2024), os outros na **manutenção** (`manutencaoMusculo`: 60% do
+  mínimo, acima do terço de Bickel 2011), o prioritário em 2 ou 3 dias
+  (Schoenfeld 2016) e **primeiro no treino** (Simão 2012), em fases de
+  `FASE_ENFASE_SEMANAS` (8).
+- **As escolhas** (`OPCOES_ENFASE`, até `MAX_ENFASE` = 3): "Pernas inteiras" é
+  quadríceps, posterior, glúteo e panturrilha (escolhida, as quatro ficam
+  marcadas e não contam à parte).
+- **O corte paga as séries novas**: o que entra sai dos outros, uma série de cada
+  vez do que está mais acima da manutenção, nunca abaixo dela. **O teto**: o que
+  dá para tirar + 20% das séries da semana; muitos músculos de uma vez (pernas
+  inteiras e bíceps) não cabem na faixa toda, cada um sobe na proporção
+  (`reduzido`) e a tela diz que escolher menos vai mais longe.
+- **Um prioritário de cada vez** (`aplicarEnfase`): o corte primeiro, depois cada
+  músculo pela `ORDEM_MUSCULOS_MONTAR`, olhando o volume de agora, em duas
+  voltas. Somar tudo de uma vez passava de 20 (o stiff é posterior e glúteo).
+  Exercício de músculo prioritário nunca perde série (`plano.proteger` no
+  `aplicarPlanoNasFichas`), e o teto de 6 por exercício vale com `{ livre: true }`
+  (o teto sem restringir as fichas de destino: a ênfase quer o músculo em outros
+  dias).
+- **A ordem** (`priorizarEnfase`): o exercício do prioritário vai para o começo
+  da ficha; bi-set anda junto; o aeróbico do aquecimento continua primeiro.
+- **Na própria ficha, com desfazer**: grava pelo `gravarReajuste` (a entrada
+  leva `enfaseMudou` e `enfasePrev`, e o `desfazerAjuste` devolve a ênfase de
+  antes). O programa guarda `enfase = { ids, musculos, inicio, fim, nivel, em }`.
+- **O reajuste automático respeita**: com `opc.enfase`, o prioritário mira a
+  faixa da ênfase, os outros a manutenção (sem as +2 da carga parada), e o plano
+  protege os prioritários.
+- **No fim das 8 semanas**: "➕ Mais 8 semanas", "🔄 Trocar os músculos" ou
+  "⚖️ Voltar ao equilíbrio" (`aplicarEquilibrio`: os outros de volta ao mínimo;
+  os prioritários ficam onde estão, até 20, para manter o ganho). "Encerrar a
+  ênfase" faz o mesmo antes do fim.
+- **O acompanhamento** (`acompanhamentoEnfase`): por músculo, as séries por
+  semana na ficha, as feitas (média das semanas inteiras desde o começo, até 4;
+  na primeira, esta), a carga (o melhor 1RM estimado de cada exercício desde o
+  começo contra as 5 semanas antes) e a medida (`MEDIDA_DO_MUSCULO`: braço,
+  coxa, quadril, peito; sem medida, nada inventado).
+- **Nada de promessa**: a tela diz que cada músculo responde num ritmo próprio e
+  que a genética pesa, e leva o `AvisoSaude` (o teste cobra).
+- No navegador: a janela com bíceps e pernas inteiras (39 → 48 min com 5
+  músculos), o cartão com o acompanhamento, o desfazer e o encerrar. **Não
+  validado num celular.**
+
 ## Ajustar ao tempo do dia (`ajustarFichaAoTempo`, `ajustarSessaoAoTempo`, `JanelaTempo`)
 
 Pedido do dono (2026-11-20b): "um dia o treino vai durar mais de 2 horas e eu
@@ -8138,7 +8433,7 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
-### A caminhada tem de aparecer no gasto (`mediaSemTreino`, `medidoTreino`, 2026-12-06a)
+### A caminhada tem de aparecer no gasto (`mediaSemTreino`, `medidoTreino`, 2026-12-06k)
 
 Relato do dono, com print do Balance: "depois da caminhada na rua, a barra do
 carboidrato não baixou em função do gasto calórico da caminhada". **Era defeito,
@@ -8175,6 +8470,13 @@ e só acontecia com o relógio no pulso.**
   meta subiu 278 kcal e o carboidrato **52 g**. **Não validado num celular.**
 
 ### Ajustes do Body Balance (2026-11-25k e 25l)
+
+- **Hoje só é julgado quando acabar** (2026-12-06a, relato do dono com print do
+  mês: "o dia nem acabou, não pode prejudicar o resultado"). Na Semana e no Mês,
+  o dia de hoje fica fora do `resumoDias` (acerto, dias na meta, saldo), a
+  célula do calendário fica tracejada sem a cor do `statusDoDia`, e a barra
+  da semana fica neutra (`aberto`). A meta de hoje ainda sobe com o treino e
+  os passos. O cartão Hoje continua mostrando o andamento.
 
 - **Os dois números do balanço dizem contra o quê comparam** (2026-11-25l,
   relato do dono: o quadro dizia "71 de superávit" e o cartão de baixo "você

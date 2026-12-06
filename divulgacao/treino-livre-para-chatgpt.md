@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-11-30g**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-06j**.
 
 ---
 
@@ -42,6 +42,13 @@
   5 semanas o app reanalisa os treinos e reajusta as fichas sozinho: sobe as séries do músculo em que a carga parou, tira
   onde a carga caiu ou passou do limite, completa o que está abaixo do mínimo e mantém o que está funcionando. Mostra o
   porquê de cada mudança e dá para desfazer.
+- **Primeira vez: cada um com o seu passo a passo** (novo em 2026-12-05b): ao abrir, o app pergunta como você vai usar
+  (treino sozinho, tenho treinador, sou treinador, sou nutricionista, tenho uma academia) e mostra "🧭 Comece por aqui" com os
+  passos e um botão em cada um. Os passos se marcam sozinhos. Só aparece quando a área de profissionais está aberta.
+- **Ênfase em músculos** (novo em 2026-12-05a): dentro de cada treino, "🎯 Dar ênfase a um músculo". Escolha até 3 (bíceps,
+  pernas inteiras, glúteos, peito...) e, por 8 semanas, eles ganham mais séries em 2 ou 3 dias e vêm primeiro em cada treino,
+  enquanto os outros ficam na manutenção para o treino não ficar mais longo. O cartão acompanha séries, carga e medidas; no
+  fim, manter, trocar ou voltar ao equilíbrio. Não prometer crescimento nem simetria.
 - **Ajustar ao tempo do dia** (novo em 2026-11-20b): "⏱ Tenho menos tempo hoje" no treino do dia, em cada ficha e no meio
   do treino. Diga quanto tempo tem (30 min, 1 h...) e o app redesenha: junta em bi-set músculos que não competem, encurta o
   descanso dos isolados, tira séries dos músculos pequenos e mantém os exercícios grandes. Só hoje, ou para sempre (a ficha

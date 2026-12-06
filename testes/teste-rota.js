@@ -5,7 +5,7 @@ const ini = html.indexOf("// ---------------- PERCURSO NA RUA (GPS)");
 const fim = html.indexOf("// ---------------- FIM DAS CONTAS DO PERCURSO");
 if (ini < 0 || fim < 0) { console.error("nao achei as contas do percurso no index.html"); process.exit(1); }
 eval(html.slice(ini, fim).replace(/\r\n/g, "\n") +
-  "\nglobalThis.A = { distanciaM, aceitarPonto, tempoEntre, resumoRota, ritmoRecente, fmtTempoRota, enderecoDe, compactarRota, expandirRota, trechosRota, MODALIDADES_ROTA };");
+  "\nglobalThis.A = { distanciaM, aceitarPonto, tempoEntre, resumoRota, ritmoRecente, fmtTempoRota, enderecoDe, compactarRota, expandirRota, trechosRota, MODALIDADES_ROTA, estadoPercursoVivo, lerEstadoPercursoVivo, filtrarPontoRota, rotaComSeries };");
 
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido, tol) {
@@ -124,5 +124,84 @@ teste("guardado e pequeno (menos de 40 KB por hora)", true, JSON.stringify(A.com
 teste("tempo formatado", "1:02:05", A.fmtTempoRota(3725000));
 teste("tempo curto", "6:00", A.fmtTempoRota(360000));
 
+// ---- O percurso em andamento sobrevive a um reinício (2026-12-06b) ----
+{
+  const T0 = 1765000000000;
+  const corrida2 = corrida.map((p) => Object.assign({}, p, { t: p.t + T0 }));
+  const agora = corrida2[corrida2.length - 1].t + 1000;
+  const g = A.estadoPercursoVivo({ modo: "caminhada-rua", fase: "rodando", inicio: corrida2[0].t, pts: corrida2, seg: 0, kmFalado: 2,
+    passos: 900, lugares: { ruas: ["Av. Paulista"], bairros: ["Bela Vista"] }, gps: { sessao: "abc", canal: "x.y" } });
+  const volta = A.lerEstadoPercursoVivo(JSON.parse(JSON.stringify(g)), agora);
+  teste("reinicio: volta rodando", "rodando", volta && volta.fase);
+  teste("reinicio: mesma modalidade", "caminhada-rua", volta && volta.modo);
+  teste("reinicio: mesma distancia", r1.m, volta ? A.resumoRota(volta.pts).m : 0, r1.m * 0.005);
+  teste("reinicio: o tempo conta desde o comeco", corrida2[0].t, volta && volta.inicio);
+  teste("reinicio: km ja falado, passos e ruas", [2, 900, "Av. Paulista"], volta ? [volta.kmFalado, volta.passos, volta.lugares.ruas[0]] : null);
+  teste("reinicio: a sessao do GPS do app", "abc", volta && volta.gps && volta.gps.sessao);
+  teste("reinicio: encerrado e nao salvo volta pausado", "pausado", A.lerEstadoPercursoVivo(A.estadoPercursoVivo({ modo: "corrida-rua", fase: "fim", inicio: agora - 60000, pts: [] }), agora).fase);
+  teste("reinicio: mais de 8 h nao volta", null, A.lerEstadoPercursoVivo(Object.assign({}, g, { inicio: agora - 9 * 3600000 }), agora));
+  teste("reinicio: modalidade que nao existe nao volta", null, A.lerEstadoPercursoVivo(Object.assign({}, g, { modo: "nado" }), agora));
+  teste("reinicio: lixo nao volta", null, A.lerEstadoPercursoVivo({ v: 1 }, agora));
+}
+
+// ---- O que pode dar errado numa prova (2026-12-06g): filtro do desafio, intervalado e Monster Run ----
+{
+  const T0 = 1765000000000;
+  const anda = (n, o) => { const l = []; for (let i = 0; i < n; i++) l.push(Object.assign(ponto(i * 3, 0, T0 + i * 1000, o), { seg: 0 })); return l; };
+  // 1) primeiro ponto errado (300 m fora): sem a regra dos 8 saltos, a distância parava a prova inteira
+  {
+    const f = {}, lista = [];
+    A.filtrarPontoRota(f, lista, Object.assign(ponto(0, 300, T0 - 1000), { seg: 0 }), 30);
+    anda(120, {}).forEach((p) => A.filtrarPontoRota(f, lista, p, 30));
+    teste("prova: ponto inicial errado nao trava a distancia", 357, A.resumoRota(lista).m, 25);
+  }
+  // 2) entre predios: tudo com ±50 m. Antes nada entrava; depois de 30 s a folga deixa contar
+  {
+    const f = {}, lista = [];
+    anda(200, { acc: 50, ruido: 4 }).forEach((p) => A.filtrarPontoRota(f, lista, p, 30));
+    const m = A.resumoRota(lista).m;
+    teste("prova: GPS impreciso volta a contar depois de 30 s", true, m > 400 && m < 640);
+  }
+  // 3) impreciso por pouco tempo: continua fora (a folga não vale nos primeiros 30 s)
+  {
+    const f = {}, lista = [];
+    anda(20, { acc: 50 }).forEach((p) => A.filtrarPontoRota(f, lista, p, 30));
+    teste("prova: imprecisao curta continua fora", 0, lista.length);
+  }
+  // 4) um salto solto no meio não entra, e não zera a corrida
+  {
+    const f = {}, lista = [];
+    const l = anda(60, {});
+    l[30] = Object.assign(ponto(90, 400, T0 + 30000), { seg: 0 });
+    l.forEach((p) => A.filtrarPontoRota(f, lista, p, 30));
+    teste("prova: salto solto fica de fora", 177, A.resumoRota(lista).m, 12);
+  }
+  // 5) muito ponto parado (semaforo de 2 min) e a volta: a distancia segue
+  {
+    const f = {}, lista = [];
+    anda(30, {}).forEach((p) => A.filtrarPontoRota(f, lista, p, 30));
+    for (let i = 0; i < 120; i++) A.filtrarPontoRota(f, lista, Object.assign(ponto(87, 0, T0 + 30000 + i * 1000), { seg: 0 }), 30);
+    for (let i = 0; i < 30; i++) A.filtrarPontoRota(f, lista, Object.assign(ponto(90 + i * 3, 0, T0 + 150000 + i * 1000), { seg: 0 }), 30);
+    teste("prova: semaforo e volta", 177, A.resumoRota(lista).m, 15);
+  }
+  // 6) aceitarPonto: a folga só vale quando pedida
+  teste("folga: 50 m recusado sem folga", "impreciso", A.aceitarPonto(null, { lat: 0, lng: 0, acc: 50, t: 1 }, 30));
+  teste("folga: 50 m aceito com folga", "ok", A.aceitarPonto(null, { lat: 0, lng: 0, acc: 50, t: 1 }, 30, 65));
+  teste("folga: 80 m nunca", "impreciso", A.aceitarPonto(null, { lat: 0, lng: 0, acc: 80, t: 1 }, 30, 65));
+}
+
+// ---- O percurso corrigido à mão: a série manda (2026-12-06j) ----
+{
+  const h = { id: "x", rota: { km: 0.6, ms: 455000, ritmo: 13.4, splits: [], esforcos: [{ m: 400, ms: 300000 }], cadencia: 100 },
+    itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "3420", km: "4.4", kcal: "410", mod: "rua-caminhada" }] }] };
+  const n = A.rotaComSeries(h);
+  teste("corrigido: a rota fica com a distancia e o tempo da serie", [4.4, 3420000, true], [n.rota.km, n.rota.ms, n.rota.editado]);
+  teste("corrigido: o ritmo sai dos numeros novos", 12.95, n.rota.ritmo, 0.01);
+  teste("corrigido: o recorde do traçado velho sai", [undefined, undefined], [n.rota.esforcos, n.rota.cadencia]);
+  const igual = { rota: { km: 4.4, ms: 3420000 }, itens: h.itens };
+  teste("sem correcao: o mesmo objeto (nada muda)", true, A.rotaComSeries(igual) === igual);
+  const rel = { rota: { km: 5, ms: 3600000, relogio: true }, itens: h.itens };
+  teste("o do relogio nao muda", true, A.rotaComSeries(rel) === rel);
+}
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

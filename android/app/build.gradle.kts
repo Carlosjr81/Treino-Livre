@@ -79,6 +79,11 @@ dependencies {
     "diretoImplementation"("com.github.MuntashirAkon:libadb-android:3.1.1")
     "diretoImplementation"("org.conscrypt:conscrypt-android:2.5.3")
     "diretoImplementation"("org.bouncycastle:bcpkix-jdk15to18:1.81")
+    // a bcpkix pede a bcutil por faixa ([1.81,1.82)), e a faixa obriga a ler a
+    // lista de versões no Maven Central, que às vezes responde 429 e derruba o
+    // build (2026-12-06). Versão cravada: sem lista para ler.
+    "diretoImplementation"("org.bouncycastle:bcutil-jdk15to18") { version { strictly("1.81") } }
+    "diretoImplementation"("org.bouncycastle:bcprov-jdk15to18") { version { strictly("1.81") } }
     // a câmera dos óculos Ray-Ban Meta (kit da Meta, Maven Central)
     implementation("com.meta.wearable:mwdat-core:1.0.1")
     implementation("com.meta.wearable:mwdat-camera:1.0.1")

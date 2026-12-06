@@ -72,11 +72,20 @@ object AtualizaSozinho {
     }
 
     // é seguro instalar agora? (instalar fecha o app)
+    const val SEM_USO_MS = 2L * 3600 * 1000
+    private fun aVista() = Canal.aVista
+
     fun seguro(c: Context): Boolean {
         val pm = c.getSystemService(PowerManager::class.java)
         if (pm != null && pm.isInteractive) return false
-        if (BolsoService.instancia != null || CorridaService.instancia != null) return false
+        if (BolsoService.instancia != null || CorridaService.instancia != null || GpsService.instancia != null) return false
         if (InstaladorRelogio.aberto) return false
+        // Instalar fecha o app. Quem treina com a tela apagada (sem o Jarvis do
+        // bolso nem o GPS do app) pode estar no meio de um treino ou de uma aula:
+        // só instala com o app sem uso há 2 h (regra do dono, 2026-12-06d).
+        if (aVista()) return false
+        val uso = Canal.ultimoUso(c)
+        if (uso > 0 && System.currentTimeMillis() - uso < SEM_USO_MS) return false
         return true
     }
 

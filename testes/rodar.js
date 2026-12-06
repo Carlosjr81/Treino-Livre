@@ -1,4 +1,4 @@
-// Roda as 41 suites e devolve um resumo.
+// Roda as suites e devolve um resumo.
 //
 //   node rodar.js
 //
@@ -41,6 +41,7 @@ const SUITES = [
   ["teste-retrospectiva", "a retrospectiva do ano e os numeros da foto com os numeros do treino"],
   ["teste-medalha", "as anilhas, o esforco da serie, a medalha do mes e a sequencia com folga"],
   ["teste-montar", "montar o treino pela ciencia e o reajuste automatico pelo historico"],
+  ["teste-enfase", "a enfase em musculos: a faixa da especializacao, a manutencao, a ordem e o acompanhamento"],
   ["teste-esquecidos", "o musculo que voce parou de treinar, na regua do seu ritmo"],
   ["teste-volume", "series por musculo com o indireto, o plano de ajuste e a periodizacao"],
   ["teste-fotos", "o antes e depois: o tempo entre as fotos e o peso de cada uma"],
@@ -61,6 +62,7 @@ const SUITES = [
   ["teste-academia", "a academia: a grade de aulas, as aulas do dia, a frequencia pelos check-ins e as pastas do dono"],
   ["teste-seguir", "a janela para seguir no Instagram: quando abre, o adiar e o fim"],
   ["teste-adaptado", "o treino adaptado: o que cada exercicio carrega, os alertas, a escala de dor e o plano"],
+  ["teste-uso", "como voce vai usar o app: os publicos de cada porta e o passo a passo de cada um"],
   ["teste-foto-ia", "a foto do resumo: os filtros e o crivo da edicao pela IA"],
 ];
 

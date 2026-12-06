@@ -16,7 +16,7 @@
 
 ---
 
-## 2026-12-06a — A caminhada volta a abrir espaço no carboidrato
+## 2026-12-06k — A caminhada volta a abrir espaço no carboidrato
 
 **Em uma frase:** quem caminha ou corre com o relógio no pulso agora vê a meta
 do dia e a barra do carboidrato crescerem com o que gastou, como já acontecia
@@ -48,6 +48,381 @@ meta do dia, e não de um "crédito" por ter treinado.
 **Não prometer:** o app não diz "queimou X, pode comer X". Toda conta de
 caloria de exercício é estimativa, e o gasto total não sobe na mesma proporção
 do treino.
+
+---
+
+## 2026-12-06j — O que o relógio gravou entra sozinho, e a correção vale em todo lugar
+
+**Em uma frase:** a caminhada (ou corrida, trilha, pedalada) que o relógio gravou entra sozinha no Treino Livre e conta no gasto do dia do Body Balance, sem perguntar e sem duplicar.
+
+**O que mudou:**
+- Toda atividade que o relógio gravou e o Treino Livre não tem entra sozinha na lista de treinos, com a distância, o tempo, os passos, o batimento e as calorias que o relógio mediu. Ela passa a contar no gasto do dia, e a meta de comida do Body Balance acompanha.
+- Quando o app e o relógio gravaram a mesma atividade, fica o mais completo, sem perguntar: o app gravou bem, fica o do app (ele tem o desenho no mapa); gravou pela metade, fica o do relógio. A mesma atividade gravada por dois apps do relógio entra uma vez só. Musculação na mesma hora nunca é trocada.
+- Corrigir uma caminhada à mão agora corrige tudo: o resumo animado, a foto com os números e o painel do corredor passam a mostrar os números corrigidos (antes continuavam os do GPS).
+- As calorias medidas (pelo relógio, pelo painel da esteira ou corrigidas à mão) valem mais que a conta do app.
+
+**Por que importa para quem treina:** o que você fez conta, mesmo quando o celular falha, e a comida do dia acompanha o que foi gasto de verdade.
+
+**Como usar:** nada a fazer: o app lê o relógio ao abrir e avisa o que entrou.
+
+**Ideias de vídeo:** a caminhada só com o relógio e, ao abrir o app, ela já está lá e a meta de comida do dia subiu.
+
+**Não prometer:** o desenho do percurso de uma atividade que só o relógio gravou; precisa do app Android e do relógio sincronizado com a Conexão Saúde.
+
+---
+
+## 2026-12-06i — O app Android que lê a caminhada do relógio
+
+**Em uma frase:** o botão de atualizar o app Android aponta para a versão que manda a distância, os passos e o batimento do relógio.
+
+**O que mudou:** só o link do app Android.
+
+**Por que importa para quem treina:** é essa versão que deixa o Treino Livre consertar a caminhada com os dados do relógio.
+
+**Como usar:** Ajustes › atualizar o app do celular.
+
+**Ideias de vídeo:** nenhuma: é um ajuste.
+
+**Não prometer:** nada além do que a 2026-12-06h já diz.
+
+---
+
+## 2026-12-06h — O relógio conserta a caminhada que o celular gravou mal
+
+**Em uma frase:** se o celular falhar no meio da caminhada ou da corrida, o Treino Livre pega a distância, o tempo, os passos e o batimento que o relógio gravou e conserta o registro num toque.
+
+**O que mudou:** o app compara o que ele gravou com a atividade que o relógio gravou na mesma hora (Samsung Health, Google Fit e outros que passam pela Conexão Saúde). Quando o relógio tem a atividade mais completa, ou quando o app nem chegou a gravar, aparece no topo do Histórico o quadro "⌚ O relógio gravou melhor", com os dois números lado a lado e o botão "Usar os dados do relógio". O que o app tinha gravado vai para a lixeira (dá para recuperar) e entra um registro só, com o que o relógio mediu. Também avisa sozinho quando os dados do relógio chegam.
+
+**Por que importa para quem treina:** GPS que some, tela travada, celular que reinicia: nada disso apaga mais o treino de quem estava com o relógio no pulso.
+
+**Como usar:** depois da atividade, abra ❤ Saúde e toque em Sincronizar (o app também lê sozinho ao abrir). Se o relógio tiver gravado melhor, o aviso aparece: toque em "Usar os dados do relógio".
+
+**Ideias de vídeo:** a caminhada que o celular gravou pela metade e, com um toque, o registro completo vindo do relógio.
+
+**Não prometer:** o desenho do percurso no mapa (o relógio passa os números, não o traçado); funciona no app Android com o relógio sincronizado com a Conexão Saúde; no iPhone, não.
+
+---
+
+## 2026-12-06g — A corrida na rua protegida contra as falhas mais comuns
+
+**Em uma frase:** caminhada, corrida, desafio, intervalado e Monster Run na rua ficaram mais difíceis de travar ou de perder.
+
+**O que mudou:**
+- A tela continua acesa no modo bolso mesmo depois de apagar por um instante (antes ela podia apagar de vez minutos depois, e o GPS parava).
+- Entre prédios, onde o GPS fica impreciso, a distância continua contando (com um aviso de que pode variar um pouco).
+- Uma posição errada do GPS logo no começo não trava mais a distância do desafio, do intervalado e do Monster Run.
+- Salvar a caminhada nunca perde a caminhada: se algo travar, ela volta na próxima abertura, e tocar duas vezes em Salvar não cria dois treinos.
+- Se o relógio do celular se acertar sozinho no meio da corrida, a distância não para.
+
+**Por que importa para quem treina:** a corrida é contada inteira, sem surpresa no final.
+
+**Como usar:** nada muda: é só correr.
+
+**Ideias de vídeo:** correr no centro da cidade, entre prédios, e mostrar o percurso completo no fim.
+
+**Não prometer:** precisão perfeita do GPS; entre prédios a distância pode variar um pouco.
+
+---
+
+## 2026-12-06f — O percurso não congela mais no modo bolso
+
+**Em uma frase:** na caminhada e na corrida na rua, pôr o celular no modo bolso não para mais a distância e o tempo.
+
+**O que mudou:** quando o GPS do app ficava em silêncio, o GPS do celular também ficava parado esperando por ele, e os números congelavam. Agora o celular volta a medir na hora. Ao voltar a tela, o GPS é religado sozinho, o toque no Modo bolso religa o GPS do app se ele tiver parado, e a tela preta mostra se o GPS está mandando posições.
+
+**Por que importa para quem treina:** o celular vai no bolso e a caminhada é contada inteira.
+
+**Como usar:** Caminhada ou corrida na rua › Começar › 🌑 Modo bolso. Se aparecer "nenhuma posição nova há…", toque duas vezes e use "Procurar o GPS de novo".
+
+**Ideias de vídeo:** a caminhada com o celular no bolso e, no fim, o mapa e os números completos.
+
+**Não prometer:** precisão perfeita do GPS em qualquer lugar; prédios altos e lugares fechados atrapalham.
+
+---
+
+## 2026-12-06e — O app Android novo no botão de atualizar
+
+**Em uma frase:** o botão de baixar e atualizar o app Android aponta para a versão nova, a que só se atualiza com o app parado.
+
+**O que mudou:** só o link do app Android.
+
+**Por que importa para quem treina:** é essa versão que não fecha o app no meio da caminhada.
+
+**Como usar:** Ajustes › atualizar o app do celular.
+
+**Ideias de vídeo:** nenhuma: é um ajuste.
+
+**Não prometer:** nada novo.
+
+---
+
+## 2026-12-06d — Atualização nunca no meio do exercício
+
+**Em uma frase:** o app só se atualiza quando ninguém está treinando, correndo, caminhando ou numa aula.
+
+**O que mudou:** a atualização automática do site espera qualquer exercício acabar (treino, caminhada ou corrida na rua, esteira, intervalado, desafio, Monster Run, aula guiada); durante o exercício, nem o botão Atualizar aparece. O app Android só instala a versão nova com o app sem uso há pelo menos 2 horas.
+
+**Por que importa para quem treina:** uma atualização que fecha o app no meio da caminhada apagava o que estava em andamento.
+
+**Como usar:** nada muda: as atualizações entram sozinhas quando o app está parado.
+
+**Ideias de vídeo:** "o app que espera você terminar para se atualizar".
+
+**Não prometer:** que a versão nova chega na hora: ela pode esperar o fim do treino ou algumas horas sem uso.
+
+---
+
+## 2026-12-06c — O aviso de "GPS parou" só quando parou mesmo
+
+**Em uma frase:** na caminhada na rua, o aviso de que o GPS parou com a tela apagada só aparece quando faltou posição de verdade.
+
+**O que mudou:** com o GPS do app ligado, ele continua medindo com a tela apagada, mas a tela avisava "o GPS parou" assim que voltava. Agora o app espera as posições chegarem e só avisa se ficou um buraco no trajeto.
+
+**Por que importa para quem treina:** o aviso falso fazia parecer que a caminhada estava sendo perdida.
+
+**Como usar:** nada muda.
+
+**Ideias de vídeo:** nenhuma em especial: é um ajuste.
+
+**Não prometer:** nada novo.
+
+---
+
+## 2026-12-06b — A caminhada na rua não se perde se o celular fechar o app
+
+**Em uma frase:** se o celular fechar o app no meio da caminhada ou da corrida na rua, ao abrir de novo ela volta sozinha, com o tempo contando desde o começo.
+
+**O que mudou:** o percurso em andamento fica guardado no celular a cada poucos segundos. Se o Android fechar o app (falta de memória, economia de bateria, uma atualização), ao abrir o Treino Livre ele vai direto para a caminhada, com o mapa, os quilômetros e o tempo de antes, e continua contando. A atualização automática do app Android também não se instala mais enquanto o GPS da caminhada estiver ligado.
+
+**Por que importa para quem treina:** antes, num celular que fechou o app no bolso, os primeiros 10 minutos de caminhada sumiam e era preciso começar de novo.
+
+**Como usar:** nada muda: comece a caminhada, ponha no modo bolso e guarde o celular. Se o app tiver sido fechado, é só abrir: aparece "♻ Recuperei o percurso".
+
+**Ideias de vídeo:** "guardei o celular no bolso, o celular fechou o app, e a caminhada continuou lá".
+
+**Não prometer:** que o trecho em que o app ficou fechado sai com o desenho exato da rua: ele pode entrar em linha reta. O tempo não se perde.
+
+---
+
+## 2026-12-06a — O dia de hoje só conta quando acabar
+
+**Em uma frase:** no Body Balance, o dia de hoje não entra mais no acerto da semana e do mês enquanto não acabar.
+
+**O que mudou:** no calendário do mês e no gráfico da semana, hoje aparece tracejado, sem a cor de "na meta" ou "passou". O acerto, os dias na meta e o saldo do mês contam só os dias que já fecharam.
+
+**Por que importa para quem treina:** a meta do dia ainda sobe com o treino e os passos da tarde. Marcar o dia como "passou" no meio da tarde era julgar antes da hora.
+
+**Como usar:** nada muda: anote como sempre. O dia vira verde, laranja ou vermelho quando terminar.
+
+**Ideias de vídeo:** "o app que espera o seu dia acabar para te avaliar".
+
+**Não prometer:** nada de novo no cálculo; só a hora em que o dia entra na conta.
+
+---
+
+## 2026-12-05c — Telas mais limpas: o principal à vista, o resto quando você precisa
+
+**Em uma frase:** as telas ficaram mais limpas: cada uma mostra o que se faz todo dia,
+e as explicações e as opções extras aparecem quando você toca.
+
+**O que mudou:**
+- Início: o cartão do treino de hoje tem só o **Começar**; "Tenho menos tempo",
+  "Faltei um dia", "Treino extra", "Hoje é descanso" e "Não vou conseguir" ficaram
+  em **⋯ Mais opções**, e as outras fichas em **Outra ficha**. As boas-vindas viraram
+  três botões (Dite, Câmera conta, Sem internet) que explicam no toque. Instalar o app
+  e Apoiar viraram uma linha cada. Os jeitos de treinar mostram 4, com "Ver todos".
+- Fichas: um botão "Novo treino", e as outras formas de montar em "⋯". Em cada treino
+  e em cada ficha, o principal à vista (Abrir fichas, Treinar) e o resto (renomear,
+  duplicar, enviar, excluir, ordem, levar, ajustar ao tempo) em **⋯ Mais opções**. A
+  lista de exercícios aparece no ⓘ.
+- Balance: as missões mostram o resumo ("2 de 6 missões · 🔥 3 dias") e abrem no
+  toque; as janelas dos nutrientes mostram só as que importam agora; a água mostra o
+  número e o ritmo, com "Por quê" para o resto.
+- Ajustes e treino: textos longos viraram um ⓘ ao lado do título; um só botão em
+  destaque (o backup).
+
+**Por que importa para quem treina:** menos coisa para ler antes de começar. Quem
+chega pela primeira vez acha o Começar de cara, e quem quer saber mais toca no ⓘ.
+
+**Como usar:** toque no ⓘ ao lado de qualquer título para ver a explicação, e em
+"⋯ Mais opções" para as ações que não são do dia a dia. Nada foi tirado do app.
+
+**Ideias de vídeo:** "antes e depois" da tela inicial; "o app que mostra só o que
+você precisa"; um toque no ⓘ explicando o descanso pela ciência.
+
+**Não prometer:** nenhuma função nova nesta versão; é a mesma coisa, mais organizada.
+
+---
+
+## 2026-12-05b — Primeira vez no app: cada um com o seu passo a passo (aluno, treinador, nutricionista e academia)
+
+**Em uma frase:** ao abrir o app, ele pergunta como você vai usar (treino sozinho,
+tenho treinador, sou treinador, sou nutricionista, tenho uma academia) e mostra o
+passo a passo do seu jeito, com um botão em cada passo.
+
+**O que mudou:** no Início, a pergunta "Como você vai usar o Treino Livre?". Escolhido,
+aparece o cartão "🧭 Comece por aqui" com os passos numerados e uma barra de
+progresso:
+- aluno: entrar com o código do profissional, receber o treino ou as metas, fazer o
+  primeiro treino (e, com nutricionista, anotar a comida);
+- treinador e nutricionista: pedir o acesso, esperar a conferência do registro,
+  convidar os alunos ou pacientes, mandar o primeiro treino ou as primeiras metas;
+- academia: cadastrar a academia, a conferência, convidar os alunos, montar a grade
+  e o mural.
+O passo da vez fica em destaque e o botão leva direto ao lugar certo (o formulário do
+pedido já abre preenchido). Cada passo se marca sozinho quando acontece de verdade, e
+o cartão some quando tudo está feito. Nos Ajustes, "Como você usa o app" com Trocar, e
+o que não é do seu jeito fica recolhido num link. A Central de Ajuda ganhou um guia
+para cada público.
+
+**Por que importa para quem treina:** quem chega pela mão de um treinador ou de uma
+academia sabe na hora o que fazer, sem procurar onde digitar o código. Quem treina
+sozinho continua com o app de sempre.
+
+**Como usar:** abra o app › escolha como vai usar › siga o "🧭 Comece por aqui".
+Para trocar: Ajustes › Como você usa o app › Trocar.
+
+**Ideias de vídeo:**
+- "Seu treinador te mandou um código? Em 30 segundos você recebe o treino": o aluno
+  do convite ao primeiro treino.
+- "Sou treinador: do cadastro ao primeiro aluno": os quatro passos se marcando.
+- A academia montando a grade e o aluno reservando a aula.
+
+**Não prometer:** que a aprovação do profissional é imediata (o registro é conferido
+à mão). Não usar a palavra "personal": é "treinador" ou "profissional de Educação
+Física". Não dizer que o app é grátis.
+
+---
+
+## 2026-12-05a — Ênfase em músculos: o bíceps (ou as pernas) com prioridade na sua própria ficha
+
+**Em uma frase:** escolha até 3 músculos que você quer desenvolver mais, e o app
+redesenha as suas fichas por 8 semanas para dar prioridade a eles, sem deixar o
+treino mais longo.
+
+**O que mudou:** dentro de cada treino (aba Fichas), o cartão "🎯 Ênfase em
+músculos". Você escolhe (bíceps, tríceps, ombros, peito, costas, pernas
+inteiras, quadríceps, posterior de coxa, glúteos, panturrilha, abdômen,
+trapézio, antebraço) e o app:
+- dá mais séries por semana aos escolhidos, em 2 ou 3 dias da semana;
+- põe os exercícios deles no começo de cada treino;
+- deixa os outros músculos na manutenção, com menos séries, para o tempo do
+  treino ficar parecido;
+- mostra, antes de aplicar, as séries de antes e de depois e o tempo de cada
+  treino.
+Depois, o cartão acompanha semana a semana: as séries na ficha, as que você fez,
+a carga desde o começo e as medidas de braço e coxa (se você anotar em Histórico
+› Corpo). No fim das 8 semanas, o app pergunta: mais 8 semanas, trocar de
+músculo ou voltar ao equilíbrio. O ajuste automático, se estiver ligado,
+respeita a ênfase. E dá para desfazer.
+
+**Por que importa para quem treina:** é o "treino de especialização" que os
+estudos usam: mais volume para o músculo atrasado, o resto em manutenção (manter
+custa bem menos do que crescer) e o atrasado primeiro no treino, quando você está
+descansado.
+
+**Como usar:** Fichas › abra o seu treino › "🎯 Dar ênfase a um músculo" ›
+escolha › "🎯 Aplicar por 8 semanas".
+
+**Ideias de vídeo:**
+- "Meu bíceps não cresce": mostrar a escolha e as séries subindo de 10 para 16
+  por semana, com o tempo do treino igual.
+- "Especializar é escolher pouco": o mesmo app com 1 músculo e com 5, e a
+  diferença no quanto cada um sobe.
+- O cartão de acompanhamento na semana 4: séries feitas, carga subindo.
+
+**Não prometer:** que o músculo vai crescer, quanto vai crescer, ou que o corpo
+vai ficar simétrico (cada músculo responde num ritmo e a genética pesa). Não é
+prescrição: é a ferramenta reorganizando as fichas pela literatura. Não usar a
+palavra "personal".
+
+---
+
+## 2026-12-04c — O app Android novo (207) já chega a todo mundo
+
+**Em uma frase:** o app Android que traz o GPS do próprio celular para a
+corrida na rua (versão 2026-12-04b) já está disponível, e o app avisa e se
+atualiza sozinho.
+
+**O que mudou:** o botão de atualizar o app aponta para o app 207, o primeiro
+com o GPS do app.
+
+**Por que importa para quem treina:** sem atualizar o app, a corrida na rua
+continua dependendo só do Chrome.
+
+**Como usar:** Ajustes › "atualizar" ao lado do número do app, ou esperar a
+atualização automática.
+
+**Ideias de vídeo:** nenhuma nova: use as da versão 2026-12-04b.
+
+**Não prometer:** nada além do que a 2026-12-04b diz.
+
+---
+
+## 2026-12-04b — No app Android, a corrida na rua usa o GPS do próprio celular (e segue com a tela travada)
+
+**Em uma frase:** no app Android, a corrida e a caminhada na rua passam a medir
+a distância pelo GPS do próprio celular, sem depender do Chrome, e continuam
+medindo com a tela travada no bolso.
+
+**O que mudou:**
+- 📡 **GPS do app:** ao tocar em Começar, o app Android liga o GPS do próprio
+  celular. Se o Chrome não entregar a localização, a distância vem do app.
+- 🔒 Funciona com a tela travada: o que foi medido com a tela apagada entra
+  no percurso quando a tela volta.
+- 🩺 O app confere sozinho se a Localização do celular está ligada e se o
+  Chrome tem a "localização precisa", e diz o que fazer, com os botões
+  "📍 Ligar a Localização" e "⚙ Permissões do Chrome".
+- Também no Intervalado e no Monster, Run! na rua.
+- Quem usa pelo navegador do Android vê o convite para baixar o app.
+
+**Por que importa para quem treina:** correr com o celular no bolso, a tela
+travada e a distância contando é o que todo corredor espera.
+
+**Como usar:** atualize o app Android (o app se atualiza sozinho, ou Ajustes ›
+atualizar). Início › 🗺 Corrida na rua › Começar. Na primeira vez, o celular
+pede a permissão de localização para o Treino Livre: toque em "Permitir" e,
+se aparecer, "Localização precisa".
+
+**Ideias de vídeo:** começar a corrida, travar a tela, guardar no bolso, e no
+fim mostrar o percurso inteiro desenhado no mapa.
+
+**Não prometer:** funcionar no iPhone com a tela travada (só no app Android),
+nem precisão em túnel ou lugar fechado.
+
+---
+
+## 2026-12-04a — O GPS da corrida e da caminhada na rua acha você de verdade
+
+**Em uma frase:** quem ficava em "esperando a primeira posição" na corrida de
+rua passa a ver o GPS achar e a distância contar.
+
+**O que mudou:**
+- O app parou de recomeçar a busca do GPS a cada poucos segundos: o celular
+  avisa "localização indisponível" enquanto ainda procura o satélite, e o app
+  lia isso como erro e começava tudo de novo, sem deixar o GPS terminar.
+- Quando o GPS preciso demora, o app usa também a localização normal do
+  celular (Wi-Fi, rede e o GPS que outros apps já ligaram); a que for precisa
+  o bastante já conta distância.
+- O aviso de problema só aparece depois de 15 segundos sem posição, e diz o
+  que conferir: Localização ligada, o Chrome com "localização precisa" e, no
+  Xiaomi, a economia de bateria do Chrome.
+- "🔄 Procurar o GPS de novo" também no meio da corrida, e "📋 Copiar o
+  detalhe do GPS" para mandar ao suporte.
+
+**Por que importa para quem treina:** a corrida e a caminhada na rua só valem
+com a distância medida. Sair para correr e voltar com zero quilômetro tira a
+vontade de usar.
+
+**Como usar:** Início › 🗺 Corrida na rua › Começar. De preferência em lugar
+aberto: o tempo já conta, e a distância entra quando o GPS achar.
+
+**Ideias de vídeo:** "saí de casa, toquei em Começar e em segundos o mapa já
+me seguia"; o percurso desenhado no mapa no fim da corrida.
+
+**Não prometer:** precisão perfeita em qualquer lugar (prédio alto, túnel e
+lugar fechado atrapalham qualquer GPS) nem que funcione com a Localização do
+celular desligada.
 
 ---
 

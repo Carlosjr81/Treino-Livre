@@ -36,6 +36,10 @@ object Canal {
     // entrar na hora, em vez de esperar um toque na notificação: com o app à
     // vista, quem anotou está olhando a tela do Balance.
     @Volatile var aVista = false
+    fun marcarUso(c: Context) {
+        c.getSharedPreferences("uso", Context.MODE_PRIVATE).edit().putLong("em", System.currentTimeMillis()).apply()
+    }
+    fun ultimoUso(c: Context): Long = c.getSharedPreferences("uso", Context.MODE_PRIVATE).getLong("em", 0L)
     private var conexao: CustomTabsServiceConnection? = null
     private val principal = Handler(Looper.getMainLooper())
     @Volatile private var contexto: Context? = null
@@ -60,6 +64,9 @@ object Canal {
                 if (c != null) try { Comida.entregarSePuder(c) } catch (e: Exception) { }
             }
             if (navigationEvent == TAB_HIDDEN) aVista = false
+            // a última vez que a página esteve em uso (2026-12-06d): a atualização
+            // automática só instala com o app parado há 2 h (AtualizaSozinho.seguro)
+            contexto?.let { c -> try { marcarUso(c) } catch (e: Exception) { } }
             // a cada página carregada, um canal novo (a página velha levou o dela)
             if (navigationEvent != NAVIGATION_FINISHED) return
             pronto = false

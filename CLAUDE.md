@@ -1457,7 +1457,7 @@ Treino-Livre/
 ├── divulgacao/          ← o que o ChatGPT do dono lê para criar vídeos: o guia e o NOVIDADES
 ├── material/            ← a oficina dos manuais: o conteúdo de cada público e os geradores
 ├── manuais-dos-usuarios/ ← o que sai dela: PDF, PowerPoint e vídeo de cada público
-└── testes/              ← as 43 suítes, o servidor local e o LEIA-ME delas
+└── testes/              ← as 44 suítes (invariantes incluídas), o servidor local e o LEIA-ME delas
 ```
 
 **A pasta `testes/` fica dentro do repositório de propósito.** Um `git clone`
@@ -8432,6 +8432,50 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
   disso (`compensacaoDeHoje`).
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
+
+### As invariantes do Balance (`teste-invariantes.js`, piso da rotina, 2026-12-06p)
+
+Pedido do dono, depois de três relatos seguidos do mesmo feitio: "avalie todos
+os erros possíveis e haja preventivamente". Os três (a caminhada que não abria
+o carboidrato, o gasto que caiu, o movimento travado em 226) tinham a mesma
+forma: **um número errado, calado, descoberto só por um print**. Os testes de
+exemplo não pegavam nenhum, porque conferem um caso de cada vez.
+
+**`testes/teste-invariantes.js` não confere exemplos: confere propriedades**,
+sobre centenas de combinações de peso, objetivo, relógio, médias e treinos.
+25 invariantes, cada uma um defeito que já aconteceu ou o irmão dele:
+
+1. Acrescentar um treino nunca baixa o gasto; treino maior nunca vale menos.
+2. O relógio medir mais nunca baixa o gasto (no dia em andamento).
+3. Nada conta duas vezes: a atividade nunca passa do teto das fontes.
+4. Nenhum jeito de treinar soma zero (os 14 perfis de aeróbico sem o painel,
+   musculação, isometria, aula, funcional, mini band, relógio, importado).
+5. Nenhum perfil de aeróbico vale MET 1 (gente parada).
+6. A projeção do dia típico nunca colapsa.
+7. A meta fecha: proteína×4 + carbo×4 + gordura×9 = as kcal.
+8. Gasto maior nunca dá meta menor; a gordura nunca abaixo de 0,6 g/kg.
+9. As partes do painel somam o total do cartão.
+10. O dia nunca vale menos que o agregado nem que a atividade do relógio.
+
+**Dois defeitos que ela achou de cara, os dois corrigidos:**
+
+- **O relógio apagava a rotina.** `gastoDoDia` tinha dois ramos: o do relógio
+  e o estimado (fator da rotina + passos + treino). Bastava `ativas > 0` para o
+  estimado ser abandonado — mesmo com o relógio medindo pouco (começo do dia,
+  celular na mesa, saiu sem o relógio). **Era a causa do "Movimento e treino
+  226" do dono**, num dia de 6.511 passos: a estimativa daria 784. Hoje a
+  estimativa é **piso** nos dois ramos (`estimada`, `conta.usouPiso`), e o
+  painel diz "pela sua rotina e pelos seus passos". No caso dele o gasto foi de
+  2.704 para 3.161.
+- **A meta não fechava.** Com `c = max(0, ...)`, em quem é pesado e caiu no
+  piso, a proteína e a gordura mínimas sozinhas passavam das kcal: o carbo ia a
+  zero e `p*4 + g*9 > k`. Os três macros na tela não somavam o número grande.
+  Hoje, se estourar, `k = p*4 + g*9` (e `noPiso`): o piso de verdade é o que
+  cabe a proteína e a gordura que o corpo pede.
+
+**A régua que fica**: conta nova no Balance entra com a invariante dela. Teste
+de exemplo prova que um caso funciona; invariante prova que nenhum caso quebra —
+e é ela que pega o defeito antes do print do dono.
 
 ### A conta do movimento fica à vista (`ga.conta`, 2026-12-06o)
 

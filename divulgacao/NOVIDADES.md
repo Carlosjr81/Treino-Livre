@@ -16,6 +16,44 @@
 
 ---
 
+## 2026-12-06p — O relógio não apaga mais a sua rotina
+
+**Em uma frase:** o gasto do dia despencava assim que o relógio dava o primeiro
+sinal; agora a sua rotina e os seus passos valem como piso, e uma rede de 25
+conferências automáticas impede que esse tipo de erro volte.
+
+**O que mudou**
+- **O piso da rotina.** O app tinha duas formas de calcular o movimento do dia:
+  pelo relógio, ou pela sua rotina mais os passos. Bastava o relógio mandar
+  qualquer número para a segunda ser jogada fora — mesmo quando o relógio tinha
+  medido pouco (começo do dia, celular na mesa, saiu sem o relógio). Num dia com
+  6.511 passos, o movimento aparecia como **226 kcal**. Agora o maior dos dois
+  manda: no mesmo caso, **784**. O gasto do dia subiu de 2.704 para 3.161.
+- **A conta de macros sempre fecha.** Em quem é mais pesado e caiu no piso de
+  calorias, a proteína e a gordura mínimas sozinhas passavam da meta: o
+  carboidrato ia a zero e a soma dos três não batia com o número grande na tela.
+  Agora a meta nunca fica abaixo do que a proteína e a gordura do seu corpo
+  pedem.
+- **A linha do detalhe diz de onde veio**: "o dia típico fora do treino (784
+  kcal, pela sua rotina e pelos seus passos) mais o treino de hoje".
+
+**Por que importa para quem treina**
+A meta de calorias sai do gasto. Um movimento subestimado em 500 calorias é uma
+meta 500 calorias mais apertada do que deveria — todo dia, sem aviso.
+
+**Como usar**
+Nada a fazer. Balance → toque no **gasto previsto do dia** → **▾ detalhes**.
+
+**Ideias de vídeo**
+- "Seu relógio não vê tudo": por que a rotina continua contando.
+- "Como ler o detalhe do seu gasto em 30 segundos."
+
+**Não prometer**
+Calorias de exercício e de movimento são estimativas, no relógio e no app. O
+app não prescreve dieta nem treino.
+
+---
+
 ## 2026-12-06o — O gasto mostra a conta por dentro
 
 **Em uma frase:** agora dá para ver de onde sai o número do movimento, em vez

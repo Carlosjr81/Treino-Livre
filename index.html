@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06o";
+const VERSAO_APP = "2026-12-06p";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5332,6 +5332,12 @@ function gastoDoDia(o) {
   const treino = o.treino || { kcal: 0, min: 0 };
   const rotina = ROTINAS_BALANCE.find((r) => r.id === o.rotina) || ROTINAS_BALANCE[0];
   let atividade, fonte, conta = null;
+  // O que a rotina e os passos dizem, sem o relógio. Vale como PISO também
+  // quando o relógio está medindo: ele pode ter medido pouco (começo do dia,
+  // ficou na mesa, a pessoa saiu sem ele). Sem este piso o gasto DESPENCAVA
+  // assim que o relógio dava o primeiro sinal do dia — 226 kcal de movimento
+  // num dia de 6.511 passos (relato do dono, 2026-12-06).
+  const estimada = Math.round(tmb * (rotina.fator - 1)) + treino.kcal + Math.round(numB(o.passos) * 0.04 * (numB(o.kg) / 75 || 1));
   const medido = o.ativas > 0 ? o.ativas : 0;
   // o treino que já está dentro das calorias ativas do relógio. Vem separado
   // do `treino` porque o "mesmo dia sem o treino" (o espaço que ele abre)
@@ -5353,9 +5359,11 @@ function gastoDoDia(o) {
     const base = o.hoje ? Math.max(semTreino, mediaSem) : (medido ? semTreino : mediaSem);
     atividade = base + treino.kcal;
     fonte = medido ? "relogio" : "media";
-    conta = { base: Math.round(base), medido: Math.round(medido), semTreino: Math.round(semTreino), media: Math.round(mediaSem), dias: numB(o.diasMedia) };
+    conta = { base: Math.round(base), medido: Math.round(medido), semTreino: Math.round(semTreino), media: Math.round(mediaSem),
+      dias: numB(o.diasMedia), piso: estimada, usouPiso: false };
+    if (estimada > atividade) { atividade = estimada; conta.usouPiso = true; conta.base = estimada - treino.kcal; }
   } else {
-    atividade = Math.round(tmb * (rotina.fator - 1)) + treino.kcal + Math.round(numB(o.passos) * 0.04 * (numB(o.kg) / 75 || 1));
+    atividade = estimada;
     fonte = "estimado";
   }
   // A meta usa a digestão de quem come o que gasta (10% do total: E = (repouso
@@ -5432,13 +5440,18 @@ function metaDoDia(perfil, gasto, kg, treinoMin, dia) {
   else if (ob.id === "recomp") delta = -0.05 * gasto;
   const piso = Math.max(perfil && perfil.tmb ? perfil.tmb : 0, perfil && perfil.sexo === "f" ? 1200 : 1500);
   let k = Math.round(gasto + delta);
-  const noPiso = k < piso;
+  let noPiso = k < piso;
   if (noPiso) k = piso;
   // a categoria muda a proteína (até 2,4) e o piso da gordura (nunca abaixo de 20%)
   const prot = cat && cat.prot && typeof cat.prot[ob.id] === "number" ? Math.min(2.4, cat.prot[ob.id]) : ob.prot;
   const gpct = cat && cat.gord && typeof cat.gord[ob.id] === "number" ? Math.max(0.2, cat.gord[ob.id]) : 0.25;
   const p = Math.round(kg * prot);
   const g = Math.round(Math.max(0.6 * kg, (gpct * k) / 9));
+  // A CONTA TEM DE FECHAR. Em quem é pesado e caiu no piso, a proteína e a
+  // gordura mínimas sozinhas podem passar das kcal do piso: o carboidrato ia a
+  // zero e a soma dos macros não batia com a meta na tela. O piso de verdade é
+  // esse: abaixo dele não cabem nem a proteína nem a gordura que o corpo pede.
+  if (p * 4 + g * 9 > k) { k = p * 4 + g * 9; noPiso = true; }
   const c = Math.max(0, Math.round((k - p * 4 - g * 9) / 4));
   const agua = Math.round((35 * kg + (numB(treinoMin) / 60) * 500) / 50) * 50;
   const mn = metasNutriNoDia(perfil, dia);
@@ -6776,7 +6789,7 @@ function painelDoBalanco(qual, x, dias, obId, ehHoje) {
     // ser explicado — nem por quem usa, nem por quem conserta (2026-12-06).
     const ct = ga.conta;
     if (ct) ins.push({ ic: "🧮", t: "O movimento é o dia típico fora do treino (" + fk(ct.base) + " kcal" +
-      (ct.base === ct.media && ct.dias ? ", a média de " + ct.dias + " dias do relógio" : ct.base === ct.semTreino ? ", medido hoje" : "") +
+      (ct.usouPiso ? ", pela sua rotina e pelos seus passos" : ct.base === ct.media && ct.dias ? ", a média de " + ct.dias + " dias do relógio" : ct.base === ct.semTreino ? ", medido hoje" : "") +
       ") mais o treino de hoje (" + fk(Math.round((x.treino && x.treino.kcal) || 0)) + " kcal)." +
       (ct.dias < 3 ? " O relógio ainda não tem 3 dias inteiros para tirar a média: por enquanto vale só o medido hoje." : "") });
     const rf = (x.relFora || []).filter((a) => numB(a.x.kcal) > 0);

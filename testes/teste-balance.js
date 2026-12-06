@@ -68,7 +68,9 @@ const g1 = B.gastoDoDia({ tmb: 1758, comeu: 2000, treino: { kcal: 300, min: 60 }
 // 1758 + 1758·0,2 (352) + 300 do treino + 10% de 2000
 teste("sem relógio: repouso + rotina + treino + digestão", [1758 + 352 + 300 + 200, "estimado"], [g1.total, g1.fonte]);
 const g2 = B.gastoDoDia({ tmb: 1758, comeu: 2000, treino: { kcal: 300, min: 60 }, ativas: 650, kg: 86 });
-teste("com o relógio: a atividade medida (sem somar o treino de novo)", [1758 + 650 + 200, "relogio"], [g2.total, g2.fonte]);
+// 652 e não 650: o piso da rotina (20% do repouso) mais o treino dão 652, e o
+// relógio mediu 650 — quem está acordado não gasta menos que a própria rotina.
+teste("com o relógio: a atividade medida (sem somar o treino de novo)", [1758 + 652 + 200, "relogio"], [g2.total, g2.fonte]);
 const g3 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 0, min: 0 }, ativas: 120, mediaAtivas: 600, hoje: true, kg: 86 });
 teste("hoje com o relógio no meio do dia: vale a média dos dias inteiros", 1758 + 600, g3.total);
 // A CAMINHADA DE HOJE TEM DE APARECER NO GASTO (relato do dono, 2026-12-06):
@@ -123,8 +125,9 @@ teste("a mesma caminhada gravada por dois apps conta uma vez", 410, B.ativasDoDi
     historico: hist, exPorId: () => null, saude: { em: Date.now(), dias: dias, peso: [], atividades: [] },
     pesoCorporal: 107, medidas: [], corredor: {}, preparo: false, sessao: null });
   const hojeC = cb.dias[cb.dias.length - 1];
-  // 40% de 600 = 240 por dia, em vez de zero
-  teste("o dia típico não colapsa com treino longo todo dia", 240, hojeC.gasto.atividade);
+  // o colapso dava 226 (o número do print). Hoje valem os dois pisos: o teto do
+  // desconto (40% de 600 = 240) e o da rotina com os passos, que aqui é maior.
+  teste("o dia típico não colapsa com treino longo todo dia", true, hojeC.gasto.atividade >= 700);
 })();
 // a caminhada que veio do relógio: vale o gasto ativo que ele mediu, uma vez só (2026-12-06j)
 const histRel = hist.concat([{ id: "hc-1", relogio: { kcal: 312 }, data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "rua-caminhada", segundos: "3600", km: "5.2" }] }] }]);

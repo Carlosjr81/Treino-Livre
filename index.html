@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06b";
+const VERSAO_APP = "2026-12-06c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -26991,8 +26991,26 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
       if (faseRef.current === "rodando") ligarTravaTela();
       const fora = escondido.current ? Date.now() - escondido.current : 0;
       escondido.current = 0;
+      // Só avisa se faltou mesmo posição nesse tempo (2026-12-06b, print do dono:
+      // com o GPS do app ligado, o aviso saía na volta, antes de as posições
+      // que o app guardou chegarem). Espera 6 s e procura um buraco no trecho.
       if (faseRef.current === "rodando" && fora > ROTA_LACUNA_MS) {
-        setAviso("A tela ficou " + textoDuracao(Math.round(fora / 1000)) + " apagada e o GPS parou nesse tempo. O trecho foi ligado em linha reta. Use o modo bolso para a tela ficar ligada gastando pouca bateria.");
+        const de = Date.now() - fora;
+        setTimeout(() => {
+          if (faseRef.current !== "rodando") return;
+          const lista = pts.current;
+          let buraco = 0;
+          for (let i = 1; i < lista.length; i++) {
+            if (lista[i].t < de || lista[i].seg !== lista[i - 1].seg) continue;
+            buraco = Math.max(buraco, lista[i].t - lista[i - 1].t);
+          }
+          const ult = lista.length ? lista[lista.length - 1].t : 0;
+          if (ult < de) buraco = Math.max(buraco, Date.now() - Math.max(ult, de));
+          if (buraco <= ROTA_LACUNA_MS * 3) return;
+          setAviso(temGpsDoApp()
+            ? "Por " + textoDuracao(Math.round(buraco / 1000)) + " nenhuma posição chegou (nem do GPS do app). Esse trecho foi ligado em linha reta; o tempo conta."
+            : "A tela ficou " + textoDuracao(Math.round(fora / 1000)) + " apagada e o GPS parou nesse tempo. O trecho foi ligado em linha reta. Use o modo bolso para a tela ficar ligada gastando pouca bateria.");
+        }, 6000);
       }
     };
     document.addEventListener("visibilitychange", aoMudar);

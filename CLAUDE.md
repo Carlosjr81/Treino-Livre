@@ -3558,6 +3558,11 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   era a suspeita principal; instalar fecha o app). Coberto em `teste-rota.js`; no
   navegador, 10 min guardados voltaram com 0,9 km e 10:25 de tempo total. **Não
   validado num celular.**
+- **O aviso "a tela ficou apagada e o GPS parou" só sai com buraco de verdade**
+  (2026-12-06c, print do dono: com o "GPS do app: ligado", o aviso aparecia na
+  volta, antes de as posições guardadas pelo app chegarem). Hoje espera 6 s e
+  procura, nos pontos desde que a tela apagou, um intervalo maior que 3 ×
+  `ROTA_LACUNA_MS`; só aí avisa (com o GPS do app, diz que nem ele mandou).
 - No histórico, **🗺 Ver percurso no mapa** (`ModalRota`).
 
 `teste-rota.js` simula corridas em coordenadas da Avenida Paulista com ruído:

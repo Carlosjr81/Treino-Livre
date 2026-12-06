@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-06c — O aviso de "GPS parou" só quando parou mesmo
+
+**Em uma frase:** na caminhada na rua, o aviso de que o GPS parou com a tela apagada só aparece quando faltou posição de verdade.
+
+**O que mudou:** com o GPS do app ligado, ele continua medindo com a tela apagada, mas a tela avisava "o GPS parou" assim que voltava. Agora o app espera as posições chegarem e só avisa se ficou um buraco no trajeto.
+
+**Por que importa para quem treina:** o aviso falso fazia parecer que a caminhada estava sendo perdida.
+
+**Como usar:** nada muda.
+
+**Ideias de vídeo:** nenhuma em especial: é um ajuste.
+
+**Não prometer:** nada novo.
+
+---
+
 ## 2026-12-06b — A caminhada na rua não se perde se o celular fechar o app
 
 **Em uma frase:** se o celular fechar o app no meio da caminhada ou da corrida na rua, ao abrir de novo ela volta sozinha, com o tempo contando desde o começo.

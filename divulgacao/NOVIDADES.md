@@ -16,6 +16,41 @@
 
 ---
 
+## 2026-12-06a — A caminhada volta a abrir espaço no carboidrato
+
+**Em uma frase:** quem caminha ou corre com o relógio no pulso agora vê a meta
+do dia e a barra do carboidrato crescerem com o que gastou, como já acontecia
+para quem usa o app sem relógio.
+
+**O que mudou:**
+- 🚶 O Balance separou o **dia de costume** do **treino de hoje**. A média dos
+  últimos dias já trazia os treinos antigos dentro dela, e num dia em
+  andamento ela cobria a caminhada que você acabou de fazer: o gasto do dia
+  ficava igual ao de um dia parado, e a meta não abria espaço nenhum.
+- Agora a parte do dia que não é treino é projetada pela média, e o treino de
+  hoje entra por cima. O mesmo dia com e sem a caminhada passou a ter gastos
+  diferentes — a diferença é exatamente a caminhada, sem contar duas vezes o
+  que o relógio já mediu.
+- Com isso, o cartão "O espaço que o treino abre" volta a aparecer para quem
+  usa relógio, com o número certo.
+
+**Por que importa para quem treina:** é o que todo mundo espera de um app de
+dieta: dia de caminhada é dia de comer um pouco mais e continuar na meta. Sem
+isso, a caminhada parecia não contar.
+
+**Como usar:** nada a fazer. Abra o Balance depois da caminhada e toque em
+"Gasto previsto do dia" para ver o treino dentro da conta.
+
+**Ideias de vídeo:** mostrar o Balance antes e depois de uma caminhada de
+30 minutos, com a barra do carboidrato abrindo; explicar que o espaço vem da
+meta do dia, e não de um "crédito" por ter treinado.
+
+**Não prometer:** o app não diz "queimou X, pode comer X". Toda conta de
+caloria de exercício é estimativa, e o gasto total não sobe na mesma proporção
+do treino.
+
+---
+
 ## 2026-11-30g — Para treinadores, nutricionistas e academias: mensalidade, contrato e medidas dos alunos (área dos profissionais)
 
 **Em uma frase:** o profissional e a academia controlam a mensalidade de cada

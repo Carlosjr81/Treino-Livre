@@ -3023,7 +3023,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-11-30g";
+const VERSAO_APP = "2026-12-06a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5237,10 +5237,25 @@ function gastoDoDia(o) {
   const rotina = ROTINAS_BALANCE.find((r) => r.id === o.rotina) || ROTINAS_BALANCE[0];
   let atividade, fonte;
   const medido = o.ativas > 0 ? o.ativas : 0;
-  if (medido || o.mediaAtivas > 0) {
-    const base = o.hoje ? Math.max(medido, numB(o.mediaAtivas)) : medido || numB(o.mediaAtivas);
-    // treino feito sem o relógio no pulso: o que o app mediu entra se for maior
-    atividade = Math.max(base, treino.kcal);
+  // o treino que já está dentro das calorias ativas do relógio. Vem separado
+  // do `treino` porque o "mesmo dia sem o treino" (o espaço que ele abre)
+  // precisa tirá-lo também do que o relógio mediu.
+  const noMedido = Math.max(0, typeof o.medidoTreino === "number" ? numB(o.medidoTreino) : treino.kcal);
+  if (medido || o.mediaAtivas > 0 || o.mediaSemTreino > 0) {
+    // O DIA TÍPICO FORA DO TREINO, E O TREINO DE HOJE POR CIMA (2026-12-06).
+    // Relato do dono: a caminhada na rua não mexeu na barra do carboidrato.
+    // Era `max(medido, média)` e depois `max(base, treino)`: num dia em
+    // andamento a média do dia típico vencia o medido e **engolia o treino de
+    // hoje**, porque ela já traz os treinos dos outros dias dentro. O mesmo
+    // dia com e sem a caminhada dava o mesmo gasto, e a meta — que sai do
+    // gasto, e cujo carboidrato é a sobra — não abria espaço nenhum.
+    // Hoje a projeção é só da parte que NÃO é treino, e o treino de hoje entra
+    // inteiro por cima. Nada conta duas vezes: o que o relógio já mediu do
+    // treino sai antes (`noMedido`).
+    const semTreino = Math.max(0, medido - noMedido);
+    const mediaSem = typeof o.mediaSemTreino === "number" ? numB(o.mediaSemTreino) : numB(o.mediaAtivas);
+    const base = o.hoje ? Math.max(semTreino, mediaSem) : (medido ? semTreino : mediaSem);
+    atividade = base + treino.kcal;
     fonte = medido ? "relogio" : "media";
   } else {
     atividade = Math.round(tmb * (rotina.fator - 1)) + treino.kcal + Math.round(numB(o.passos) * 0.04 * (numB(o.kg) / 75 || 1));
@@ -6028,11 +6043,18 @@ function contasDoBalance(o) {
   // os minutos de hoje desde a meia-noite (por parâmetro nos testes: senão a
   // suíte passaria de manhã e reprovaria à noite, como no mapa do ano)
   const agoraMin = typeof o.agoraMin === "number" ? o.agoraMin : (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
-  // a média das calorias ativas dos dias inteiros com o relógio (14 dias)
-  const mediaAtivas = (() => {
+  // a média das calorias ativas dos dias inteiros com o relógio (14 dias), e a
+  // mesma média **descontando o treino de cada um desses dias**: é ela que
+  // projeta o dia de hoje, para o treino de hoje poder entrar por cima sem ser
+  // engolido pelos treinos que já estão dentro da média (ver `gastoDoDia`).
+  const mediasAtivas = (() => {
     const l = ((saude && saude.dias) || []).filter((d) => d.d !== hoje && d.kcal > 0).slice(-14);
-    return l.length >= 3 ? Math.round(l.reduce((a, d) => a + d.kcal, 0) / l.length) : 0;
+    if (l.length < 3) return { media: 0, semTreino: 0 };
+    const soma = l.reduce((a, d) => a + d.kcal, 0);
+    const somaSem = l.reduce((a, d) => a + Math.max(0, d.kcal - kcalTreinosDoDia(historico, d.d, kg || 75, exPorId).kcal), 0);
+    return { media: Math.round(soma / l.length), semTreino: Math.round(somaSem / l.length) };
   })();
+  const mediaAtivas = mediasAtivas.media;
   // o modo preparação: só com a chave do dono (o.preparo) e algum uso marcado
   const prep = o.preparo && perfilG.preparo && typeof perfilG.preparo === "object" ? perfilG.preparo : null;
   const usosNoDia = (d) => prep ? SUBSTANCIAS_PREPARO.filter((x) => { const u = prep.usos && prep.usos[x.id]; return u && u.desde && u.desde <= d && (!u.ate || u.ate >= d); }) : [];
@@ -6050,12 +6072,13 @@ function contasDoBalance(o) {
     const tot = totaisDoDia(dia);
     const treino = kcalTreinosDoDia(historico, d, kg || 75, exPorId);
     const sd = ((saude && saude.dias) || []).find((x) => x.d === d);
-    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: sd ? sd.kcal : 0, mediaAtivas: mediaAtivas, passos: sd ? sd.passos : 0, kg: kg, hoje: d === hoje };
+    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: sd ? sd.kcal : 0, mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, passos: sd ? sd.passos : 0, kg: kg, hoje: d === hoje };
     const gasto = tmb ? gastoDoDia(arg) : null;
     // O mesmo dia sem o treino, que é o que mede o espaço que ele abriu (ver
-    // O ESPAÇO QUE O TREINO ABRE). Com o relógio, as calorias ativas de hoje
-    // já contêm o treino: ali a comparação é com um dia comum, a média.
-    const gastoSem = tmb ? gastoDoDia(Object.assign({}, arg, { treino: { kcal: 0, min: 0 }, ativas: mediaAtivas > 0 ? 0 : arg.ativas })) : null;
+    // O ESPAÇO QUE O TREINO ABRE). Com o relógio, as calorias ativas do dia já
+    // contêm o treino: `medidoTreino` o tira também de lá, e aí a diferença
+    // entre os dois gastos é exatamente o treino — nem mais, nem menos.
+    const gastoSem = tmb ? gastoDoDia(Object.assign({}, arg, { treino: { kcal: 0, min: 0 }, medidoTreino: treino.kcal })) : null;
     return { d: d, dia: dia, tot: tot, comeu: tot.k, treino: treino, gasto: gasto, gastoSem: gastoSem };
   };
   // os últimos 35 dias, para a semana, o mês e o gasto pelo corpo

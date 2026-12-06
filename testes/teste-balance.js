@@ -71,6 +71,18 @@ const g2 = B.gastoDoDia({ tmb: 1758, comeu: 2000, treino: { kcal: 300, min: 60 }
 teste("com o relógio: a atividade medida (sem somar o treino de novo)", [1758 + 650 + 200, "relogio"], [g2.total, g2.fonte]);
 const g3 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 0, min: 0 }, ativas: 120, mediaAtivas: 600, hoje: true, kg: 86 });
 teste("hoje com o relógio no meio do dia: vale a média dos dias inteiros", 1758 + 600, g3.total);
+// A CAMINHADA DE HOJE TEM DE APARECER NO GASTO (relato do dono, 2026-12-06):
+// a média do dia típico já traz os treinos dos outros dias dentro; o treino de
+// hoje entra por cima da média SEM treino, e sai do que o relógio já mediu.
+const cam = { tmb: 1758, comeu: 0, rotina: "sentado", kg: 86, hoje: true, ativas: 600, mediaAtivas: 900, mediaSemTreino: 750 };
+const gCam = B.gastoDoDia(Object.assign({}, cam, { treino: { kcal: 250, min: 50 } }));
+const gNada = B.gastoDoDia(Object.assign({}, cam, { treino: { kcal: 0, min: 0 }, ativas: 350 }));
+teste("o mesmo dia com a caminhada gasta mais que sem ela", 250, gCam.total - gNada.total);
+teste("a caminhada não é contada duas vezes (750 do dia típico + 250 dela)", 1000, gCam.atividade);
+// o "mesmo dia sem o treino", que mede o espaço: a diferença é só o treino
+const gSemT = B.gastoDoDia(Object.assign({}, cam, { treino: { kcal: 0, min: 0 }, medidoTreino: 250 }));
+// (a digestão é arredondada nos dois lados: 1 kcal de folga)
+teste("o espaço que o treino abre é exatamente o treino", true, Math.abs(250 - (gCam.totalMeta - gSemT.totalMeta - Math.round(250 / 9))) <= 1);
 const hist = [{ data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "corrida", segundos: 1200 }, { peso: 40, reps: 10 }] }] }];
 const tr = B.kcalTreinosDoDia(hist, diaLocal(Date.now()), 80, () => ({ cardio: "corrida" }));
 // corrida: (8 − 1) MET × 3,5 × 80 / 200 × 20 min = 196; força: 4 × 3,5 × 80/200 × 40 min = 224

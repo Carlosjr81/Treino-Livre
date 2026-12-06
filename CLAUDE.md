@@ -8138,6 +8138,42 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### A caminhada tem de aparecer no gasto (`mediaSemTreino`, `medidoTreino`, 2026-12-06a)
+
+Relato do dono, com print do Balance: "depois da caminhada na rua, a barra do
+carboidrato não baixou em função do gasto calórico da caminhada". **Era defeito,
+e só acontecia com o relógio no pulso.**
+
+- **A causa.** `gastoDoDia` fazia
+  `base = hoje ? max(medido, mediaAtivas) : …` e depois
+  `atividade = max(base, treino.kcal)`. Num dia em andamento o medido do
+  relógio ainda é pequeno, então vencia a **média de 14 dias** — que já traz os
+  treinos dos outros dias dentro. O treino de hoje entrava num `max` contra ela
+  e **perdia sempre**: o mesmo dia com e sem a caminhada dava o mesmo gasto, a
+  meta (que sai do gasto) não mudava, e o carboidrato — que é a **sobra**
+  (`k − p·4 − g·9`) — não abria nada. O teste novo reprova o código antigo com
+  a diferença em **0**.
+- **A correção.** A média passou a ter duas formas (`mediasAtivas`): a de
+  sempre e a **média sem o treino de cada um daqueles dias**
+  (`mediaSemTreino`, descontando o `kcalTreinosDoDia` de cada dia). O gasto
+  virou **a projeção do dia típico fora do treino, mais o treino de hoje por
+  cima**: `base = max(medido − noMedido, mediaSemTreino)` e
+  `atividade = base + treino.kcal`. **Nada conta duas vezes**: o que o relógio
+  já mediu do treino sai antes, em `noMedido`.
+- **`medidoTreino`** é o treino que está dentro das calorias ativas do relógio,
+  separado do `treino` de propósito: é o que faz o "mesmo dia sem o treino"
+  (`gastoSem`, o espaço que ele abre) tirá-lo **também** do medido. Antes o
+  `gastoSem` zerava `ativas` e comparava com a média — com a média vencendo os
+  dois lados, o espaço dava zero e o cartão nem aparecia. Hoje a diferença
+  entre os dois gastos é exatamente o treino.
+- **O que não mudou**: sem relógio (`fonte: "estimado"`) a conta é a de sempre;
+  o dia fechado com medição continua valendo o medido; e o app continua sem
+  dizer "queimou X, pode comer X" (ver *O ESPAÇO QUE O TREINO ABRE*).
+- Coberto em `teste-balance.js` (o mesmo dia com e sem a caminhada, a conta sem
+  contar duas vezes, o espaço igual ao treino). Simulado com os números do
+  print do dono (107 kg, cutting 0,6%, média 900, caminhada de 250 kcal): a
+  meta subiu 278 kcal e o carboidrato **52 g**. **Não validado num celular.**
+
 ### Ajustes do Body Balance (2026-11-25k e 25l)
 
 - **Os dois números do balanço dizem contra o quê comparam** (2026-11-25l,

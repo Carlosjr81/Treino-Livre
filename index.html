@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06u";
+const VERSAO_APP = "2026-12-06v";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5302,12 +5302,51 @@ function kcalMacros(t) {
 function kcalTreinosDoDia(historico, dia, kg, exPorId) {
   // passos: os dados dentro dos treinos a pé, que o contador do dia também
   // contou. O gasto estimado os tira antes de somar os passos do dia.
-  let k = 0, min = 0, passos = 0;
+  // NADA CONTA DUAS VEZES (2026-12-06v, pedido do dono): cada registro vira uma
+  // parcela com a janela dele, e o mesmo minuto só entra uma vez. Dois
+  // registros na mesma hora (a esteira conectada anotada no treino e a mesma
+  // caminhada que veio do relógio, um treino duplicado, um ▶ esquecido aberto
+  // por cima de um percurso) somavam as duas contas. Quem mede vence quem
+  // estima: o relógio (atividade dele), depois a janela do relógio no treino,
+  // depois a conta do app; no empate, a de mais kcal por minuto (a mais
+  // específica). A parte da janela já coberta sai na proporção.
+  const parcelas = [];
   (historico || []).forEach((h) => {
     if (diaLocal(new Date(h.data).getTime()) !== dia) return;
+    const p = parcelaDoRegistro(h, kg, exPorId);
+    if (!p || !(p.kcal > 0 || p.min > 0)) return;
+    const iv = intervaloDoRegistro(h);
+    p.ini = iv.ini; p.fim = Math.max(iv.fim, iv.ini + 60000);
+    parcelas.push(p);
+  });
+  parcelas.sort((a, b) => (b.prio - a.prio) || ((b.kcal / Math.max(1, b.min)) - (a.kcal / Math.max(1, a.min))));
+  const contadas = [];
+  let k = 0, min = 0, passos = 0;
+  parcelas.forEach((p) => {
+    const fr = 1 - coberturaDaJanela(p.ini, p.fim, contadas) / (p.fim - p.ini);
+    if (fr <= 0.001) return;
+    k += p.kcal * fr; min += p.min * fr; passos += p.passos * fr;
+    contadas.push([p.ini, p.fim]);
+  });
+  return { kcal: Math.round(k), min: Math.round(min), passos: Math.round(passos) };
+}
+// Quanto de [ini, fim] já está coberto pelas janelas contadas (sem contar a
+// mesma parte duas vezes quando elas se cruzam entre si)
+function coberturaDaJanela(ini, fim, janelas) {
+  const l = (janelas || []).map((j) => [Math.max(ini, j[0]), Math.min(fim, j[1])]).filter((j) => j[1] > j[0]).sort((a, b) => a[0] - b[0]);
+  let tot = 0, a = null, b = null;
+  l.forEach((j) => { if (a === null || j[0] > b) { if (a !== null) tot += b - a; a = j[0]; b = j[1]; } else b = Math.max(b, j[1]); });
+  if (a !== null) tot += b - a;
+  return tot;
+}
+// O gasto ativo de UM registro, com a prioridade da fonte (3 = atividade do
+// relógio, 2 = janela do relógio no treino, 1 = conta do app)
+function parcelaDoRegistro(h, kg, exPorId) {
+  let k = 0, min = 0, passos = 0;
+  {
     // a atividade que veio do relógio: vale o gasto ativo que ele mediu
     // (já sem o repouso), que é mais preciso que a conta pela velocidade
-    if (h.relogio && h.relogio.kcal > 0) { k += h.relogio.kcal; min += Math.min(300, numB(h.duracaoMin)); passos += numB(h.relogio.passos) || Math.min(300, numB(h.duracaoMin)) * 110; return; }
+    if (h.relogio && h.relogio.kcal > 0) return { kcal: h.relogio.kcal, min: Math.min(300, numB(h.duracaoMin)), passos: numB(h.relogio.passos) || Math.min(300, numB(h.duracaoMin)) * 110, prio: 3 };
     // O treino feito com o relógio no pulso: vale o que o relógio mediu naquela
     // janela (vitaisRelogio, depois de sincronizar), e não a conta do app. A
     // conta de 5 MET na musculação passa do medido, e era ela que entrava por
@@ -5315,7 +5354,7 @@ function kcalTreinosDoDia(historico, dia, kg, exPorId) {
     // (auditoria, 2026-12-06r). Como o medido do dia tem exatamente esse
     // número dentro, tirar e pôr de volta fecha sem sobra.
     const vr = h.vitaisRelogio;
-    if (vr && numB(vr.kcal) > 0) { k += numB(vr.kcal); min += Math.min(300, numB(h.duracaoMin)); passos += numB(vr.passos); return; }
+    if (vr && numB(vr.kcal) > 0) return { kcal: numB(vr.kcal), min: Math.min(300, numB(h.duracaoMin)), passos: numB(vr.passos), prio: 2 };
     let minCardio = 0;
     (h.itens || []).forEach((it) => {
       const e = exPorId ? exPorId(it.exercicioId) : null;
@@ -5340,8 +5379,8 @@ function kcalTreinosDoDia(historico, dia, kg, exPorId) {
     const met = forca > 0 && nForca > 0 ? metMusculacao(nForca / (forca / 60)) : 3.5;
     k += ((met - 1) * 3.5 * kg / 200) * forca;
     min += dur;
-  });
-  return { kcal: Math.round(k), min: Math.round(min), passos: Math.round(passos) };
+  }
+  return { kcal: k, min: min, passos: passos, prio: 1 };
 }
 // AS ATIVIDADES DO RELÓGIO DO DIA, sem a mesma gravada por dois apps
 function atividadesDoRelogio(saude, dia) {

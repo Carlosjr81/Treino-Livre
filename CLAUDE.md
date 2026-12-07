@@ -8433,6 +8433,29 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### Nada conta duas vezes no gasto (`parcelaDoRegistro`, `coberturaDaJanela`, 2026-12-06v)
+
+Pedido do dono: "cuidado para não duplicar o gasto calórico durante o treino,
+pegando os gastos do treino e do relógio ao mesmo tempo; na esteira conectada e
+no relógio; use essa premissa para todos os exercícios".
+
+- **`kcalTreinosDoDia` conta cada minuto uma vez**: cada registro vira uma
+  parcela (`parcelaDoRegistro`) com a janela de `intervaloDoRegistro` e uma
+  prioridade: 3 a atividade do relógio (`relogio.kcal`), 2 a janela do relógio
+  no treino (`vitaisRelogio.kcal`), 1 a conta do app. Na ordem da prioridade (e,
+  no empate, mais kcal por minuto primeiro), a parte da janela já coberta
+  (`coberturaDaJanela`) sai na proporção, nas kcal, nos minutos e nos passos.
+- **O painel da esteira (`s.kcal`) nunca entra no gasto**: `medirCardio` usa a
+  equação do ACSM (acima do repouso). O `s.kcal` é só exibido (resumo, cartão).
+- **O agregado do relógio não leva o que o app estimou**: o app só grava
+  `ExerciseSessionRecord` na Conexão Saúde, sem calorias (`LeitorSaude.kt`).
+  E o `gastoDoDia` tira o treino do medido antes de pôr por cima (`noMedido`).
+- **Regra**: fonte nova de gasto de treino entra como parcela com janela e
+  prioridade, nunca somada solta.
+- Coberto em `teste-balance.js` (duplicado, esteira + relógio, vitais, metade
+  da janela, horas diferentes) e no `teste-invariantes.js` ("duplicar um
+  registro nunca soma o gasto de novo").
+
 ### Quem não tem relógio (`kcalPorPasso`, `metMusculacao`, `mediaPassos`, 2026-12-06u)
 
 Pedido do dono: "para quem não tem relógio, ache a melhor solução que chegue perto dos valores mais precisos; a grande maioria talvez não tenha". A conta estimada (`estimada` no `gastoDoDia`) usa agora:

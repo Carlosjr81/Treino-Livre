@@ -25,7 +25,7 @@ const ehCardio = (s) => !!s.mod;
 const medirCardio = (s, kg) => ({ min: s.segundos / 60, kcal: (8 * 3.5 * kg / 200) * (s.segundos / 60) });
 const b64UrlParaPadrao = (s) => s.replace(/-/g, "+").replace(/_/g, "/");
 const semAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-eval(pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
+eval(pedaco("function intervaloDoRegistro(", "\n// A distância (km)") + "\n" + pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>") +
   pedaco("// ---------------- JARVIS BODY BALANCE: AS CONTAS", "// ---------------- FIM DO BODY BALANCE") +
   "const ROTA_PRECISAO_MAX = 35; const NO_APP_ANDROID = false, GPS_APP = 0, PACOTE_ANDROID = 'br.com.treinolivre.app', LINK_APK = 'x';\n" + pedaco("const GPS_TOPICO", "function TelaPercurso(") +
   "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, kcalPorPasso, metMusculacao, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
@@ -174,6 +174,29 @@ teste("a mesma caminhada gravada por dois apps conta uma vez", 410, B.ativasDoDi
 // a caminhada que veio do relógio: vale o gasto ativo que ele mediu, uma vez só (2026-12-06j)
 const histRel = hist.concat([{ id: "hc-1", relogio: { kcal: 312 }, data: new Date().toISOString(), duracaoMin: 60, itens: [{ exercicioId: "x", series: [{ mod: "rua-caminhada", segundos: "3600", km: "5.2" }] }] }]);
 teste("a atividade do relógio entra no gasto do dia pelo que ele mediu", [336 + 312, 120], [B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).kcal, B.kcalTreinosDoDia(histRel, diaLocal(Date.now()), 80, () => ({ cardio: "rua-caminhada" })).min]);
+// NADA CONTA DUAS VEZES (2026-12-06v): o mesmo minuto entra uma vez só
+(() => {
+  const meio = new Date(); meio.setHours(12, 0, 0, 0);
+  const fim = meio.getTime(), ex = () => ({ cardio: "caminhada" });
+  const esteira = { id: "s1", data: new Date(fim).toISOString(), duracaoMin: 40, itens: [{ exercicioId: "esteira-caminhada", series: [{ mod: "caminhada", segundos: "2400", vel: "6", kcal: "300" }] }] };
+  const so = B.kcalTreinosDoDia([esteira], diaLocal(fim), 80, ex).kcal;
+  const semPainel = Object.assign({}, esteira, { itens: [{ exercicioId: "esteira-caminhada", series: [{ mod: "caminhada", segundos: "2400", vel: "6" }] }] });
+  teste("as kcal do painel da esteira não somam por cima da conta", so, B.kcalTreinosDoDia([semPainel], diaLocal(fim), 80, ex).kcal);
+  teste("o mesmo treino duas vezes conta uma vez", so, B.kcalTreinosDoDia([esteira, Object.assign({}, esteira, { id: "s2" })], diaLocal(fim), 80, ex).kcal);
+  // a mesma caminhada na esteira, anotada pelo app e trazida pelo relógio
+  const rel = { id: "hc-1", relogio: { kcal: 180 }, data: new Date(fim - 40 * 60000).toISOString(), duracaoMin: 40, itens: [{ exercicioId: "esteira-caminhada", series: [{ mod: "caminhada", segundos: "2400" }] }] };
+  teste("esteira do app + a mesma do relógio: vale só o relógio", 180, B.kcalTreinosDoDia([esteira, rel], diaLocal(fim), 80, ex).kcal);
+  // o treino com a janela do relógio e um ▶ esquecido por cima
+  const comVitais = Object.assign({}, esteira, { id: "s3", vitaisRelogio: { kcal: 210 } });
+  teste("janela do relógio no treino vence a conta do app na mesma hora", 210, B.kcalTreinosDoDia([esteira, comVitais], diaLocal(fim), 80, ex).kcal);
+  // metade da janela coberta: a outra metade ainda conta
+  const metade = Object.assign({}, esteira, { id: "s4", data: new Date(fim + 20 * 60000).toISOString() });
+  const m2 = B.kcalTreinosDoDia([esteira, metade], diaLocal(fim), 80, ex).kcal;
+  teste("cruzou metade da janela: soma só a metade nova", true, Math.abs(m2 - so * 1.5) <= 1);
+  // em horas diferentes, os dois contam inteiros
+  const tarde = Object.assign({}, esteira, { id: "s5", data: new Date(fim + 5 * 3600000).toISOString() });
+  teste("treinos em horas diferentes somam os dois", so * 2, B.kcalTreinosDoDia([esteira, tarde], diaLocal(fim), 80, ex).kcal);
+})();
 const g4 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 732, min: 120 }, kg: 86 });
 teste("sem as calorias ativas do relógio, o treino do relógio soma na atividade", true, g4.atividade >= 732);
 

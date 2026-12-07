@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-12-06v — O mesmo treino nunca conta duas vezes no gasto
+
+**Em uma frase:** quando a mesma atividade chega por dois caminhos (o app e o
+relógio, a esteira conectada e o relógio, um treino anotado duas vezes), o
+gasto calórico conta aquele tempo uma vez só.
+
+**O que mudou**
+- **Cada minuto do treino entra uma vez.** Se dois registros cobrem a mesma
+  hora, o app soma só uma vez aquele pedaço de tempo.
+- **Quem mede vence quem estima.** Na mesma hora, vale primeiro o que o
+  relógio mediu, depois a conta do app. Na esteira conectada com o relógio no
+  pulso, conta o relógio; sem relógio, conta a conta do app.
+- **O número do painel da esteira continua aparecendo no resumo**, mas não é
+  somado por cima: o painel conta também o repouso e costuma exagerar.
+- Vale para caminhada, corrida, bicicleta, elíptico, remo, musculação e o que
+  vier do relógio.
+
+**Por que importa para quem treina**
+Gasto contado em dobro abre uma meta de comida maior do que a real, e aí o
+déficit da tela não aparece na balança.
+
+**Como usar**
+Nada a fazer: é automático. Treine com o relógio e a esteira conectada se
+quiser; o app não soma os dois.
+
+**Ideias de vídeo**
+- "Esteira conectada e relógio no pulso: o app soma duas vezes? Não."
+
+**Não prometer**
+- Que o número é exato: todo gasto calórico é estimativa.
+- Resultado na balança.
+
+---
+
 ## 2026-12-06u — O gasto calórico mais perto do real, mesmo sem relógio
 
 **Em uma frase:** quem não tem relógio passou a ter a conta do gasto do dia

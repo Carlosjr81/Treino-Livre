@@ -39,6 +39,7 @@ eval([
   pedaco("// ---------------- JARVIS BODY BALANCE: OS DADOS", "</script>"),
   pedaco("// ---------------- JARVIS BODY BALANCE: AS CONTAS", "// ---------------- FIM DO BODY BALANCE"),
   pedaco("const EXERCICIOS = [", "\nconst FRASES_MAROMBA"),
+  pedaco("function intervaloDoRegistro(", "\n// A distância (km)"),
 ].join("\n") + "\nglobalThis.A = { EXERCICIOS, PERFIS_CARDIO, medirCardio, kcalTreinosDoDia, gastoDoDia, metaDoDia, contasDoBalance, ativasDoDia, TETO_TREINO_NO_DIA };");
 const A = globalThis.A;
 const porId = {}; A.EXERCICIOS.forEach((e) => { porId[e.id] = e; });
@@ -173,6 +174,13 @@ const regs = [
 ].concat(mods.map((m) => ["aeróbico " + m + " sem painel", { duracaoMin: 30, itens: [{ exercicioId: "esteira-caminhada", series: [{ segundos: "1800", mod: m }] }] }]));
 invariante("nenhum jeito de treinar soma zero no gasto do dia", regs, (r) =>
   A.kcalTreinosDoDia([Object.assign({ id: "x", data: new Date().toISOString() }, r[1])], umDia, 100, exPorId).kcal > 0);
+// a mesma coleta duas vezes (esteira conectada + relógio, treino repetido)
+// nunca soma: duplicar qualquer registro não muda o gasto (2026-12-06v)
+invariante("duplicar um registro nunca soma o gasto de novo", regs, (r) => {
+  const um = Object.assign({ id: "x", data: new Date().toISOString() }, r[1]);
+  const k1 = A.kcalTreinosDoDia([um], umDia, 100, exPorId).kcal;
+  return A.kcalTreinosDoDia([um, Object.assign({}, um, { id: "y" })], umDia, 100, exPorId).kcal === k1;
+});
 // aquecimento fica de fora, sempre
 teste("o aquecimento não entra no gasto", true, A.kcalTreinosDoDia([{ id: "a", data: new Date().toISOString(), duracaoMin: 0,
   itens: [{ exercicioId: "esteira-caminhada", series: [{ segundos: "600", mod: "caminhada", vel: "6", aquec: true }] }] }], umDia, 100, exPorId).kcal === 0);

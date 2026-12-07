@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-07b — O nome do número de calorias ficou mais claro
+
+**Em uma frase:** no cartão de cada treino do Histórico, o número de calorias
+agora se chama "kcal do treino", com a parte do aeróbico entre parênteses.
+
+**O que mudou:** antes dizia "kcal · 154 do aeróbico", e dava a entender que o
+total era só do aeróbico. Agora: "kcal do treino (154 do aeróbico)".
+
+**Por que importa para quem treina:** fica claro que o número é do treino todo.
+
+**Como usar:** Histórico › Treinos.
+
+**Ideias de vídeo:** junto com o da 2026-12-07a.
+
+**Não prometer:** é estimativa.
+
 ## 2026-12-07a — O cartão do treino mostra o gasto do treino inteiro
 
 **Em uma frase:** o número de calorias no cartão de cada treino do Histórico

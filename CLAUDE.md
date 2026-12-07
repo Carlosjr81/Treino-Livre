@@ -8473,7 +8473,7 @@ Relato do dono, com print: 170 min de pernas e costas com 3 km no fim, e o
 cartão do Histórico dizia "154 kcal". Era só o aeróbico (`resumoCardio`, que
 ainda preferia as kcal do painel). Hoje o número é `kcalTreinosDoDia([h], …)`,
 a mesma conta do Balance (acima do repouso, sem contar nada duas vezes), com
-"~" e "kcal · N do aeróbico" quando há aeróbico. Coberto em `teste-balance.js`.
+"~" e o rótulo "kcal do treino (N do aeróbico)" (2026-12-07b: "kcal · N do aeróbico" parecia ser tudo do aeróbico). Coberto em `teste-balance.js`.
 
 ### Quem não tem relógio (`kcalPorPasso`, `metMusculacao`, `mediaPassos`, 2026-12-06u)
 

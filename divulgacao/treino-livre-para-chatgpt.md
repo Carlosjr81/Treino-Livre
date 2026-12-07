@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-07e**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-07f**.
 
 ---
 
@@ -437,6 +437,10 @@ O principal diferencial. A pessoa **fala** e ele anota, sem tocar no celular, co
   outro dia**, mais rápido ou mais devagar). No mapa: **▶ Reviver o percurso**, o **ritmo ao longo do caminho**
   e as **parciais de cada km com a subida**. A caminhada que veio do relógio pode trazer o traçado da Conexão
   Saúde (app Android, quando o app do relógio guardou o caminho lá).
+- **🏁 Card do percurso para postar** (2026-12-07f): no tamanho do story, em três modelos (🗺 Mapa da rua
+  escurecido, ✨ Neon e 🖼 com a foto da pessoa), com o caminho colorido pelo ritmo, distância, tempo, ritmo,
+  subida, calorias, as parciais em barras e os troféus. Ao ar livre, o percurso gravado pelo app (com o mapa)
+  vale mais que o do relógio, para os números baterem com o desenho.
 
 ### 3.8 Painel do corredor (números de corredor de verdade)
 Cada número vem com explicação do que significa:

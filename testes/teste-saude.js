@@ -227,6 +227,11 @@ console.log("\n--- como o corpo acordou (a nota do dia) ---");
   teste("relogio: o app gravou bem, fica o do app", [[], []], ids(R([bom])));
   teste("relogio: o app salvou depois do relogio, completo: sai o do relogio", [[], ["hc-" + T]], ids(R([bom, r])));
   teste("relogio: o app salvou depois, pela metade: sai o pedaco do app", [[], ["a1"]], ids(R([r, p1])));
+  // ao ar livre, o app com o mapa vale mais (2026-12-07f): metade ou mais, fica
+  const meio = { id: "m", data: new Date(T + 60000).toISOString(), duracaoMin: 35, itens: [{ exercicioId: "caminhada-rua", series: [{ segundos: "2100", mod: "rua-caminhada", km: "2.8" }] }], rota: { km: 2.8, ms: 2100000 } };
+  teste("relogio: o app com o mapa cobrindo metade fica", [[], []], ids(R([meio])));
+  teste("relogio: sem o mapa (traço perdido), metade não basta", [["hc-" + T], ["m"]], ids(R([Object.assign({}, meio, { rota: { km: 2.8, ms: 2100000, semTraco: true } })])));
+  teste("relogio: menos da metade com mapa, entra o do relogio", [["hc-" + T], ["a1", "a2"]], ids(R([Object.assign({}, p1), Object.assign({}, p2)])));
   const gym = { id: "g", data: new Date(T + 70 * 60000).toISOString(), duracaoMin: 80, itens: [{ exercicioId: "supino", series: [{ peso: "60", reps: "10" }] }] };
   teste("relogio: nunca mexe no treino da academia", [[], []], ids(R([gym])));
   teste("relogio: nao gravou, entra sozinho", [["hc-" + T], []], ids(R([outro])));

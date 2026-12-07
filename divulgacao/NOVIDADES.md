@@ -16,6 +16,41 @@
 
 ---
 
+## 2026-12-07f — O mapa do Treino Livre vale mais, e o card do percurso para postar
+
+**Em uma frase:** a caminhada e a corrida gravadas pelo GPS do Treino Livre
+ficam com o mapa e os números dela, e cada percurso vira um card bonito para o
+story, com o mapa e os dados do trajeto.
+
+**O que mudou:**
+- Quando o app gravou o percurso com o mapa e o relógio também gravou a mesma
+  atividade, fica a do app (desde que cubra pelo menos metade do que o relógio
+  mediu): os números batem com o desenho.
+- Os percursos que já estavam no histórico também: o que o relógio tinha
+  trocado volta a ser o do app, com o mapa (o do relógio vai para a lixeira).
+- "🏁 Card do percurso para postar": no cartão do percurso e no mapa. Três
+  modelos: 🗺 Mapa (o mapa da rua escurecido, com o caminho colorido pelo
+  ritmo), ✨ Neon (o caminho brilhando no fundo da marca) e 🖼 Foto (a sua foto
+  com o caminho por cima). Embaixo: distância, tempo, ritmo, subida, calorias,
+  as parciais em barras e os troféus.
+
+**Por que importa para quem treina:** o mapa e os números do mesmo percurso
+contam a mesma história, e o card é o jeito de mostrar a caminhada ou a
+corrida do dia.
+
+**Como usar:** Histórico › o cartão da caminhada › "🏁 Card do percurso para
+postar" › escolha o modelo › Compartilhar no story.
+
+**Ideias de vídeo:**
+- Os três modelos do card lado a lado.
+- Do fim da caminhada ao story em três toques.
+
+**Não prometer:** que o mapa aparece sem internet (o modelo Neon funciona sem
+ela). Lembrar que o mapa mostra por onde a pessoa passou: não incentive postar
+percurso que começa ou termina em casa.
+
+---
+
 ## 2026-12-07e — O percurso desenhado no histórico, como nos apps de corrida
 
 **Em uma frase:** a caminhada, a corrida e a pedalada na rua mostram o caminho

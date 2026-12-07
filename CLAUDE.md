@@ -3679,8 +3679,28 @@ dados interessantes como o Strava e a Nike". Bloco puro `O PERCURSO EM DESTAQUE`
   pedaços que o app gravou, o traçado deles vira o do registro do relógio
   (`traco: "celular"`, "traçado do celular (parte)"); os registros trocados
   antes desta versão saem da lixeira (`trocadoRelogio`) pelo mesmo caminho.
-- No navegador: o cartão com o desenho, os troféus (recorde, mesmo percurso) e o
-  modal sem rede com o ritmo e as parciais. **Não validado num celular**, e o
+- **Ao ar livre, o app com o mapa vale mais** (2026-12-07f, pedido do dono:
+  "priorize os dados do app para os dados baterem com o mapa"): no
+  `resolverComRelogio`, o percurso do app com traçado (`appComMapa`: todos os
+  pedaços com mapa, somando pelo menos `APP_COM_MAPA_MIN` = metade da distância e
+  do tempo do relógio) fica, e o do relógio não entra. **Os de antes**: o efeito
+  do traçado velho devolve ao histórico os pedaços que o relógio tinha trocado
+  (da lixeira, `trocadoRelogio`) quando eles cobrem metade, e manda o do relógio
+  para a lixeira (de onde ele não volta: o resolver pula o hc- da lixeira).
+  Abaixo de metade, fica o do relógio com o desenho do pedaço do celular.
+- **O card do percurso** (`CardPercurso`, `desenharCardPercurso`,
+  `infoCardPercurso`, `MODELOS_CARD_ROTA`; contas puras `mercatorPx`,
+  `enquadrarMapa`, `pedacosDoMapa` no bloco do destaque): 1080×1920, modelos
+  Mapa (pedaços do OpenStreetMap com `crossOrigin`, escurecidos por
+  `ctx.filter`, o caminho em Mercator no zoom inteiro; o crédito "©
+  OpenStreetMap" na imagem; se o mapa não carrega ou suja o canvas, vai sem
+  ele), Neon (sem rede, zoom contínuo) e Foto (o caminho branco por cima). A
+  tela lembra de não postar percurso que começa ou termina em casa. Abre pelo
+  cartão e pelo mapa. **O `ModalRota` e o card abrem por `ReactDOM.createPortal`**:
+  dentro do cartão (que anima com transform) o `position: fixed` ficava preso.
+- No navegador: o cartão com o desenho, os troféus (recorde, mesmo percurso), o
+  modal sem rede com o ritmo e as parciais, e o card Neon. O modelo Mapa não foi
+  visto com os pedaços de verdade (a sessão não alcança o OpenStreetMap). **Não validado num celular**, e o
   traçado do Health Connect não foi visto chegar (depende do app do relógio).
 
 ## O corredor (`TelaCorredor`, `AnaliseCorrida`, aba `corredor`)

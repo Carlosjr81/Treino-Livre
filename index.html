@@ -3155,7 +3155,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-07e";
+const VERSAO_APP = "2026-12-07f";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4932,7 +4932,7 @@ function sessaoDoRegistro(reg, guardada, treinos, agora, uid) {
 // run_number do Actions no main). Suba os dois números do link a cada
 // publicação que mexe em android/. O app abaixo dele é mandado atualizar (o
 // site se atualiza sozinho; o app do celular não).
-const LINK_APK = "https://github.com/carlosjr81/Treino-Livre/releases/download/android-213/treino-livre-213.apk";
+const LINK_APK = "https://github.com/carlosjr81/Treino-Livre/releases/download/android-214/treino-livre-214.apk";
 const APK_ATUAL = Number((LINK_APK.match(/android-(\d+)/) || [])[1]) || 0;
 // o app do relógio (Galaxy Watch, Wear OS): instalado no relógio, controla o
 // treino do celular pelo Jarvis da tela travada (BolsoService)
@@ -8653,7 +8653,7 @@ function resolverComRelogio(historico, atividades, exPorId, agora, fora) {
     if (med.some((m) => !m.soCardio)) return;
     const relKm = a.x && a.x.m ? a.x.m / 1000 : 0, relMin = dur / 60000;
     const appKm = med.reduce((t, m) => t + m.km, 0), appMin = med.reduce((t, m) => t + m.min, 0);
-    const appBom = sobre.length > 0 && (relKm <= 0.3 || appKm >= relKm * 0.85) && appMin >= relMin * 0.85;
+    const appBom = sobre.length > 0 && ((relKm <= 0.3 || appKm >= relKm * 0.85) && appMin >= relMin * 0.85 || appComMapa(sobre, med, relKm, relMin));
     if (appBom) { if (meu) remover[meu.id] = { reg: meu, motivo: "app" }; return; }
     if (!meu) {
       const base = sobre.length && sobre[0].itens && sobre[0].itens[0] ? sobre[0].itens[0].exercicioId : null;
@@ -8664,6 +8664,17 @@ function resolverComRelogio(historico, atividades, exPorId, agora, fora) {
     sobre.forEach((h) => { remover[h.id] = { reg: h, motivo: "relogio" }; });
   });
   return { adicionar: adicionar, remover: Object.keys(remover).map((k) => remover[k]) };
+}
+// Ao ar livre, o app com o mapa vale mais (2026-12-07f, pedido do dono: "considere
+// o mapa do app Treino Livre; priorize os dados do app nas atividades ao ar
+// livre para os dados baterem com o mapa"). O percurso gravado pelo GPS do app
+// que cobre pelo menos metade do que o relógio mediu fica: os números batem com
+// o desenho. Abaixo disso, o relógio entra (e o pedaço do app vira o desenho dele).
+const APP_COM_MAPA_MIN = 0.5;
+function appComMapa(sobre, med, relKm, relMin) {
+  if (!sobre.length || !sobre.every((h) => h.rota && !h.rota.semTraco && !h.rota.relogio && !h.rota.editado)) return false;
+  const km = med.reduce((t, m) => t + m.km, 0), min = med.reduce((t, m) => t + m.min, 0);
+  return (relKm > 0.3 ? km >= relKm * APP_COM_MAPA_MIN : true) && min >= relMin * APP_COM_MAPA_MIN;
 }
 // O registro do Treino Livre feito com o que o relógio mediu
 function registroDoRelogio(a, exPorId, base) {
@@ -24872,6 +24883,43 @@ function destaquesDoPercurso(h, historico, exPorId) {
   }
   return out.sort((a, b) => a.ord - b.ord).slice(0, 5);
 }
+// Mercator, a projeção dos pedaços do mapa (o caminho tem de cair na rua certa)
+function mercatorPx(lat, lng, z) {
+  const s = 256 * Math.pow(2, z), sn = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+  return [((lng + 180) / 360) * s, (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * s];
+}
+// Onde o caminho cabe na caixa: o zoom do mapa e o deslocamento (puro)
+function enquadrarMapa(pts, caixa, continuo) {
+  const l = (pts || []).filter((p) => p && isFinite(p.lat) && isFinite(p.lng));
+  if (l.length < 2) return null;
+  let z = 18, b = null;
+  for (; z >= 3; z--) {
+    const xy = l.map((p) => mercatorPx(p.lat, p.lng, z));
+    const xs = xy.map((q) => q[0]), ys = xy.map((q) => q[1]);
+    b = { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) };
+    if (b.x1 - b.x0 <= caixa.w * 0.86 && b.y1 - b.y0 <= caixa.h * 0.86) break;
+  }
+  // sem os pedaços do mapa, o zoom não precisa ser inteiro: o caminho enche a caixa
+  if (continuo) {
+    const f = Math.min((caixa.w * 0.86) / Math.max(1e-6, b.x1 - b.x0), (caixa.h * 0.86) / Math.max(1e-6, b.y1 - b.y0));
+    z += Math.log2(f);
+    const xy = l.map((p) => mercatorPx(p.lat, p.lng, z)), xs = xy.map((q) => q[0]), ys = xy.map((q) => q[1]);
+    b = { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) };
+  }
+  const ox = caixa.x + caixa.w / 2 - (b.x0 + b.x1) / 2, oy = caixa.y + caixa.h / 2 - (b.y0 + b.y1) / 2;
+  return { z: z, ox: ox, oy: oy, P: (lat, lng) => { const q = mercatorPx(lat, lng, z); return [q[0] + ox, q[1] + oy]; } };
+}
+// Os pedaços do mapa que cobrem a tela inteira (5 a 6 colunas por 8 a 9 linhas)
+function pedacosDoMapa(enq, W, H) {
+  const out = [];
+  const tx0 = Math.floor(-enq.ox / 256), tx1 = Math.floor((W - enq.ox) / 256), ty0 = Math.floor(-enq.oy / 256), ty1 = Math.floor((H - enq.oy) / 256);
+  const n = Math.pow(2, enq.z);
+  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
+    if (ty < 0 || ty >= n) continue;
+    out.push({ url: "https://tile.openstreetmap.org/" + enq.z + "/" + (((tx % n) + n) % n) + "/" + ty + ".png", x: tx * 256 + enq.ox, y: ty * 256 + enq.oy });
+  }
+  return out.slice(0, 63);
+}
 // ---------------- FIM DO PERCURSO EM DESTAQUE ----------------
 
 // ---- O histórico do corredor ----
@@ -34264,7 +34312,7 @@ function ParciaisRota({ pts, pedala }) {
   );
 }
 
-function ModalRota({ h, onFechar, historico, exPorId }) {
+function ModalRota({ h, onFechar, historico, exPorId, onCard }) {
   const divRef = useRef(null);
   const [erro, setErro] = useState("");
   // Guardados para desenhar embaixo do mapa o que o mapa sozinho não diz:
@@ -34325,9 +34373,9 @@ function ModalRota({ h, onFechar, historico, exPorId }) {
   const ro = h.rota || {};
   const ms = ro.splits || [];
   const melhor = ms.length ? Math.min.apply(null, ms) : 0;
-  return (
+  return ReactDOM.createPortal(
     <div role="dialog" aria-modal="true" aria-label={"Percurso: " + h.nome} onClick={onFechar}
-      style={{ position: "fixed", inset: 0, background: "rgba(6,3,10,0.75)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", zIndex: 70, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+      style={{ position: "fixed", inset: 0, background: "rgba(6,3,10,0.75)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", zIndex: 70, display: "flex", alignItems: "flex-end", justifyContent: "center", fontFamily: FONTE_TEXTO, color: "var(--texto)" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: "var(--card)", width: "100%", maxWidth: 560, maxHeight: "92vh", overflowY: "auto",
         borderRadius: "18px 18px 0 0", padding: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -34345,6 +34393,7 @@ function ModalRota({ h, onFechar, historico, exPorId }) {
             {reviver && <span style={{ fontSize: 14, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{num1(reviver.m / 1000)} km · {fmtTempoRota(reviver.ms)}</span>}
           </div>
         )}
+        {onCard && <button onClick={onCard} style={{ ...S.btn, width: "100%", marginTop: 10 }}>🏁 Card do percurso para postar</button>}
         {!erro && <LegendaRitmo faixas={faixas} pedala={ro.modo === "bike-rua"} />}
         {historico && exPorId && <DestaquesRota h={h} historico={historico} exPorId={exPorId} />}
         <GraficoRitmo pts={pontos} pedala={ro.modo === "bike-rua"} />
@@ -34376,7 +34425,7 @@ function ModalRota({ h, onFechar, historico, exPorId }) {
           </div>
         )}
       </div>
-    </div>
+    </div>, document.body
   );
 }
 
@@ -38680,6 +38729,255 @@ function desenharFotoNumeros(c, img, info, modelo) {
   c.fillText(marcaAtiva() ? marcaAtiva().nome + " · com Treino Livre @" + INSTAGRAM : "Treino Livre · @" + INSTAGRAM, 540, H - 50);
   c.restore();
 }
+// ---- O card do percurso para postar (2026-12-07f) ----
+// Pedido do dono: "cards especiais para postar sobre essas atividades com mapa
+// e dados do trajeto". Três modelos no tamanho do story (1080x1920):
+// - Mapa: o mapa do OpenStreetMap escurecido, com o caminho colorido pelo ritmo;
+// - Neon: o caminho brilhando no fundo da marca, sem mapa (sai sem internet);
+// - Foto: a foto da pessoa no fundo e o caminho por cima, como um adesivo.
+// Embaixo, os números do trajeto, as parciais e os troféus do percurso.
+const MODELOS_CARD_ROTA = [
+  { id: "mapa", nome: "🗺 Mapa" },
+  { id: "neon", nome: "✨ Neon" },
+  { id: "foto", nome: "🖼 Foto" },
+];
+// Os números do card, de um registro com percurso
+function infoCardPercurso(h, pts, historico, exPorId, kcal) {
+  const ro = (h && h.rota) || {};
+  const pedala = ro.modo === "bike-rua";
+  const ps = pts && pts.length > 3 ? parciaisComSubida(pts) : [];
+  let dest = [];
+  try { dest = destaquesDoPercurso(h, historico, exPorId); } catch (e) { dest = []; }
+  const nomeModo = ro.modo === "corrida-rua" ? "Corrida" : pedala ? "Pedalada" : ro.modo === "trilha" ? "Trilha" : "Caminhada";
+  const itens = [
+    { rot: "Distância", val: num1(ro.km || 0) + " km" },
+    { rot: "Tempo", val: fmtTempoRota(ro.ms || 0) },
+    { rot: pedala ? "Velocidade" : "Ritmo", val: ro.ritmo ? (pedala ? num1(60 / ro.ritmo) + " km/h" : fmtRitmo(ro.ritmo)) : "—" },
+  ];
+  const extra = [];
+  if (ro.ganho > 0) extra.push({ rot: "Subida", val: Math.round(ro.ganho) + " m" });
+  if (kcal > 0) extra.push({ rot: "Calorias", val: "~" + Math.round(kcal) });
+  if (h.bpm && h.bpm.medio > 0) extra.push({ rot: "Coração", val: h.bpm.medio + " bpm" });
+  else if (ro.cadencia > 0 && !pedala) extra.push({ rot: "Cadência", val: ro.cadencia + " ppm" });
+  return {
+    titulo: nomeModo + (ro.regiao ? " · " + String(ro.regiao).split(",")[0] : ""),
+    dia: new Date(h.data).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }),
+    itens: itens, extra: extra.slice(0, 3), parciais: ps.slice(0, 12), destaques: dest.slice(0, 2), pedala: pedala,
+  };
+}
+function carregarPedacosMapa(lista) {
+  return Promise.all(lista.map((t) => new Promise((ok) => {
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => ok({ img: im, x: t.x, y: t.y });
+    im.onerror = () => ok(null);
+    setTimeout(() => ok(null), 8000);
+    im.src = t.url;
+  }))).then((l) => l.filter(Boolean));
+}
+function desenharCaminhoCard(c, pts, P, branco) {
+  const l = (pts || []).filter((p) => p && isFinite(p.lat) && isFinite(p.lng));
+  if (l.length < 2) return;
+  const linhas = [];
+  l.forEach((p, i) => { if (i === 0 || l[i - 1].seg !== p.seg) linhas.push([]); linhas[linhas.length - 1].push(P(p.lat, p.lng)); });
+  const tracar = () => { c.beginPath(); linhas.forEach((ln) => ln.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])))); };
+  c.save(); c.lineJoin = "round"; c.lineCap = "round";
+  tracar(); c.strokeStyle = "rgba(0,0,0,.8)"; c.lineWidth = 26; c.stroke();
+  if (branco) {
+    c.shadowColor = "rgba(255,255,255,.8)"; c.shadowBlur = 22; tracar(); c.strokeStyle = "#FFFFFF"; c.lineWidth = 13; c.stroke();
+  } else {
+    const r = trechosPorRitmo(l);
+    c.shadowColor = "rgba(255,62,138,.55)"; c.shadowBlur = 18;
+    if (!r.trechos.length) { tracar(); c.strokeStyle = videoGradiente(c, 0, 1080); c.lineWidth = 13; c.stroke(); }
+    r.trechos.forEach((t) => {
+      const a = P(t.de[0], t.de[1]), b = P(t.ate[0], t.ate[1]);
+      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]);
+      c.strokeStyle = t.faixa === null ? "#4CD137" : CORES_RITMO[t.faixa]; c.lineWidth = 13; c.stroke();
+    });
+  }
+  c.shadowBlur = 0;
+  const a = P(l[0].lat, l[0].lng), b = P(l[l.length - 1].lat, l[l.length - 1].lng);
+  c.fillStyle = "#000"; c.beginPath(); c.arc(a[0], a[1], 22, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#4CD137"; c.beginPath(); c.arc(a[0], a[1], 15, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#000"; c.fillRect(b[0] - 22, b[1] - 22, 44, 44);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? "#111" : "#fff"; c.fillRect(b[0] - 18 + i * 9, b[1] - 18 + j * 9, 9, 9); }
+  c.restore();
+}
+function desenharCardPercurso(c, info, pts, modelo, mapa, foto) {
+  const W = 1080, H = 1920;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  const caixa = { x: 60, y: 400, w: 960, h: 860 };
+  let P = null;
+  if (modelo === "mapa" && mapa && mapa.enq) {
+    c.fillStyle = "#0d121b"; c.fillRect(0, 0, W, H);
+    c.save();
+    try { c.filter = "invert(1) hue-rotate(180deg) brightness(.75) contrast(1.15) saturate(.6)"; } catch (e) {}
+    mapa.pedacos.forEach((t) => c.drawImage(t.img, t.x, t.y, 256, 256));
+    c.restore();
+    P = mapa.enq.P;
+  } else if (modelo === "foto" && foto && foto.naturalWidth) {
+    const e = Math.max(W / foto.naturalWidth, H / foto.naturalHeight);
+    c.drawImage(foto, (W - foto.naturalWidth * e) / 2, (H - foto.naturalHeight * e) / 2, foto.naturalWidth * e, foto.naturalHeight * e);
+  } else {
+    const g = c.createRadialGradient(540, 760, 80, 540, 900, 1200);
+    g.addColorStop(0, "#2a0f3d"); g.addColorStop(1, "#07030d");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.strokeStyle = "rgba(77,235,255,.07)"; c.lineWidth = 2;
+    for (let x = 0; x <= W; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    for (let y = 0; y <= H; y += 60) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  }
+  if (!P && pts && pts.length > 1) {
+    const pr = enquadrarMapa(pts, caixa, true);
+    if (pr) P = pr.P;
+  }
+  // escurece em cima e embaixo para os textos lerem em qualquer fundo
+  let g = c.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, "rgba(0,0,0,.8)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  c.fillStyle = g; c.fillRect(0, 0, W, 420);
+  g = c.createLinearGradient(0, 1180, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.3, "rgba(0,0,0,.82)"); g.addColorStop(1, "rgba(0,0,0,.95)");
+  c.fillStyle = g; c.fillRect(0, 1180, W, H - 1180);
+  if (P) desenharCaminhoCard(c, pts, P, modelo === "foto");
+  else {
+    // sem traçado: a distância grande no meio
+    c.textAlign = "center";
+    rotuloFoto(c, "Ao ar livre", 540, 700, 40);
+    numeroJogo(c, info.itens[0].val, 540, 930, 230, 900);
+  }
+  c.strokeStyle = videoGradiente(c, 0, W); c.lineWidth = 14; c.strokeRect(7, 7, W - 14, H - 14);
+  videoLogo(c, 150, 150, 160);
+  c.textAlign = "right";
+  textoJogo(c, info.titulo, W - 60, 140, 58, "#FFFFFF", 700);
+  c.font = "800 32px " + VIDEO_FONTE; c.fillStyle = "#4DEBFF"; c.fillText(info.dia.toUpperCase(), W - 60, 196);
+  // os três números grandes
+  c.textAlign = "center";
+  const it = info.itens;
+  it.forEach((x, k) => {
+    const cx = 60 + 320 * k + 160;
+    rotuloFoto(c, x.rot, cx, 1340, 30);
+    numeroJogo(c, x.val, cx, 1440, x.val.length > 7 ? 74 : 92, 300);
+  });
+  let y = 1500;
+  if (info.extra.length) {
+    const cw = 960 / info.extra.length;
+    info.extra.forEach((x, k) => {
+      const cx = 60 + cw * k + cw / 2;
+      c.font = "800 26px " + VIDEO_FONTE; c.fillStyle = "rgba(242,240,236,.7)"; c.fillText(x.rot.toUpperCase(), cx, y + 12);
+      c.font = "900 46px " + VIDEO_FONTE; c.fillStyle = "#F2F0EC"; c.fillText(x.val, cx, y + 64);
+    });
+    y += 100;
+  }
+  // as parciais em barras: a mais rápida em verde
+  const ps = info.parciais.filter((p) => !p.parcial);
+  if (ps.length >= 2) {
+    const melhor = Math.min.apply(null, ps.map((p) => p.ritmo)), pior = Math.max.apply(null, ps.map((p) => p.ritmo));
+    const bw = Math.min(70, (880 - 10 * (ps.length - 1)) / ps.length), tot = ps.length * bw + (ps.length - 1) * 10;
+    ps.forEach((p, k) => {
+      const hh = 26 + 70 * (pior > melhor ? (pior - p.ritmo) / (pior - melhor) : 1);
+      const x = 540 - tot / 2 + k * (bw + 10);
+      c.fillStyle = p.ritmo === melhor ? "#4CD137" : "rgba(77,235,255,.75)";
+      c.beginPath(); arredondado(c, x, y + 100 - hh, bw, hh, 6); c.fill();
+      c.font = "700 20px " + VIDEO_FONTE; c.fillStyle = "rgba(242,240,236,.7)"; c.fillText(String(p.km), x + bw / 2, y + 126);
+    });
+    y += 150;
+  }
+  info.destaques.forEach((d) => {
+    c.font = "800 34px " + VIDEO_FONTE; c.fillStyle = d.forte ? "#FFD23F" : "#F2F0EC";
+    let t = d.icone + " " + d.texto;
+    while (c.measureText(t).width > 960 && t.length > 10) t = t.slice(0, -2);
+    c.fillText(t, 540, y + 20); y += 54;
+  });
+  c.font = "800 30px " + VIDEO_FONTE; c.fillStyle = "#F2F0EC"; c.shadowColor = "#000"; c.shadowBlur = 8;
+  c.fillText(marcaAtiva() ? marcaAtiva().nome + " · com Treino Livre @" + INSTAGRAM : "Treino Livre · @" + INSTAGRAM, 540, H - 50);
+  if (modelo === "mapa" && mapa && mapa.enq) { c.font = "600 20px " + VIDEO_FONTE; c.fillStyle = "rgba(242,240,236,.6)"; c.textAlign = "right"; c.fillText("© OpenStreetMap", W - 30, H - 18); }
+  c.restore();
+}
+function CardPercurso({ h, historico, exPorId, kcal, onFechar }) {
+  const cvRef = useRef(null);
+  const [pts, setPts] = useState(null);
+  const [modelo, setModelo] = useState("mapa");
+  const [mapa, setMapa] = useState(null);       // { enq, pedacos } | "falhou"
+  const [foto, setFoto] = useState(null);
+  const [pronto, setPronto] = useState(0);
+  const [msg, setMsg] = useState("");
+  const urlRef = useRef(null);
+  useEffect(() => {
+    let vivo = true;
+    lerRota(h.id).then((p) => { if (vivo) setPts(p || []); }, () => { if (vivo) setPts([]); });
+    const fonte = document.fonts && document.fonts.load ? document.fonts.load("400 60px 'Jogo Resumo'").catch(() => {}) : Promise.resolve();
+    Promise.race([Promise.all([carregarLogoApp(), fonte]), new Promise((ok) => setTimeout(ok, 5000))]).then(() => { if (vivo) setPronto((v) => v + 1); });
+    return () => { vivo = false; if (urlRef.current) try { URL.revokeObjectURL(urlRef.current); } catch (e) {} };
+  }, [h.id]);
+  const info = useMemo(() => infoCardPercurso(h, pts, historico, exPorId, kcal), [h, pts]);
+  // o mapa só é buscado quando o modelo Mapa é escolhido (e uma vez)
+  useEffect(() => {
+    if (modelo !== "mapa" || mapa || !pts || pts.length < 2) return;
+    const enq = enquadrarMapa(pts, { x: 60, y: 400, w: 960, h: 860 });
+    if (!enq) { setMapa("falhou"); return; }
+    carregarPedacosMapa(pedacosDoMapa(enq, 1080, 1920)).then((l) => setMapa(l.length ? { enq: enq, pedacos: l } : "falhou"));
+  }, [modelo, pts]);
+  const mapaUsavel = mapa && mapa !== "falhou" ? mapa : null;
+  useEffect(() => {
+    const cv = cvRef.current;
+    if (!cv || !pts) return;
+    try { desenharCardPercurso(cv.getContext("2d"), info, pts, modelo, mapaUsavel, foto); } catch (e) {}
+  }, [info, pts, modelo, mapa, foto, pronto]);
+  const escolher = (f) => {
+    if (!f) return;
+    if (urlRef.current) try { URL.revokeObjectURL(urlRef.current); } catch (e) {}
+    const u = URL.createObjectURL(f); urlRef.current = u;
+    const im = new Image(); im.onload = () => setFoto(im); im.src = u;
+  };
+  const compartilhar = () => {
+    const cv = cvRef.current;
+    if (!cv) return;
+    try {
+      cv.toBlob((b) => b && compartilharImagem(b, "Meu percurso no Treino Livre! 🗺 @" + INSTAGRAM + " " + LINK_APP, setMsg), "image/png");
+    } catch (e) {
+      // o mapa não deixou gravar a imagem: vai sem o mapa
+      setMapa("falhou"); setMsg("O mapa não pôde entrar na imagem; vai o caminho sem o mapa. Toque de novo.");
+    }
+  };
+  // portal: dentro do cartão (que se anima com transform) o "fixed" ficava preso nele
+  return ReactDOM.createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Card do percurso"
+      style={{ position: "fixed", inset: 0, zIndex: 96, background: "#0B0418", color: "#F2F0EC", overflowY: "auto", fontFamily: FONTE_TEXTO }}>
+      <div style={{ maxWidth: 460, margin: "0 auto", padding: "14px 16px 30px" }}>
+        <div style={{ display: "flex", alignItems: "center", marginBottom: 10 }}>
+          <Contorno estilo={{ ...NUMERO_RESUMO, fontSize: 24, flex: 1 }}>🏁 Card do percurso</Contorno>
+          <button aria-label="Fechar" onClick={onFechar} style={{ background: "none", border: "none", color: "#F2F0EC", fontSize: 24, cursor: "pointer", padding: 8 }}>✕</button>
+        </div>
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <canvas ref={cvRef} width={1080} height={1920} aria-label={"Prévia: " + info.titulo + ", " + info.itens.map((x) => x.rot + " " + x.val).join(", ")}
+            style={{ width: "min(100%, calc(58vh * 0.5625))", aspectRatio: "9 / 16", borderRadius: 14, boxShadow: "0 0 24px rgba(221,42,123,.35)", background: "#170B27" }} />
+        </div>
+        <div style={{ display: "flex", gap: 6, justifyContent: "center", margin: "12px 0" }}>
+          {MODELOS_CARD_ROTA.map((m) => (
+            <button key={m.id} onClick={() => setModelo(m.id)} className="vivo"
+              style={{ padding: "8px 12px", borderRadius: 18, fontWeight: 800, fontSize: 13, cursor: "pointer", color: modelo === m.id ? "#060606" : "#F2F0EC",
+                background: modelo === m.id ? "#FFD23F" : "transparent", border: "1px solid " + (modelo === m.id ? "#FFD23F" : "#ffffff44") }}>{m.nome}</button>
+          ))}
+        </div>
+        {modelo === "mapa" && !mapaUsavel && <div style={{ fontSize: 12, color: "#9a94a3", textAlign: "center", marginBottom: 8 }}>
+          {mapa === "falhou" ? "O mapa não carregou (sem internet?): vai o caminho sem o mapa." : pts && pts.length > 1 ? "Carregando o mapa…" : ""}</div>}
+        {pts && pts.length < 2 && <div style={{ fontSize: 12, color: "#9a94a3", textAlign: "center", marginBottom: 8 }}>O traçado deste percurso não está neste aparelho: o card sai com os números.</div>}
+        {modelo === "foto" && (
+          <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+            {[["🤳 Tirar foto", "environment"], ["🖼 Da galeria", null]].map(([rot, cap]) => (
+              <label key={rot} className="vivo" style={{ ...S.btnGhost, flex: 1, textAlign: "center", color: "#F2F0EC", borderColor: "#ffffff44", cursor: "pointer", boxSizing: "border-box" }}>
+                {rot}<input type="file" accept="image/*" capture={cap || undefined} style={{ display: "none" }} onChange={(e) => { escolher(e.target.files && e.target.files[0]); e.target.value = ""; }} />
+              </label>
+            ))}
+          </div>
+        )}
+        <button onClick={compartilhar} style={{ ...S.btn, width: "100%" }}>📤 Compartilhar no story</button>
+        {msg && <div style={{ fontSize: 12, color: "#F2F0EC", textAlign: "center", marginTop: 8 }}>{msg}</div>}
+        <div style={{ fontSize: 11.5, color: "#9a94a3", textAlign: "center", marginTop: 10, lineHeight: 1.5 }}>
+          O mapa é do OpenStreetMap. Lembre que o caminho mostra onde você passou: pense antes de postar o que começa ou termina na sua casa.
+        </div>
+      </div>
+    </div>, document.body
+  );
+}
+
 function FotoComNumeros({ info, onFechar, avisar }) {
   const cvRef = useRef(null);
   const [img, setImg] = useState(null);
@@ -41769,6 +42067,7 @@ function MiniStat({ valor, nome, cor }) {
 function CardTreino({ h, exPorId, recordes, comparacao, onExcluir, onStory, onEditar, onVirarFicha, onReabrir, onDesafiarTreino, pedirConfirmacao, historico, pesoCorporal, vozCfg, fcPerfil, onSincronizarSaude }) {
   const [aberto, setAberto] = useState(false);
   const [verRota, setVerRota] = useState(false);
+  const [cardRota, setCardRota] = useState(false);
   const st = statsTreino(h);
   const pr = recordes[h.id] || {};
   const nPR = Object.keys(pr).filter((k) => pr[k].peso || pr[k].volume).length;
@@ -41882,9 +42181,13 @@ function CardTreino({ h, exPorId, recordes, comparacao, onExcluir, onStory, onEd
           {h.rota.regiao && <div style={{ color: "var(--cinza)", marginTop: 4 }}>📍 {h.rota.regiao}</div>}
           <DestaquesRota h={h} historico={historico} exPorId={exPorId} />
           {!temTracoNoCartao(h) && h.rota.relogio && <RotaDoRelogio h={h} onBuscar={onSincronizarSaude} />}
+          <button onClick={() => setCardRota(true)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, padding: "10px 12px", fontSize: 13, fontWeight: 800 }}>
+            🏁 Card do percurso para postar
+          </button>
         </div>
       )}
-      {verRota && <ModalRota h={h} historico={historico} exPorId={exPorId} onFechar={() => setVerRota(false)} />}
+      {verRota && <ModalRota h={h} historico={historico} exPorId={exPorId} onCard={() => { setVerRota(false); setCardRota(true); }} onFechar={() => setVerRota(false)} />}
+      {cardRota && <CardPercurso h={h} historico={historico} exPorId={exPorId} kcal={kcalTreino} onFechar={() => setCardRota(false)} />}
       {h.desafio && (
         <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--borda2)" }}>
           <CartaoDesafio d={h.desafio} />
@@ -50611,7 +50914,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   // estão na lixeira com o traçado guardado; o desenho deles volta para o cartão.
   const tracoVelhoRef = useRef({});
   useEffect(() => {
-    if (!carregado || !lixeira.length) return;
+    if (!carregado || !lixeira.length || sessao) return;
     historico.forEach((reg) => {
       if (String(reg.id).indexOf("hc-") !== 0 || !reg.rota || reg.rota.traco || tracoVelhoRef.current[reg.id]) return;
       tracoVelhoRef.current[reg.id] = true;
@@ -50620,6 +50923,20 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         .filter((r) => { const k = intervaloDoRegistro(r); return k.ini < j.fim + 120000 && k.fim > j.ini - 120000; })
         .sort((a, b) => intervaloDoRegistro(a).ini - intervaloDoRegistro(b).ini).map((r) => r.id);
       if (!ids.length) return;
+      // o percurso do app cobre metade ou mais: ele volta para o histórico, com o
+      // mapa e os números dele, e o do relógio vai para a lixeira (2026-12-07f)
+      const pedacos = ids.map((id) => lixeira.find((x) => x.reg.id === id).reg);
+      const med = pedacos.map((x) => medidasDoRegistro(x, exPorId));
+      const rel = reg.relogio || {};
+      const relMin = (j.fim - j.ini) / 60000;
+      if (appComMapa(pedacos, med, rel.km || reg.rota.km || 0, relMin)) {
+        const devolvidos = pedacos.map((x) => { const c = Object.assign({}, x); delete c.trocadoRelogio; return c; });
+        let l = lixeira.filter((x) => ids.indexOf(x.reg.id) < 0);
+        l = lixeiraComApagado(l, Object.assign({}, reg, { trocadoRelogio: true }), Date.now());
+        gravarLixeira(l);
+        setHistorico((prev) => juntarRecuperados(prev.filter((x) => x.id !== reg.id), devolvidos));
+        return;
+      }
       Promise.all(ids.map((id) => lerRota(id).catch(() => []))).then((listas) => {
         const pts = [];
         listas.forEach((l, k) => (l || []).forEach((p) => pts.push(Object.assign({}, p, { seg: (p.seg || 0) + k * 1000 }))));
@@ -50627,7 +50944,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         if (pts.length >= 2) aplicarTraco(reg.id, pts, "celular");
       });
     });
-  }, [carregado, historico, lixeira]);
+  }, [carregado, historico, lixeira, sessao]);
   // ---- O relógio conserta a corrida, sozinho (2026-12-06j, ver resolverComRelogio) ----
   // Sem pergunta: o mais completo fica. Nunca no meio de um exercício (o
   // percurso em andamento ainda não está no histórico e seria duplicado).

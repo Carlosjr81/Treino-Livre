@@ -13,7 +13,7 @@ globalThis.num1 = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",").
 eval(pedaco("const ehAquecimento", "// ---------- ESTATÍSTICAS DE UM TREINO") +
   pedaco("function segundaDaSemana", "\n}\n") + "\n}\n" +
   pedaco("// ---------------- PERCURSO NA RUA (GPS)", "// ---------------- FIM DAS CONTAS DO CORREDOR") +
-  "\nglobalThis.A = { projetarRota, ritmoAoLongo, parciaisComSubida, rotaComTraco, mesmoPercurso, destaquesDoPercurso, pontasDaRota, pontoNoTempo, compactarRota, expandirRota, resumoRota };");
+  "\nglobalThis.A = { enquadrarMapa, pedacosDoMapa, mercatorPx, projetarRota, ritmoAoLongo, parciaisComSubida, rotaComTraco, mesmoPercurso, destaquesDoPercurso, pontasDaRota, pontoNoTempo, compactarRota, expandirRota, resumoRota };");
 
 let ok = 0, mal = 0;
 function confere(c, msg) { if (c) ok++; else { mal++; console.log("  ✗ " + msg); } }
@@ -101,9 +101,20 @@ const he = reg("e", 9, caminhada(5, T + 9 * 864e5, -23.56, 10));
 confere(A.destaquesDoPercurso(he, hist.concat([he]), exPorId).some((x) => /mais longa até hoje/.test(x.texto)), "a mais longa até hoje");
 confere(A.destaquesDoPercurso({ id: "x", data: new Date(T).toISOString(), itens: [] }, hist, exPorId).length === 0, "sem rota, sem destaque");
 
-// 7. a tela e o app Android
+// 7. o card: o caminho cabe na caixa, e os pedaços do mapa cobrem a tela
+const cx = { x: 60, y: 400, w: 960, h: 860 };
+const enq = A.enquadrarMapa(pts, cx), enqC = A.enquadrarMapa(pts, cx, true);
+const dentro = (e) => pts.every((p) => { const q = e.P(p.lat, p.lng); return q[0] >= cx.x && q[0] <= cx.x + cx.w && q[1] >= cx.y && q[1] <= cx.y + cx.h; });
+confere(enq && Number.isInteger(enq.z) && dentro(enq), "o mapa: zoom inteiro e o caminho dentro da caixa");
+confere(dentro(enqC) && enqC.z >= enq.z, "sem mapa, o caminho enche a caixa");
+const ped = A.pedacosDoMapa(enq, 1080, 1920);
+confere(ped.length > 0 && ped.length <= 63 && ped.every((t) => /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(t.url)), "os pedaços do mapa (" + ped.length + ")");
+confere(ped.some((t) => t.x <= 0 && t.y <= 0) && ped.some((t) => t.x + 256 >= 1080 && t.y + 256 >= 1920), "os pedaços cobrem a tela toda");
+
+// 8. a tela e o app Android
 confere(/function MiniRota\(/.test(html) && /<MiniRota h=\{h\}/.test(html), "o desenho no cartão do histórico");
 confere(/Reviver o percurso/.test(html) && /<GraficoRitmo/.test(html) && /<ParciaisRota/.test(html), "o mapa com reviver, ritmo e parciais");
+confere(/function CardPercurso\(/.test(html) && /Card do percurso para postar/.test(html) && /© OpenStreetMap/.test(html), "o card do percurso, com o crédito do mapa");
 confere(/"&rota=" \+ rotaIni/.test(html), "o pedido do traçado vai ao app");
 const kt = require("fs").readFileSync(require("path").join(__dirname, "..", "android/app/src/main/java/br/com/treinolivre/app/LeitorSaude.kt"), "utf8");
 confere(/ExerciseRouteResult\.Data/.test(kt) && /fun compactarRota/.test(kt), "o app lê o traçado da Conexão Saúde");

@@ -16,6 +16,28 @@
 
 ---
 
+## 2026-12-07a — O cartão do treino mostra o gasto do treino inteiro
+
+**Em uma frase:** o número de calorias no cartão de cada treino do Histórico
+agora é o do treino todo (musculação e aeróbico), e não só da parte aeróbica.
+
+**O que mudou**
+- **Antes**, um treino de pernas com 3 km de caminhada no fim mostrava só as
+  calorias da caminhada, como se a musculação não gastasse nada.
+- **Agora** o cartão mostra o gasto do treino inteiro, pela mesma conta do Body
+  Balance (musculação pelo ritmo de séries, aeróbico pela velocidade, a esteira
+  conectada e o relógio quando há), e diz embaixo quanto foi do aeróbico.
+
+**Por que importa para quem treina:** quem olha o histórico vê um número que
+bate com o gasto do dia no Body Balance.
+
+**Como usar:** Histórico › Treinos: o número "kcal" de cada treino.
+
+**Ideias de vídeo:** "Quanto gasta um treino de perna?": abrir o histórico e
+mostrar o número do treino e a parte do aeróbico.
+
+**Não prometer:** é estimativa; o gasto real muda de pessoa para pessoa.
+
 ## 2026-12-06w — Esteira conectada: os números dela mandam no gasto
 
 **Em uma frase:** com a esteira (ou a bicicleta, o elíptico, o remo) conectada

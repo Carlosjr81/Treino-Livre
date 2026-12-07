@@ -1544,5 +1544,17 @@ console.log("--- o que passou da meta (2026-11-29f) ---");
   teste("sem a hora dos itens, não inventa o depois", null, B.painelDoExcesso(tot, meta, semHora, "manter", 2300, 80).depois);
   teste("nada manda comer nem prescreve", false, /\bcoma\b|\bdeve\b|dieta|prescri/i.test(px.ins.concat(pg.ins).map((y) => y.t).join(" ")));
 }
+// 2026-12-07a: o cartão do histórico mostrava só o aeróbico (154 kcal num treino
+// de 170 min de pernas e costas). O gasto do treino inteiro, pela conta do Balance:
+{
+  const fim = Date.now() - 3600000;
+  const forca = Array.from({ length: 34 }, () => ({ peso: 100, reps: 12, feita: true }));
+  const hp = [{ id: "pc", data: new Date(fim).toISOString(), duracaoMin: 170, itens: [
+    { exercicioId: "leg", series: forca },
+    { exercicioId: "est", series: [{ segundos: 2600, vel: 4.2, incl: 0, mod: "caminhada", feita: true }] }] }];
+  const ex = (id) => (id === "est" ? { cardio: "caminhada" } : { grupo: "pernas" });
+  const t = B.kcalTreinosDoDia(hp, diaLocal(fim), 107, ex);
+  teste("treino de 170 min com 3 km no fim: o gasto passa muito do aeróbico sozinho", true, t.kcal > 500);
+}
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

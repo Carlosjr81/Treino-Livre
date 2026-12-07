@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06w";
+const VERSAO_APP = "2026-12-07a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -40829,6 +40829,15 @@ function CardTreino({ h, exPorId, recordes, comparacao, onExcluir, onStory, onEd
     a.km += r.km; a.kcal += r.kcalEsteira || r.kcal; a.subida += r.subida; a.min += r.min;
     return a;
   }, { km: 0, kcal: 0, subida: 0, min: 0 });
+  // O gasto do treino inteiro (2026-12-07a, relato do dono: 170 min de pernas e
+  // costas mostravam 154 kcal, que eram só os 3 km do aeróbico). Sai da mesma
+  // conta do Balance (kcalTreinosDoDia com este registro só): musculação pela
+  // densidade, aeróbico pelo ACSM, a máquina conectada e o relógio quando há,
+  // acima do repouso e sem contar nada duas vezes.
+  const kcalTreino = (() => {
+    try { return kcalTreinosDoDia([h], diaLocal(new Date(h.data).getTime()), pesoCorporal || 75, exPorId).kcal; }
+    catch (e) { return aero.kcal; }
+  })();
 
   return (
     <div style={S.card}>
@@ -40853,7 +40862,7 @@ function CardTreino({ h, exPorId, recordes, comparacao, onExcluir, onStory, onEd
         <MiniStat valor={st.series} nome="séries" />
         {(st.reps > 0 || !aero.min) && <MiniStat valor={st.reps} nome="reps" />}
         {aero.km >= 0.05 && <MiniStat valor={num1(aero.km) + " km"} nome="distância" />}
-        {aero.min > 0 && aero.kcal > 0 && <MiniStat valor={Math.round(aero.kcal)} nome="kcal" />}
+        {kcalTreino > 0 && <MiniStat valor={"~" + Math.round(kcalTreino)} nome={aero.min > 0 && kcalTreino - aero.kcal > 20 ? "kcal · " + Math.round(aero.kcal) + " do aeróbico" : "kcal gastas"} />}
         {h.bpm && h.bpm.medio > 0 && <MiniStat valor={"\u2764 " + h.bpm.medio} nome={"bpm · máx " + h.bpm.max} cor="#ED4956" />}
         {aero.subida > 0 && <MiniStat valor={Math.round(aero.subida) + " m"} nome="subida" />}
         <MiniStat valor={st.exercicios} nome="exercícios" />

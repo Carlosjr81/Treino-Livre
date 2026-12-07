@@ -8452,6 +8452,17 @@ no relógio; use essa premissa para todos os exercícios".
   E o `gastoDoDia` tira o treino do medido antes de pôr por cima (`noMedido`).
 - **Regra**: fonte nova de gasto de treino entra como parcela com janela e
   prioridade, nunca somada solta.
+- **A máquina conectada vence tudo** (2026-12-06w, pedido do dono: "conectado
+  na esteira, os dados mais precisos são os dela"). A série anotada pela
+  esteira ou aparelho conectado leva `ap: "1"` (`extrasEsteira`, guardado no
+  `finalizarSessao`), e `parcelasDoRegistro` faz dela uma parcela de
+  prioridade 4 na janela dela (`t` menos a duração; sem `t`, no fim do
+  treino). O gasto dela é o ACSM com a velocidade, a inclinação e a distância
+  medidas e o peso da pessoa (o `s.kcal` do painel continua só exibido). O
+  relógio (`relogio`, `vitaisRelogio`) perde a parte da janela da máquina; a
+  conta do app do mesmo treino já tirou as séries da máquina
+  (`parcelaDoRegistro(…, semMaquina)`) e não é descontada de novo
+  (`semAsMinhas`).
 - Coberto em `teste-balance.js` (duplicado, esteira + relógio, vitais, metade
   da janela, horas diferentes) e no `teste-invariantes.js` ("duplicar um
   registro nunca soma o gasto de novo").

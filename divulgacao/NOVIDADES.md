@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-12-06w — Esteira conectada: os números dela mandam no gasto
+
+**Em uma frase:** com a esteira (ou a bicicleta, o elíptico, o remo) conectada
+ao app, o gasto calórico daquele trecho sai dos números que a máquina mediu, e
+nem o relógio conta por cima.
+
+**O que mudou**
+- **A série medida pela máquina vem em primeiro lugar.** Velocidade, inclinação
+  e distância saem do painel, medidas de verdade, e o gasto é calculado com o
+  seu peso.
+- **Na hora da esteira, o relógio não soma de novo.** Se o relógio também
+  gravou a caminhada, vale a esteira. Num treino com musculação e esteira, o
+  relógio conta a musculação e a esteira conta a parte dela.
+- **As calorias do painel continuam aparecendo no resumo**, mas não são a
+  conta do gasto: o painel soma o repouso e, quase sempre, usa um peso padrão
+  que não é o seu.
+
+**Por que importa para quem treina**
+A esteira sabe exatamente a velocidade e a inclinação de cada minuto. É o dado
+mais certo para saber quanto você gastou ali.
+
+**Como usar**
+Na série da esteira, toque em "📶 Conectar a esteira" e confirme mudando a
+velocidade no painel. O resto é automático.
+
+**Ideias de vídeo**
+- "Esteira conectada + relógio no pulso: quem manda no gasto? A esteira."
+
+**Não prometer**
+- Que o número é exato: todo gasto calórico é estimativa.
+- Que toda esteira conecta (só as que têm o padrão de Bluetooth de academia).
+
+---
+
 ## 2026-12-06v — O mesmo treino nunca conta duas vezes no gasto
 
 **Em uma frase:** quando a mesma atividade chega por dois caminhos (o app e o

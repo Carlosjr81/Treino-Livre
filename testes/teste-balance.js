@@ -197,6 +197,30 @@ teste("a atividade do relógio entra no gasto do dia pelo que ele mediu", [336 +
   const tarde = Object.assign({}, esteira, { id: "s5", data: new Date(fim + 5 * 3600000).toISOString() });
   teste("treinos em horas diferentes somam os dois", so * 2, B.kcalTreinosDoDia([esteira, tarde], diaLocal(fim), 80, ex).kcal);
 })();
+// A ESTEIRA CONECTADA VENCE (2026-12-06w): na janela da série medida pela
+// máquina, nem o relógio conta por cima
+(() => {
+  const meio = new Date(); meio.setHours(12, 0, 0, 0);
+  const fim = meio.getTime(), dia = diaLocal(fim), ex = () => ({ cardio: "caminhada" });
+  const serieMaq = { mod: "caminhada", segundos: "2400", vel: "6", km: "4", ap: "1", t: fim };
+  const so = B.kcalTreinosDoDia([{ id: "m1", data: new Date(fim).toISOString(), duracaoMin: 40, itens: [{ exercicioId: "e", series: [serieMaq] }] }], dia, 80, ex).kcal;
+  teste("a série da máquina conta", true, so > 0);
+  // o relógio gravou a mesma caminhada como atividade dele: a máquina vence
+  const rel = { id: "hc-1", relogio: { kcal: 999 }, data: new Date(fim - 40 * 60000).toISOString(), duracaoMin: 40, itens: [{ exercicioId: "e", series: [{ mod: "caminhada", segundos: "2400" }] }] };
+  teste("esteira conectada + a atividade do relógio: vale a esteira", so,
+    B.kcalTreinosDoDia([{ id: "m1", data: new Date(fim).toISOString(), duracaoMin: 40, itens: [{ exercicioId: "e", series: [serieMaq] }] }, rel], dia, 80, ex).kcal);
+  // musculação de 90 min com o relógio no pulso (vitais 600) e 30 min de esteira
+  // conectada no fim: o relógio vale só fora da janela da esteira
+  const s30 = { mod: "caminhada", segundos: "1800", vel: "6", ap: "1", t: fim };
+  const so30 = B.kcalTreinosDoDia([{ id: "m2", data: new Date(fim).toISOString(), duracaoMin: 30, itens: [{ exercicioId: "e", series: [s30] }] }], dia, 80, ex).kcal;
+  const misto = { id: "m3", data: new Date(fim).toISOString(), duracaoMin: 90, vitaisRelogio: { kcal: 600 },
+    itens: [{ exercicioId: "s", series: [{ peso: "80", reps: "10" }] }, { exercicioId: "e", series: [s30] }] };
+  teste("treino com relógio e esteira: 2/3 do relógio + a esteira", so30 + 400, B.kcalTreinosDoDia([misto], dia, 80, ex).kcal);
+  // sem relógio, a musculação conta pela conta do app, sem a esteira duas vezes
+  const semRel = Object.assign({}, misto, { vitaisRelogio: null });
+  const antes = B.kcalTreinosDoDia([Object.assign({}, semRel, { itens: [semRel.itens[0], { exercicioId: "e", series: [Object.assign({}, s30, { ap: null })] }] })], dia, 80, ex).kcal;
+  teste("sem relógio, marcar a esteira não muda nem duplica o total", antes, B.kcalTreinosDoDia([semRel], dia, 80, ex).kcal);
+})();
 const g4 = B.gastoDoDia({ tmb: 1758, comeu: 0, treino: { kcal: 732, min: 120 }, kg: 86 });
 teste("sem as calorias ativas do relógio, o treino do relógio soma na atividade", true, g4.atividade >= 732);
 

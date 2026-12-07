@@ -3065,7 +3065,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-06v";
+const VERSAO_APP = "2026-12-06w";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5313,20 +5313,24 @@ function kcalTreinosDoDia(historico, dia, kg, exPorId) {
   const parcelas = [];
   (historico || []).forEach((h) => {
     if (diaLocal(new Date(h.data).getTime()) !== dia) return;
-    const p = parcelaDoRegistro(h, kg, exPorId);
-    if (!p || !(p.kcal > 0 || p.min > 0)) return;
     const iv = intervaloDoRegistro(h);
-    p.ini = iv.ini; p.fim = Math.max(iv.fim, iv.ini + 60000);
-    parcelas.push(p);
+    parcelasDoRegistro(h, kg, exPorId, iv).forEach((p) => {
+      if (!(p.kcal > 0 || p.min > 0)) return;
+      if (!(p.fim > p.ini)) { p.ini = iv.ini; p.fim = Math.max(iv.fim, iv.ini + 60000); }
+      parcelas.push(p);
+    });
   });
   parcelas.sort((a, b) => (b.prio - a.prio) || ((b.kcal / Math.max(1, b.min)) - (a.kcal / Math.max(1, a.min))));
   const contadas = [];
   let k = 0, min = 0, passos = 0;
   parcelas.forEach((p) => {
-    const fr = 1 - coberturaDaJanela(p.ini, p.fim, contadas) / (p.fim - p.ini);
+    // a conta do app de um treino já tirou as séries da máquina daquele treino:
+    // a janela delas não pode descontar de novo (semAsMinhas)
+    const janelas = contadas.filter((j) => !(p.semAsMinhas && j[2] === p.reg)).map((j) => [j[0], j[1]]);
+    const fr = 1 - coberturaDaJanela(p.ini, p.fim, janelas) / (p.fim - p.ini);
     if (fr <= 0.001) return;
     k += p.kcal * fr; min += p.min * fr; passos += p.passos * fr;
-    contadas.push([p.ini, p.fim]);
+    contadas.push([p.ini, p.fim, p.reg]);
   });
   return { kcal: Math.round(k), min: Math.round(min), passos: Math.round(passos) };
 }
@@ -5339,9 +5343,42 @@ function coberturaDaJanela(ini, fim, janelas) {
   if (a !== null) tot += b - a;
   return tot;
 }
-// O gasto ativo de UM registro, com a prioridade da fonte (3 = atividade do
-// relógio, 2 = janela do relógio no treino, 1 = conta do app)
-function parcelaDoRegistro(h, kg, exPorId) {
+// O gasto ativo de UM registro, em parcelas com a prioridade da fonte:
+// 4 = a série medida pela esteira ou pelo aparelho conectado (2026-12-06w,
+// pedido do dono: "conectado na esteira, os dados mais precisos são os dela").
+// A velocidade, a inclinação e a distância vêm do painel, medidas; o gasto
+// sai da equação do ACSM com o peso da pessoa (as kcal do painel contam o
+// repouso e, quase sempre, um peso padrão que não é o dela). Na janela dessa
+// série nada mais conta: nem o relógio. 3 = atividade do relógio, 2 = janela
+// do relógio no treino, 1 = conta do app.
+function parcelasDoRegistro(h, kg, exPorId, iv) {
+  const reg = h.id || h.data;
+  const fimReg = iv ? Math.max(iv.fim, iv.ini + 60000) : 0;
+  const maquina = [];
+  let minMaq = 0;
+  (h.itens || []).forEach((it) => {
+    const e = exPorId ? exPorId(it.exercicioId) : null;
+    (it.series || []).forEach((s) => {
+      if (!s.ap || !serieConta(s) || !ehCardio(s)) return;
+      const m = medirCardio(s, kg, e && e.cardio);
+      if (!m || !m.min) return;
+      const durMs = m.min * 60000;
+      // sem a hora da série, fica no fim do treino, com o tamanho dela
+      const fim = numB(s.t) > 0 ? numB(s.t) : fimReg;
+      minMaq += m.min;
+      maquina.push({ kcal: Math.max(0, m.kcal - (m.min * kg * 3.5) / 200), min: m.min,
+        passos: PERFIS_A_PE.indexOf(m.perfil) >= 0 ? (numDe(s.passos) || m.min * (m.corre ? 160 : 110)) : 0,
+        prio: 4, reg: reg, ini: fim - durMs, fim: fim });
+    });
+  });
+  const resto = parcelaDoRegistro(h, kg, exPorId, maquina.length > 0);
+  resto.reg = reg;
+  // o relógio mediu a janela inteira (com a máquina dentro): a máquina desconta;
+  // a conta do app já tirou as séries da máquina: a janela delas não desconta
+  if (resto.prio === 1) resto.semAsMinhas = true;
+  return maquina.concat([resto]);
+}
+function parcelaDoRegistro(h, kg, exPorId, semMaquina) {
   let k = 0, min = 0, passos = 0;
   {
     // a atividade que veio do relógio: vale o gasto ativo que ele mediu
@@ -5363,6 +5400,7 @@ function parcelaDoRegistro(h, kg, exPorId) {
         const m = medirCardio(s, kg, e && e.cardio);
         if (!m || !m.min) return;
         minCardio += m.min;
+        if (semMaquina && s.ap) return;   // conta na parcela da máquina
         if (PERFIS_A_PE.indexOf(m.perfil) >= 0) passos += numDe(s.passos) || m.min * (m.corre ? 160 : 110);
         k += Math.max(0, m.kcal - (m.min * kg * 3.5) / 200);
       });
@@ -5379,6 +5417,11 @@ function parcelaDoRegistro(h, kg, exPorId) {
     const met = forca > 0 && nForca > 0 ? metMusculacao(nForca / (forca / 60)) : 3.5;
     k += ((met - 1) * 3.5 * kg / 200) * forca;
     min += dur;
+    if (semMaquina) {
+      let mq = 0;
+      (h.itens || []).forEach((it) => { const e = exPorId ? exPorId(it.exercicioId) : null; (it.series || []).forEach((s) => { if (s.ap && serieConta(s) && ehCardio(s)) { const m = medirCardio(s, kg, e && e.cardio); if (m && m.min) mq += m.min; } }); });
+      min = Math.max(0, min - mq);
+    }
   }
   return { kcal: k, min: min, passos: passos, prio: 1 };
 }
@@ -38710,7 +38753,8 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   // do painel, subida e batimento. Só entra o que ela de fato mandou.
   const extrasEsteira = () => {
     const d = btSessao.est.dado || {};
-    const x = {};
+    // ap: medida pela máquina conectada. No gasto do dia ela vence o relógio
+    const x = { ap: "1" };
     if (mEst > 0) x.km = String(Math.round(mEst) / 1000);
     if (cumEst.kcal !== null && cumEst.kcal - baseUsada.kcal > 0) x.kcal = String(Math.round(cumEst.kcal - baseUsada.kcal));
     if (cumEst.subida !== null && cumEst.subida - baseUsada.subida > 0) x.subida = String(Math.round((cumEst.subida - baseUsada.subida) * 10) / 10);
@@ -49096,6 +49140,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             : ehTempo(s) ? { segundos: s.segundos } : { peso: s.peso, reps: s.reps };
           if (ehAquecimento(s)) nova.aquec = true;
           if (s.t > 0) nova.t = s.t;   // a hora da série: casa com a curva do relógio
+          if (s.ap) nova.ap = "1";     // medida pela esteira ou aparelho conectado
           if (s.fr > 0) nova.fr = s.fr;  // o coração pronto no descanso (o relógio)
           if (ehDrop(s)) nova.drop = true;          // o drop não vira série de trabalho na próxima sugestão
           if (s.meta > 0) nova.meta = s.meta;       // a meta que o plano deu à série

@@ -181,6 +181,13 @@ invariante("duplicar um registro nunca soma o gasto de novo", regs, (r) => {
   const k1 = A.kcalTreinosDoDia([um], umDia, 100, exPorId).kcal;
   return A.kcalTreinosDoDia([um, Object.assign({}, um, { id: "y" })], umDia, 100, exPorId).kcal === k1;
 });
+// a série medida pela máquina nunca soma com o relógio na mesma janela
+invariante("esteira conectada + relógio na mesma hora nunca passam da esteira sozinha", [50, 100, 300, 900], (kr) => {
+  const fim = Date.now(), serie = { mod: "caminhada", segundos: "1800", vel: "6", ap: "1", t: fim };
+  const m = { id: "m", data: new Date(fim).toISOString(), duracaoMin: 30, itens: [{ exercicioId: "esteira-caminhada", series: [serie] }] };
+  const r = { id: "hc", relogio: { kcal: kr }, data: new Date(fim - 1800000).toISOString(), duracaoMin: 30, itens: [{ exercicioId: "esteira-caminhada", series: [{ mod: "caminhada", segundos: "1800" }] }] };
+  return A.kcalTreinosDoDia([m, r], umDia, 100, exPorId).kcal === A.kcalTreinosDoDia([m], umDia, 100, exPorId).kcal;
+});
 // aquecimento fica de fora, sempre
 teste("o aquecimento não entra no gasto", true, A.kcalTreinosDoDia([{ id: "a", data: new Date().toISOString(), duracaoMin: 0,
   itens: [{ exercicioId: "esteira-caminhada", series: [{ segundos: "600", mod: "caminhada", vel: "6", aquec: true }] }] }], umDia, 100, exPorId).kcal === 0);

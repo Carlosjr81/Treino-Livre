@@ -885,6 +885,12 @@ const EXERCICIOS = [
   { id: "agachamento-salto", grupo: "pernas", nome: "Agachamento com salto (jump squat)", en: "Jump Squats", equip: "Peso corporal", func: "agachamento-salto", funcional: true, musc: { p: ["quadriceps", "gluteos"], s: ["panturrilha", "abdomen"] }, passos: ["Agache até a coxa ficar paralela ao chão.", "Suba explodindo e saia do chão.", "Aterrisse amortecendo com os joelhos e já desça para a repetição seguinte."], dica: "A aterrissagem é a parte que protege o joelho: caia com o pé inteiro e dobre." },
   { id: "salto-vertical", grupo: "pernas", nome: "Salto vertical", en: "Vertical Jump", equip: "Peso corporal", func: "salto-vertical", funcional: true, musc: { p: ["quadriceps", "panturrilha"], s: ["gluteos"] }, passos: ["Em pé, flexione levemente os joelhos levando os braços para trás.", "Salte o mais alto que conseguir estendendo o corpo todo.", "Aterrisse amortecendo e repita."], dica: "Mede potência, não resistência: séries curtas, de 5 a 8 saltos, com descanso de verdade." },
   { id: "afundo-alternado", grupo: "pernas", nome: "Afundo alternado (lunge alternado)", en: "Alternating Lunges", equip: "Peso corporal ou halteres", func: "afundo-alternado", funcional: true, musc: { p: ["quadriceps", "gluteos"], s: ["posteriores", "abdomen"] }, passos: ["Dê um passo longo à frente com uma perna.", "Desça até o joelho de trás quase tocar o chão, tronco ereto.", "Empurre com a perna da frente para voltar e repita trocando de lado."], dica: "Cada passada conta uma repetição: o scanner soma os dois lados." },
+  { id: "treno-empurrar", grupo: "pernas", nome: "Empurrar o trenó", en: "Sled Push", equip: "Trenó", musc: { p: ["quadriceps", "gluteos"], s: ["panturrilhas", "ombros", "triceps", "abdomen"] }, passos: ["Mãos nos postes do trenó, braços quase estendidos, tronco inclinado.", "Empurre com passos curtos e rápidos, apoiando a frente do pé.", "Mantenha o quadril baixo e o tronco firme até o fim da distância."], dica: "Passos curtos andam mais que passos longos: o trenó não pode parar, porque tirar ele da inércia é o que mais cansa." },
+  { id: "treno-puxar", grupo: "costas", nome: "Puxar o trenó (corda)", en: "Sled Pull", equip: "Trenó e corda", musc: { p: ["dorsal", "posteriores"], s: ["biceps", "antebraco", "gluteos", "trapezio"] }, passos: ["De frente para o trenó, pés firmes e joelhos levemente dobrados.", "Puxe a corda mão sobre mão, usando as costas e o quadril, não só os braços.", "Dê um passo para trás quando a corda acabar e siga puxando até o trenó cruzar a linha."], dica: "Sentar o quadril para trás a cada puxada poupa os braços, que ainda vão precisar do remo e dos pesos." },
+  { id: "burpee-salto", grupo: "pernas", nome: "Burpee com salto à frente", en: "Burpee Broad Jump", equip: "Peso corporal", func: "burpee", musc: { p: ["quadriceps", "gluteos"], s: ["peito", "ombros", "abdomen", "panturrilhas"] }, passos: ["Desça ao chão com o peito encostando no solo.", "Volte os pés para junto das mãos.", "Salte para a frente com os dois pés juntos e caia firme, já descendo para o próximo."], dica: "Salto médio e constante rende mais que salto longo e pausa. Respire sempre no mesmo ponto do movimento." },
+  { id: "carregada-fazendeiro", grupo: "antebraco", nome: "Carregar os pesos (fazendeiro)", en: "Farmers Carry", equip: "Halteres ou kettlebells", musc: { p: ["antebraco", "trapezio"], s: ["abdomen", "gluteos", "quadriceps", "obliquos"] }, passos: ["Pegue um peso em cada mão, ombros para trás e tronco reto.", "Ande com passos rápidos e curtos, sem deixar os pesos balançarem.", "Se a pegada for falhar, pare e apoie os pesos antes de largar."], dica: "Andar rápido é o que encurta esta estação: quanto menos tempo segurando, menos a pegada cansa." },
+  { id: "afundo-saco", grupo: "pernas", nome: "Afundo com saco (sandbag)", en: "Sandbag Lunges", equip: "Saco de areia", func: "afundo-alternado", musc: { p: ["quadriceps", "gluteos"], s: ["posteriores", "abdomen", "trapezio"] }, passos: ["Apoie o saco nos ombros, atrás do pescoço.", "Dê um passo à frente e desça até o joelho de trás tocar o chão de leve.", "Suba e avance com a outra perna, alternando."], dica: "Ritmo constante do começo ao fim: quem acelera nos primeiros 20 metros para no meio." },
+  { id: "wall-ball", grupo: "pernas", nome: "Arremesso na parede (wall ball)", en: "Wall Ball", equip: "Bola de arremesso", musc: { p: ["quadriceps", "gluteos", "ombros"], s: ["triceps", "abdomen", "panturrilhas"] }, passos: ["De frente para a parede, bola na altura do peito.", "Agache até o quadril passar a linha do joelho.", "Suba e arremesse a bola no alvo, recebendo-a já descendo para o próximo."], dica: "Séries curtas com pausas curtas (como 10 + 10 + 10) costumam render mais que ir até falhar e parar de vez." },
   { id: "joelhos-altos", grupo: "pernas", nome: "Joelhos altos (high knees)", en: "High Knees", equip: "Peso corporal", func: "joelhos-altos", funcional: true, musc: { p: ["quadriceps", "panturrilha"], s: ["abdomen"] }, passos: ["Corra parado elevando os joelhos até a altura do quadril.", "Mantenha o tronco ereto e o abdômen firme.", "Pisada leve, na ponta do pé, em ritmo rápido."], dica: "É corrida parada: conte por tempo (30 a 45 segundos) tanto quanto por repetição." },
   { id: "socos-ar", grupo: "ombros", nome: "Socos no ar (shadow boxing)", en: "Shadow Boxing", equip: "Peso corporal", func: "socos-ar", funcional: true, musc: { p: ["ombros"], s: ["triceps", "abdomen", "obliquos"] }, passos: ["Em guarda, pés na linha dos ombros e mãos na altura do rosto.", "Estenda um braço à frente girando levemente o tronco.", "Recolha protegendo o rosto e alterne os braços."], dica: "O giro do tronco é o que faz o soco: braço sozinho cansa o ombro e não trabalha o resto." },
   { id: "chute-frontal", grupo: "pernas", nome: "Chute frontal (front kick)", en: "Front Kick", equip: "Peso corporal", func: "chute-frontal", funcional: true, musc: { p: ["quadriceps"], s: ["abdomen", "gluteos"] }, passos: ["Em guarda, eleve o joelho da perna de trás.", "Estenda a perna à frente na altura da cintura.", "Recolha com controle e alterne o lado."], dica: "Recolher a perna é tão importante quanto chutar: é o que protege a lombar." },
@@ -1879,6 +1885,16 @@ const AJUDA_APP = [
       "A voz anuncia cada bloco e apita no 3-2-1 antes da troca.",
       "Com a esteira conectada, o app acerta a velocidade de cada bloco sozinho (dentro do teto que você escolher).",
     ], ir: { rotulo: "Abrir o Intervalado", destino: "intervalado" } },
+  { id: "hibrido", cat: "cardio", icone: "\u{1F3C6}", titulo: "Prova Híbrida: corrida com 8 estações",
+    resumo: "Para quem treina para as provas de 8 × (1 km de corrida + uma estação): o plano de ritmo, a simulação cronometrada e 3 fichas prontas.",
+    passos: [
+      "Em **Início → 🏆 Prova Híbrida**, escolha a categoria e o tempo que quer fazer: o app reparte esse tempo entre os 8 km e as 8 estações.",
+      "**Simulação**: completa, por metade ou a corrida comprometida. Toque em **✓ Terminei** ao fim de cada trecho; a voz diz o próximo e a meta dele.",
+      "No fim, o tempo de cada trecho contra o plano, a estação que mais atrasou e a previsão da prova inteira. Fica no histórico.",
+      "**📋 Guardar o plano de treino** cria 3 fichas: estações com corrida comprometida, força para as estações e o motor (corrida).",
+    ],
+    dicas: ["A corrida é quase 60% do tempo da prova: o treino de corrida é o que mais rende.", "Sair rápido no 1º km cobra caro no fim: o plano já começa um pouco mais rápido e vai segurando."],
+    ir: { rotulo: "Abrir a Prova Híbrida", destino: "hibrido" } },
 
   // progresso e saúde
   { id: "evolucao", cat: "progresso", icone: "\u{1F4C8}", titulo: "Ver a minha evolução",
@@ -3014,6 +3030,80 @@ const FONTES_BALANCE = [
   "Ainsworth e colegas (Compendium of Physical Activities, 2011): o gasto de cada atividade (MET).",
   "Tabela TACO (NEPA/Unicamp): a composição dos alimentos brasileiros.",
 ];
+
+// ---------------- PROVA HÍBRIDA: OS DADOS (2026-12-07c)
+// O formato das provas de corrida com estações (fitness racing): 8 vezes 1 km
+// de corrida seguido de uma estação. O nome do evento é marca de terceiro:
+// aqui a área se chama pelo formato, como as marcas no catálogo de alimentos.
+const NOME_HIBRIDO = "Prova Híbrida";
+const ESTACOES_HIBRIDO = [
+  { id: "ski", nome: "Simulador de esqui", alvo: "1.000 m", meia: "500 m", ex: "ski-erg", fatia: 0.13, dica: "Ritmo firme e constante: é a primeira estação e a prova ainda está no começo." },
+  { id: "empurrar", nome: "Empurrar o trenó", alvo: "50 m", meia: "25 m", ex: "treno-empurrar", fatia: 0.10, dica: "Passos curtos e o trenó sempre andando: parar e recomeçar é o que mais cansa." },
+  { id: "puxar", nome: "Puxar o trenó", alvo: "50 m", meia: "25 m", ex: "treno-puxar", fatia: 0.13, dica: "Sente o quadril para trás a cada puxada: os braços ainda vão precisar de força." },
+  { id: "burpee", nome: "Burpee com salto à frente", alvo: "80 m", meia: "40 m", ex: "burpee-salto", fatia: 0.14, dica: "Salto médio e sem pausa rende mais que salto longo e parada." },
+  { id: "remo", nome: "Remo", alvo: "1.000 m", meia: "500 m", ex: "remo-ergometro", fatia: 0.13, dica: "Remada longa com força das pernas; a frequência não precisa ser alta." },
+  { id: "carregar", nome: "Carregar os pesos", alvo: "200 m", meia: "100 m", ex: "carregada-fazendeiro", fatia: 0.06, dica: "Ande rápido: menos tempo segurando é menos pegada gasta." },
+  { id: "afundo", nome: "Afundo com saco", alvo: "100 m", meia: "50 m", ex: "afundo-saco", fatia: 0.13, dica: "Ritmo igual do começo ao fim, joelho de trás tocando o chão de leve." },
+  { id: "wallball", nome: "Arremesso na parede", alvo: "100 repetições", meia: "50 repetições", ex: "wall-ball", fatia: 0.18, dica: "Séries curtas com pausas curtas (10 + 10 + 10) costumam render mais que ir até falhar." },
+];
+// Pesos das categorias individuais (as duplas e os revezamentos usam os da
+// Aberta). Conferidos em guias publicados em 2025; o regulamento da temporada
+// é quem manda, e a tela diz isso.
+const CATEGORIAS_HIBRIDO = [
+  { id: "aberta-h", nome: "Aberta · masculino", alvoMin: 90, pesos: { empurrar: "152 kg (com o trenó)", puxar: "103 kg (com o trenó)", carregar: "2 × 24 kg", afundo: "20 kg", wallball: "6 kg, alvo a 3 m" } },
+  { id: "aberta-m", nome: "Aberta · feminino", alvoMin: 100, pesos: { empurrar: "102 kg (com o trenó)", puxar: "78 kg (com o trenó)", carregar: "2 × 16 kg", afundo: "10 kg", wallball: "4 kg, alvo a 2,7 m" } },
+  { id: "pro-h", nome: "Pro · masculino", alvoMin: 80, pesos: { empurrar: "202 kg (com o trenó)", puxar: "153 kg (com o trenó)", carregar: "2 × 32 kg", afundo: "30 kg", wallball: "9 kg, alvo a 3 m" } },
+  { id: "pro-m", nome: "Pro · feminino", alvoMin: 90, pesos: { empurrar: "152 kg (com o trenó)", puxar: "103 kg (com o trenó)", carregar: "2 × 24 kg", afundo: "20 kg", wallball: "6 kg, alvo a 2,7 m" } },
+];
+// Como o tempo da prova se divide. Brandt e colegas (2025): numa prova simulada
+// de 86,5 min, a corrida levou 51,2 (59%) e as estações 32,8. A troca entre a
+// corrida e a estação (a "zona de troca") fica com uns 5%, somada às estações.
+const DIVISAO_HIBRIDO = { corrida: 0.57, troca: 0.05, estacoes: 0.38 };
+// O 1º km sai um pouco mais rápido e os últimos mais lentos: é o cansaço
+// acumulado, e o plano já conta com ele em vez de cobrar o mesmo ritmo do 1º ao 8º.
+const RITMO_KM_HIBRIDO = [0.95, 0.98, 0.99, 1.0, 1.01, 1.02, 1.02, 1.03];
+const MODOS_HIBRIDO = [
+  { id: "completa", nome: "Simulação completa", diz: "8 × (1 km + estação), a prova inteira", icone: "\u{1F3C1}" },
+  { id: "metade1", nome: "Primeira metade", diz: "4 km e as estações 1 a 4", icone: "1\uFE0F\u20E3" },
+  { id: "metade2", nome: "Segunda metade", diz: "4 km e as estações 5 a 8: onde a prova se decide", icone: "2\uFE0F\u20E3" },
+  { id: "comprometida", nome: "Corrida comprometida", diz: "8 × (1 km + meia estação): correr cansado", icone: "\u{1F525}" },
+];
+// O plano de treino de 3 fichas (ver o treino da semana em CLAUDE.md, Prova
+// Híbrida). reps é o que a ficha mostra: repetições, minutos no aeróbico, e a
+// distância das estações vai na observação.
+const PROGRAMA_HIBRIDO = {
+  nome: "Prova Híbrida (3 fichas)",
+  fichas: [
+    { nome: "A - Estações e corrida comprometida", itens: [
+      { id: "esteira-corrida", series: 1, reps: 8, obs: "Aquecimento: 8 min leve." },
+      { id: "ski-erg", series: 3, reps: 4, obs: "4 min firmes; logo depois, 400 m de corrida." },
+      { id: "treno-empurrar", series: 4, reps: 25, obs: "25 m por série, com o peso da sua categoria." },
+      { id: "treno-puxar", series: 4, reps: 25, obs: "25 m por série." },
+      { id: "burpee-salto", series: 4, reps: 10, obs: "10 saltos por série; logo depois, 400 m de corrida." },
+      { id: "remo-ergometro", series: 3, reps: 4, obs: "4 min firmes." },
+      { id: "afundo-saco", series: 4, reps: 20, obs: "20 passos por série." },
+      { id: "wall-ball", series: 4, reps: 25, obs: "25 por série; logo depois, 400 m de corrida." },
+    ] },
+    { nome: "B - Força para as estações", itens: [
+      { id: "agachamento-frontal", series: 4, reps: 6, obs: "" },
+      { id: "levantamento-terra", series: 4, reps: 5, obs: "" },
+      { id: "remada-curvada", series: 4, reps: 8, obs: "" },
+      { id: "afundo-saco", series: 3, reps: 12, obs: "12 passos de cada perna." },
+      { id: "carregada-fazendeiro", series: 4, reps: 40, obs: "40 m por série, pesado." },
+      { id: "kettlebell-swing", series: 3, reps: 15, obs: "" },
+      { id: "wall-ball", series: 3, reps: 20, obs: "" },
+    ] },
+    { nome: "C - Motor: corrida", itens: [
+      { id: "esteira-corrida", series: 1, reps: 40, obs: "Rodagem leve, dá para conversar. Uma vez por semana, troque por 6 × 1 km no ritmo da prova com 1 min de descanso." },
+      { id: "remo-ergometro", series: 1, reps: 10, obs: "Leve, para soltar." },
+    ] },
+  ],
+};
+const FONTES_HIBRIDO = [
+  "Brandt e colegas (2025, Frontiers in Physiology): o primeiro estudo do formato. Numa prova simulada de 86,5 min, a corrida levou cerca de 59% do tempo; terminar mais rápido andou junto com VO2máx mais alto, mais volume de treino de resistência e menos gordura. A força máxima pesou menos.",
+  "Princípio da especificidade: treinar o que a prova pede (correr cansado, as estações com o peso da categoria e as trocas) é o que mais transfere para ela.",
+  "Distribuição de ritmo: sair rápido demais no primeiro quilômetro cobra caro no fim; um ritmo constante ou levemente crescente é o que os estudos de provas longas sustentam.",
+];
 </script>
 <script type="text/babel" data-presets="react">
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
@@ -3065,7 +3155,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-07b";
+const VERSAO_APP = "2026-12-07c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4178,6 +4268,7 @@ function calcularRecordes(historico) {
   const bestPeso = {}, bestVol = {}, out = {};
   ord.forEach((h) => {
     out[h.id] = {};
+    if (h.hibrido) return;
     (h.itens || []).forEach((it) => {
       const id = it.exercicioId;
       let pMax = 0;
@@ -4200,6 +4291,8 @@ function calcularRecordes(historico) {
   return out;
 }
 function contarRecordesNovos(historico, registro) {
+  if (registro && registro.hibrido) return 0;
+  historico = (historico || []).filter((h) => !h.hibrido);
   // "melhor marca" do exercício: carga para peso livre, segundos para isometria
   const marca = (it) => {
     let m = 0;
@@ -15636,6 +15729,7 @@ const TRACOS_ICONE = {
   pasta: ["M3.6 7.2v10.8c0 .9.7 1.6 1.6 1.6h13.6c.9 0 1.6-.7 1.6-1.6v-8.4c0-.9-.7-1.6-1.6-1.6h-6.6L10 5.6H5.2c-.9 0-1.6.7-1.6 1.6z"],
   ordem: ["M8 4v15.6", "M4.6 7.4 8 4l3.4 3.4", "M16 20V4.4", "M12.6 16.6 16 20l3.4-3.4"],
   play: ["M7.6 4.8v14.4L19 12z"],
+  trofeu: ["M7.4 4.2h9.2v4.6a4.6 4.6 0 0 1-9.2 0z", "M7.4 6H4.6v1.2a3 3 0 0 0 3 3", "M16.6 6h2.8v1.2a3 3 0 0 1-3 3", "M12 13.4v3.6", "M8.6 20.4h6.8", "M9.6 17h4.8v3.4H9.6z"],
   mais: ["M12 5v14", "M5 12h14"],
   lista: ["M9 6.4h11", "M9 12h11", "M9 17.6h11"],
   grafico: ["M4 20h16", "M7.4 16.4v-5", "M12 16.4V6.8", "M16.6 16.4V8.6"],
@@ -17606,6 +17700,7 @@ const BONECO_EXERCICIO = {
   "agachamento-parede": "parede", "agachamento-isometrico": "parede", "flexao-pino": "flexao-pino",
   "remada-prancha": "remada-prancha", "remada-alta-articulada": "band-puxada", "remada-seal": "seal",
   "hack-reverso": "band-agachamento", "elevacao-pelvica-em-pe": "band-stiff",
+  "treno-empurrar": "corrida", "treno-puxar": "remo", "carregada-fazendeiro": "caminhada", "wall-ball": "band-agachamento",
 };
 // O aeróbico pelo perfil
 const BONECO_CARDIO = { caminhada: "caminhada", "rua-caminhada": "caminhada", trilha: "caminhada", eliptico: "caminhada",
@@ -20188,7 +20283,7 @@ function CartaoAppAndroid({ onDepois }) {
 
 function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo, onAbrirProgresso,
   avisoBackup, onBaixarBackup, onTreinar, onCriarPrograma, onAssistente, onTreinoLivre, onFuncional,
-  convite, onSeguir, onDispensarConvite, onCopiarLink, onInstalar, instalado, onEscolaVoz, onPercurso, onZumbi, onIntervalado, onDesafio, onEsteira, onAjustarTempo, onJuntar,
+  convite, onSeguir, onDispensarConvite, onCopiarLink, onInstalar, instalado, onEscolaVoz, onPercurso, onZumbi, onIntervalado, onHibrido, onDesafio, onEsteira, onAjustarTempo, onJuntar,
   saude, onRetrospectiva, retroDepois, onRetroDepois, onExtra, semTreinoHoje, treinouHoje, onSemTreino, onVerDia }) {
   const ultima = historico[0];
   const est = useMemo(() => calcularEstatisticas(historico), [historico]);
@@ -20213,6 +20308,7 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
     // e, junto, os outros aparelhos de academia que o app lê por Bluetooth
     { icone: "pulso", nome: "Esteira e aparelhos", diz: "esteira, bike, elíptico, remo", onClick: onEsteira && (() => setEscolhaEsteira((v) => !v)), ativo: escolhaEsteira },
     { icone: "cronometro", nome: "Intervalado", diz: "o ritmo que varia", onClick: onIntervalado },
+    { icone: "trofeu", nome: NOME_HIBRIDO, diz: "corrida + 8 estações", onClick: onHibrido },
     { icone: "bandeira", nome: "Desafio", diz: "corra contra amigos", onClick: onDesafio },
     { icone: "monstro", nome: NOME_ZUMBI, diz: "fuja dos monstros correndo", onClick: onZumbi },
   ].filter((j) => j.onClick && j.se !== false);
@@ -30169,6 +30265,428 @@ function usarEsteira() {
 
   return { est: est, conectar: conectar, confirmar: confirmar, desconectar: desconectar, motor: () => ref.current, estRef: estRef };
 }
+// ---------------- PROVA HÍBRIDA: AS CONTAS (2026-12-07c)
+// Puro, sem tela: coberto por teste-hibrido.js.
+function catHibrido(id) { return CATEGORIAS_HIBRIDO.find((c) => c.id === id) || CATEGORIAS_HIBRIDO[0]; }
+function modoHibrido(id) { return MODOS_HIBRIDO.find((m) => m.id === id) || MODOS_HIBRIDO[0]; }
+// O tempo alvo repartido nos 16 trechos da prova inteira. A soma fecha
+// exatamente no alvo (a sobra do arredondamento vai para o último trecho).
+function planoProvaHibrida(alvoMin) {
+  const T = Math.round(Math.max(30, Math.min(240, Number(alvoMin) || 90)) * 60);
+  const somaKm = RITMO_KM_HIBRIDO.reduce((a, b) => a + b, 0);
+  const somaF = ESTACOES_HIBRIDO.reduce((a, e) => a + e.fatia, 0);
+  const segs = [];
+  ESTACOES_HIBRIDO.forEach((e, i) => {
+    segs.push({ tipo: "corrida", n: i + 1, id: "km" + (i + 1), nome: "Corrida " + (i + 1), alvoTxt: "1 km",
+      seg: Math.round(T * DIVISAO_HIBRIDO.corrida * RITMO_KM_HIBRIDO[i] / somaKm) });
+    segs.push({ tipo: "estacao", n: i + 1, id: e.id, ex: e.ex, nome: e.nome, alvoTxt: e.alvo, dica: e.dica,
+      seg: Math.round(T * (DIVISAO_HIBRIDO.estacoes * e.fatia / somaF + DIVISAO_HIBRIDO.troca / ESTACOES_HIBRIDO.length)) });
+  });
+  const soma = segs.reduce((a, s) => a + s.seg, 0);
+  segs[segs.length - 1].seg += T - soma;
+  return segs;
+}
+// Os trechos de cada modo, com a hora em que o plano chega ao fim de cada um.
+function roteiroHibrido(modo, alvoMin) {
+  const p = planoProvaHibrida(alvoMin);
+  let segs = p;
+  if (modo === "metade1") segs = p.slice(0, 8);
+  else if (modo === "metade2") segs = p.slice(8);
+  else if (modo === "comprometida") {
+    segs = p.map((s) => {
+      if (s.tipo !== "estacao") return s;
+      const e = ESTACOES_HIBRIDO.find((x) => x.id === s.id) || {};
+      return Object.assign({}, s, { seg: Math.round(s.seg / 2), alvoTxt: e.meia || s.alvoTxt, meia: true });
+    });
+  }
+  let ate = 0;
+  return segs.map((s) => { ate += s.seg; return Object.assign({}, s, { ate: ate }); });
+}
+function mmssHibrido(seg) {
+  seg = Math.max(0, Math.round(Number(seg) || 0));
+  const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), s = seg % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s).padStart(2, "0");
+}
+function falaTempoHibrido(seg) {
+  seg = Math.max(0, Math.round(Number(seg) || 0));
+  const m = Math.floor(seg / 60), s = seg % 60;
+  if (!m) return s + " segundos";
+  return (m === 1 ? "1 minuto" : m + " minutos") + (s ? " e " + s : "");
+}
+// O que a simulação mostrou: total contra o plano, corrida contra estações, a
+// estação que mais atrasou e a que mais adiantou (relativo à meta dela), e a
+// previsão da prova inteira quando o modo permite.
+function resultadoHibrido(feitos, modo, alvoMin) {
+  const ok = (feitos || []).filter((f) => f && f.feito > 0);
+  const soma = (l, k) => l.reduce((a, f) => a + (Number(f[k]) || 0), 0);
+  const total = soma(ok, "feito"), alvo = soma(ok, "seg");
+  const corr = ok.filter((f) => f.tipo === "corrida"), est = ok.filter((f) => f.tipo === "estacao");
+  const desvios = est.map((f) => Object.assign({}, f, { dif: f.feito - f.seg, rel: (f.feito - f.seg) / Math.max(1, f.seg) }));
+  const pior = desvios.length ? desvios.reduce((a, b) => (b.rel > a.rel ? b : a)) : null;
+  const melhor = desvios.length ? desvios.reduce((a, b) => (b.rel < a.rel ? b : a)) : null;
+  const completo = ok.length === (feitos || []).length && ok.length > 0;
+  let previsao = null;
+  if (completo && modo !== "comprometida" && alvo > 0) {
+    const fator = total / alvo;
+    // a primeira metade é a mais fácil: a segunda costuma sair uns 5% mais lenta
+    previsao = Math.round(Math.max(30, Math.min(240, Number(alvoMin) || 90)) * 60 * fator * (modo === "metade1" ? 1.05 : 1));
+  }
+  return {
+    total: total, alvo: alvo, dif: total - alvo, completo: completo, previsao: previsao,
+    corrida: soma(corr, "feito"), estacoes: soma(est, "feito"), nCorr: corr.length,
+    ritmo: corr.length ? soma(corr, "feito") / corr.length : 0,
+    pior: pior && pior.rel > 0.05 ? pior : null, melhor: melhor && melhor.rel < 0 ? melhor : null,
+  };
+}
+// O registro do histórico: as corridas como aeróbico comum (a meta da semana e
+// o painel do corredor enxergam), o esqui e o remo também, e as estações como
+// tempo. `hibrido` guarda os trechos; o recorde de tempo não vale aqui (mais
+// tempo numa estação é pior, não melhor: ver calcularRecordes).
+function registroHibrido(m) {
+  const feitos = (m.feitos || []).filter((f) => f && f.feito > 0);
+  const itens = [];
+  const item = (exId) => {
+    let it = itens.find((x) => x.exercicioId === exId);
+    if (!it) { it = { exercicioId: exId, obs: "", series: [] }; itens.push(it); }
+    return it;
+  };
+  const corrEx = m.onde === "esteira" ? "esteira-corrida" : "corrida-rua";
+  feitos.forEach((f) => {
+    const seg = String(Math.round(f.feito));
+    if (f.tipo === "corrida") item(corrEx).series.push({ segundos: seg, mod: m.onde === "esteira" ? "corrida" : "rua-corrida", km: "1", feita: true });
+    else if (f.ex === "ski-erg") item(f.ex).series.push({ segundos: seg, mod: "ski", feita: true });
+    else if (f.ex === "remo-ergometro") item(f.ex).series.push({ segundos: seg, mod: "remo", feita: true });
+    else item(f.ex).series.push({ segundos: seg, feita: true });
+  });
+  const tot = feitos.reduce((a, f) => a + f.feito, 0);
+  const modo = modoHibrido(m.modo);
+  return {
+    id: m.id, nome: NOME_HIBRIDO + " · " + modo.nome, data: new Date(m.inicio).toISOString(),
+    duracaoMin: Math.max(1, Math.min(300, Math.round(tot / 60))),
+    itens: itens,
+    hibrido: { modo: modo.id, cat: m.cat, alvoMin: m.alvoMin, onde: m.onde, total: Math.round(tot),
+      segs: feitos.map((f) => ({ t: f.tipo === "corrida" ? "c" : "e", id: f.id, s: Math.round(f.feito), a: f.seg })) },
+  };
+}
+// O melhor tempo já feito no mesmo modo (só as simulações inteiras daquele modo)
+function melhorHibrido(historico, modo) {
+  let melhor = null;
+  (historico || []).forEach((h) => {
+    const x = h && h.hibrido;
+    if (!x || x.modo !== modo || !x.segs) return;
+    const n = modo === "metade1" || modo === "metade2" ? 8 : 16;
+    if (x.segs.length < n) return;
+    if (!melhor || x.total < melhor.total) melhor = { total: x.total, data: h.data, alvoMin: x.alvoMin };
+  });
+  return melhor;
+}
+// ---------------- FIM DA PROVA HÍBRIDA: AS CONTAS
+
+const CHAVE_HIBRIDO_VIVO = "treinolivre:hibridoVivo";
+function TelaHibrido({ historico, vozCfg, onSalvar, onVoltar, onVivo, onGuardarPrograma }) {
+  const [cfg, setCfg] = useState(() => {
+    const base = { cat: "aberta-h", alvo: 90, modo: "completa", onde: "rua" };
+    try { return Object.assign(base, JSON.parse(localStorage.getItem("treinolivre:hibridoCfg") || "{}")); } catch (e) { return base; }
+  });
+  useEffect(() => { try { localStorage.setItem("treinolivre:hibridoCfg", JSON.stringify(cfg)); } catch (e) {} }, [cfg]);
+  const up = (k, v) => setCfg((c) => Object.assign({}, c, { [k]: v }));
+  // A prova em andamento volta inteira se o app for fechado ou recarregado.
+  const [vivo, setVivo] = useState(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(CHAVE_HIBRIDO_VIVO) || "null");
+      return v && v.roteiro && Date.now() - v.inicio < 8 * 3600000 ? v : null;
+    } catch (e) { return null; }
+  });
+  const [fim, setFim] = useState(null);
+  const [salvo, setSalvo] = useState(false);
+  const [encerrar, setEncerrar] = useState(false);
+  const [legenda, setLegenda] = useState("");
+  const [, setTique] = useState(0);
+  const emProva = !!vivo && !fim;
+  useEffect(() => {
+    try { if (vivo && !fim) localStorage.setItem(CHAVE_HIBRIDO_VIVO, JSON.stringify(vivo)); else localStorage.removeItem(CHAVE_HIBRIDO_VIVO); } catch (e) {}
+  }, [vivo, fim]);
+  useEffect(() => {
+    if (onVivo) onVivo(emProva);
+    marcarExercicioAtivo("hibrido", emProva);
+    if (emProva) ligarTravaTela(); else desligarTravaTela();
+    if (!emProva) return;
+    const t = setInterval(() => { if (!document.hidden) setTique((x) => x + 1); }, 500);
+    return () => clearInterval(t);
+  }, [emProva]);
+  useEffect(() => () => { if (onVivo) onVivo(false); marcarExercicioAtivo("hibrido", false); desligarTravaTela(); }, []);
+  useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [emProva, !!fim]);
+
+  const falar = (texto) => {
+    setLegenda(texto);
+    if (vozCfg && vozCfg.falar === false) return;
+    jarvisFalar(texto, { falar: true, vozNome: vozCfg && vozCfg.vozNome, velocidade: (vozCfg && vozCfg.velocidade) || 1.1, animado: vozCfg ? vozCfg.animado : true });
+  };
+  const falaTrecho = (s) => (s.tipo === "corrida"
+    ? s.nome + ", 1 quilômetro. Meta: " + falaTempoHibrido(s.seg) + "."
+    : "Estação " + s.n + ": " + s.nome + ", " + s.alvoTxt.replace("m", " metros").replace("  ", " ") + ". Meta: " + falaTempoHibrido(s.seg) + ". " + (s.dica || ""));
+
+  const roteiro = useMemo(() => roteiroHibrido(cfg.modo, cfg.alvo), [cfg.modo, cfg.alvo]);
+  const cat = catHibrido(cfg.cat);
+  const modo = modoHibrido(cfg.modo);
+  const melhor = useMemo(() => melhorHibrido(historico, cfg.modo), [historico, cfg.modo]);
+
+  const comecar = () => {
+    const agora = Date.now();
+    const v = { id: "hib-" + agora, inicio: agora, cfg: cfg, roteiro: roteiro, feitos: [], segIni: agora, pausadoDesde: 0 };
+    setVivo(v); setFim(null); setSalvo(false); setEncerrar(false);
+    falar("Valendo! " + modo.nome + ". " + falaTrecho(roteiro[0]));
+  };
+  const agoraSeg = (v) => {
+    if (!v) return 0;
+    const ref = v.pausadoDesde || Date.now();
+    return Math.max(0, (ref - v.segIni) / 1000);
+  };
+  const montarFim = (v, feitos) => {
+    const lista = v.roteiro.map((s, i) => Object.assign({}, s, { feito: feitos[i] || 0 }));
+    const r = resultadoHibrido(lista, v.cfg.modo, v.cfg.alvo);
+    setFim({ v: v, lista: lista, r: r });
+    falar((r.completo ? "Chegada! " : "Simulação encerrada. ") + "Tempo total " + falaTempoHibrido(r.total) + ". " +
+      (r.dif > 5 ? falaTempoHibrido(r.dif) + " acima do plano." : r.dif < -5 ? falaTempoHibrido(-r.dif) + " abaixo do plano." : "No plano."));
+  };
+  const terminei = () => {
+    const v = vivo;
+    if (!v || v.pausadoDesde) return;
+    const seg = agoraSeg(v);
+    if (seg < 3) return;   // toque duplo sem querer
+    const feitos = v.feitos.concat(Math.round(seg));
+    const i = feitos.length;
+    const somaF = feitos.reduce((a, b) => a + b, 0);
+    const dif = somaF - v.roteiro[i - 1].ate;
+    if (i >= v.roteiro.length) { setVivo(Object.assign({}, v, { feitos: feitos })); montarFim(v, feitos); return; }
+    setVivo(Object.assign({}, v, { feitos: feitos, segIni: Date.now() }));
+    try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+    falar(falaTempoHibrido(seg) + ". " + (Math.abs(dif) <= 5 ? "No plano. " : falaTempoHibrido(Math.abs(dif)) + (dif > 0 ? " atrás do plano. " : " à frente do plano. ")) +
+      "Agora: " + falaTrecho(v.roteiro[i]));
+  };
+  const voltarUm = () => {
+    const v = vivo;
+    if (!v || !v.feitos.length || v.pausadoDesde) return;
+    const ult = v.feitos[v.feitos.length - 1];
+    setVivo(Object.assign({}, v, { feitos: v.feitos.slice(0, -1), segIni: v.segIni - ult * 1000 }));
+    setLegenda("↩ Voltei um trecho: o tempo dele continua contando.");
+  };
+  const pausar = () => {
+    const v = vivo;
+    if (!v) return;
+    if (v.pausadoDesde) setVivo(Object.assign({}, v, { segIni: v.segIni + (Date.now() - v.pausadoDesde), pausadoDesde: 0 }));
+    else setVivo(Object.assign({}, v, { pausadoDesde: Date.now() }));
+  };
+  const encerrarJa = () => {
+    const v = vivo;
+    if (!v) return;
+    const seg = agoraSeg(v);
+    const feitos = seg >= 10 ? v.feitos.concat(Math.round(seg)) : v.feitos.slice();
+    montarFim(v, feitos);
+  };
+  const salvar = () => {
+    if (!fim || salvo) return;
+    const v = fim.v;
+    const reg = registroHibrido({ id: v.id, inicio: v.inicio, modo: v.cfg.modo, cat: v.cfg.cat, alvoMin: v.cfg.alvo, onde: v.cfg.onde, feitos: fim.lista });
+    if (!reg.itens.length) return;
+    onSalvar(reg);
+    setSalvo(true);
+  };
+  const novo = () => { setVivo(null); setFim(null); setSalvo(false); setLegenda(""); };
+
+  const voltar = (
+    <button onClick={onVoltar} style={{ display: "block", background: "none", border: "none", color: "var(--marca)", fontWeight: 700, fontSize: 14, cursor: "pointer", padding: "4px 0 12px" }}>← Voltar</button>
+  );
+  const chip = (ativo, rot, fn, k) => (
+    <button key={k || rot} onClick={fn} aria-pressed={ativo}
+      style={{ flex: "1 1 auto", padding: "9px 10px", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 13,
+        border: "1px solid " + (ativo ? "var(--marca)" : "var(--borda2)"), background: ativo ? "#E1306C18" : "transparent", color: ativo ? "var(--marca)" : "var(--texto)" }}>{rot}</button>
+  );
+  const difTxt = (d) => (Math.abs(d) <= 5 ? "no plano" : (d > 0 ? "▲ " : "▼ ") + mmssHibrido(Math.abs(d)) + (d > 0 ? " atrás" : " à frente"));
+  const corDif = (d) => (Math.abs(d) <= 5 ? "var(--cinza)" : d > 0 ? "#FFB21A" : "var(--ok)");
+
+  // ---------- O fim
+  if (fim) {
+    const r = fim.r;
+    return (
+      <div className="fade-in" style={{ paddingBottom: 40 }}>
+        {voltar}
+        <div style={{ ...S.card, textAlign: "center" }}>
+          <div style={{ fontSize: 13, color: "var(--cinza)", fontWeight: 700 }}>{r.completo ? "\u{1F3C1} Chegada" : "Simulação encerrada"} · {modoHibrido(fim.v.cfg.modo).nome}</div>
+          <div style={{ ...S.numero, fontSize: 46, margin: "6px 0" }}>{mmssHibrido(r.total)}</div>
+          <div style={{ fontWeight: 700, color: corDif(r.dif) }}>{difTxt(r.dif)} (plano {mmssHibrido(r.alvo)})</div>
+          {r.previsao && (
+            <div style={{ marginTop: 8, fontSize: 13.5 }}>Prova inteira, nesse ritmo: <b>~{mmssHibrido(r.previsao)}</b></div>
+          )}
+        </div>
+        <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
+          <div style={{ ...blocoRelevo("#35E0F0"), flex: 1, textAlign: "center", padding: 12 }}>
+            <div style={{ ...S.numero, fontSize: 22 }}>{mmssHibrido(r.corrida)}</div>
+            <div style={{ fontSize: 11.5, color: "var(--cinza)" }}>corrida{r.nCorr ? " · " + mmssHibrido(r.ritmo) + " /km" : ""}</div>
+          </div>
+          <div style={{ ...blocoRelevo("#FF4D6D"), flex: 1, textAlign: "center", padding: 12 }}>
+            <div style={{ ...S.numero, fontSize: 22 }}>{mmssHibrido(r.estacoes)}</div>
+            <div style={{ fontSize: 11.5, color: "var(--cinza)" }}>estações (com as trocas)</div>
+          </div>
+        </div>
+        {(r.pior || r.melhor) && (
+          <div style={S.card}>
+            {r.pior && <div style={{ marginBottom: 6 }}>⚠ <b>{r.pior.nome}</b> foi onde mais perdeu: {mmssHibrido(r.pior.feito)} contra {mmssHibrido(r.pior.seg)} do plano. É a estação para treinar primeiro.</div>}
+            {r.melhor && <div>✅ <b>{r.melhor.nome}</b> saiu melhor que o plano: {mmssHibrido(r.melhor.feito)} contra {mmssHibrido(r.melhor.seg)}.</div>}
+          </div>
+        )}
+        <div style={S.card}>
+          <div style={{ ...S.label, marginBottom: 8 }}>Trecho a trecho</div>
+          {fim.lista.map((s, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "6px 0", borderTop: i ? "1px solid var(--borda)" : "none", fontSize: 13.5, opacity: s.feito ? 1 : 0.45 }}>
+              <span>{s.tipo === "corrida" ? "\u{1F3C3}" : "\u{1F3CB}️"} {s.nome} <span style={{ color: "var(--cinza)" }}>· {s.alvoTxt}</span></span>
+              <span style={{ whiteSpace: "nowrap" }}>
+                <b>{s.feito ? mmssHibrido(s.feito) : "—"}</b>
+                {s.feito ? <span style={{ color: corDif(s.feito - s.seg), marginLeft: 6, fontSize: 12 }}>{s.feito - s.seg > 0 ? "+" : "−"}{mmssHibrido(Math.abs(s.feito - s.seg))}</span> : null}
+              </span>
+            </div>
+          ))}
+        </div>
+        {!salvo
+          ? <button onClick={salvar} style={{ ...S.btn, width: "100%" }}>Salvar no histórico</button>
+          : <div style={{ textAlign: "center", color: "var(--ok)", fontWeight: 700, margin: "8px 0" }}>✓ Salvo no histórico</div>}
+        <button onClick={novo} style={{ ...S.btnGhost, width: "100%", marginTop: 10 }}>Fazer outra simulação</button>
+      </div>
+    );
+  }
+
+  // ---------- A prova em andamento
+  if (vivo) {
+    const i = vivo.feitos.length;
+    const s = vivo.roteiro[i];
+    const seg = agoraSeg(vivo);
+    const somaF = vivo.feitos.reduce((a, b) => a + b, 0);
+    const total = somaF + seg;
+    const difAntes = i ? somaF - vivo.roteiro[i - 1].ate : 0;
+    const prox = vivo.roteiro[i + 1];
+    const pct = Math.min(1, seg / Math.max(1, s.seg));
+    return (
+      <div className="fade-in" style={{ paddingBottom: 40 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "6px 0 10px" }}>
+          <div style={{ fontWeight: 700, color: "var(--cinza)", fontSize: 13 }}>{modoHibrido(vivo.cfg.modo).nome} · trecho {i + 1} de {vivo.roteiro.length}</div>
+          <div style={{ ...S.numero, fontSize: 22 }}>{mmssHibrido(total)}</div>
+        </div>
+        <div style={{ ...S.card, textAlign: "center", borderColor: s.tipo === "corrida" ? "#35E0F0" : "var(--marca)" }}>
+          <div style={{ fontSize: 34 }}>{s.tipo === "corrida" ? "\u{1F3C3}" : "\u{1F3CB}️"}</div>
+          <div style={{ fontWeight: 800, fontSize: 20 }}>{s.tipo === "estacao" ? "Estação " + s.n + ": " : ""}{s.nome}</div>
+          <div style={{ color: "var(--cinza)", fontWeight: 700 }}>{s.alvoTxt}{s.tipo === "estacao" && cat.pesos[s.id] ? " · " + cat.pesos[s.id] : ""}</div>
+          <div style={{ ...S.numero, fontSize: 54, margin: "8px 0 2px" }}>{mmssHibrido(seg)}</div>
+          <div style={{ fontSize: 13, color: seg > s.seg ? "#FFB21A" : "var(--cinza)" }}>meta {mmssHibrido(s.seg)}</div>
+          <div style={{ height: 6, borderRadius: 3, background: "var(--borda)", margin: "10px 0 4px", overflow: "hidden" }}>
+            <div style={{ width: (pct * 100) + "%", height: "100%", background: seg > s.seg ? "#FFB21A" : "var(--ok)", transition: "width 0.5s linear" }} />
+          </div>
+          {i > 0 && <div style={{ fontSize: 13, fontWeight: 700, color: corDif(difAntes) }}>Até aqui: {difAntes ? difTxt(difAntes) : "no plano"}</div>}
+          {s.tipo === "estacao" && s.dica && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 8 }}>{s.dica}</div>}
+        </div>
+        {vivo.pausadoDesde
+          ? <button onClick={pausar} style={{ ...S.btn, width: "100%", padding: "20px 0", fontSize: 20 }}>▶ Continuar</button>
+          : <button onClick={terminei} style={{ ...S.btn, width: "100%", padding: "22px 0", fontSize: 21 }}>✓ Terminei{prox ? ": próximo" : ": chegada"}</button>}
+        {prox && <div style={{ textAlign: "center", fontSize: 13, color: "var(--cinza)", margin: "8px 0" }}>Depois: {prox.tipo === "estacao" ? "Estação " + prox.n + ", " : ""}{prox.nome} · {prox.alvoTxt}</div>}
+        {legenda && <div style={{ fontSize: 12.5, color: "var(--cinza)", textAlign: "center", margin: "6px 0" }}>{legenda}</div>}
+        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          {!vivo.pausadoDesde && <button onClick={pausar} style={{ ...S.btnGhost, flex: 1 }}>⏸ Pausar</button>}
+          <button onClick={voltarUm} disabled={!vivo.feitos.length} style={{ ...S.btnGhost, flex: 1, opacity: vivo.feitos.length ? 1 : 0.4 }}>↩ Voltar um trecho</button>
+        </div>
+        <button onClick={() => (encerrar ? encerrarJa() : setEncerrar(true))}
+          style={{ ...S.btnGhost, width: "100%", marginTop: 8, color: encerrar ? "var(--perigo)" : "var(--cinza)" }}>
+          {encerrar ? "Tocar de novo para encerrar aqui" : "Encerrar a simulação"}
+        </button>
+        <AvisoSaude mini />
+      </div>
+    );
+  }
+
+  // ---------- Montar a simulação
+  const alvos = [60, 75, 90, 105, 120, 150];
+  return (
+    <div className="fade-in" style={{ paddingBottom: 40 }}>
+      {voltar}
+      <div style={S.card}>
+        <div style={{ fontWeight: 800, fontSize: 20 }}>{"\u{1F3C6}"} {NOME_HIBRIDO}</div>
+        <div style={{ fontSize: 13.5, color: "var(--cinza)", margin: "4px 0 10px" }}>
+          8 vezes 1 km de corrida seguido de uma estação. Ensaie o ritmo, veja onde perde tempo e treine com 3 fichas prontas.
+        </div>
+        <Info rotulo={<b style={{ fontSize: 13.5 }}>As 8 estações e os pesos da sua categoria</b>}>
+          {ESTACOES_HIBRIDO.map((e, i) => (
+            <div key={e.id}>{i + 1}. {e.nome}: {e.alvo}{cat.pesos[e.id] ? " · " + cat.pesos[e.id] : ""}</div>
+          ))}
+          <div style={{ marginTop: 6 }}>Duplas e revezamento usam os pesos da Aberta. Pesos e regras mudam de temporada: confira o regulamento da sua prova.</div>
+        </Info>
+      </div>
+
+      <div style={S.card}>
+        <div style={{ ...S.label, marginBottom: 8 }}>Categoria</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {CATEGORIAS_HIBRIDO.map((c) => chip(cfg.cat === c.id, c.nome, () => setCfg((x) => Object.assign({}, x, { cat: c.id })), c.id))}
+        </div>
+        <div style={{ ...S.label, margin: "14px 0 8px" }}>Tempo que quer fazer (a prova inteira)</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          {alvos.map((a) => chip(cfg.alvo === a, mmssHibrido(a * 60).replace(/:00$/, "") + (a >= 60 ? " h" : ""), () => up("alvo", a), "a" + a))}
+        </div>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "center", marginTop: 10 }}>
+          <button onClick={() => up("alvo", Math.max(40, cfg.alvo - 5))} style={{ ...S.btnGhost, width: 56, padding: "8px 0" }}>−5</button>
+          <b style={{ minWidth: 70, textAlign: "center" }}>{cfg.alvo} min</b>
+          <button onClick={() => up("alvo", Math.min(200, cfg.alvo + 5))} style={{ ...S.btnGhost, width: 56, padding: "8px 0" }}>+5</button>
+        </div>
+        <div style={{ ...S.label, margin: "14px 0 8px" }}>Onde corre</div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {chip(cfg.onde === "rua", "\u{1F5FA} Rua ou pista", () => up("onde", "rua"), "rua")}
+          {chip(cfg.onde === "esteira", "\u{1F3C3} Esteira", () => up("onde", "esteira"), "est")}
+        </div>
+      </div>
+
+      <div style={S.card}>
+        <div style={{ ...S.label, marginBottom: 8 }}>Simulação</div>
+        {MODOS_HIBRIDO.map((m) => (
+          <button key={m.id} onClick={() => up("modo", m.id)} aria-pressed={cfg.modo === m.id}
+            style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 8, padding: "10px 12px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit",
+              border: "1px solid " + (cfg.modo === m.id ? "var(--marca)" : "var(--borda2)"), background: cfg.modo === m.id ? "#E1306C14" : "transparent", color: "var(--texto)" }}>
+            <b>{m.icone} {m.nome}</b>
+            <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{m.diz}</div>
+          </button>
+        ))}
+        <div style={{ fontSize: 13.5, margin: "4px 0 10px" }}>
+          Plano: <b>{mmssHibrido(roteiro[roteiro.length - 1].ate)}</b> · corrida a ~{mmssHibrido(roteiro.find((x) => x.tipo === "corrida").seg)} /km no começo
+          {melhor && <span style={{ color: "var(--cinza)" }}> · seu melhor neste modo: {mmssHibrido(melhor.total)}</span>}
+        </div>
+        <Revelar rotulo="Ver o plano trecho a trecho" rotuloAberto="▴ Esconder o plano">
+          {roteiro.map((x, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, padding: "4px 0", borderTop: i ? "1px solid var(--borda)" : "none" }}>
+              <span>{x.tipo === "corrida" ? "\u{1F3C3}" : "\u{1F3CB}️"} {x.nome} · {x.alvoTxt}</span>
+              <span><b>{mmssHibrido(x.seg)}</b> <span style={{ color: "var(--cinza)" }}>· {mmssHibrido(x.ate)}</span></span>
+            </div>
+          ))}
+        </Revelar>
+        <button onClick={comecar} style={{ ...S.btn, width: "100%", marginTop: 10 }}>▶ Começar a simulação</button>
+        <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>
+          Toque em ✓ ao fim de cada trecho (a troca entra no tempo da estação). A voz diz o próximo trecho e a meta dele.
+        </div>
+      </div>
+
+      <div style={S.card}>
+        <div style={{ fontWeight: 800, marginBottom: 4 }}>{"\u{1F4CB}"} O treino da semana</div>
+        <div style={{ fontSize: 13, color: "var(--cinza)", marginBottom: 10 }}>
+          3 fichas: <b>A</b> estações com corrida comprometida, <b>B</b> força para as estações, <b>C</b> o motor (corrida). Em dias separados, com uma simulação a cada 2 ou 3 semanas.
+        </div>
+        <button onClick={onGuardarPrograma} style={{ ...S.btnGhost, width: "100%" }}>Guardar as 3 fichas</button>
+      </div>
+
+      <div style={S.card}>
+        <Info rotulo={<b style={{ fontSize: 13.5 }}>Por que o treino é assim</b>}>
+          <div style={{ marginBottom: 6 }}>A corrida é quase 60% do tempo da prova, e quem termina mais rápido costuma ter mais fôlego e mais volume de treino de resistência; a força máxima pesou menos. Por isso o plano prioriza correr, correr cansado logo depois de uma estação e repetir as estações com o peso da categoria.</div>
+          {FONTES_HIBRIDO.map((f, i) => <div key={i} style={{ marginBottom: 4 }}>• {f}</div>)}
+        </Info>
+      </div>
+      <AvisoSaude />
+    </div>
+  );
+}
+
 function TelaIntervalado({ historico, exPorId, vozCfg, som, onSalvar, onVoltar, onPainel, onVivo }) {
   const [cfg, setCfg] = useState({ modelo: "tiros", atividade: "corrida", ambiente: "rua", reps: null, blocos: [{ nivel: "forte", seg: 90 }, { nivel: "leve", seg: 120 }], semente: Date.now() % 100000 });
   const [etapa, setEtapa] = useState("config");   // config, sessao, fim
@@ -48851,6 +49369,28 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
 
   // O treino de casa vira fichas de verdade, num programa novo: nada do que
   // já existe é tocado (ver PROGRAMA_BAND).
+  const guardarProgramaHibrido = () => {
+    const ja = programas.some((p) => p.nome === PROGRAMA_HIBRIDO.nome);
+    pedirConfirmacao({
+      positivo: true,
+      msg: (ja ? 'Você já tem um treino "' + PROGRAMA_HIBRIDO.nome + '". Vou criar outro igual, ao lado dele.\n\n' : "") +
+        "Vou criar o treino \"" + PROGRAMA_HIBRIDO.nome + "\" com " + PROGRAMA_HIBRIDO.fichas.length + " fichas:\n\n" +
+        PROGRAMA_HIBRIDO.fichas.map((f) => "• " + f.nome + " (" + f.itens.length + " exercícios)").join("\n") +
+        "\n\nNa semana: A, B e C em dias separados, e uma simulação a cada 2 ou 3 semanas. As fichas que você já tem continuam como estão.\n\n⚕️ " + AVISO_SAUDE.curto,
+      labelSim: "Guardar",
+    }, () => {
+      const pid = "prog-hibrido-" + Date.now();
+      const fichas = PROGRAMA_HIBRIDO.fichas.map((f, i) => ({
+        id: "hibrido-" + Date.now() + "-" + i, nome: f.nome, programaId: pid,
+        itens: f.itens.filter((x) => exPorId(x.id)).map((x) => ({ uid: novoUid(), exercicioId: x.id, series: x.series, reps: x.reps, obs: x.obs || "", descanso: null, conjunto: null })),
+      }));
+      setProgramas((prev) => [...prev, { id: pid, nome: PROGRAMA_HIBRIDO.nome }]);
+      setTreinos((prev) => [...prev, ...fichas]);
+      setProgAberto(pid);
+      setAba("treinos");
+      setTimeout(() => avisar('Pronto! "' + PROGRAMA_HIBRIDO.nome + '" está nas suas fichas, com A, B e C. \u{1F3C1}'), 150);
+    });
+  };
   const guardarProgramaBand = () => {
     const ja = programas.some((p) => p.nome === PROGRAMA_BAND.nome);
     pedirConfirmacao({
@@ -50251,6 +50791,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onPercurso={() => setAba("percurso")}
             onZumbi={() => setAbrindoZumbi(true)}
             onIntervalado={() => setAba("intervalado")}
+            onHibrido={() => setAba("hibrido")}
             onDesafio={() => setAba("desafio")}
             onEsteira={iniciarEsteira}
             onAjustarTempo={abrirAjusteTempo}
@@ -50335,6 +50876,16 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onSalvar={(registro) => {
               if (historico.some((x) => x.id === registro.id)) return;
               guardarTreino(registro, "desafio-concluido");
+            }} />
+          </div>
+        )}
+        {(aba === "hibrido" || vivos.hibrido) && (
+          <div style={{ display: aba === "hibrido" ? "block" : "none", padding: "0 18px" }}>
+          <TelaHibrido historico={historico} vozCfg={voz} onVivo={marcarVivo("hibrido")}
+            onVoltar={() => setAba("inicio")} onGuardarPrograma={guardarProgramaHibrido}
+            onSalvar={(registro) => {
+              if (historico.some((x) => x.id === registro.id)) return;
+              guardarTreino(registro, "hibrido-concluido");
             }} />
           </div>
         )}

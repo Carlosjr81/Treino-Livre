@@ -53,6 +53,7 @@ const SUITES = [
   ["teste-descanso", "o descanso pela ciencia: o tipo de cada exercicio e quem manda"],
   ["teste-tempo", "o tempo estimado da ficha e o que falta do treino"],
   ["teste-extra", "o treino extra fora da ficha: só o que está descansado e não atrapalha a semana"],
+  ["teste-hibrido", "a prova híbrida: o plano fecha no alvo, os modos, o registro e estação que não vira recorde"],
   ["teste-balance", "o Jarvis Body Balance (gasto, meta, compensação, relógio) e o vigia do GPS"],
   ["teste-invariantes", "as invariantes do gasto: o que NUNCA pode acontecer com o número do dia"],
   ["teste-profissional", "o profissional de Educação Física e os alunos: CREF, convite, treino enviado, carteira e regras"],

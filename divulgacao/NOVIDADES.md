@@ -16,6 +16,54 @@
 
 ---
 
+## 2026-12-07c — Prova Híbrida: corrida com 8 estações
+
+**Em uma frase:** uma área nova para quem treina para as provas de corrida
+com estações (8 vezes 1 km de corrida seguido de uma estação): simulação com
+o tempo de cada trecho, onde você perde tempo, e 3 fichas prontas para a semana.
+
+**O que mudou:**
+- Na tela inicial, em "Outros jeitos de treinar", o azulejo **🏆 Prova Híbrida**.
+- Você escolhe a categoria (Aberta ou Pro, masculino ou feminino), o tempo que
+  quer fazer e se corre na rua ou na esteira. O app reparte esse tempo nos 16
+  trechos: quase 60% na corrida (que é o que os estudos mostram nas provas reais)
+  e o resto nas estações, cada uma no peso que ela tem na prova.
+- Quatro simulações: a prova inteira, só a primeira metade, só a segunda (onde a
+  prova se decide) e a "corrida comprometida" (1 km + meia estação, 8 vezes:
+  treina correr cansado).
+- Na prova, um relógio grande, a meta de cada trecho e um botão gigante
+  "✓ Terminei". A voz diz o tempo, se você está à frente ou atrás do plano e o
+  que vem depois.
+- No fim: o tempo total, corrida contra estações, a estação onde mais perdeu (a
+  primeira a treinar), trecho a trecho e, nas metades, a previsão da prova
+  inteira. Vai para o histórico, e corridas, esqui e remo contam na meta de
+  aeróbico da semana.
+- "Guardar as 3 fichas": A (estações com corrida comprometida), B (força para
+  as estações) e C (o motor: corrida). Seis exercícios novos no catálogo:
+  empurrar e puxar o trenó, burpee com salto à frente, carregada do fazendeiro,
+  afundo com saco e arremesso na parede (wall ball).
+
+**Por que importa para quem treina:** essas provas cresceram muito e quem treina
+para elas quer saber em que ritmo correr e onde está perdendo tempo. Agora dá
+para ensaiar a prova inteira, ou metade, com o relógio de cada trecho.
+
+**Como usar:** Início › Outros jeitos de treinar › Prova Híbrida › escolha a
+categoria e o tempo › Começar a simulação › toque em "✓ Terminei" no fim de cada
+trecho.
+
+**Ideias de vídeo:**
+- A simulação na academia: o celular no banco, o toque no "Terminei" entre o
+  trenó e a corrida, e a voz dizendo "20 segundos à frente do plano".
+- A tela do fim: "o arremesso na parede foi onde mais perdi". O que treinar agora.
+- As 3 fichas da semana em 15 segundos.
+
+**Não prometer:** não diga o nome do evento oficial nem use a marca dele (é de
+outra empresa); fale em "prova híbrida" ou "corrida com estações". Não prometa
+tempo de prova nem classificação. Os pesos mudam de temporada: o app manda
+conferir o regulamento. Não é prescrição de treino.
+
+---
+
 ## 2026-12-07b — O nome do número de calorias ficou mais claro
 
 **Em uma frase:** no cartão de cada treino do Histórico, o número de calorias

@@ -4118,6 +4118,48 @@ Modelos (`MODELOS_INTERVALO`), cada um com a explicação na tela:
 
 Coberto por `teste-intervalado.js` (38 checagens).
 
+## Prova Híbrida (`TelaHibrido`, aba `hibrido`, 2026-12-07c)
+
+Pedido do dono: uma área de treino para as provas de corrida com estações (8 ×
+1 km de corrida + estação: esqui 1.000 m, empurrar trenó 50 m, puxar trenó 50 m,
+burpee com salto 80 m, remo 1.000 m, carregada 200 m, afundo com saco 100 m,
+arremesso na parede 100). **O nome do evento é marca de terceiro**: a área se
+chama "Prova Híbrida" (`NOME_HIBRIDO`) e o nome do evento não aparece na tela
+nem na divulgação (`teste-hibrido.js` procura). A referência de app é o
+oficial do evento; daqui só a função, como nas paródias do Monster Run.
+
+- **Os dados** (primeiro script, bloco `PROVA HÍBRIDA: OS DADOS`):
+  `ESTACOES_HIBRIDO` (alvo, `meia`, exercício, `fatia` do tempo das estações,
+  dica), `CATEGORIAS_HIBRIDO` (Aberta e Pro, masculino e feminino, com os
+  pesos em texto e "confira o regulamento": mudam de temporada),
+  `DIVISAO_HIBRIDO` (corrida 57%, trocas 5%, estações 38%: Brandt e colegas
+  2025, Frontiers in Physiology, corrida ≈ 59% do tempo, e fôlego e volume de
+  resistência pesando mais que força máxima), `RITMO_KM_HIBRIDO` (o km mais
+  lento no fim), `MODOS_HIBRIDO`, `PROGRAMA_HIBRIDO` (A estações com corrida
+  comprometida, B força para as estações, C motor) e `FONTES_HIBRIDO`.
+- **As contas** (bloco puro `PROVA HÍBRIDA: AS CONTAS`): `planoProvaHibrida`
+  (16 trechos, a soma fecha no alvo em segundos), `roteiroHibrido` (completa,
+  `metade1`, `metade2`, `comprometida` com as estações pela metade),
+  `resultadoHibrido` (corrida contra estações, a estação que mais atrasou,
+  previsão da prova inteira; a primeira metade com +5%), `registroHibrido` e
+  `melhorHibrido`.
+- **A tela**: configurar, a prova (relógio pela hora de parede, "✓ Terminei",
+  pausar, voltar um trecho, encerrar com dois toques, voz a cada trecho) e o
+  fim. A prova sobrevive a fechar o app (`treinolivre:hibridoVivo`, 8 h),
+  marca `marcarExercicioAtivo("hibrido")` (nada atualiza no meio) e o
+  `onVivo` do raiz.
+- **O registro**: as corridas como `corrida-rua`/`esteira-corrida` (mod de
+  corrida, 1 km), esqui e remo como aeróbico, as outras estações como tempo, e
+  `hibrido` com os trechos. **Estação não vira recorde de tempo**:
+  `calcularRecordes` e `contarRecordesNovos` pulam registro com `hibrido`
+  (mais tempo no trenó é pior, não melhor).
+- **Seis exercícios novos**: `treno-empurrar`, `treno-puxar`, `burpee-salto`,
+  `carregada-fazendeiro`, `afundo-saco`, `wall-ball` (bonecos em
+  `BONECO_EXERCICIO` ou pelo `func`).
+- Entrada: o azulejo 🏆 em "Outros jeitos de treinar" e a Central de Ajuda.
+  Ainda sem tradução para o inglês. Coberto por `teste-hibrido.js` (152).
+  No navegador: a configuração e a prova. **Não validado num celular.**
+
 ## Desafio (`TelaDesafio`, aba `desafio`)
 
 Pedido do dono: pessoas se desafiando a correr a mesma distância ou o mesmo

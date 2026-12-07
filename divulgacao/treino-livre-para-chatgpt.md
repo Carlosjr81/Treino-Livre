@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-07b**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-07c**.
 
 ---
 
@@ -604,6 +604,7 @@ Mais a opção 🎲 **Aleatória**, que sorteia uma história diferente a cada v
 - **🏟 Ranking da academia** (novo em 2026-11-22b): no Desafio entre amigos, a opção "Minha academia" cria um ranking para quem treina no mesmo lugar, com convite próprio.
 - **🎞 Vídeo da evolução** (novo em 2026-11-22b): em Histórico › Corpo, as fotos de progresso viram um resumo animado com as datas e o peso, com vídeo para o story.
 - **Widget e bloco no relógio** (novo em 2026-11-22b): um widget para a tela inicial do Android e um bloco no mostrador do relógio (deslizando), com o treino de agora ou um convite para treinar.
+- **🏆 Prova Híbrida** (novo em 2026-12-07c): para quem treina para as provas de corrida com 8 estações. Simulação da prova inteira, de cada metade ou da "corrida comprometida" (1 km + meia estação), com a meta de cada trecho pelo tempo que a pessoa quer fazer, a voz dizendo se está à frente ou atrás do plano, e no fim a estação onde mais perdeu tempo. "Guardar as 3 fichas" cria o treino da semana (estações, força e corrida). Fale em "prova híbrida" ou "corrida com estações", nunca o nome do evento oficial.
 - **🔥 Reações dos amigos** (novo em 2026-11-22a, no Desafio entre amigos): reagir ao último treino de cada amigo com 💪 🔥 👏 🏆 😮 e mandar um comentário curto. Quem recebe vê um aviso ao abrir o app ("Ana reagiu 🔥 ao seu treino: monstro!"), e as reações aparecem no resumo animado daquele treino ("A galera reagiu").
 
 ---

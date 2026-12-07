@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.contracts.ExerciseRouteRequestContract
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -21,6 +22,21 @@ import org.json.JSONObject
 // com o motivo: o site diz o que fazer, em vez de a tela simplesmente sumir.
 class SaudeActivity : ComponentActivity() {
     private var treinos: List<TreinoDoSite> = emptyList()
+    // "Buscar o percurso no relógio" (2026-12-07e): o começo da atividade cujo
+    // traçado o site pediu, e o pacote que espera a pessoa liberar o percurso
+    private var rotaIni = 0L
+    private var pendente: JSONObject? = null
+    private val pedirRota = registerForActivityResult(ExerciseRouteRequestContract()) { rota ->
+        val json = pendente
+        if (json == null) {
+            voltar(JSONObject().put("v", 1).put("em", System.currentTimeMillis()).put("erro", "falhou").put("rotaPedida", rotaIni))
+            return@registerForActivityResult
+        }
+        val c = if (rota != null) LeitorSaude.compactarRota(rota) else null
+        if (c != null && LeitorSaude.porRota(json, rotaIni, c)) json.remove("rotaErro")
+        else json.put("rotaErro", if (rota == null) "negado" else "sem-rota")
+        voltar(json)
+    }
 
     private val pedirPermissao = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) {
         lifecycleScope.launch { continuar() }
@@ -42,6 +58,7 @@ class SaudeActivity : ComponentActivity() {
                 setPadding(0, 24, 0, 0)
             })
         })
+        rotaIni = intent?.data?.getQueryParameter("rota")?.toLongOrNull() ?: 0L
         if (savedInstanceState != null) return
         treinos = LeitorSaude.lerPedido(intent?.data?.getQueryParameter("d"))
 
@@ -65,6 +82,19 @@ class SaudeActivity : ComponentActivity() {
             if (dadas.intersect(LeitorSaude.TODAS).isEmpty()) { voltarComErro("sem-permissao"); return }
             val json = LeitorSaude.ler(client, dadas, treinos, packageName)
             getSharedPreferences("saude", MODE_PRIVATE).edit().putLong("ultima", System.currentTimeMillis()).apply()
+            if (rotaIni > 0) {
+                json.put("rotaPedida", rotaIni)
+                val id = LeitorSaude.idDaSessao(client, rotaIni, packageName)
+                if (id == null) json.put("rotaErro", "sem-sessao")
+                else {
+                    val (st, r) = LeitorSaude.rotaDaSessao(client, id)
+                    when {
+                        st == "ok" && r != null -> { if (!LeitorSaude.porRota(json, rotaIni, r)) json.put("rotaErro", "sem-sessao") }
+                        st == "consentir" -> { pendente = json; pedirRota.launch(id); return }
+                        else -> json.put("rotaErro", "sem-rota")
+                    }
+                }
+            }
             voltar(json)
         } catch (e: Exception) {
             voltarComErro("falhou")

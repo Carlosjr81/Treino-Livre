@@ -3155,7 +3155,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-07d";
+const VERSAO_APP = "2026-12-07e";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5082,6 +5082,9 @@ function lerPacoteSaude(texto, decodificar) {
     em: t(p.em) || Date.now(),
     erro: p.erro ? txt(p.erro, 40) : null,
     silencioso: !!p.s,   // a leitura automática de quando o app abre: sem aviso na tela
+    // o traçado pedido por um toque em "Buscar o percurso no relógio" (2026-12-07e)
+    rotaPedida: t(p.rotaPedida),
+    rotaErro: p.rotaErro ? txt(p.rotaErro, 20) : null,
     dias: lista(p.dias).filter((d) => d && typeof d.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.d)).map((d) => ({
       d: d.d, passos: num(d.passos, 0, 200000), m: num(d.m, 0, 500000), kcal: num(d.kcal, 0, 20000),
       fc: num(d.fc, 25, 250), fcMin: num(d.fcMin, 25, 250), fcMax: num(d.fcMax, 25, 250),
@@ -5105,6 +5108,10 @@ function lerPacoteSaude(texto, decodificar) {
       if (md && mx) o.fc = { medio: Math.round(md), max: Math.round(mx) };
       const cv = curvaDoRelogio(a && a.c);
       if (cv) o.c = cv;
+      // o traçado do caminho (2026-12-07e), no formato de linha do compactarRota
+      const r = a && a.r;
+      if (r && t(r.t0) && typeof r.d === "string" && r.d.length >= 12 && r.d.length <= 80000 && /^[\x3f-\x7e]+$/.test(r.d)) o.r = { t0: r.t0, d: r.d };
+      if (a && a.rc) o.rc = true;
       return o;
     }).filter((a) => a.ini && a.fim && a.fim > a.ini).slice(-60),
     enviados: lista(p.enviados).filter((x) => typeof x === "string").map((x) => x.slice(0, 40)),
@@ -8652,7 +8659,7 @@ function resolverComRelogio(historico, atividades, exPorId, agora, fora) {
       const base = sobre.length && sobre[0].itens && sobre[0].itens[0] ? sobre[0].itens[0].exercicioId : null;
       const r = registroDoRelogio(a, exPorId, base);
       if (!r) return;
-      adicionar.push({ reg: r, a: a, appKm: appKm, appMin: appMin, pedacos: sobre.length });
+      adicionar.push({ reg: r, a: a, appKm: appKm, appMin: appMin, pedacos: sobre.length, ids: sobre.map((x) => x.id) });
     }
     sobre.forEach((h) => { remover[h.id] = { reg: h, motivo: "relogio" }; });
   });
@@ -24648,6 +24655,225 @@ function analiseCorrida(pts, extras) {
   return out;
 }
 
+// ---------------- O PERCURSO EM DESTAQUE ----------------
+// (2026-12-07e, pedido do dono, com print do histórico: "na caminhada na rua
+// não aparece a rota, como o Strava e o app da Nike mostram; pegue as melhores
+// ideias deles"). Bloco puro, coberto por teste-rota-destaque.js. Daqui saem:
+// - o desenho do traçado sem mapa (projetarRota): o cartão do histórico mostra
+//   a rota na hora, sem baixar pedaço de mapa nenhum (é o "feed" do Strava);
+// - o ritmo ao longo do caminho (ritmoAoLongo), o gráfico da Nike e do Strava;
+// - as parciais com a subida de cada km (parciaisComSubida);
+// - os destaques ("troféus" do Strava): recorde, 2º e 3º melhor, a mais longa,
+//   a mais rápida do mês e o mesmo percurso de outro dia (destaquesDoPercurso).
+//   Todo destaque é um fato do histórico da própria pessoa: nada inventado.
+// - o traçado que o relógio mandou pela Conexão Saúde (rotaComTraco).
+
+// As duas pontas do percurso, para achar o mesmo caminho em outro dia. Ficam no
+// aparelho, com o resto do histórico.
+function pontasDaRota(pts) {
+  const l = (pts || []).filter((p) => p && isFinite(p.lat) && isFinite(p.lng));
+  if (l.length < 2) return null;
+  const r = (x) => Math.round(x * 1e4) / 1e4;
+  return [r(l[0].lat), r(l[0].lng), r(l[l.length - 1].lat), r(l[l.length - 1].lng)];
+}
+// O traçado no desenho: latitude e longitude viram x e y (a longitude encolhe
+// pelo cosseno da latitude, senão o percurso sai esticado de lado), dentro de
+// uma caixa de w por h com folga. Cada trecho (separado pelas pausas) é uma
+// linha; a cor de cada pedaço segue o ritmo, pelas mesmas faixas do mapa.
+function projetarRota(pts, w, h, folga) {
+  const l = (pts || []).filter((p) => p && isFinite(p.lat) && isFinite(p.lng));
+  if (l.length < 2) return null;
+  const pad = folga === undefined ? 12 : folga;
+  const lat0 = l.reduce((a, p) => a + p.lat, 0) / l.length;
+  const k = Math.cos((lat0 * Math.PI) / 180);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  l.forEach((p) => {
+    const x = p.lng * k, y = -p.lat;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  });
+  const lx = maxX - minX, ly = maxY - minY;
+  if (!(lx > 0 || ly > 0)) return null;
+  const esc = Math.min((w - 2 * pad) / (lx || 1e-9), (h - 2 * pad) / (ly || 1e-9));
+  const ox = (w - lx * esc) / 2, oy = (h - ly * esc) / 2;
+  const xy = (p) => [Math.round((ox + (p.lng * k - minX) * esc) * 10) / 10, Math.round((oy + (-p.lat - minY) * esc) * 10) / 10];
+  const linhas = [];
+  l.forEach((p, i) => {
+    if (i === 0 || l[i - 1].seg !== p.seg) linhas.push([]);
+    linhas[linhas.length - 1].push(xy(p));
+  });
+  const rp = trechosPorRitmo(l);
+  const pedacos = rp.trechos.map((t) => ({ de: xy({ lat: t.de[0], lng: t.de[1] }), ate: xy({ lat: t.ate[0], lng: t.ate[1] }),
+    cor: t.faixa === null ? CORES_RITMO[1] : CORES_RITMO[t.faixa] }));
+  return { linhas: linhas, pedacos: pedacos, faixas: rp.faixas, ini: xy(l[0]), fim: xy(l[l.length - 1]), w: w, h: h };
+}
+// A posição no caminho num certo tempo em movimento (o "reviver o percurso"):
+// devolve o ponto, os metros e o tempo até ali.
+function pontoNoTempo(pts, ms) {
+  const l = pts || [];
+  if (!l.length) return null;
+  let m = 0, t = 0, anc = l[0];
+  for (let i = 1; i < l.length; i++) {
+    const p = l[i];
+    if (l[i - 1].seg !== p.seg) { anc = p; continue; }
+    const d = distanciaM(anc, p);
+    if (d < ROTA_CORDA_M) continue;
+    const dt = tempoEntre(anc, p);
+    if (t + dt >= ms && dt > 0) {
+      const f = (ms - t) / dt;
+      return { lat: anc.lat + (p.lat - anc.lat) * f, lng: anc.lng + (p.lng - anc.lng) * f, m: m + d * f, ms: ms };
+    }
+    m += d; t += dt; anc = p;
+  }
+  const u = l[l.length - 1];
+  return { lat: u.lat, lng: u.lng, m: m, ms: t };
+}
+// O ritmo ao longo do caminho: n amostras em distâncias iguais, cada uma o
+// ritmo dos 200 m em volta (ponto a ponto, o tremor do GPS vira tiro e parada
+// que não aconteceram). Devolve min/km; na bicicleta a tela converte em km/h.
+function ritmoAoLongo(pts, n) {
+  const tr = trilhaAcumulada(pts);
+  const total = tr[tr.length - 1].m;
+  if (total < 400 || tr.length < 4) return null;
+  const qtd = Math.max(8, Math.min(n || 60, Math.floor(total / 25)));
+  const msEm = (m) => {
+    if (m <= 0) return 0;
+    if (m >= total) return tr[tr.length - 1].ms;
+    let i = 1;
+    while (i < tr.length && tr[i].m < m) i++;
+    const a = tr[i - 1], b = tr[i];
+    return a.ms + ((b.ms - a.ms) * (m - a.m)) / ((b.m - a.m) || 1);
+  };
+  const meia = Math.min(100, total / 8);
+  const amostras = [];
+  for (let i = 0; i < qtd; i++) {
+    const m = (total * (i + 0.5)) / qtd;
+    const a = Math.max(0, m - meia), b = Math.min(total, m + meia);
+    const ms = msEm(b) - msEm(a);
+    amostras.push({ m: m, ritmo: b > a && ms > 0 ? ms / 60000 / ((b - a) / 1000) : 0 });
+  }
+  const validos = amostras.filter((x) => x.ritmo > 0).map((x) => x.ritmo).sort((x, y) => x - y);
+  if (!validos.length) return null;
+  const media = tr[tr.length - 1].ms / 60000 / (total / 1000);
+  // a régua do gráfico corta as pontas (5% e 95%): a parada para amarrar o tênis
+  // achataria o resto da linha
+  const q = (f) => validos[Math.min(validos.length - 1, Math.floor(f * validos.length))];
+  return { amostras: amostras, media: media, rapido: q(0.05), lento: q(0.95), total: total };
+}
+// As parciais de cada quilômetro com a subida e a descida dele (as da Nike e do
+// Strava). O pedaço que sobra no fim entra como "parcial", com o ritmo dele.
+function parciaisComSubida(pts) {
+  const l = pts || [];
+  const out = [];
+  let m = 0, ms = 0, anc = null, ref = null, acc = { ms: 0, m: 0, sobe: 0, desce: 0 };
+  const fechar = (parcial) => {
+    if (acc.m <= 0) return;
+    out.push({ km: out.length + 1, m: Math.round(acc.m), ms: Math.round(acc.ms), ritmo: acc.ms / 60000 / (acc.m / 1000),
+      sobe: Math.round(acc.sobe), desce: Math.round(acc.desce), parcial: !!parcial });
+    acc = { ms: 0, m: 0, sobe: 0, desce: 0 };
+  };
+  l.forEach((p, i) => {
+    if (p.alt !== null && p.alt !== undefined && isFinite(p.alt) && (p.acc || 0) <= 25) {
+      if (ref === null) ref = p.alt;
+      else if (p.alt > ref + 3) { acc.sobe += p.alt - ref; ref = p.alt; }
+      else if (p.alt < ref - 3) { acc.desce += ref - p.alt; ref = p.alt; }
+    }
+    if (i === 0 || l[i - 1].seg !== p.seg) { anc = p; return; }
+    const d = distanciaM(anc, p);
+    if (d < ROTA_CORDA_M) return;
+    const dt = tempoEntre(anc, p);
+    let resto = d, restoT = dt;
+    while (acc.m + resto >= 1000) {
+      const falta = 1000 - acc.m, f = falta / resto;
+      acc.m += falta; acc.ms += restoT * f;
+      resto -= falta; restoT -= restoT * f;
+      fechar(false);
+    }
+    acc.m += resto; acc.ms += restoT;
+    m += d; ms += dt; anc = p;
+  });
+  if (acc.m >= 100) fechar(true);
+  return out;
+}
+// O traçado que o relógio mandou vira a análise do percurso. Os números
+// oficiais (distância e tempo) continuam os do relógio; do traçado saem o
+// desenho, as parciais, a subida, os melhores esforços e o resto.
+function rotaComTraco(rota, pts, origem) {
+  if (!rota || !pts || pts.length < 2) return rota;
+  const a = analiseCorrida(pts, {});
+  const out = Object.assign({}, rota, { semTraco: false, traco: origem || "relogio", ponta: pontasDaRota(pts),
+    splits: a.splits.map((s) => Math.round(s.ms / 1000)), ganho: a.ganho, perda: a.perda });
+  if (rota.modo !== "bike-rua") {
+    out.esforcos = a.esforcos;
+    if (a.melhorKm) out.melhorKm = a.melhorKm;
+    if (a.metades) out.metades = a.metades;
+    if (a.gap) out.gap = a.gap;
+    if (a.vdot) out.vdot = Math.round(a.vdot * 10) / 10;
+  }
+  return out;
+}
+// O mesmo caminho: as duas pontas a menos de 200 m (ou ida e volta trocadas)
+// e a distância a menos de 12%.
+function mesmoPercurso(a, b) {
+  if (!a || !b || !a.ponta || !b.ponta || !(a.km > 0) || !(b.km > 0)) return false;
+  if (Math.abs(a.km - b.km) > Math.max(a.km, b.km) * 0.12) return false;
+  const pt = (x, i) => ({ lat: x.ponta[i], lng: x.ponta[i + 1] });
+  const perto = (p, q) => distanciaM(p, q) <= 200;
+  return (perto(pt(a, 0), pt(b, 0)) && perto(pt(a, 2), pt(b, 2))) || (perto(pt(a, 0), pt(b, 2)) && perto(pt(a, 2), pt(b, 0)));
+}
+// Os troféus de um percurso, comparando só com o que veio antes dele.
+function destaquesDoPercurso(h, historico, exPorId) {
+  const out = [];
+  if (!h || !h.rota || !(h.rota.km > 0)) return out;
+  const ativs = atividadesDeCorrida(historico || [], exPorId);
+  const minha = ativs.find((a) => a.id === h.id);
+  const t0 = new Date(h.data).getTime();
+  const fmtMs = (ms) => fmtTempoRota(ms);
+  if (minha) {
+    const antes = ativs.filter((a) => a.id !== h.id && a.tipo === minha.tipo && new Date(a.data).getTime() < t0);
+    const nome = minha.tipo === "caminhada" ? "caminhada" : "corrida";
+    const trofeus = [];
+    // os melhores esforços: a posição entre todos os de antes
+    DISTANCIAS_ESFORCO.forEach((d) => {
+      const meu = minha.esforcos[d.m];
+      if (!meu) return;
+      const outros = antes.map((a) => a.esforcos[d.m]).filter((x) => x > 0);
+      if (!outros.length) return;   // a primeira vez é estreia, não recorde
+      const pos = outros.filter((x) => x < meu).length + 1;
+      if (pos <= 3) trofeus.push({ icone: pos === 1 ? "🏆" : pos === 2 ? "🥈" : "🥉", texto: ["", "Recorde", "2º melhor", "3º melhor"][pos] + " " + d.nome + ": " + fmtMs(meu),
+        forte: pos === 1, ord: pos * 10 - DISTANCIAS_ESFORCO.indexOf(d), m: d.m });
+    });
+    // no máximo dois, os das distâncias mais longas: três recordes num passeio
+    // de 3 km viram enfeite
+    trofeus.sort((a, b) => b.m - a.m).slice(0, 2).forEach((x) => out.push(x));
+    // a mais longa (de todas, ou dos últimos 30 dias)
+    if (antes.length >= 2) {
+      const maior = Math.max.apply(null, antes.map((a) => a.km));
+      const mes = antes.filter((a) => t0 - new Date(a.data).getTime() <= 30 * 864e5);
+      if (minha.km > maior) out.push({ icone: "📏", texto: "A " + nome + " mais longa até hoje: " + num1(minha.km) + " km", forte: true, ord: 5 });
+      else if (mes.length >= 2 && minha.km > Math.max.apply(null, mes.map((a) => a.km))) out.push({ icone: "📏", texto: "A " + nome + " mais longa dos últimos 30 dias", ord: 40 });
+      // o ritmo mais rápido do mês, a partir de 1 km
+      const ritmo = (a) => a.ms / 60000 / a.km;
+      const mesR = mes.filter((a) => a.km >= 1);
+      if (minha.km >= 1 && mesR.length >= 2 && ritmo(minha) < Math.min.apply(null, mesR.map(ritmo))) out.push({ icone: "⚡", texto: "O ritmo médio mais rápido dos últimos 30 dias", ord: 45 });
+    }
+  }
+  // o mesmo percurso de outro dia
+  const iguais = (historico || []).filter((x) => x.id !== h.id && x.rota && new Date(x.data).getTime() < t0 && mesmoPercurso(h.rota, x.rota))
+    .sort((a, b) => new Date(b.data) - new Date(a.data));
+  if (iguais.length) {
+    const u = iguais[0];
+    const dia = new Date(u.data).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    const dif = Math.round((h.rota.ms - u.rota.ms) / 1000);
+    const melhor = Math.min.apply(null, iguais.map((x) => x.rota.ms));
+    const txt = Math.abs(dif) < 5 ? "Mesmo percurso de " + dia + ", no mesmo tempo"
+      : "Mesmo percurso de " + dia + ": " + fmtTempoRota(Math.abs(dif) * 1000) + (dif < 0 ? " mais rápido" : " mais devagar");
+    out.push({ icone: "🔁", texto: txt + (iguais.length > 1 ? " (" + (iguais.length + 1) + "ª vez nele" + (h.rota.ms < melhor ? ", a melhor" : "") + ")" : ""), forte: dif <= -5, ord: 30 });
+  }
+  return out.sort((a, b) => a.ord - b.ord).slice(0, 5);
+}
+// ---------------- FIM DO PERCURSO EM DESTAQUE ----------------
+
 // ---- O histórico do corredor ----
 // Cada atividade de corrida ou caminhada vira { data, tipo, km, ms, esforcos,
 // ganho, cadencia, local }. Com percurso, os esforços são os medidos no
@@ -27751,6 +27977,7 @@ function TelaPercurso({ exPorId, vozCfg, som, pesoCorporal, pedirConfirmacao, on
         regiao: (inicioLocal && inicioLocal.regiao) || (fimLocal && fimLocal.regiao) || null,
         ruas: lugares.current.ruas.slice(0, 15), bairros: lugares.current.bairros.slice(0, 8),
         lacunaMin: Math.round(r.lacunaMs / 60000),
+        ponta: pontasDaRota(pts.current),
       },
     };
     Object.assign(registro.rota, analiseParaGuardar());
@@ -33871,18 +34098,187 @@ function TelaDesafio({ vozCfg, som, corredor, setCorredor, convite, onConviteUsa
 }
 
 // O percurso salvo, reaberto do histórico
-function ModalRota({ h, onFechar }) {
+// ---- O percurso no cartão do histórico (2026-12-07e) ----
+// Tem traçado para desenhar: o percurso gravado aqui, ou o do relógio depois
+// que o traçado chegou (ou o pedaço que o celular gravou antes da troca)
+function temTracoNoCartao(h) {
+  const ro = h && h.rota;
+  return !!(ro && !ro.semTraco && (!ro.relogio || ro.traco));
+}
+const CHAVE_ROTA_SEM = "treinolivre:rotaSem";
+function rotasSemTraco() { try { return JSON.parse(localStorage.getItem(CHAVE_ROTA_SEM) || "[]"); } catch (e) { return []; } }
+// A caminhada que veio do relógio sem o desenho: no app Android, um toque pede
+// o traçado à Conexão Saúde (o Android pode pedir para liberar o percurso
+// daquela atividade, uma vez).
+function RotaDoRelogio({ h, onBuscar }) {
+  const ini = Number(String(h.id).replace("hc-", ""));
+  const app = h.relogio && h.relogio.app ? nomeAppSaude(h.relogio.app) : "";
+  const recente = ini > 0 && Date.now() - ini < 30 * 864e5;
+  const sem = rotasSemTraco().indexOf(ini) >= 0;
+  if (sem || !(NO_APP_ANDROID && onBuscar && recente)) {
+    return <div style={{ marginTop: 6, fontSize: 12, color: "var(--cinza2)" }}>
+      {sem ? "⌚ O app do relógio" + (app ? " (" + app + ")" : "") + " não mandou o traçado desta atividade para a Conexão Saúde. Os números são os do relógio."
+        : "⌚ Dados do relógio" + (app ? " (" + app + ")" : "") + ": sem o desenho do percurso."}
+    </div>;
+  }
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button onClick={() => onBuscar(ini)} style={{ ...S.btnGhost, width: "100%", padding: "10px 12px", fontSize: 13, fontWeight: 800 }}>
+        🗺 Buscar o percurso no relógio
+      </button>
+      <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 5 }}>
+        O traçado está na Conexão Saúde{app ? " (gravado pelo " + app + ")" : ""}. Se o Android perguntar, libere o percurso desta atividade.
+      </div>
+    </div>
+  );
+}
+// O traçado desenhado na hora, sem mapa (como o feed do Strava e o resultado da
+// Nike): colorido pelo ritmo, com a largada verde e a chegada xadrez. Um toque
+// abre o mapa de verdade. Sem rede, o desenho aparece igual.
+function MiniRota({ h, onAbrir, semBotao }) {
+  const [pts, setPts] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    lerRota(h.id).then((p) => {
+      if (!vivo) return;
+      setPts(p || []);
+      // o percurso de antes desta versão ganha as pontas (o "mesmo percurso")
+      const pn = h.rota && !h.rota.ponta ? pontasDaRota(p) : null;
+      if (pn) try { window.dispatchEvent(new CustomEvent("treinolivre:ponta", { detail: { id: h.id, ponta: pn } })); } catch (e) {}
+    }).catch(() => { if (vivo) setPts([]); });
+    return () => { vivo = false; };
+  }, [h.id, h.rota && h.rota.traco]);
+  const W = 340, H = 180;
+  const pr = useMemo(() => (pts && pts.length > 1 ? projetarRota(pts, W, H, 22) : null), [pts]);
+  if (!pr) return null;
+  const ro = h.rota || {};
+  const pedala = ro.modo === "bike-rua";
+  const linha = (l) => l.map((q, i) => (i ? "L" : "M") + q[0] + " " + q[1]).join(" ");
+  return (
+    <button onClick={onAbrir} aria-label="Ver o percurso no mapa"
+      style={{ display: "block", width: "100%", padding: 0, border: "1px solid var(--borda)", borderRadius: 14, overflow: "hidden", cursor: "pointer",
+        background: "radial-gradient(120% 90% at 30% 20%, #1d2a3c 0%, #0d121b 70%)", position: "relative", marginTop: 10 }}>
+      <svg viewBox={"0 0 " + W + " " + H} style={{ width: "100%", height: "auto", display: "block" }} aria-hidden="true">
+        <defs>
+          <pattern id={"grade-" + h.id} width="22" height="22" patternUnits="userSpaceOnUse">
+            <path d="M22 0H0V22" fill="none" stroke="#ffffff10" strokeWidth="1" />
+          </pattern>
+        </defs>
+        <rect width={W} height={H} fill={"url(#grade-" + h.id + ")"} />
+        {pr.linhas.map((l, i) => <path key={"s" + i} d={linha(l)} fill="none" stroke="#00000099" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />)}
+        {pr.pedacos.length
+          ? pr.pedacos.map((p, i) => <line key={i} x1={p.de[0]} y1={p.de[1]} x2={p.ate[0]} y2={p.ate[1]} stroke={p.cor} strokeWidth="4.5" strokeLinecap="round" />)
+          : pr.linhas.map((l, i) => <path key={i} d={linha(l)} fill="none" stroke="#FF5A36" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />)}
+        <circle cx={pr.ini[0]} cy={pr.ini[1]} r="7" fill="#4CD137" stroke="#fff" strokeWidth="2.5" />
+        <g transform={"translate(" + (pr.fim[0] - 7) + " " + (pr.fim[1] - 7) + ")"}>
+          <rect width="14" height="14" rx="3" fill="#fff" stroke="#111" strokeWidth="1.5" />
+          <rect width="7" height="7" fill="#111" /><rect x="7" y="7" width="7" height="7" fill="#111" />
+        </g>
+      </svg>
+      <span style={{ position: "absolute", left: 10, top: 9, fontSize: 11, fontWeight: 800, color: "#fff", textShadow: "0 1px 3px #000",
+        background: "#00000066", borderRadius: 8, padding: "3px 7px" }}>
+        {num1(ro.km)} km · {fmtTempoRota(ro.ms || 0)}{ro.ritmo ? " · " + (pedala ? num1(60 / ro.ritmo) + " km/h" : fmtRitmo(ro.ritmo)) : ""}
+      </span>
+      <span style={{ position: "absolute", right: 10, bottom: 9, fontSize: 11.5, fontWeight: 800, color: "#fff", background: "#000000aa",
+        borderRadius: 999, padding: "5px 10px", display: semBotao ? "none" : "inline" }}>🗺 Ver no mapa ›</span>
+      {ro.traco === "celular" && <span style={{ position: "absolute", left: 10, bottom: 9, fontSize: 10, color: "#ffffffcc", background: "#00000080",
+        borderRadius: 8, padding: "3px 7px" }}>traçado do celular (parte)</span>}
+    </button>
+  );
+}
+// Os troféus do percurso, como os do Strava: cada um é um fato do histórico
+function DestaquesRota({ h, historico, exPorId }) {
+  const lista = useMemo(() => { try { return destaquesDoPercurso(h, historico, exPorId); } catch (e) { return []; } }, [h, historico]);
+  if (!lista.length) return null;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+      {lista.map((d, i) => (
+        <span key={i} style={{ fontSize: 11.5, fontWeight: 700, borderRadius: 8, padding: "4px 8px",
+          background: d.forte ? "#FFB21A22" : "var(--bg2)", color: d.forte ? "#FFB21A" : "var(--texto)", border: "1px solid " + (d.forte ? "#FFB21A55" : "var(--borda)") }}>
+          {d.icone} {d.texto}
+        </span>
+      ))}
+    </div>
+  );
+}
+// O ritmo ao longo do caminho (o gráfico da Nike e do Strava), com a linha da
+// média. Para cima é mais rápido.
+function GraficoRitmo({ pts, pedala }) {
+  const g = useMemo(() => (pts && pts.length > 3 ? ritmoAoLongo(pts, 70) : null), [pts]);
+  if (!g) return null;
+  const W = 300, H = 90;
+  const lo = g.rapido, hi = Math.max(g.lento, g.rapido + 0.2);
+  const y = (r) => { const v = Math.max(lo, Math.min(hi, r || hi)); return 6 + ((v - lo) / (hi - lo)) * (H - 12); };
+  const x = (m) => (m / g.total) * W;
+  const pontos = g.amostras.map((a, i) => (i ? "L" : "M") + x(a.m).toFixed(1) + " " + y(a.ritmo).toFixed(1)).join(" ");
+  const area = pontos + " L" + W + " " + H + " L0 " + H + " Z";
+  const rot = (r) => (pedala ? num1(60 / r) + " km/h" : fmtRitmo(r, ""));
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div style={{ ...S.label, marginBottom: 6 }}>{pedala ? "Velocidade ao longo do caminho" : "Ritmo ao longo do caminho"}</div>
+      <svg viewBox={"0 0 " + W + " " + H} preserveAspectRatio="none" style={{ width: "100%", height: 90, display: "block" }} aria-hidden="true">
+        <defs>
+          <linearGradient id="grad-ritmo" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#4CD137" stopOpacity="0.45" /><stop offset="1" stopColor="#2E86DE" stopOpacity="0.05" />
+          </linearGradient>
+        </defs>
+        <path d={area} fill="url(#grad-ritmo)" />
+        <path d={pontos} fill="none" stroke="#4CD137" strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <line x1="0" x2={W} y1={y(g.media)} y2={y(g.media)} stroke="#ffffffaa" strokeDasharray="4 4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--cinza)", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
+        <span>mais rápido {rot(g.rapido)}</span><span>- - média {rot(g.media)}</span><span>{num1(g.total / 1000)} km</span>
+      </div>
+    </div>
+  );
+}
+// As parciais com a subida de cada km
+function ParciaisRota({ pts, pedala }) {
+  const ps = useMemo(() => (pts && pts.length > 3 ? parciaisComSubida(pts) : []), [pts]);
+  if (!ps.length) return null;
+  const cheias = ps.filter((p) => !p.parcial);
+  const melhor = cheias.length ? Math.min.apply(null, cheias.map((p) => p.ritmo)) : 0;
+  const pior = Math.max.apply(null, ps.map((p) => p.ritmo));
+  const temAlt = ps.some((p) => p.sobe || p.desce);
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div style={{ ...S.label, marginBottom: 6 }}>Parciais</div>
+      <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 62px" + (temAlt ? " 54px" : ""), gap: "5px 8px", alignItems: "center", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ color: "var(--cinza)", fontSize: 10 }}>KM</span><span />
+        <span style={{ color: "var(--cinza)", fontSize: 10, textAlign: "right" }}>{pedala ? "KM/H" : "RITMO"}</span>
+        {temAlt && <span style={{ color: "var(--cinza)", fontSize: 10, textAlign: "right" }}>ELEV.</span>}
+        {ps.map((p) => (
+          <React.Fragment key={p.km}>
+            <span style={{ color: "var(--cinza)" }}>{p.parcial ? num1(p.m / 1000) : p.km}</span>
+            <div style={{ height: 9, background: "var(--borda)", borderRadius: 5, overflow: "hidden" }}>
+              <div style={{ height: "100%", width: Math.max(12, Math.round((pior / p.ritmo) * 100)) + "%",
+                background: !p.parcial && p.ritmo === melhor ? "var(--ok)" : "#2E86DE" }} />
+            </div>
+            <span style={{ textAlign: "right", fontWeight: !p.parcial && p.ritmo === melhor ? 800 : 600 }}>{pedala ? num1(60 / p.ritmo) : fmtRitmo(p.ritmo, "")}</span>
+            {temAlt && <span style={{ textAlign: "right", color: "var(--cinza)" }}>{p.sobe - p.desce > 0 ? "+" : ""}{p.sobe - p.desce} m</span>}
+          </React.Fragment>
+        ))}
+      </div>
+      {melhor > 0 && cheias.length > 1 && <div style={{ fontSize: 11, color: "var(--cinza)", marginTop: 6 }}>Em verde, o km mais rápido.</div>}
+    </div>
+  );
+}
+
+function ModalRota({ h, onFechar, historico, exPorId }) {
   const divRef = useRef(null);
   const [erro, setErro] = useState("");
   // Guardados para desenhar embaixo do mapa o que o mapa sozinho não diz:
   // a legenda das cores e o perfil do morro.
   const [faixas, setFaixas] = useState(null);
   const [pontos, setPontos] = useState(null);
+  const mapaRef = useRef(null), marcaRef = useRef(null), rastroRef = useRef(null), animRef = useRef(0);
+  const [reviver, setReviver] = useState(null);
   useEffect(() => {
     let vivo = true, mapa = null;
     Promise.all([carregarMapa(), lerRota(h.id)]).then(([L, pts]) => {
       if (!vivo || !divRef.current) return;
       if (!pts.length) { setErro("O traçado deste percurso não está neste aparelho."); return; }
+      setPontos(pts);
       mapa = L.map(divRef.current, { zoomControl: true });
       camadaMapa(L).addTo(mapa);
       setFaixas(pintarRotaPorRitmo(L, mapa, pts));
@@ -33891,10 +34287,41 @@ function ModalRota({ h, onFechar }) {
       const u = pts[pts.length - 1];
       L.circleMarker([u.lat, u.lng], { radius: 7, color: "#FFFFFF", weight: 2, fillColor: "#ED4956", fillOpacity: 1 }).addTo(mapa);
       mapa.fitBounds(L.latLngBounds(pts.map((p) => [p.lat, p.lng])), { padding: [20, 20] });
+      mapaRef.current = { L: L, mapa: mapa };
       setTimeout(() => mapa && mapa.invalidateSize(), 200);
-    }).catch(() => setErro("O mapa não carregou (sem internet?)."));
-    return () => { vivo = false; if (mapa) mapa.remove(); };
+    }).catch(() => {
+      setErro("O mapa não carregou (sem internet?).");
+      // sem o mapa, o traçado, o ritmo e as parciais aparecem igual
+      lerRota(h.id).then((p) => { if (vivo && p && p.length > 1) setPontos(p); }).catch(() => {});
+    });
+    return () => { vivo = false; cancelAnimationFrame(animRef.current); if (mapa) mapa.remove(); mapaRef.current = null; };
   }, [h.id]);
+  // Reviver o percurso (o "flyby" do Strava): um ponto corre o caminho em
+  // 15 s, deixando o rastro, com a distância e o tempo de verdade daquele ponto.
+  const reviverPercurso = () => {
+    const mr = mapaRef.current;
+    if (!mr || !pontos || pontos.length < 2) return;
+    cancelAnimationFrame(animRef.current);
+    const total = trilhaAcumulada(pontos);
+    const msTotal = total[total.length - 1].ms;
+    if (!(msTotal > 0)) return;
+    if (marcaRef.current) marcaRef.current.remove();
+    if (rastroRef.current) rastroRef.current.remove();
+    marcaRef.current = mr.L.circleMarker([pontos[0].lat, pontos[0].lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#FF5A36", fillOpacity: 1 }).addTo(mr.mapa);
+    rastroRef.current = mr.L.polyline([], { color: "#ffffff", weight: 3, opacity: 0.9 }).addTo(mr.mapa);
+    const dur = 15000, t0 = performance.now();
+    const passo = (agora) => {
+      const f = Math.min(1, (agora - t0) / dur);
+      const p = pontoNoTempo(pontos, f * msTotal);
+      if (p && marcaRef.current) {
+        marcaRef.current.setLatLng([p.lat, p.lng]);
+        rastroRef.current.addLatLng([p.lat, p.lng]);
+        setReviver({ m: p.m, ms: p.ms, fim: f >= 1 });
+      }
+      if (f < 1) animRef.current = requestAnimationFrame(passo);
+    };
+    animRef.current = requestAnimationFrame(passo);
+  };
   const ro = h.rota || {};
   const ms = ro.splits || [];
   const melhor = ms.length ? Math.min.apply(null, ms) : 0;
@@ -33907,10 +34334,22 @@ function ModalRota({ h, onFechar }) {
           <div style={{ fontWeight: 800, fontSize: 16 }}>{h.nome}</div>
           <button onClick={onFechar} aria-label="Fechar" style={{ background: "none", border: "none", color: "var(--texto)", fontSize: 20, cursor: "pointer" }}>✕</button>
         </div>
-        {erro ? <div style={{ fontSize: 13, color: "var(--cinza)", margin: "20px 0" }}>{erro}</div>
+        {erro && pontos ? <MiniRota h={h} semBotao onAbrir={() => {}} />
+          : erro ? <div style={{ fontSize: 13, color: "var(--cinza)", margin: "20px 0" }}>{erro}</div>
           : <div ref={divRef} style={{ height: 320, borderRadius: 12, overflow: "hidden", background: "#1b2330", position: "relative", zIndex: 0, isolation: "isolate" }} />}
+        {!erro && pontos && pontos.length > 1 && (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+            <button onClick={reviverPercurso} style={{ ...S.btnGhost, padding: "9px 12px", fontSize: 13, fontWeight: 800, flex: "0 0 auto" }}>
+              {reviver && !reviver.fim ? "↺ De novo" : "▶ Reviver o percurso"}
+            </button>
+            {reviver && <span style={{ fontSize: 14, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{num1(reviver.m / 1000)} km · {fmtTempoRota(reviver.ms)}</span>}
+          </div>
+        )}
         {!erro && <LegendaRitmo faixas={faixas} pedala={ro.modo === "bike-rua"} />}
-        {!erro && <PerfilElevacao pts={pontos} ganho={ro.ganho} perda={ro.perda} />}
+        {historico && exPorId && <DestaquesRota h={h} historico={historico} exPorId={exPorId} />}
+        <GraficoRitmo pts={pontos} pedala={ro.modo === "bike-rua"} />
+        <PerfilElevacao pts={pontos} ganho={ro.ganho} perda={ro.perda} />
+        <ParciaisRota pts={pontos} pedala={ro.modo === "bike-rua"} />
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, margin: "12px 0", fontSize: 13 }}>
           <b>{num1(ro.km)} km</b><span>{fmtTempoRota(ro.ms || 0)}</span>
           {ro.ritmo ? <span>{ro.modo === "bike-rua" ? num1(60 / ro.ritmo) + " km/h" : fmtRitmo(ro.ritmo)}</span> : null}
@@ -33923,7 +34362,7 @@ function ModalRota({ h, onFechar }) {
           </div>
         )}
         {ro.ruas && ro.ruas.length > 0 && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 4 }}>Passou por: {ro.ruas.join(", ")}</div>}
-        {ms.length > 0 && (
+        {ms.length > 0 && !(pontos && pontos.length > 3) && (
           <div style={{ marginTop: 10 }}>
             {ms.map((s, i) => (
               <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, marginBottom: 3 }}>
@@ -41435,19 +41874,17 @@ function CardTreino({ h, exPorId, recordes, comparacao, onExcluir, onStory, onEd
 
       {h.rota && (
         <div style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5 }}>
-          <div style={{ color: "var(--cinza)" }}>
-            🗺 {num1(h.rota.km)} km · {fmtTempoRota(h.rota.ms || 0)}{h.rota.ritmo ? " · " + (h.rota.modo === "bike-rua" ? num1(60 / h.rota.ritmo) + " km/h" : fmtRitmo(h.rota.ritmo)) : ""}
-            {h.rota.regiao ? " · " + h.rota.regiao : ""}
-          </div>
-          {h.rota.relogio
-            ? <div style={{ marginTop: 4, fontSize: 12, color: "var(--cinza2)" }}>⌚ Dados do relógio{h.relogio && h.relogio.app ? " (" + nomeAppSaude(h.relogio.app) + ")" : ""}: sem o desenho do percurso.</div>
-            : <button onClick={() => setVerRota(true)}
-              style={{ ...S.btnGhost, marginTop: 8, padding: "9px 12px", fontSize: 13, fontWeight: 700 }}>
-              🗺 Ver percurso no mapa
-            </button>}
+          {temTracoNoCartao(h)
+            ? <MiniRota h={h} onAbrir={() => setVerRota(true)} />
+            : <div style={{ color: "var(--cinza)" }}>
+              🗺 {num1(h.rota.km)} km · {fmtTempoRota(h.rota.ms || 0)}{h.rota.ritmo ? " · " + (h.rota.modo === "bike-rua" ? num1(60 / h.rota.ritmo) + " km/h" : fmtRitmo(h.rota.ritmo)) : ""}
+            </div>}
+          {h.rota.regiao && <div style={{ color: "var(--cinza)", marginTop: 4 }}>📍 {h.rota.regiao}</div>}
+          <DestaquesRota h={h} historico={historico} exPorId={exPorId} />
+          {!temTracoNoCartao(h) && h.rota.relogio && <RotaDoRelogio h={h} onBuscar={onSincronizarSaude} />}
         </div>
       )}
-      {verRota && <ModalRota h={h} onFechar={() => setVerRota(false)} />}
+      {verRota && <ModalRota h={h} historico={historico} exPorId={exPorId} onFechar={() => setVerRota(false)} />}
       {h.desafio && (
         <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--borda2)" }}>
           <CartaoDesafio d={h.desafio} />
@@ -48554,8 +48991,10 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             comFc = b.mudou;
             if (b.mudou) setHistorico((prev) => batimentoNosTreinos(prev, fcTreinos).historico);
           }
-          if (!ss && !pac.silencioso) { setSecaoHistorico("saude"); setAba("historico"); }
-          if (pac.erro) setTimeout(() => avisar(ERROS_SAUDE[pac.erro] || ERROS_SAUDE.falhou), 300);
+          if (pac.rotaPedida && !ss) { setSecaoHistorico("treinos"); setAba("historico"); avisarRotaPedida(pac); }
+          else if (!ss && !pac.silencioso) { setSecaoHistorico("saude"); setAba("historico"); }
+          if (pac.rotaPedida) { /* avisarRotaPedida já disse o que aconteceu */ }
+          else if (pac.erro) setTimeout(() => avisar(ERROS_SAUDE[pac.erro] || ERROS_SAUDE.falhou), 300);
           else if (!pac.silencioso) {
             const hoje = pac.dias.find((x) => x.d === diaLocal(Date.now()));
             const novos = pac.enviados.length;
@@ -50030,12 +50469,14 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     window.location.href = "intent://comida?d=" + d + "#Intent;scheme=treinolivre;package=" + PACOTE_ANDROID +
       ";S.browser_fallback_url=" + encodeURIComponent(LINK_APK) + ";end";
   };
-  const sincronizarSaude = () => {
+  // rotaIni: o começo da atividade do relógio cujo traçado buscar (2026-12-07e)
+  const sincronizarSaude = (rotaIni) => {
     const t = treinosParaSaude(historico, saude && saude.enviados, exPorId, Date.now());
     const d = padraoParaB64Url(b64Codificar(JSON.stringify({ v: 1, t: t })));
     try { store.set(STORAGE_KEY, dadosRef.current); } catch (e) {}
     registrarEvento("saude-sincronizar");
-    window.location.href = "intent://saude?d=" + d + "#Intent;scheme=treinolivre;package=" + PACOTE_ANDROID +
+    const rota = typeof rotaIni === "number" && rotaIni > 0 ? "&rota=" + rotaIni : "";
+    window.location.href = "intent://saude?d=" + d + rota + "#Intent;scheme=treinolivre;package=" + PACOTE_ANDROID +
       ";S.browser_fallback_url=" + encodeURIComponent(LINK_APK) + ";end";
   };
 
@@ -50119,6 +50560,74 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     if (!carregado) return;
     setHistorico((prev) => { const n = prev.map(rotaComSeries); return n.some((h, i) => h !== prev[i]) ? n : prev; });
   }, [carregado]);
+  // ---- O traçado do relógio (2026-12-07e) ----
+  // O que o app trouxe ao tocar em "Buscar o percurso no relógio"
+  const avisarRotaPedida = (pac) => {
+    const a = (pac.atividades || []).find((x) => x.r && Math.abs(x.ini - pac.rotaPedida) <= 180000) || (pac.atividades || []).find((x) => x.ini === pac.rotaPedida);
+    let msg;
+    if (a && a.r) msg = "🗺 O traçado chegou do relógio: está no cartão da atividade, com o mapa, o ritmo e as parciais.";
+    else if (pac.erro) msg = ERROS_SAUDE[pac.erro] || ERROS_SAUDE.falhou;
+    else if (pac.rotaErro === "negado") msg = "O percurso não foi liberado. Toque de novo em \"Buscar o percurso no relógio\" e permita quando o Android perguntar.";
+    else if (pac.rotaErro === "sem-sessao") msg = "Não achei essa atividade na Conexão Saúde. Ela pode ter sido apagada no app do relógio.";
+    else if (pac.rotaErro) {
+      try { const l = rotasSemTraco(); if (l.indexOf(pac.rotaPedida) < 0) localStorage.setItem(CHAVE_ROTA_SEM, JSON.stringify(l.concat([pac.rotaPedida]).slice(-60))); } catch (e) {}
+      msg = "O app do relógio" + (a && a.app ? " (" + nomeAppSaude(a.app) + ")" : "") + " não mandou o traçado desta atividade para a Conexão Saúde: só os números. As próximas caminhadas gravadas pelo Treino Livre (🗺 Caminhada ou corrida na rua) já saem com o mapa.";
+    } else msg = "Para buscar o percurso do relógio, atualize o app Treino Livre do celular (Ajustes › Este app).";
+    setTimeout(() => avisar(msg), 300);
+  };
+  // O traçado guardado no aparelho e a análise do percurso no registro. Vale
+  // para o que o relógio mandou (a.r) e, quando o relógio não mandou, para os
+  // pedaços que o celular tinha gravado antes de o relógio tomar o lugar deles.
+  const rotaEmAndamentoRef = useRef({});
+  useEffect(() => {
+    const f = (e) => {
+      const d = e.detail || {};
+      if (!d.id || !Array.isArray(d.ponta)) return;
+      setHistorico((prev) => prev.some((x) => x.id === d.id && x.rota && !x.rota.ponta)
+        ? prev.map((x) => (x.id === d.id && x.rota ? Object.assign({}, x, { rota: Object.assign({}, x.rota, { ponta: d.ponta }) }) : x)) : prev);
+    };
+    window.addEventListener("treinolivre:ponta", f);
+    return () => window.removeEventListener("treinolivre:ponta", f);
+  }, []);
+  const aplicarTraco = (id, pts, origem) => {
+    if (!pts || pts.length < 2 || rotaEmAndamentoRef.current[id]) return;
+    rotaEmAndamentoRef.current[id] = true;
+    Promise.race([guardarRota(id, pts), new Promise((_, nao) => setTimeout(() => nao(new Error("demorou")), 6000))])
+      .then(() => setHistorico((prev) => prev.map((x) => (x.id === id && x.rota ? Object.assign({}, x, { rota: rotaComTraco(x.rota, pts, origem) }) : x))))
+      .catch(() => {})
+      .then(() => { delete rotaEmAndamentoRef.current[id]; });
+  };
+  useEffect(() => {
+    if (!carregado || !saude || !saude.atividades) return;
+    saude.atividades.forEach((a) => {
+      if (!a.r) return;
+      const reg = historico.find((x) => String(x.id).indexOf("hc-") === 0 && Math.abs(Number(String(x.id).slice(3)) - a.ini) <= 180000);
+      if (!reg || !reg.rota || reg.rota.traco === "relogio") return;
+      const pts = expandirRota(a.r).filter((p) => isFinite(p.lat) && isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180);
+      aplicarTraco(reg.id, pts, "relogio");
+    });
+  }, [carregado, saude, historico]);
+  // O que o relógio já tinha trocado antes desta versão: os pedaços do celular
+  // estão na lixeira com o traçado guardado; o desenho deles volta para o cartão.
+  const tracoVelhoRef = useRef({});
+  useEffect(() => {
+    if (!carregado || !lixeira.length) return;
+    historico.forEach((reg) => {
+      if (String(reg.id).indexOf("hc-") !== 0 || !reg.rota || reg.rota.traco || tracoVelhoRef.current[reg.id]) return;
+      tracoVelhoRef.current[reg.id] = true;
+      const j = intervaloDoRegistro(reg);
+      const ids = lixeira.filter((x) => x.reg && x.reg.trocadoRelogio && x.reg.rota && !x.reg.rota.semTraco).map((x) => x.reg)
+        .filter((r) => { const k = intervaloDoRegistro(r); return k.ini < j.fim + 120000 && k.fim > j.ini - 120000; })
+        .sort((a, b) => intervaloDoRegistro(a).ini - intervaloDoRegistro(b).ini).map((r) => r.id);
+      if (!ids.length) return;
+      Promise.all(ids.map((id) => lerRota(id).catch(() => []))).then((listas) => {
+        const pts = [];
+        listas.forEach((l, k) => (l || []).forEach((p) => pts.push(Object.assign({}, p, { seg: (p.seg || 0) + k * 1000 }))));
+        pts.sort((p, q) => p.t - q.t);
+        if (pts.length >= 2) aplicarTraco(reg.id, pts, "celular");
+      });
+    });
+  }, [carregado, historico, lixeira]);
   // ---- O relógio conserta a corrida, sozinho (2026-12-06j, ver resolverComRelogio) ----
   // Sem pergunta: o mais completo fica. Nunca no meio de um exercício (o
   // percurso em andamento ainda não está no histórico e seria duplicado).
@@ -50144,6 +50653,16 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         lista = i < 0 ? lista.concat([x.reg]) : lista.slice(0, i).concat([x.reg], lista.slice(i));
       });
       return lista;
+    });
+    // sem o traçado do relógio, o desenho do que o celular gravou não se perde
+    res.adicionar.forEach((x) => {
+      if (x.a.r || !x.ids || !x.ids.length || !x.reg.rota) return;
+      Promise.all(x.ids.map((id) => lerRota(id).catch(() => []))).then((listas) => {
+        const pts = [];
+        listas.forEach((l, k) => (l || []).forEach((p) => pts.push(Object.assign({}, p, { seg: (p.seg || 0) + k * 1000 }))));
+        pts.sort((p, q) => p.t - q.t);
+        if (pts.length >= 2) setTimeout(() => aplicarTraco(x.reg.id, pts, "celular"), 400);
+      });
     });
     const frases = res.adicionar.map((x) => "⌚ " + x.reg.nome.replace(" (pelo relógio)", "") + " de " +
       new Date(x.reg.data).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }) + ": " +

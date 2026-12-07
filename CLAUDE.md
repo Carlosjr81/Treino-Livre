@@ -3642,6 +3642,47 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
 3 km a 6:00/km, semáforo de 60 s, salto de um quarteirão, ponto impreciso,
 começo impreciso, pausa, 3 minutos de tela apagada, morro e plano tremendo.
 
+## O percurso em destaque (`MiniRota`, `destaquesDoPercurso`, `rotaComTraco`, 2026-12-07e)
+
+Pedido do dono, com print da caminhada do relógio sem desenho: "mostre a rota e
+dados interessantes como o Strava e a Nike". Bloco puro `O PERCURSO EM DESTAQUE`
+(antes do histórico do corredor), coberto por `teste-rota-destaque.js`.
+
+- **O traçado no cartão, sem mapa** (`projetarRota`, `MiniRota`): SVG com a
+  longitude encolhida pelo cosseno da latitude, colorido pelas faixas de
+  `trechosPorRitmo`, largada verde e chegada xadrez. Funciona sem internet; um
+  toque abre o `ModalRota`. Sem o mapa (sem rede), o modal mostra o mesmo desenho.
+- **O `ModalRota`**: "▶ Reviver o percurso" (`pontoNoTempo`, 15 s, marcador e
+  rastro no Leaflet, com km e tempo de verdade), `GraficoRitmo` (`ritmoAoLongo`:
+  janelas de 200 m, a régua corta 5% e 95%, linha da média), `PerfilElevacao` e
+  `ParciaisRota` (`parciaisComSubida`, o km mais rápido em verde).
+- **Os troféus** (`destaquesDoPercurso`, `DestaquesRota`): só contra o que veio
+  antes, a primeira vez é estreia; no máximo 2 de melhores esforços (as
+  distâncias mais longas); a mais longa (de todas ou de 30 dias); o ritmo mais
+  rápido de 30 dias; e o **mesmo percurso** (`mesmoPercurso`: as duas pontas a
+  menos de 200 m, também ida e volta trocadas, e a distância a menos de 12%). As
+  pontas (`rota.ponta`, `pontasDaRota`) são gravadas no percurso novo e, nos
+  antigos, o `MiniRota` manda pelo evento `treinolivre:ponta` ao ler o traçado.
+- **O traçado do relógio**: o `LeitorSaude` lê `exerciseRouteResult` das 4
+  caminhadas, corridas, trilhas e pedaladas mais novas (`readRecord`), manda no
+  formato do `compactarRota` (`r`: t0 e d; no máximo 900 pontos, 8 m entre eles)
+  ou marca `rc` quando o Android pede consentimento. "🗺 Buscar o percurso no
+  relógio" (`RotaDoRelogio`, só no app Android, até 30 dias) chama
+  `intent://saude?...&rota=<ini>`; a `SaudeActivity` acha a sessão
+  (`idDaSessao`), lê ou pede a liberação (`ExerciseRouteRequestContract`) e
+  volta com `rotaPedida`/`rotaErro` ("negado", "sem-rota", "sem-sessao"). O site
+  grava o traçado (`aplicarTraco`) e o registro ganha a análise
+  (`rotaComTraco`: os números do relógio ficam, as parciais, a subida e os
+  esforços saem do traçado; `traco: "relogio"`). "sem-rota" vai para
+  `treinolivre:rotaSem` e o cartão diz que o app do relógio só mandou os números.
+- **O pedaço do celular não se perde**: quando o relógio toma o lugar dos
+  pedaços que o app gravou, o traçado deles vira o do registro do relógio
+  (`traco: "celular"`, "traçado do celular (parte)"); os registros trocados
+  antes desta versão saem da lixeira (`trocadoRelogio`) pelo mesmo caminho.
+- No navegador: o cartão com o desenho, os troféus (recorde, mesmo percurso) e o
+  modal sem rede com o ritmo e as parciais. **Não validado num celular**, e o
+  traçado do Health Connect não foi visto chegar (depende do app do relógio).
+
 ## O corredor (`TelaCorredor`, `AnaliseCorrida`, aba `corredor`)
 
 Pedido do dono: "coloque o máximo de dados que os corredores usam". Ele conhecia

@@ -16,6 +16,46 @@
 
 ---
 
+## 2026-12-07e — O percurso desenhado no histórico, como nos apps de corrida
+
+**Em uma frase:** a caminhada, a corrida e a pedalada na rua mostram o caminho
+desenhado direto no histórico, com o ritmo, as parciais, o "reviver o
+percurso" e os troféus do que você melhorou.
+
+**O que mudou:**
+- No cartão de cada percurso, o traçado aparece na hora, colorido pelo ritmo
+  (azul e verde mais rápido, laranja e vermelho mais devagar), com a largada e
+  a bandeira da chegada. Funciona sem internet.
+- Os troféus: recorde ou 2º e 3º melhor tempo de 1 km, 1 milha, 5 km...; a
+  caminhada ou corrida mais longa; o ritmo mais rápido dos últimos 30 dias; e o
+  "mesmo percurso de outro dia", dizendo quanto mais rápido ou mais devagar.
+- No mapa: "▶ Reviver o percurso" (um ponto corre o caminho com a distância e
+  o tempo de cada trecho), o gráfico do ritmo ao longo do caminho, o perfil de
+  elevação e as parciais de cada km com a subida.
+- A caminhada que veio do relógio: no app Android, "🗺 Buscar o percurso no
+  relógio" traz o traçado da Conexão Saúde quando o app do relógio guardou o
+  caminho lá. Quando o celular também tinha gravado um pedaço, o desenho desse
+  pedaço fica no cartão.
+
+**Por que importa para quem treina:** ver o caminho e o ritmo de cada trecho
+mostra onde você acelerou, onde a subida pesou e se está melhorando no mesmo
+percurso. É o que dá vontade de sair de novo amanhã.
+
+**Como usar:** grave pelo 🗺 Caminhada ou corrida na rua. Depois, em Histórico,
+o desenho já está no cartão; toque nele para abrir o mapa.
+
+**Ideias de vídeo:**
+- Antes e depois: o mesmo percurso em dois dias, com o troféu "mais rápido".
+- O "reviver o percurso" correndo o mapa, em tela cheia no celular.
+- As parciais: "o km 2 foi o mais rápido, e foi na descida".
+
+**Não prometer:** que o percurso do relógio sempre chega (depende do app do
+relógio guardar o caminho na Conexão Saúde; muitos só mandam os números), nem
+que funciona no iPhone a parte do relógio. Não compare com nem cite outros apps
+pelo nome.
+
+---
+
 ## 2026-12-07d — Prova Híbrida, estilo HYROX
 
 **Em uma frase:** a área Prova Híbrida agora diz com todas as letras que é no

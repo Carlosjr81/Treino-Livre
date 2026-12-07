@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-07d**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-07e**.
 
 ---
 
@@ -431,6 +431,12 @@ O principal diferencial. A pessoa **fala** e ele anota, sem tocar no celular, co
 - **Modo bolso**: tela preta para gastar menos bateria.
 - O percurso fica salvo e **abre no mapa** no histórico, **colorido pelo ritmo** (onde você abriu, onde a
   subida pesou) e com o **perfil de elevação**.
+- **O caminho desenhado no próprio histórico** (2026-12-07e): o cartão mostra o traçado colorido pelo ritmo,
+  com a largada e a chegada, sem precisar abrir o mapa. Embaixo, os **troféus** do que melhorou (recorde ou
+  2º e 3º melhor tempo de 1 km, 1 milha, 5 km; a mais longa; o ritmo mais rápido do mês; o **mesmo percurso de
+  outro dia**, mais rápido ou mais devagar). No mapa: **▶ Reviver o percurso**, o **ritmo ao longo do caminho**
+  e as **parciais de cada km com a subida**. A caminhada que veio do relógio pode trazer o traçado da Conexão
+  Saúde (app Android, quando o app do relógio guardou o caminho lá).
 
 ### 3.8 Painel do corredor (números de corredor de verdade)
 Cada número vem com explicação do que significa:

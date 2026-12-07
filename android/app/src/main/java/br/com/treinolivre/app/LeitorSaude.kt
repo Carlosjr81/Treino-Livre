@@ -4,6 +4,8 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseRoute
+import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
@@ -54,6 +56,82 @@ object LeitorSaude {
     val TODAS = LEITURA + ESCRITA
 
     private const val DIAS = 30
+
+    // ---- O traçado das atividades do relógio (2026-12-07e) ----
+    // O Samsung Health, o Google Fit e outros podem gravar o caminho de uma
+    // caminhada ou corrida na Conexão Saúde. O site recebe no mesmo formato de
+    // linha que usa para guardar os percursos (compactarRota no index.html):
+    // de um ponto para o outro só a diferença, cada número em poucas letras.
+    private val TIPOS_COM_ROTA = setOf("caminhada", "corrida", "trilha", "pedalada")
+
+    private fun distancia(a: ExerciseRoute.Location, b: ExerciseRoute.Location): Double {
+        val r = 6371000.0
+        val dLat = Math.toRadians(b.latitude - a.latitude); val dLng = Math.toRadians(b.longitude - a.longitude)
+        val s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(Math.toRadians(a.latitude)) * Math.cos(Math.toRadians(b.latitude)) * Math.sin(dLng / 2) * Math.sin(dLng / 2)
+        return 2 * r * Math.asin(Math.min(1.0, Math.sqrt(s)))
+    }
+    private fun codificar(n: Int, sb: StringBuilder) {
+        var v = if (n < 0) (n shl 1).inv() else (n shl 1)
+        while (v >= 0x20) { sb.append(((0x20 or (v and 0x1f)) + 63).toChar()); v = v shr 5 }
+        sb.append((v + 63).toChar())
+    }
+    // Pontos a menos de 8 m do anterior saem (o tremor parado), e no máximo 900
+    // ficam: o link de volta para o site precisa caber.
+    fun compactarRota(rota: ExerciseRoute): JSONObject? {
+        val todos = rota.route.sortedBy { it.time }
+        if (todos.size < 2) return null
+        val ficam = ArrayList<ExerciseRoute.Location>()
+        for (p in todos) {
+            val u = ficam.lastOrNull()
+            if (u == null || distancia(u, p) >= 8.0) ficam.add(p)
+        }
+        if (ficam.last() !== todos.last()) ficam.add(todos.last())
+        var lista: List<ExerciseRoute.Location> = ficam
+        if (lista.size > 900) { val passo = lista.size / 900.0; lista = (0 until 900).map { ficam[(it * passo).toInt()] } + ficam.last() }
+        if (lista.size < 2) return null
+        val t0 = lista[0].time.toEpochMilli()
+        val sb = StringBuilder()
+        var ant = IntArray(6)
+        for (p in lista) {
+            val alt = p.altitude?.inMeters
+            val acc = p.horizontalAccuracy?.inMeters
+            val atual = intArrayOf(
+                Math.round(p.latitude * 1e5).toInt(), Math.round(p.longitude * 1e5).toInt(),
+                ((p.time.toEpochMilli() - t0) / 100).toInt(),
+                if (alt == null || alt.isNaN()) -9999 else Math.round(alt).toInt(),
+                if (acc == null || acc.isNaN()) 5 else Math.round(acc).toInt().coerceIn(0, 999), 0)
+            for (k in 0 until 6) codificar(atual[k] - ant[k], sb)
+            ant = atual
+        }
+        return JSONObject().put("t0", t0).put("d", sb.toString())
+    }
+    // O traçado de uma sessão: "ok" com ele, "consentir" (o Android pede para a
+    // pessoa liberar aquela atividade) ou "sem-rota" (o app que gravou não mandou)
+    suspend fun rotaDaSessao(client: HealthConnectClient, id: String): Pair<String, JSONObject?> = try {
+        val r = client.readRecord(ExerciseSessionRecord::class, id).record
+        when (val x = r.exerciseRouteResult) {
+            is ExerciseRouteResult.Data -> { val c = compactarRota(x.exerciseRoute); if (c != null) "ok" to c else "sem-rota" to null }
+            is ExerciseRouteResult.ConsentRequired -> "consentir" to null
+            else -> "sem-rota" to null
+        }
+    } catch (e: Exception) { "sem-rota" to null }
+    // A sessão de outro app que começou nesse instante (3 min de folga)
+    suspend fun idDaSessao(client: HealthConnectClient, ini: Long, pacoteProprio: String): String? = try {
+        val f = TimeRangeFilter.between(Instant.ofEpochMilli(ini - 180_000L), Instant.ofEpochMilli(ini + 12L * 3600_000L))
+        client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, f, pageSize = 50)).records
+            .filter { it.metadata.dataOrigin.packageName != pacoteProprio && Math.abs(it.startTime.toEpochMilli() - ini) <= 180_000L }
+            .minByOrNull { Math.abs(it.startTime.toEpochMilli() - ini) }?.metadata?.id
+    } catch (e: Exception) { null }
+    // Põe o traçado na atividade certa do pacote que volta para o site
+    fun porRota(json: JSONObject, ini: Long, rota: JSONObject): Boolean {
+        val l = json.optJSONArray("atividades") ?: return false
+        for (i in 0 until l.length()) {
+            val o = l.optJSONObject(i) ?: continue
+            if (Math.abs(o.optLong("ini") - ini) <= 180_000L) { o.put("r", rota); o.remove("rc"); return true }
+        }
+        return false
+    }
 
     fun lerPedido(texto: String?): List<TreinoDoSite> {
         if (texto.isNullOrEmpty()) return emptyList()
@@ -344,6 +422,7 @@ object LeitorSaude {
                 // consertar uma caminhada que o celular gravou mal (2026-12-06h).
                 val medirDesde = System.currentTimeMillis() - 7L * 86400000L
                 var medidas = 0
+                var rotas = 0
                 val lista = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, janela, ascendingOrder = false, pageSize = 60)).records
                     .filter { it.metadata.dataOrigin.packageName != pacoteProprio }
                 for (it in lista) {
@@ -366,6 +445,11 @@ object LeitorSaude {
                             } catch (e: Exception) { }
                             val c = try { curvaFc(client, ini, fim) } catch (e: Exception) { null }
                             if (c != null) o.put("c", c)
+                        }
+                        // o traçado das 4 caminhadas, corridas e pedaladas mais novas
+                        if (tipo in TIPOS_COM_ROTA && rotas < 4) {
+                            val (st, r) = rotaDaSessao(client, it.metadata.id)
+                            if (st == "ok" && r != null) { o.put("r", r); rotas++ } else if (st == "consentir") o.put("rc", 1)
                         }
                     }
                     atividades.put(o)

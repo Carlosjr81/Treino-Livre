@@ -1885,8 +1885,8 @@ const AJUDA_APP = [
       "A voz anuncia cada bloco e apita no 3-2-1 antes da troca.",
       "Com a esteira conectada, o app acerta a velocidade de cada bloco sozinho (dentro do teto que você escolher).",
     ], ir: { rotulo: "Abrir o Intervalado", destino: "intervalado" } },
-  { id: "hibrido", cat: "cardio", icone: "\u{1F3C6}", titulo: "Prova Híbrida: corrida com 8 estações",
-    resumo: "Para quem treina para as provas de 8 × (1 km de corrida + uma estação): o plano de ritmo, a simulação cronometrada e 3 fichas prontas.",
+  { id: "hibrido", cat: "cardio", icone: "\u{1F3C6}", titulo: "Prova Híbrida (estilo HYROX): corrida com 8 estações",
+    resumo: "Para quem treina para as provas no estilo HYROX, 8 × (1 km de corrida + uma estação): o plano de ritmo, a simulação cronometrada e 3 fichas prontas. HYROX é marca de terceiro; o Treino Livre não tem ligação com o evento oficial.",
     passos: [
       "Em **Início → 🏆 Prova Híbrida**, escolha a categoria e o tempo que quer fazer: o app reparte esse tempo entre os 8 km e as 8 estações.",
       "**Simulação**: completa, por metade ou a corrida comprometida. Toque em **✓ Terminei** ao fim de cada trecho; a voz diz o próximo e a meta dele.",
@@ -3155,7 +3155,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-07c";
+const VERSAO_APP = "2026-12-07d";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -20308,7 +20308,7 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
     // e, junto, os outros aparelhos de academia que o app lê por Bluetooth
     { icone: "pulso", nome: "Esteira e aparelhos", diz: "esteira, bike, elíptico, remo", onClick: onEsteira && (() => setEscolhaEsteira((v) => !v)), ativo: escolhaEsteira },
     { icone: "cronometro", nome: "Intervalado", diz: "o ritmo que varia", onClick: onIntervalado },
-    { icone: "trofeu", nome: NOME_HIBRIDO, diz: "corrida + 8 estações", onClick: onHibrido },
+    { icone: "trofeu", nome: NOME_HIBRIDO, diz: "estilo HYROX: corrida + 8 estações", onClick: onHibrido },
     { icone: "bandeira", nome: "Desafio", diz: "corra contra amigos", onClick: onDesafio },
     { icone: "monstro", nome: NOME_ZUMBI, diz: "fuja dos monstros correndo", onClick: onZumbi },
   ].filter((j) => j.onClick && j.se !== false);
@@ -30609,6 +30609,7 @@ function TelaHibrido({ historico, vozCfg, onSalvar, onVoltar, onVivo, onGuardarP
       <div style={S.card}>
         <div style={{ fontWeight: 800, fontSize: 20 }}>{"\u{1F3C6}"} {NOME_HIBRIDO}</div>
         <div style={{ fontSize: 13.5, color: "var(--cinza)", margin: "4px 0 10px" }}>
+          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, color: "var(--rotulo)", marginBottom: 4 }}>ESTILO HYROX</div>
           8 vezes 1 km de corrida seguido de uma estação. Ensaie o ritmo, veja onde perde tempo e treine com 3 fichas prontas.
         </div>
         <Info rotulo={<b style={{ fontSize: 13.5 }}>As 8 estações e os pesos da sua categoria</b>}>
@@ -30681,6 +30682,9 @@ function TelaHibrido({ historico, vozCfg, onSalvar, onVoltar, onVivo, onGuardarP
           <div style={{ marginBottom: 6 }}>A corrida é quase 60% do tempo da prova, e quem termina mais rápido costuma ter mais fôlego e mais volume de treino de resistência; a força máxima pesou menos. Por isso o plano prioriza correr, correr cansado logo depois de uma estação e repetir as estações com o peso da categoria.</div>
           {FONTES_HIBRIDO.map((f, i) => <div key={i} style={{ marginBottom: 4 }}>• {f}</div>)}
         </Info>
+      </div>
+      <div style={{ fontSize: 11.5, color: "var(--cinza)", margin: "0 4px 12px" }}>
+        HYROX® é marca registrada de terceiro, citada só para dizer o formato da prova. O Treino Livre não tem ligação com o evento oficial nem com quem o organiza.
       </div>
       <AvisoSaude />
     </div>

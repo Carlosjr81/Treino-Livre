@@ -16,6 +16,34 @@
 
 ---
 
+## 2026-12-07d — Prova Híbrida, estilo HYROX
+
+**Em uma frase:** a área Prova Híbrida agora diz com todas as letras que é no
+estilo HYROX, para quem treina para essas provas achar na hora.
+
+**O que mudou:**
+- No azulejo da tela inicial: "estilo HYROX: corrida + 8 estações".
+- No topo da tela da Prova Híbrida, o selo "ESTILO HYROX".
+- Na Central de Ajuda, buscar "hyrox" acha a área.
+- Embaixo da tela, a linha que diz que HYROX® é marca de terceiro e que o
+  Treino Livre não tem ligação com o evento oficial.
+
+**Por que importa para quem treina:** quem treina para HYROX procura por esse
+nome. Agora a pessoa reconhece a área na hora.
+
+**Como usar:** Início › Outros jeitos de treinar › Prova Híbrida.
+
+**Ideias de vídeo:**
+- "Treina para HYROX? O Treino Livre tem uma área no estilo da prova": o
+  azulejo, a escolha da categoria e o "✓ Terminei" entre a corrida e o trenó.
+
+**Não prometer:** o nome da área é **Prova Híbrida**; HYROX entra só como
+"estilo HYROX" ou "no formato das provas HYROX", nunca como se fosse o app do
+evento, parceria ou "oficial". Sem o logo deles. Não prometer tempo de prova nem
+classificação. Não é prescrição de treino.
+
+---
+
 ## 2026-12-07c — Prova Híbrida: corrida com 8 estações
 
 **Em uma frase:** uma área nova para quem treina para as provas de corrida
@@ -57,8 +85,8 @@ trecho.
 - A tela do fim: "o arremesso na parede foi onde mais perdi". O que treinar agora.
 - As 3 fichas da semana em 15 segundos.
 
-**Não prometer:** não diga o nome do evento oficial nem use a marca dele (é de
-outra empresa); fale em "prova híbrida" ou "corrida com estações". Não prometa
+**Não prometer:** fale em "Prova Híbrida, estilo HYROX"; nunca como app oficial
+ou parceria do evento (ver a 2026-12-07d). Não prometa
 tempo de prova nem classificação. Os pesos mudam de temporada: o app manda
 conferir o regulamento. Não é prescrição de treino.
 

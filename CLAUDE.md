@@ -4124,9 +4124,13 @@ Pedido do dono: uma área de treino para as provas de corrida com estações (8 
 1 km de corrida + estação: esqui 1.000 m, empurrar trenó 50 m, puxar trenó 50 m,
 burpee com salto 80 m, remo 1.000 m, carregada 200 m, afundo com saco 100 m,
 arremesso na parede 100). **O nome do evento é marca de terceiro**: a área se
-chama "Prova Híbrida" (`NOME_HIBRIDO`) e o nome do evento não aparece na tela
-nem na divulgação (`teste-hibrido.js` procura). A referência de app é o
-oficial do evento; daqui só a função, como nas paródias do Monster Run.
+chama "Prova Híbrida" (`NOME_HIBRIDO`), e desde a 2026-12-07d (pedido do dono:
+"Prova Híbrida, estilo Hyrox") o HYROX aparece **só como referência do
+formato**: "estilo HYROX" no azulejo, o selo "ESTILO HYROX" no topo da tela, o
+título da ajuda, e sempre com a linha "HYROX® é marca registrada de terceiro…
+o Treino Livre não tem ligação com o evento oficial" (o `teste-hibrido.js`
+cobra a linha). Nunca como app oficial, parceria ou com o logo deles. A
+referência de app é o oficial do evento (ROXFIT); daqui só a função.
 
 - **Os dados** (primeiro script, bloco `PROVA HÍBRIDA: OS DADOS`):
   `ESTACOES_HIBRIDO` (alvo, `meia`, exercício, `fatia` do tempo das estações,

@@ -99,9 +99,11 @@ H.PROGRAMA_HIBRIDO.fichas.forEach((f) => f.itens.forEach((x) => confere(ids.has(
 // 6. As palavras
 const tela = pedaco("function TelaHibrido(", "\nfunction TelaIntervalado(") + dados;
 const baixa = tela.toLowerCase();
-["hyrox", "roxfit", "personal", "prescri", "avaliação física", "grátis", "garant", "você deve", "coma "].forEach((p) =>
+["roxfit", "personal", "prescri", "avaliação física", "grátis", "garant", "você deve", "coma "].forEach((p) =>
   confere(!baixa.includes(p), "a tela não diz: " + p));
 confere(tela.includes("<AvisoSaude"), "a tela tem o aviso de saúde");
+confere(tela.includes("O Treino Livre não tem ligação com o evento oficial"), "o nome HYROX vem com o aviso de marca de terceiro");
+confere(!/NOME_HIBRIDO = "[^"]*hyrox/i.test(html), "o nome da área continua Prova Híbrida");
 confere(html.includes('setAba("hibrido")') && html.includes("onHibrido"), "entrada na tela inicial");
 
 console.log("\n" + ok + " passou / " + mal + " falhou");

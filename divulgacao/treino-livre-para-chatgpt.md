@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-07f**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-09a**.
 
 ---
 
@@ -614,6 +614,7 @@ Mais a opção 🎲 **Aleatória**, que sorteia uma história diferente a cada v
 - **🏟 Ranking da academia** (novo em 2026-11-22b): no Desafio entre amigos, a opção "Minha academia" cria um ranking para quem treina no mesmo lugar, com convite próprio.
 - **🎞 Vídeo da evolução** (novo em 2026-11-22b): em Histórico › Corpo, as fotos de progresso viram um resumo animado com as datas e o peso, com vídeo para o story.
 - **Widget e bloco no relógio** (novo em 2026-11-22b): um widget para a tela inicial do Android e um bloco no mostrador do relógio (deslizando), com o treino de agora ou um convite para treinar.
+- **📅 Desafios de 21 dias** (novo em 2026-12-09a): seis programas prontos de 3 semanas (corpo inteiro em casa, glúteos e pernas com mini band, abdômen e core, HIIT, força na academia, caminhar e correr), cada semana um pouco mais difícil (Base, Construção, Pico), descansos marcados, um dia por dia, e um teste no dia 1 e no dia 21 com o antes e depois e a foto do certificado. Sem promessa de resultado: o número é o teste da própria pessoa.
 - **🏆 Prova Híbrida** (novo em 2026-12-07c): para quem treina para as provas de corrida com 8 estações. Simulação da prova inteira, de cada metade ou da "corrida comprometida" (1 km + meia estação), com a meta de cada trecho pelo tempo que a pessoa quer fazer, a voz dizendo se está à frente ou atrás do plano, e no fim a estação onde mais perdeu tempo. "Guardar as 3 fichas" cria o treino da semana (estações, força e corrida). Fale em "Prova Híbrida, estilo HYROX" (ou "no formato das provas HYROX"): nunca como app oficial, parceiro do evento, nem com o logo deles.
 - **🔥 Reações dos amigos** (novo em 2026-11-22a, no Desafio entre amigos): reagir ao último treino de cada amigo com 💪 🔥 👏 🏆 😮 e mandar um comentário curto. Quem recebe vê um aviso ao abrir o app ("Ana reagiu 🔥 ao seu treino: monstro!"), e as reações aparecem no resumo animado daquele treino ("A galera reagiu").
 

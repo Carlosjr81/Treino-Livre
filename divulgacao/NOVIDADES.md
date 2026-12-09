@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-12-09a — Desafios de 21 dias: programas prontos, dia a dia
+
+**Em uma frase:** seis programas de 3 semanas com um objetivo cada, que vão
+ficando mais difíceis, com um teste no dia 1 e no dia 21 para comparar.
+
+**O que mudou:**
+- Em **Início → Outros jeitos de treinar → 📅 Desafios de 21 dias**: 🔥 Corpo
+  Inteiro em Casa, 🍑 Glúteos e Pernas (mini band), 🧱 Abdômen e Core, ⚡ Queima
+  HIIT, 🏋️ Força na Academia e 🏃 Caminhar e Correr (na rua ou na esteira).
+- Cada semana é uma fase: Base, Construção (uma série a mais) e Pico (mais
+  repetições e mais tempo). Os descansos já vêm marcados no calendário.
+- O dia 1 e o dia 21 começam com um teste (flexões, prancha, quanto corre sem
+  parar...). No fim, o app mostra o antes e o depois de cada teste e faz a foto
+  do certificado para postar.
+- Um dia por dia: o próximo abre amanhã. Faltou? O desafio continua de onde
+  parou, sem castigo. Enquanto o desafio está valendo, a tela inicial mostra o
+  dia de hoje.
+
+**Por que importa para quem treina:** é o "o que eu faço hoje?" resolvido por
+21 dias, com começo, meio e fim, e um número de verdade para ver o que mudou.
+
+**Como usar:** toque num programa para ver as 3 semanas e um dia de exemplo, e
+em **▶ Começar o desafio hoje**. Tire uma foto de antes no dia 1 (Histórico ›
+Corpo).
+
+**Ideias de vídeo:** o calendário enchendo de ✓; o teste do dia 1 e do dia 21
+lado a lado; "qual desafio combina com você?" passando pelos seis.
+
+**Não prometer:** resultado, quilos a menos ou "barriga chapada em 21 dias". O
+que o app mostra é o que a pessoa fez e o teste dela, e cada corpo responde num
+ritmo. Não é plano feito por profissional: é um programa pronto do app.
+
+---
+
 ## 2026-12-07f — O mapa do Treino Livre vale mais, e o card do percurso para postar
 
 **Em uma frase:** a caminhada e a corrida gravadas pelo GPS do Treino Livre

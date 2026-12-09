@@ -123,7 +123,8 @@ teste("treino importado sem duração: 4 séries viram 12 min", [12, 56], [tsd.m
 // 2026-12-06, com o print do relógio: 4,43 km, 57:57, 410 kcal, e o painel do
 // gasto dizendo "Movimento e treino 226, medido pelo relógio").
 const hj = diaLocal(Date.now());
-const cam2 = { ini: Date.now() - 3600000, fim: Date.now() - 120000, tipo: "caminhada", nome: "Caminhada", x: { kcal: 410, m: 4430 } };
+// (a hora fixa no meio do dia: "uma hora atrás" logo depois da meia-noite caía no dia anterior)
+const cam2 = { ini: new Date(hj + "T10:00:00").getTime(), fim: new Date(hj + "T10:58:00").getTime(), tipo: "caminhada", nome: "Caminhada", x: { kcal: 410, m: 4430 } };
 const sd = { dias: [{ d: hj, kcal: 226 }], atividades: [cam2] };
 teste("o dia nunca vale menos que a atividade que o relógio mediu", 410, B.ativasDoDia(sd, hj));
 teste("sem atividade, vale o agregado do dia", 226, B.ativasDoDia({ dias: [{ d: hj, kcal: 226 }], atividades: [] }, hj));

@@ -1885,6 +1885,16 @@ const AJUDA_APP = [
       "A voz anuncia cada bloco e apita no 3-2-1 antes da troca.",
       "Com a esteira conectada, o app acerta a velocidade de cada bloco sozinho (dentro do teto que você escolher).",
     ], ir: { rotulo: "Abrir o Intervalado", destino: "intervalado" } },
+  { id: "desafio21", cat: "treino", icone: "\u{1F4C5}", titulo: "Desafios de 21 dias: programas prontos, dia a dia",
+    resumo: "Seis programas de 3 semanas com um objetivo cada: corpo inteiro em casa, glúteos e pernas, abdômen e core, HIIT, força na academia e caminhar e correr. Cada semana fica um pouco mais difícil, e o dia 1 e o dia 21 têm um teste para você comparar.",
+    passos: [
+      "Em **Início → Outros jeitos de treinar → 📅 Desafios de 21 dias**, toque num programa para ver as 3 semanas e um dia de exemplo.",
+      "**▶ Começar o desafio hoje**: o dia 1 já começa com o teste (anote o número de verdade).",
+      "Cada dia abre o treino pronto; no descanso, toque em **✓ Descansei** (ou **✓ Feito** no descanso ativo). Um dia por dia: o próximo abre amanhã.",
+      "Faltou um dia? Sem castigo: o desafio continua de onde parou. No dia 21, o teste de novo, a comparação e a foto do certificado para postar.",
+    ],
+    dicas: ["Tire uma foto de antes no dia 1 (Histórico › Corpo): no fim, o ⇆ Antes e depois mostra as duas.", "Os treinos do desafio não mudam as suas fichas nem o treino de hoje."],
+    ir: { rotulo: "Abrir os desafios", destino: "desafio21" } },
   { id: "hibrido", cat: "cardio", icone: "\u{1F3C6}", titulo: "Prova Híbrida (estilo HYROX): corrida com 8 estações",
     resumo: "Para quem treina para as provas no estilo HYROX, 8 × (1 km de corrida + uma estação): o plano de ritmo, a simulação cronometrada e 3 fichas prontas. HYROX é marca de terceiro; o Treino Livre não tem ligação com o evento oficial.",
     passos: [
@@ -3031,6 +3041,86 @@ const FONTES_BALANCE = [
   "Tabela TACO (NEPA/Unicamp): a composição dos alimentos brasileiros.",
 ];
 
+// ---------------- DESAFIO DE 21 DIAS: OS DADOS (2026-12-09a)
+// Os programas fechados que os apps de treino vendem ("desafio de 21 dias"):
+// um objetivo, um calendário de 3 semanas que vai ficando mais difícil, dias de
+// descanso marcados e um teste no dia 1 e no dia 21 para a pessoa ver o que
+// mudou. A ideia é de mercado; os nomes, os treinos e os números são daqui.
+// Fase = semana: Base, Construção e Pico. s = séries a mais, r = repetições
+// (vezes), t = segundos a mais na isometria.
+const FASES_21 = [
+  { nome: "Base", s: 0, r: 1, t: 0, dica: "Aprender o movimento com calma e criar o hábito." },
+  { nome: "Construção", s: 1, r: 1.15, t: 10, dica: "Uma série a mais em cada exercício." },
+  { nome: "Pico", s: 1, r: 1.3, t: 20, dica: "Mais repetições e mais tempo: a semana de dar o seu melhor, com boa técnica." },
+];
+// O que não é treino: D = descanso ativo (caminhada leve ou alongar), X = descanso.
+const DIAS_LIVRES_21 = {
+  D: { tipo: "ativo", nome: "Descanso ativo", icone: "🚶", diz: "Caminhe de 20 a 30 minutos num ritmo leve, ou alongue. Mexer o corpo de leve ajuda a recuperar." },
+  X: { tipo: "descanso", nome: "Descanso", icone: "😴", diz: "Hoje o corpo se recupera do que você fez. Descansar também faz parte do desafio." },
+};
+const OBS_TESTE_21 = "TESTE: o máximo que conseguir com boa técnica, sem forçar até a dor. Anote o número de verdade: no dia 21 você faz de novo e compara.";
+// itens: [exercício, séries, repetições (ou segundos na isometria, ou minutos no aeróbico), observação]
+const PROGRAMAS_21 = [
+  { id: "casa", icone: "🔥", nome: "21 Dias Corpo Inteiro em Casa", curto: "Corpo inteiro em casa",
+    diz: "Sem equipamento, de 20 a 30 minutos por dia, o corpo todo.", para: "Quem quer começar ou voltar a treinar em casa.",
+    nivel: "Iniciante", local: "Em casa", equip: "Nenhum: só o chão e uma parede", min: 25, descanso: 45, cor: "#FF6B35",
+    semana: ["A", "B", "C", "A", "B", "C", "D"],
+    treinos: {
+      A: { nome: "Pernas e glúteos", itens: [["polichinelo", 2, 30], ["agachamento-salto", 3, 10], ["afundo-reverso", 3, 10, "Sem peso, uma perna de cada vez."], ["ponte-gluteo", 3, 15], ["agachamento-parede", 2, 30], ["prancha", 2, 30]] },
+      B: { nome: "Peito, braços e core", itens: [["joelhos-altos", 2, 30], ["flexao", 3, 8, "Pode apoiar os joelhos no chão."], ["triceps-chao", 3, 10], ["prancha-toque-ombro", 3, 12], ["escalador", 3, 20], ["hollow-hold", 2, 20]] },
+      C: { nome: "Corpo todo em circuito", itens: [["burpee", 3, 8], ["skater", 3, 16], ["abdominal-supra", 3, 15], ["passaro-cachorro", 3, 12], ["prancha-lateral", 2, 20], ["abdominal-obliquo", 3, 16]] },
+    },
+    teste: [["flexao", "reps"], ["prancha", "seg"], ["agachamento-parede", "seg"]] },
+  { id: "gluteos", icone: "🍑", nome: "21 Dias Glúteos e Pernas", curto: "Glúteos e pernas",
+    diz: "Com a mini band (o elástico pequeno), em casa ou na academia.", para: "Quem quer dar atenção aos glúteos e às pernas.",
+    nivel: "Iniciante e intermediário", local: "Em casa ou na academia", equip: "Mini band", min: 30, descanso: 45, cor: "#E1306C",
+    semana: ["A", "B", "C", "D", "A", "B", "C"],
+    treinos: {
+      A: { nome: "Glúteo máximo", itens: [["band-agachamento", 3, 15], ["band-sumo", 3, 15], ["band-ponte", 3, 15], ["band-caminhada-lateral", 3, 20], ["band-concha", 3, 15]] },
+      B: { nome: "Posterior e glúteo médio", itens: [["band-stiff", 3, 12], ["band-coice-em-pe", 3, 15], ["band-abducao-em-pe", 3, 15], ["band-afundo", 3, 10], ["band-abducao-parede", 3, 20]] },
+      C: { nome: "No chão", itens: [["ponte-gluteo", 3, 20], ["coice-solo", 3, 15], ["abducao-solo", 3, 15], ["band-flexora-em-pe", 3, 15], ["agachamento-parede", 3, 30]] },
+    },
+    teste: [["ponte-gluteo", "reps"], ["agachamento-parede", "seg"]] },
+  { id: "core", icone: "🧱", nome: "21 Dias Abdômen e Core", curto: "Abdômen e core",
+    diz: "De 15 a 20 minutos, sem equipamento: abdômen, oblíquos e lombar.", para: "Quem quer um core mais forte para treinar e para o dia a dia.",
+    nivel: "Todos os níveis", local: "Em qualquer lugar", equip: "Nenhum", min: 18, descanso: 30, cor: "#FFB21A",
+    semana: ["A", "B", "C", "A", "B", "C", "D"],
+    treinos: {
+      A: { nome: "Estabilidade", itens: [["prancha", 3, 30], ["abdominal-supra", 3, 15], ["elevacao-pernas", 3, 12], ["passaro-cachorro", 3, 12]] },
+      B: { nome: "Oblíquos", itens: [["prancha-lateral", 3, 20], ["abdominal-obliquo", 3, 20], ["escalador", 3, 20], ["hollow-hold", 3, 20]] },
+      C: { nome: "Força do core", itens: [["abdominal-remador", 3, 12], ["prancha-toque-ombro", 3, 16], ["abdominal-lateral", 3, 15], ["prancha", 2, 40]] },
+    },
+    teste: [["prancha", "seg"], ["abdominal-supra", "reps"]] },
+  { id: "hiit", icone: "⚡", nome: "21 Dias Queima HIIT", curto: "Queima HIIT",
+    diz: "Circuitos intensos de 20 minutos, sem equipamento, com descanso curto.", para: "Quem já treina e quer suar e ganhar fôlego.",
+    nivel: "Intermediário", local: "Em casa", equip: "Nenhum", min: 20, descanso: 30, cor: "#B05BFF",
+    semana: ["A", "B", "D", "A", "B", "A", "X"],
+    treinos: {
+      A: { nome: "Circuito de pernas", itens: [["polichinelo", 3, 40], ["agachamento-salto", 3, 15], ["skater", 3, 20], ["burpee", 3, 10], ["escalador", 3, 30]] },
+      B: { nome: "Circuito de corpo todo", itens: [["joelhos-altos", 3, 40], ["flexao", 3, 12], ["salto-vertical", 3, 12], ["socos-ar", 3, 40], ["abdominal-remador", 3, 12], ["chute-frontal", 3, 20]] },
+    },
+    teste: [["burpee", "reps"], ["flexao", "reps"]] },
+  { id: "academia", icone: "🏋️", nome: "21 Dias Força na Academia", curto: "Força na academia",
+    diz: "Empurrar, puxar e pernas, duas vezes por semana cada um, nas máquinas.", para: "Quem está começando na academia e quer uma rotina pronta.",
+    nivel: "Iniciante", local: "Na academia", equip: "Máquinas e polias", min: 50, descanso: 90, cor: "#35E0F0", soSeries: true,
+    semana: ["A", "B", "C", "D", "A", "B", "C"],
+    treinos: {
+      A: { nome: "Empurrar: peito, ombros e tríceps", itens: [["supino-maquina", 3, 10], ["peck-deck", 3, 12], ["desenvolvimento-maquina", 3, 10], ["elevacao-lateral", 3, 12], ["triceps-polia", 3, 12]] },
+      B: { nome: "Puxar: costas e bíceps", itens: [["puxada-frente", 3, 10], ["remada-baixa", 3, 10], ["rosca-direta", 3, 12], ["rosca-martelo", 3, 12], ["prancha", 3, 30]] },
+      C: { nome: "Pernas", itens: [["leg-press", 3, 12], ["cadeira-extensora", 3, 12], ["mesa-flexora", 3, 12], ["elevacao-pelvica", 3, 12], ["panturrilha", 3, 15]] },
+    },
+    teste: [] },
+  { id: "corrida", icone: "🏃", nome: "21 Dias Caminhar e Correr", curto: "Caminhar e correr",
+    diz: "Do caminhar para correr 10 minutos sem parar, alternando corrida e caminhada.", para: "Quem nunca correu ou parou há muito tempo.",
+    nivel: "Iniciante", local: "Na rua ou na esteira", equip: "Tênis", min: 30, descanso: 0, cor: "#4CD137", corrida: true,
+    semana: ["A", "X", "A", "D", "A", "X", "A"],
+    // por fase: os minutos correndo, caminhando e quantas vezes
+    fasesCorrida: [{ corre: 1, anda: 2, vezes: 7 }, { corre: 2, anda: 2, vezes: 6 }, { corre: 4, anda: 2, vezes: 4 }],
+    treinos: {},
+    teste: [["corrida-rua", "min"]] },
+];
+// ---------------- FIM DO DESAFIO DE 21 DIAS: OS DADOS
+
 // ---------------- PROVA HÍBRIDA: OS DADOS (2026-12-07c)
 // O formato das provas de corrida com estações (fitness racing): 8 vezes 1 km
 // de corrida seguido de uma estação. O nome do evento é marca de terceiro:
@@ -3155,7 +3245,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-07f";
+const VERSAO_APP = "2026-12-09a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -15747,6 +15837,7 @@ const TRACOS_ICONE = {
   pasta: ["M3.6 7.2v10.8c0 .9.7 1.6 1.6 1.6h13.6c.9 0 1.6-.7 1.6-1.6v-8.4c0-.9-.7-1.6-1.6-1.6h-6.6L10 5.6H5.2c-.9 0-1.6.7-1.6 1.6z"],
   ordem: ["M8 4v15.6", "M4.6 7.4 8 4l3.4 3.4", "M16 20V4.4", "M12.6 16.6 16 20l3.4-3.4"],
   play: ["M7.6 4.8v14.4L19 12z"],
+  calendario: ["M4.4 6.2h15.2v13.4H4.4z", "M4.4 10.2h15.2", "M8.4 3.8v4", "M15.6 3.8v4", "M8.8 14.8l2 2 4.4-4.4"],
   trofeu: ["M7.4 4.2h9.2v4.6a4.6 4.6 0 0 1-9.2 0z", "M7.4 6H4.6v1.2a3 3 0 0 0 3 3", "M16.6 6h2.8v1.2a3 3 0 0 1-3 3", "M12 13.4v3.6", "M8.6 20.4h6.8", "M9.6 17h4.8v3.4H9.6z"],
   mais: ["M12 5v14", "M5 12h14"],
   lista: ["M9 6.4h11", "M9 12h11", "M9 17.6h11"],
@@ -20241,7 +20332,7 @@ function fichaDeHoje(programas, treinos, historico, agora) {
   const doDia = ordem.find((t) => new RegExp("\\b" + hoje + "\\b").test(semAcento(t.nome)));
   if (doDia) return { ficha: doDia, motivo: "Hoje é " + (hoje === "terca" ? "terça" : hoje === "sabado" ? "sábado" : hoje) + "." };
   // o treino extra não é ficha nenhuma: a ordem segue pelo treino de antes dele
-  const ultimo = (historico || []).find((h) => !h.extra);
+  const ultimo = (historico || []).find((h) => !h.extra && !h.d21);
   // o treino junto (faltei um dia) vale pelas fichas que juntou: a próxima é a
   // que vem depois da mais adiantada delas no programa
   const juntas = ultimo && Array.isArray(ultimo.juntas) ? ordem.filter((t) => ultimo.juntas.indexOf(t.nome) >= 0) : [];
@@ -20301,7 +20392,7 @@ function CartaoAppAndroid({ onDepois }) {
 
 function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo, onAbrirProgresso,
   avisoBackup, onBaixarBackup, onTreinar, onCriarPrograma, onAssistente, onTreinoLivre, onFuncional,
-  convite, onSeguir, onDispensarConvite, onCopiarLink, onInstalar, instalado, onEscolaVoz, onPercurso, onZumbi, onIntervalado, onHibrido, onDesafio, onEsteira, onAjustarTempo, onJuntar,
+  convite, onSeguir, onDispensarConvite, onCopiarLink, onInstalar, instalado, onEscolaVoz, onPercurso, onZumbi, onIntervalado, onHibrido, onDesafio, onEsteira, desafio21, onDesafio21, onAjustarTempo, onJuntar,
   saude, onRetrospectiva, retroDepois, onRetroDepois, onExtra, semTreinoHoje, treinouHoje, onSemTreino, onVerDia }) {
   const ultima = historico[0];
   const est = useMemo(() => calcularEstatisticas(historico), [historico]);
@@ -20318,6 +20409,7 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
   const jeitos = [
     { icone: "bussola", nome: "Montar pra mim", diz: "responda 3 perguntas", onClick: onAssistente },
     { icone: "haltere", nome: "Treino livre", diz: "escolha na hora", onClick: onTreinoLivre, se: temFichas },
+    { icone: "calendario", nome: "Desafios de 21 dias", diz: "programa pronto, dia a dia", onClick: onDesafio21 },
     { icone: "raio", nome: "Funcional", diz: "em casa, a câmera conta", onClick: onFuncional },
     { icone: "casa", nome: "Em casa com mini band", diz: "corpo todo, a câmera conta", onClick: onFuncional && (() => { ABRIR_BAND = true; onFuncional(); }) },
     { icone: "mapa", nome: "Corrida na rua", diz: "GPS, mapa e ritmo", onClick: onPercurso },
@@ -20503,6 +20595,14 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
         <BemVindo onAssistente={onAssistente} onFuncional={onFuncional} onEscolaVoz={onEscolaVoz} />
       )}
 
+      {(() => {
+        const s21 = desafio21 && estadoDesafio21(desafio21, Date.now());
+        if (!s21 || s21.terminou) return null;
+        const p21 = programa21(s21.est.prog);
+        return <LinhaCompacta icone={p21.icone} titulo={"Desafio 21 dias · dia " + s21.proximo + " de 21"}
+          diz={s21.liberado ? p21.curto + ": o dia de hoje está esperando." : "Dia de hoje feito ✓ O próximo abre amanhã."}
+          acao={s21.liberado ? "▶ Fazer" : "Ver"} onAcao={onDesafio21} />;
+      })()}
       {cartaoApk}
       {novato && cartaoInstalar}
       {cartaoApoio}
@@ -30656,6 +30756,363 @@ function melhorHibrido(historico, modo) {
   return melhor;
 }
 // ---------------- FIM DA PROVA HÍBRIDA: AS CONTAS
+
+// ---------------- DESAFIO DE 21 DIAS: AS CONTAS (2026-12-09a)
+// Um dia por dia de calendário, sem castigo por faltar: o próximo é o primeiro
+// que não foi feito, e só abre no dia seguinte ao último feito.
+function programa21(id) { return PROGRAMAS_21.find((p) => p.id === id) || null; }
+// A troca rua/esteira do programa de corrida
+function idOnde21(id, onde) {
+  if (onde !== "esteira") return id;
+  return id === "corrida-rua" ? "esteira-corrida" : id === "caminhada-rua" ? "esteira-caminhada" : id;
+}
+function itemDoDia21(l, fase, prog, exPorId) {
+  const ex = exPorId ? exPorId(l[0]) : null;
+  const cardio = !!(ex && ex.cardio), tempo = !!(ex && ex.tempo) && !cardio;
+  const series = Math.max(1, l[1] + fase.s);
+  const item = { exercicioId: l[0], series: series, obs: l[3] || "", descanso: prog.descanso || null };
+  if (tempo) { item.seg = l[2] + fase.t; item.reps = ""; }
+  else if (cardio) item.reps = l[2];
+  else item.reps = prog.soSeries ? l[2] : Math.round(l[2] * fase.r);
+  return item;
+}
+// O dia N (1 a 21): o que fazer, na fase em que está
+function diaDoDesafio21(prog, n, exPorId, onde) {
+  if (!prog || !(n >= 1 && n <= 21)) return null;
+  const semana = Math.ceil(n / 7), fase = FASES_21[semana - 1];
+  const cod = prog.semana[(n - 1) % 7];
+  const base = { n: n, semana: semana, fase: fase, codigo: cod, teste: n === 1 || n === 21 };
+  const testes = base.teste ? (prog.teste || []).map((t) => {
+    const id = idOnde21(t[0], onde);
+    const ex = exPorId ? exPorId(id) : null;
+    const it = { exercicioId: id, series: 1, reps: "", obs: OBS_TESTE_21, teste: true, descanso: 120 };
+    if (t[1] === "seg" || (ex && ex.tempo && !ex.cardio)) it.seg = 60;
+    if (t[1] === "min") { it.reps = 20; it.obs = "TESTE: corra sem parar até precisar andar, num ritmo em que dá para falar. Toque em ■ quando parar: o app grava o tempo real. No dia 21 você faz de novo e compara."; }
+    return it;
+  }) : [];
+  if (DIAS_LIVRES_21[cod] && !base.teste) return Object.assign(base, DIAS_LIVRES_21[cod], { itens: [] });
+  let nome, itens;
+  if (prog.corrida) {
+    const fc = prog.fasesCorrida[semana - 1];
+    const cj = "d21c" + n;
+    nome = "Correr " + fc.corre + " min, andar " + fc.anda + " min, " + fc.vezes + " vezes";
+    itens = [
+      { exercicioId: idOnde21("caminhada-rua", onde), series: 1, reps: 5, obs: "Aquecimento: caminhada leve.", descanso: null },
+      { exercicioId: idOnde21("corrida-rua", onde), series: fc.vezes, reps: fc.corre, obs: "Corrida leve: dá para falar frases curtas. Alterne com a caminhada abaixo.", descanso: null, conjunto: cj },
+      { exercicioId: idOnde21("caminhada-rua", onde), series: fc.vezes, reps: fc.anda, obs: "Caminhada entre as corridas.", descanso: null, conjunto: cj },
+    ];
+    if (base.teste) { itens = testes; nome = n === 1 ? "Teste: quanto você corre hoje" : "Teste final: quanto você corre agora"; }
+  } else {
+    const t = prog.treinos[DIAS_LIVRES_21[cod] ? Object.keys(prog.treinos)[0] : cod];
+    nome = t.nome;
+    itens = t.itens.map((l) => itemDoDia21(l, fase, prog, exPorId));
+    if (base.teste && testes.length) { itens = testes.concat(itens); nome = (n === 1 ? "Teste + " : "Teste final + ") + t.nome; }
+  }
+  return Object.assign(base, { tipo: "treino", nome: nome, itens: itens });
+}
+function lerDesafio21(x) {
+  if (!x || typeof x !== "object" || !programa21(x.prog) || !(x.inicio > 0)) return null;
+  const feitos = {};
+  Object.keys(x.feitos || {}).forEach((k) => { const n = parseInt(k, 10); if (n >= 1 && n <= 21 && x.feitos[k] > 0) feitos[n] = x.feitos[k]; });
+  return { prog: x.prog, inicio: x.inicio, onde: x.onde === "esteira" ? "esteira" : "rua", feitos: feitos, fim: x.fim > 0 ? x.fim : null };
+}
+// O andamento: o próximo dia, se já abriu, os feitos, a sequência
+function estadoDesafio21(est, agora) {
+  est = lerDesafio21(est);
+  if (!est) return null;
+  agora = agora || Date.now();
+  const nums = Object.keys(est.feitos).map(Number).sort((a, b) => a - b);
+  const feitos = nums.length;
+  let proximo = null;
+  for (let i = 1; i <= 21; i++) if (!est.feitos[i]) { proximo = i; break; }
+  const ultimoEm = nums.reduce((m, k) => Math.max(m, est.feitos[k]), 0);
+  const fezHoje = ultimoEm > 0 && diaLocal(ultimoEm) === diaLocal(agora);
+  const diasCorridos = Math.max(1, Math.round((new Date(diaLocal(agora) + "T12:00:00") - new Date(diaLocal(est.inicio) + "T12:00:00")) / 864e5) + 1);
+  // dias seguidos com algo feito, terminando hoje (ou ontem, se hoje ainda não)
+  const diasFeitos = {};
+  nums.forEach((k) => { diasFeitos[diaLocal(est.feitos[k])] = true; });
+  let seq = 0, d = new Date(diaLocal(agora) + "T12:00:00");
+  if (!diasFeitos[diaLocal(d.getTime())]) d = new Date(d.getTime() - 864e5);
+  while (diasFeitos[diaLocal(d.getTime())]) { seq++; d = new Date(d.getTime() - 864e5); }
+  return { est: est, feitos: feitos, proximo: proximo, liberado: !!proximo && !fezHoje, fezHoje: fezHoje,
+    terminou: feitos >= 21, pct: Math.round(feitos / 21 * 100), diasCorridos: diasCorridos, sequencia: seq };
+}
+// Marcar um dia (o treino, ou o descanso): uma vez só, e só na rodada de agora
+function marcarDia21(est, n, agora, run) {
+  est = lerDesafio21(est);
+  if (!est || !(n >= 1 && n <= 21) || est.feitos[n]) return est;
+  if (run && run !== est.inicio) return est;
+  const feitos = Object.assign({}, est.feitos);
+  feitos[n] = agora || Date.now();
+  const novo = Object.assign({}, est, { feitos: feitos });
+  if (Object.keys(feitos).length >= 21 && !novo.fim) novo.fim = agora || Date.now();
+  return novo;
+}
+// O teste do dia 1 contra o do dia 21, pelos treinos guardados no histórico
+function valorTeste21(it) {
+  let melhor = 0;
+  (it.series || []).forEach((s) => {
+    const v = s.segundos !== undefined ? Number(s.segundos) || 0 : Number(s.reps) || 0;
+    if (v > melhor) melhor = v;
+  });
+  return melhor;
+}
+function resultadoTeste21(historico, est) {
+  est = lerDesafio21(est);
+  const prog = est && programa21(est.prog);
+  if (!prog || !(prog.teste || []).length) return [];
+  const doDia = (n) => (historico || []).find((h) => h && h.d21 && h.d21.r === est.inicio && h.d21.d === n);
+  const h1 = doDia(1), h21 = doDia(21);
+  return prog.teste.map((t) => {
+    const id = idOnde21(t[0], est.onde);
+    const pega = (h) => { const it = h && (h.itens || []).find((x) => x.teste && x.exercicioId === id); return it ? valorTeste21(it) : null; };
+    const antes = pega(h1), depois = pega(h21);
+    const un = t[1] === "reps" ? "repetições" : t[1] === "min" ? "seg" : "seg";
+    return { exercicioId: id, tipo: t[1], antes: antes, depois: depois, un: un,
+      dif: antes !== null && depois !== null ? depois - antes : null };
+  });
+}
+// Os números da rodada inteira, para o certificado
+function resumoDesafio21(historico, est) {
+  est = lerDesafio21(est);
+  const regs = (historico || []).filter((h) => h && h.d21 && est && h.d21.r === est.inicio);
+  let min = 0, series = 0, reps = 0;
+  regs.forEach((h) => {
+    min += Number(h.duracaoMin) || 0;
+    (h.itens || []).forEach((it) => (it.series || []).forEach((s) => { if (!s.aquec) { series++; reps += Number(s.reps) || 0; } }));
+  });
+  return { treinos: regs.length, min: min, series: series, reps: reps };
+}
+function fmtTeste21(v, tipo) {
+  if (v === null || v === undefined) return "—";
+  if (tipo === "reps") return v + " rep.";
+  return v >= 60 ? Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0") + " min" : v + " s";
+}
+// ---------------- FIM DO DESAFIO DE 21 DIAS: AS CONTAS
+
+// ---------------- DESAFIO DE 21 DIAS: A TELA
+function textoItem21(it, exPorId) {
+  const ex = exPorId(it.exercicioId);
+  const nome = ex ? ex.nome : it.exercicioId;
+  if (it.teste) return "🎯 " + nome + " · teste";
+  if (ex && ex.cardio) return nome + " · " + (it.series > 1 ? it.series + " × " : "") + it.reps + " min";
+  if (ex && ex.tempo) return nome + " · " + it.series + " × " + it.seg + " s";
+  return nome + " · " + it.series + " × " + it.reps;
+}
+function CalendarioDesafio21({ prog, est, sel, onSel }) {
+  const feitos = (est && est.feitos) || {};
+  let prox = null;
+  for (let i = 1; i <= 21; i++) if (!feitos[i]) { prox = i; break; }
+  return (
+    <div>
+      {[0, 1, 2].map((w) => (
+        <div key={w} style={{ marginTop: w ? 8 : 0 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "var(--rotulo)", letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 4 }}>Semana {w + 1} · {FASES_21[w].nome}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5 }}>
+            {[0, 1, 2, 3, 4, 5, 6].map((k) => {
+              const n = w * 7 + k + 1, cod = prog.semana[k], livre = DIAS_LIVRES_21[cod] && n !== 1 && n !== 21;
+              const feito = !!feitos[n], agora = n === prox, escolhido = sel === n;
+              return (
+                <button key={n} onClick={() => onSel && onSel(n)} aria-label={"Dia " + n}
+                  style={{ aspectRatio: "1", borderRadius: 10, cursor: "pointer", fontFamily: "inherit", padding: 0,
+                    border: escolhido ? "2px solid var(--texto)" : agora ? "2px solid var(--marca)" : "1px solid var(--borda2)",
+                    background: feito ? prog.cor : "var(--bg2)", color: feito ? "#fff" : "var(--texto)",
+                    display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.05 }}>
+                  <span style={{ fontSize: 13, fontWeight: 800 }}>{feito ? "✓" : n}</span>
+                  <span style={{ fontSize: 10, opacity: 0.8 }}>{n === 1 || n === 21 ? "🎯" : livre ? DIAS_LIVRES_21[cod].icone : feito ? n : ""}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+function PlanoDoDia21({ dia, exPorId }) {
+  if (!dia) return null;
+  if (dia.tipo !== "treino") return <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.45 }}>{dia.icone} {dia.diz}</div>;
+  return (
+    <div>
+      {dia.itens.map((it, i) => (
+        <div key={i} style={{ fontSize: 13, padding: "5px 0", borderTop: i ? "1px solid var(--borda2)" : "none", lineHeight: 1.35 }}>{textoItem21(it, exPorId)}</div>
+      ))}
+    </div>
+  );
+}
+function TelaDesafio21({ desafio, historico, exPorId, temSessao, onEscolher, onComecar, onMarcarLivre, onDesistir, onCertificado, onFotos, onCaminhar, onVoltar }) {
+  const st = estadoDesafio21(desafio, Date.now());
+  const ativo = st && !st.terminou ? st : null;
+  const [vendo, setVendo] = useState(null);       // id do programa aberto no detalhe
+  const [lista, setLista] = useState(!st);        // ver a lista mesmo com um desafio
+  const [onde, setOnde] = useState((desafio && desafio.onde) || "rua");
+  const [sel, setSel] = useState(null);
+  const progA = st ? programa21(st.est.prog) : null;
+
+  if (vendo) {
+    const p = programa21(vendo);
+    const exemplo = diaDoDesafio21(p, 2, exPorId, onde);
+    return (
+      <div className="fade-in">
+        <button style={{ ...S.btnGhost, width: "auto", padding: "8px 12px", marginBottom: 10 }} onClick={() => setVendo(null)}>← Programas</button>
+        <div style={{ ...S.card, borderColor: p.cor }}>
+          <div style={{ fontSize: 34, lineHeight: 1 }}>{p.icone}</div>
+          <div style={{ ...S.logo, fontSize: 24, marginTop: 6 }}>{p.nome}</div>
+          <div style={{ fontSize: 14, lineHeight: 1.45, marginTop: 6 }}>{p.diz}</div>
+          <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Para {p.para.charAt(0).toLowerCase() + p.para.slice(1)}</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+            {[p.nivel, p.local, "~" + p.min + " min por dia", "Equipamento: " + p.equip].map((t) => (
+              <span key={t} style={{ fontSize: 12, padding: "4px 9px", borderRadius: 999, background: "var(--bg2)", border: "1px solid var(--borda2)" }}>{t}</span>
+            ))}
+          </div>
+        </div>
+        <div style={S.card}>
+          <div style={S.label}>Como são as 3 semanas</div>
+          {FASES_21.map((f, i) => (
+            <div key={f.nome} style={{ fontSize: 13, lineHeight: 1.45, marginTop: 6 }}><b>Semana {i + 1} · {f.nome}:</b> {p.corrida ? "correr " + p.fasesCorrida[i].corre + " min e andar " + p.fasesCorrida[i].anda + " min, " + p.fasesCorrida[i].vezes + " vezes." : p.soSeries && i ? "uma série a mais; a carga sobe sozinha quando você fecha as repetições." : f.dica}</div>
+          ))}
+          <div style={{ marginTop: 12 }}><CalendarioDesafio21 prog={p} est={null} /></div>
+          <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 8, lineHeight: 1.4 }}>🎯 dia 1 e 21: teste para comparar · {Object.keys(DIAS_LIVRES_21).filter((k) => p.semana.indexOf(k) >= 0).map((k) => DIAS_LIVRES_21[k].icone + " " + DIAS_LIVRES_21[k].nome.toLowerCase()).join(" · ")}</div>
+        </div>
+        {exemplo && exemplo.tipo === "treino" && (
+          <div style={S.card}>
+            <div style={S.label}>Um dia do desafio (dia 2)</div>
+            <div style={{ fontSize: 14, fontWeight: 800, margin: "4px 0 6px" }}>{exemplo.nome}</div>
+            <PlanoDoDia21 dia={exemplo} exPorId={exPorId} />
+          </div>
+        )}
+        {p.corrida && (
+          <div style={S.card}>
+            <div style={S.label}>Onde você vai correr?</div>
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              {[["rua", "🗺 Na rua"], ["esteira", "🏃 Na esteira"]].map(([k, t]) => (
+                <button key={k} onClick={() => setOnde(k)} style={{ ...S.btnGhost, flex: 1, borderColor: onde === k ? "var(--marca)" : undefined, color: onde === k ? "var(--marca)" : undefined }}>{t}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        <button style={{ ...S.btn, marginTop: 4 }} onClick={() => { onEscolher(p.id, onde); setVendo(null); setLista(false); }}>▶ Começar o desafio hoje</button>
+        <div style={{ fontSize: 12, color: "var(--cinza)", textAlign: "center", margin: "8px 0 14px", lineHeight: 1.4 }}>Faltou um dia? Sem problema: o desafio continua de onde parou.</div>
+        <AvisoSaude mini />
+      </div>
+    );
+  }
+
+  if (lista || !st) {
+    return (
+      <div className="fade-in">
+        <div style={{ ...S.logo, fontSize: 24, margin: "4px 0 2px" }}>Desafios de 21 dias</div>
+        <div style={{ fontSize: 14, color: "var(--cinza)", lineHeight: 1.45, marginBottom: 10 }}>Um objetivo, 3 semanas que vão ficando mais difíceis, e um teste no primeiro e no último dia para você ver o que mudou.</div>
+        {st && <button style={{ ...S.btnGhost, marginBottom: 10 }} onClick={() => setLista(false)}>← Voltar ao meu desafio ({progA.curto})</button>}
+        {PROGRAMAS_21.map((p) => (
+          <button key={p.id} onClick={() => setVendo(p.id)} style={{ ...S.card, width: "100%", textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: "var(--texto)", display: "flex", gap: 12, alignItems: "center" }}>
+            <span aria-hidden="true" style={{ width: 48, height: 48, borderRadius: 14, background: p.cor, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>{p.icone}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 15, fontWeight: 800, lineHeight: 1.25 }}>{p.nome}</span>
+              <span style={{ display: "block", fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.35, marginTop: 3 }}>{p.diz}</span>
+              <span style={{ display: "block", fontSize: 11.5, color: "var(--rotulo)", fontWeight: 700, marginTop: 4 }}>{p.nivel} · {p.local} · ~{p.min} min</span>
+            </span>
+            <span style={{ color: "var(--cinza)" }}>›</span>
+          </button>
+        ))}
+        <AvisoSaude mini />
+      </div>
+    );
+  }
+
+  // o desafio em andamento (ou terminado)
+  const n = sel || st.proximo;
+  const dia = n ? diaDoDesafio21(progA, n, exPorId, st.est.onde) : null;
+  const ehProx = n === st.proximo;
+  const feitoN = n && st.est.feitos[n];
+  const res = st.terminou ? resultadoTeste21(historico, st.est) : [];
+  const resumo = st.terminou ? resumoDesafio21(historico, st.est) : null;
+  return (
+    <div className="fade-in">
+      <div style={{ ...S.card, borderColor: progA.cor }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span aria-hidden="true" style={{ fontSize: 30 }}>{progA.icone}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.25 }}>{progA.nome}</div>
+            <div style={{ fontSize: 12, color: "var(--cinza)" }}>{st.terminou ? "Desafio concluído 🎉" : "Semana " + Math.ceil(st.proximo / 7) + " · " + FASES_21[Math.ceil(st.proximo / 7) - 1].nome}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 10 }}>
+          <Contorno estilo={{ ...NUMERO_RESUMO, fontSize: 52 }}>{st.feitos}</Contorno>
+          <span style={{ fontSize: 15, fontWeight: 800, color: "var(--cinza)" }}>de 21 dias feitos</span>
+        </div>
+        <div style={{ height: 10, borderRadius: 6, background: "var(--bg2)", overflow: "hidden", marginTop: 6 }}>
+          <div style={{ width: st.pct + "%", height: "100%", background: GRAD, borderRadius: 6, transition: "width .6s" }} />
+        </div>
+        <div style={{ display: "flex", gap: 14, marginTop: 8, fontSize: 12, color: "var(--cinza)" }}>
+          <span>🔥 {st.sequencia} {plural(st.sequencia, "dia seguido", "dias seguidos")}</span>
+          <span>📅 {st.diasCorridos}º dia desde o começo</span>
+        </div>
+      </div>
+
+      {st.terminou && (
+        <div style={{ ...S.card, borderColor: "#FFD23F" }}>
+          <div style={{ fontSize: 30 }}>🏆</div>
+          <div style={{ ...S.logo, fontSize: 22 }}>Você completou os 21 dias!</div>
+          <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.45, marginTop: 4 }}>{resumo.treinos} {plural(resumo.treinos, "treino", "treinos")}, {Math.round(resumo.min)} minutos, {resumo.series} séries.</div>
+          {res.length > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <div style={S.label}>Teste do dia 1 × dia 21</div>
+              {res.map((r) => {
+                const ex = exPorId(r.exercicioId);
+                return (
+                  <div key={r.exercicioId} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, padding: "6px 0", borderTop: "1px solid var(--borda2)" }}>
+                    <span>{ex ? ex.nome : r.exercicioId}</span>
+                    <span style={{ fontWeight: 800, whiteSpace: "nowrap" }}>{fmtTeste21(r.antes, r.tipo)} → {fmtTeste21(r.depois, r.tipo)}{r.dif > 0 ? " ▲" : ""}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <button style={{ ...S.btn, marginTop: 12 }} onClick={() => onCertificado(st, res, resumo)}>📷 Foto do certificado para postar</button>
+          <button style={{ ...S.btnGhost, marginTop: 8 }} onClick={onFotos}>⇆ Comparar as fotos de antes e depois</button>
+          <button style={{ ...S.btnGhost, marginTop: 8 }} onClick={() => setLista(true)}>Escolher o próximo desafio</button>
+        </div>
+      )}
+
+      {!st.terminou && dia && (
+        <div style={S.card}>
+          <div style={S.label}>{ehProx ? (st.liberado ? "Hoje: dia " + n : "Próximo: dia " + n) : "Dia " + n}</div>
+          <div style={{ fontSize: 17, fontWeight: 800, margin: "4px 0 8px" }}>{dia.tipo === "treino" ? dia.nome : dia.icone + " " + dia.nome}</div>
+          <PlanoDoDia21 dia={dia} exPorId={exPorId} />
+          {feitoN && <div style={{ marginTop: 10, fontSize: 13, color: "var(--ok)", fontWeight: 800 }}>✓ Feito em {new Date(feitoN).toLocaleDateString("pt-BR")}</div>}
+          {ehProx && !st.liberado && <div style={{ marginTop: 10, fontSize: 13, color: "var(--cinza)", lineHeight: 1.4 }}>✓ Você já fez o dia de hoje. O dia {n} abre amanhã: o corpo também precisa do tempo entre um e outro.</div>}
+          {ehProx && st.liberado && n === 1 && (
+            <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.4 }}>📸 Dica: tire uma foto de antes hoje (Histórico › Corpo). No dia 21, o app mostra as duas lado a lado. <button onClick={onFotos} style={{ border: "none", background: "none", color: "var(--marca)", fontWeight: 800, padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 12.5 }}>Tirar agora ›</button></div>
+          )}
+          {ehProx && (dia.tipo === "treino"
+            ? <button style={{ ...S.btn, marginTop: 12, opacity: st.liberado ? 1 : 0.85 }} onClick={() => onComecar(n)} disabled={temSessao}>{temSessao ? "Termine o treino aberto primeiro" : (st.liberado ? "▶ Começar o dia " + n : "▶ Adiantar o dia " + n)}</button>
+            : (
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                {dia.tipo === "ativo" && onCaminhar && <button style={{ ...S.btnGhost, flex: 1 }} onClick={onCaminhar}>🗺 Caminhar</button>}
+                <button style={{ ...S.btn, flex: 1 }} onClick={() => onMarcarLivre(n)}>{dia.tipo === "ativo" ? "✓ Feito" : "✓ Descansei"}</button>
+              </div>
+            ))}
+          {!ehProx && <button style={{ ...S.btnGhost, marginTop: 10 }} onClick={() => setSel(null)}>Voltar ao dia {st.proximo}</button>}
+        </div>
+      )}
+
+      <div style={S.card}>
+        <Info rotulo={<span style={S.label}>Os 21 dias</span>}>
+          Toque num dia para ver o que ele tem. Fase da semana: {FASES_21.map((f, i) => (i + 1) + " " + f.nome).join(", ")}. 🎯 é o teste do primeiro e do último dia. Faltou um dia? O desafio continua de onde parou, sem castigo.
+        </Info>
+        <div style={{ marginTop: 8 }}><CalendarioDesafio21 prog={progA} est={st.est} sel={sel} onSel={(k) => setSel(k === st.proximo ? null : k)} /></div>
+      </div>
+
+      <Revelar rotulo="⋯ Mais opções">
+        <button style={{ ...S.btnGhost, marginTop: 8 }} onClick={() => setLista(true)}>Ver os outros desafios</button>
+        {!st.terminou && <button style={{ ...S.btnGhost, marginTop: 8, color: "var(--perigo)" }} onClick={onDesistir}>Parar este desafio</button>}
+      </Revelar>
+      <div style={{ marginTop: 12 }}><AvisoSaude mini /></div>
+    </div>
+  );
+}
+// ---------------- FIM DO DESAFIO DE 21 DIAS: A TELA
 
 const CHAVE_HIBRIDO_VIVO = "treinolivre:hibridoVivo";
 function TelaHibrido({ historico, vozCfg, onSalvar, onVoltar, onVivo, onGuardarPrograma }) {
@@ -42188,6 +42645,9 @@ function CardTreino({ h, exPorId, recordes, comparacao, onExcluir, onStory, onEd
       )}
       {verRota && <ModalRota h={h} historico={historico} exPorId={exPorId} onCard={() => { setVerRota(false); setCardRota(true); }} onFechar={() => setVerRota(false)} />}
       {cardRota && <CardPercurso h={h} historico={historico} exPorId={exPorId} kcal={kcalTreino} onFechar={() => setCardRota(false)} />}
+      {h.d21 && programa21(h.d21.p) && (
+        <div style={{ marginTop: 10, fontSize: 12.5, fontWeight: 800, color: programa21(h.d21.p).cor }}>{programa21(h.d21.p).icone} Desafio 21 dias · dia {h.d21.d} de 21</div>
+      )}
       {h.desafio && (
         <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--borda2)" }}>
           <CartaoDesafio d={h.desafio} />
@@ -48522,6 +48982,13 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   // Quando a faixa de progresso da tela inicial é tocada, o histórico abre já
   // na aba de números em vez de na lista de treinos.
   const [secaoHistorico, setSecaoHistorico] = useState("treinos");
+  // o desafio de 21 dias em andamento (fora do registro principal, como os grupos)
+  const [desafio21, setDesafio21Cru] = useState(() => { try { return lerDesafio21(JSON.parse(localStorage.getItem("treinolivre:desafio21") || "null")); } catch (e) { return null; } });
+  const setDesafio21 = (f) => setDesafio21Cru((e) => {
+    const n = typeof f === "function" ? f(e) : f;
+    try { if (n) localStorage.setItem("treinolivre:desafio21", JSON.stringify(n)); else localStorage.removeItem("treinolivre:desafio21"); } catch (x) {}
+    return n;
+  });
   const [grupoChave, setGrupoChave] = useState(0);
   const [desafioChave, setDesafioChave] = useState(0);
   // PROVA_VIVA: desafio, intervalado e Monster Run correndo continuam montados
@@ -49749,13 +50216,16 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
           sugerido: sug || null,
           // a ficha guarda as séries de base; o mesociclo diz quantas nesta semana
           // (o aeróbico e a isometria não entram na conta)
-          series: montarSeries(ex, sm && !exCardio(ex) && !(ex && ex.tempo) ? seriesNaSemana(it.series, sm.semana) : it.series, it.reps, sug, it.drops),
+          series: montarSeries(ex, sm && !exCardio(ex) && !(ex && ex.tempo) ? seriesNaSemana(it.series, sm.semana) : it.series, it.reps, sug, it.drops)
+            // o desafio de 21 dias diz os segundos da isometria de cada fase
+            .map((s) => (it.seg > 0 && ex && ex.tempo && !exCardio(ex) && s.segundos !== undefined ? { ...s, segundos: String(it.seg) } : s)),
+          ...(it.teste ? { teste: true } : {}),
         };
       }).map((it, i, todos) => {
         // o primeiro exercício de força do dia ganha o aquecimento em rampa
         const primeiro = todos.findIndex((x) => !x.pulado && seriesAquecimento(exPorId(x.exercicioId), x.sugerido).length);
         // o extra é leve e de músculos pequenos: sem a rampa, para não alongar
-        if (i !== primeiro || treino.extra) return it;
+        if (i !== primeiro || treino.extra || treino.semAquec) return it;
         return { ...it, series: [...seriesAquecimento(exPorId(it.exercicioId), it.sugerido), ...it.series] };
       }),
     });
@@ -49775,6 +50245,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     // o treino junto (faltei um dia): os nomes das fichas, para o histórico e o treino de hoje
     if (treino.juntas) nova.juntas = treino.juntas;
     if (treino.extra) nova.extra = true;
+    if (treino.d21) nova.d21 = treino.d21;
     const limite = tempoMin || treino.tempoMax;
     if (limite) nova = ajustarSessaoAoTempo(nova, limite, exPorId, descanso, descansoModo, ritmoDaFicha(estimarTempoFicha(treino, exPorId, historico, descanso, descansoModo))).sessao;
     setSessao(nova);
@@ -50428,6 +50899,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
       itens: sessao.itens.map((it) => ({
         exercicioId: it.exercicioId,
         obs: it.obs || "",
+        ...(it.teste ? { teste: true } : {}),
         // preserva o formato: isometria grava segundos, e o aquecimento fica
         // marcado para continuar fora do volume e dos recordes no histórico
         series: it.series.filter((s) => s.feito).map((s) => {
@@ -50452,6 +50924,8 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     // a semana do ciclo, para o resumo animado dizer em que ponto do método o treino estava
     if (sessao.meso && sessao.meso.semana >= 1 && sessao.meso.semana <= MESOCICLO.length) registro.ciclo = { s: sessao.meso.semana, antes: !!sessao.meso.antes };
     if (sessao.extra) registro.extra = true;
+    // o dia do desafio de 21 dias fica feito
+    if (sessao.d21) { registro.d21 = sessao.d21; const dd = sessao.d21; setDesafio21((e) => marcarDia21(e, dd.d, Date.now(), dd.r)); }
     resumoCardioRef.current = criarResumoCardio();
     // Salva as observações de volta na ficha (altura do banco, polia etc. ficam guardadas).
     // Casa pelo exercício, e não pela posição: dá para adicionar e remover exercícios
@@ -51633,6 +52107,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onIntervalado={() => setAba("intervalado")}
             onHibrido={() => setAba("hibrido")}
             onDesafio={() => setAba("desafio")}
+            desafio21={desafio21} onDesafio21={() => setAba("desafio21")}
             onEsteira={iniciarEsteira}
             onAjustarTempo={abrirAjusteTempo}
             onJuntar={abrirJuntar}
@@ -51717,6 +52192,38 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
               if (historico.some((x) => x.id === registro.id)) return;
               guardarTreino(registro, "desafio-concluido");
             }} />
+          </div>
+        )}
+        {aba === "desafio21" && (
+          <div style={{ padding: "0 18px" }}>
+          <TelaDesafio21 desafio={desafio21} historico={historico} exPorId={exPorId} temSessao={!!sessao}
+            onEscolher={(id, onde) => {
+              const comecar = () => { setDesafio21({ prog: id, inicio: Date.now(), onde: onde, feitos: {} }); registrarEvento("desafio21-" + id); };
+              const st = estadoDesafio21(desafio21, Date.now());
+              if (st && !st.terminou && st.feitos > 0) pedirConfirmacao({ msg: "Você está no dia " + st.proximo + " do " + programa21(st.est.prog).nome + ". Começar o novo desafio no lugar dele? Os treinos feitos continuam no histórico.", labelSim: "Trocar de desafio", positivo: true }, comecar);
+              else comecar();
+            }}
+            onComecar={(n) => {
+              const st = estadoDesafio21(desafio21, Date.now());
+              const p = st && programa21(st.est.prog);
+              const d = p && diaDoDesafio21(p, n, exPorId, st.est.onde);
+              if (!d || d.tipo !== "treino") return;
+              if (sessao) { avisar("Termine o treino aberto antes de começar o dia " + n + "."); return; }
+              comecarSessao({ id: "d21-" + Date.now(), nome: p.curto + " · dia " + n, programaId: null, itens: d.itens, d21: { p: p.id, r: st.est.inicio, d: n }, semAquec: p.id !== "academia" });
+            }}
+            onMarcarLivre={(n) => { setDesafio21((e) => marcarDia21(e, n, Date.now())); avisar("✓ Dia " + n + " feito. Amanhã tem mais!"); }}
+            onDesistir={() => pedirConfirmacao({ msg: "Parar este desafio? Os treinos que você fez continuam no histórico.", labelSim: "Parar o desafio" }, () => setDesafio21(null))}
+            onCertificado={(st, res, resumo) => {
+              const p = programa21(st.est.prog);
+              const itens = [{ rot: "Dias", val: "21/21" }, { rot: "Treinos", val: String(resumo.treinos) }, { rot: "Minutos", val: String(Math.round(resumo.min)) }];
+              const r1 = res.find((r) => r.dif > 0);
+              if (r1) itens.push({ rot: "Teste", val: fmtTeste21(r1.antes, r1.tipo) + " → " + fmtTeste21(r1.depois, r1.tipo) });
+              else itens.push({ rot: "Séries", val: String(resumo.series) });
+              ABRIR_FOTO_NUMEROS({ titulo: p.nome, dia: "Desafio concluído", itens: itens, selo: "21 dias completos" });
+            }}
+            onFotos={() => { setSecaoHistorico("corpo"); setAba("historico"); }}
+            onCaminhar={() => setAba("percurso")}
+            onVoltar={() => setAba("inicio")} />
           </div>
         )}
         {(aba === "hibrido" || vivos.hibrido) && (

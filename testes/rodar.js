@@ -53,6 +53,7 @@ const SUITES = [
   ["teste-descanso", "o descanso pela ciencia: o tipo de cada exercicio e quem manda"],
   ["teste-tempo", "o tempo estimado da ficha e o que falta do treino"],
   ["teste-extra", "o treino extra fora da ficha: só o que está descansado e não atrapalha a semana"],
+  ["teste-desafio21", "os desafios de 21 dias: os programas, o dia a dia, um dia por dia e o teste do dia 1 contra o 21"],
   ["teste-hibrido", "a prova híbrida: o plano fecha no alvo, os modos, o registro e estação que não vira recorde"],
   ["teste-rota-destaque", "o percurso em destaque: o desenho no cartão, o ritmo, as parciais, o traçado do relógio e os troféus"],
   ["teste-balance", "o Jarvis Body Balance (gasto, meta, compensação, relógio) e o vigia do GPS"],

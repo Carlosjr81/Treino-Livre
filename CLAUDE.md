@@ -4179,6 +4179,49 @@ Modelos (`MODELOS_INTERVALO`), cada um com a explicação na tela:
 
 Coberto por `teste-intervalado.js` (38 checagens).
 
+## Desafios de 21 dias (`PROGRAMAS_21`, `TelaDesafio21`, aba `desafio21`, 2026-12-09a)
+
+Pedido do dono: "os programas de desafio de 21 dias que o pessoal compra em
+aplicativos de treino; pegue os melhores exemplos e implemente". Do mercado veio
+só o formato (um objetivo, 3 semanas progressivas, descansos marcados, teste no
+começo e no fim, certificado); **os nomes, os treinos e os números são daqui**
+(nada de nome de programa de outra empresa: o teste procura).
+
+- **Os dados** (primeiro script): `FASES_21` (Base, Construção +1 série e
+  ×1,15 nas repetições, Pico ×1,3; +10/+20 s na isometria), `DIAS_LIVRES_21`
+  (D descanso ativo, X descanso) e `PROGRAMAS_21` (seis: casa, gluteos, core,
+  hiit, academia, corrida), cada um com a semana de 7 códigos, os treinos
+  (`[exercício, séries, reps|seg|min, obs]`) e o `teste`. Academia
+  (`soSeries`): só sobem as séries, a carga sobe pelo `sugerirCarga`.
+  Corrida (`fasesCorrida`): corrida e caminhada num bi-set (`conjunto`) que
+  alterna, e a troca rua/esteira (`idOnde21`). Exercício de programa tem de
+  existir no catálogo (`teste-desafio21.js`).
+- **As contas** (bloco puro depois da Prova Híbrida): `diaDoDesafio21` (o
+  dia N; dia 1 e 21 com o teste na frente), `estadoDesafio21` (o próximo é o
+  primeiro não feito; **um dia por dia de calendário**, sem castigo por faltar;
+  sequência, dias corridos), `marcarDia21` (uma vez, só da rodada certa),
+  `resultadoTeste21` (os itens `teste` do dia 1 contra o 21, pelo
+  histórico com `d21.r` = a rodada) e `resumoDesafio21`.
+- **O estado** fica em `localStorage["treinolivre:desafio21"]` (`{prog,
+  inicio, onde, feitos: {dia: ms}, fim}`), fora do registro e do backup, como
+  os grupos. O dia de treino é uma sessão com `d21: {p, r, d}` e
+  `semAquec` (fora a academia); o item do teste leva `teste: true`, e o
+  `seg` do item manda nos segundos da isometria (`comecarSessao`). O
+  Finalizar não pergunta nada (id `d21-…`), grava `registro.d21` e marca o
+  dia; o `fichaDeHoje` pula o `d21`.
+- **Na tela**: a lista, o detalhe (as 3 semanas, o calendário, um dia de
+  exemplo, rua ou esteira), e o andamento (dias feitos, o dia de hoje, "✓
+  Descansei"/"✓ Feito", o calendário que abre qualquer dia, "⋯ Mais opções"
+  com parar). Terminado: o teste antes e depois, a foto do certificado
+  (`ABRIR_FOTO_NUMEROS`) e as fotos (Histórico › Corpo). Entradas: o azulejo
+  📅 em Outros jeitos de treinar, uma linha na tela inicial com o desafio
+  valendo, o selo no cartão do histórico e a Central de Ajuda.
+- **Não promete resultado** (o teste procura "perca", "emagreça", "garantid").
+  Ainda sem tradução para o inglês. No navegador: a lista, o detalhe, o
+  andamento no dia 6 e o treino do dia abrindo. **Não validado num celular.**
+- **Lição desta sessão**: teste que usa "agora menos uma hora" reprova depois
+  da meia-noite; nos testes do relógio a hora é fixa no meio do dia.
+
 ## Prova Híbrida (`TelaHibrido`, aba `hibrido`, 2026-12-07c)
 
 Pedido do dono: uma área de treino para as provas de corrida com estações (8 ×

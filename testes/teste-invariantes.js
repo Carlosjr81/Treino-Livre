@@ -243,7 +243,7 @@ invariante("a meta do dia nunca fica abaixo do piso seguro", cenarios, (c) => {
 
 console.log("\n5. O RELÓGIO");
 const hj = diaLocal(Date.now());
-const atv = { ini: Date.now() - 3600000, fim: Date.now() - 120000, tipo: "caminhada", nome: "Caminhada", x: { kcal: 410, m: 4430 } };
+const atv = { ini: new Date(hj + "T10:00:00").getTime(), fim: new Date(hj + "T10:58:00").getTime(), tipo: "caminhada", nome: "Caminhada", x: { kcal: 410, m: 4430 } };
 const saudes = [];
 [0, 100, 226, 500, 900].forEach((agregado) =>
   [[], [atv]].forEach((ats) => saudes.push({ dias: [{ d: hj, kcal: agregado }], atividades: ats, agregado: agregado, temAtv: ats.length > 0 })));

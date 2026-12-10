@@ -1457,7 +1457,7 @@ Treino-Livre/
 ├── divulgacao/          ← o que o ChatGPT do dono lê para criar vídeos: o guia e o NOVIDADES
 ├── material/            ← a oficina dos manuais: o conteúdo de cada público e os geradores
 ├── manuais-dos-usuarios/ ← o que sai dela: PDF, PowerPoint e vídeo de cada público
-└── testes/              ← as 59 suítes (invariantes incluídas), o servidor local e o LEIA-ME delas
+└── testes/              ← as 61 suítes (invariantes incluídas), o servidor local e o LEIA-ME delas
 ```
 
 **A pasta `testes/` fica dentro do repositório de propósito.** Um `git clone`
@@ -4943,6 +4943,22 @@ distância e batimento reais sumiram. Daí:
   (`moverRegua`).
 - Se a série já tinha sido marcada pelo ▶, o efeito das séries feitas troca o
   tempo planejado pelo medido (acima de 1 min) e recalcula a velocidade média.
+- **Sair da tela do treino não quebra a caminhada** (2026-12-10c, relato do
+  dono com o painel da esteira: 22 min numa caminhada só, e o app com cinco
+  séries de 13, 3, 2, 2 e 2 min). Sair do treino para o Início ou para o
+  Balance **desmontava a TelaSessao**: a conexão caía junto e, na volta, o
+  rascunho (`esteiraParcial`) virava série feita — uma série nova a cada
+  ida e volta. Hoje, com a esteira conduzindo, a tela **fica montada e
+  escondida** (`onVivo`, `vivos.sessao`, o mesmo arranjo do Desafio e do
+  Monster Run), e o Início mostra "🏃 Treino com a esteira em andamento ·
+  voltar para ela". Duas travas a mais: o rascunho **só é recuperado quando a
+  página é carregada de novo** (`ESTEIRA_RECUPEROU`, uma marca de módulo —
+  é esse o caso que ele cobre, o app fechar no meio), e a queda do Bluetooth
+  até **45 s** depois de a tela voltar (`VOLTA_BT_MS`) nunca fecha a série:
+  o Chrome do Android corta o Bluetooth da aba que sai da vista e demora a
+  devolver. No navegador, com `testes/esteira-falsa.js` e `testes/roteiro-esteira.js`:
+  sair e voltar duas vezes no meio de uma caminhada deixou **uma** série
+  aberta. **Não validado num celular.**
 - **O cartão mostra tudo o que a esteira manda**: ritmo, velocidade média,
   batimento (fresco, ou "— segure o pegador"), kcal, subida, MET, potência, e a
   linha "Nesta série" com tempo, km e ❤ média/pico/quanto foi medido. O
@@ -8307,6 +8323,30 @@ inclui corretamente na ficha com todas as informações necessárias".
   próprio com foto, e o mesmo caminho dentro do treino. **Não validado num
   celular**, nem com o Gemini de verdade.
 
+### A IA errou o aparelho: ler o que está escrito nele (2026-12-10c)
+
+Relato do dono, com dois prints: um **pec deck fotografado de trás e de cima**
+virou "graviton", e os candidatos (puxada e mergulho assistidos) não tinham
+nada a ver com a máquina. O catálogo tinha os dois exercícios certos
+(`peck-deck` e `peck-deck-inverso`): o defeito era a leitura.
+
+- **O que está escrito na máquina vale mais que o formato** (`escrito` no pedido e na resposta):
+  quase toda máquina traz um adesivo com o nome do exercício ou o músculo (na
+  foto dele, "PEITORAL"), e a IA nem olhava. O texto lido volta e aparece na
+  tela ("📋 Na máquina está escrito: **PEITORAL**"): é a prova que a pessoa
+  confere num relance.
+- **O mesmo aparelho, usado ao contrário**: o pedido manda listar também o
+  exercício do aparelho sentando ao contrário ou mudando a pegada e o assento
+  (o voador faz voador e voador invertido — o "fluxo inverso" que ele queria).
+- **A foto de trás, de cima ou de lado**: o pedido diz que aí vale o escrito e
+  o desenho das alavancas, e que a certeza é baixa.
+- **A saída manual fica na própria janela** (`Revelar` com `aberto`, `buscarExercicios`):
+  "🔎 Não é nenhum desses? Procure pelo nome", que nasce aberta quando nada foi
+  achado. O escolhido à mão segue o mesmo caminho (séries, repetições,
+  descanso). Antes, errando, a pessoa fechava a janela e recomeçava pela busca.
+- Coberto em `teste-exercicio-foto.js` (94). **Não validado num celular**
+  (a leitura com o Gemini de verdade é lá: daqui o App Check barra).
+
 ### A varredura da foto do aparelho, e os 17 aparelhos novos (2026-12-10b)
 
 Pedido do dono: "aja preventivamente e solucione os possíveis erros que possam
@@ -9818,6 +9858,18 @@ ficha escolhida. Bloco puro `TEMPO ESTIMADO DO TREINO`, coberto por
   séries por fazer, sem os exercícios pulados).
 - `DESCANSO_GERAL` é posto pelo raiz como o `MODO_DESCANSO`: a tela inicial
   e as Fichas precisam do descanso geral no modo "igual para todos".
+- **O gasto estimado, antes de começar** (`estimarKcalFicha`, `textoKcalFicha`,
+  2026-12-10c, pedido do dono: "coloque a estimativa de kcal que será gasto
+  neste treino antes de eu começar"). **A régua é a mesma do Balance**
+  (`parcelaDoRegistro`): aeróbico pelo `medirCardio` e força pelo MET da
+  densidade de séries (`metMusculacao`, Compendium 2024), sempre **acima do
+  repouso** — senão o número prometido aqui brigaria com o gasto que aparece no
+  Balance depois do treino. Os minutos são os do tempo estimado, então quem já
+  fez a ficha é medido pelo relógio dela. Aquecimento entra no tempo, não na
+  densidade. Sem peso anotado, 75 kg, e a tela diz isso. Aparece como
+  "🔥 ~410 kcal" no cartão do treino de hoje e em cada ficha (com a explicação
+  no ⓘ). **Estimativa, nunca medida**: o texto arredonda (dezena acima de 100
+  kcal) e nada promete emagrecer. Coberto por `teste-kcal-treino.js` (21).
 - **No relógio** (2026-11-17a, pedido do dono): o painel do motor do bolso
   leva `falta` (minutos, a mesma conta, mais o descanso que está correndo), e
   a linha de cima do relógio diz "23 de 47 séries · ~25 min" (`textoFalta`,
@@ -9900,7 +9952,7 @@ A suíte vive em `testes/`, **dentro do repositório** (ver *Trabalhar de
 qualquer computador*). Ela recorta as funções do próprio `index.html`:
 
 ```bash
-node testes/rodar.js      # as 59 suítes (6.506 checagens)
+node testes/rodar.js      # as 61 suítes (6.541 checagens)
 node testes/verificar.js  # a conferida de publicação
 node testes/servir.js     # sobe o app em http://localhost:8765
 node testes/navegador.js  # abre o app no Chromium e diz se a tela desenhou sem erro

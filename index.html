@@ -1711,6 +1711,17 @@ const AJUDA_APP = [
       "Em **Fichas**, toque em **📤 Enviar** no treino (ou na ficha).",
       "Quem abre o link vê a ficha e escolhe se quer guardar. Nada passa por servidor.",
     ] },
+  { id: "exercicio-foto", cat: "fichas", icone: "\u{1F4F7}", titulo: "Não sei o nome do aparelho: fotografe",
+    resumo: "A foto da máquina vira o exercício na ficha, com o músculo e as séries.",
+    passos: [
+      "Na ficha, em **Adicionar exercício**, toque em **📷 Não sabe o nome? Fotografe o aparelho** (também aparece dentro do treino, em **+ Adicionar exercício**).",
+      "Fotografe a máquina **inteira, de frente e com luz**: a IA reconhece o aparelho e procura no catálogo do app.",
+      "Confira o que ela achou — máquinas parecidas aparecem juntas (extensora e flexora) e você escolhe qual é.",
+      "Ajuste as séries e as repetições e toque em **✓ Adicionar**. O músculo e o descanso recomendado já vêm do app.",
+      "Máquina que não está no catálogo? Ela vira **um exercício seu**, com a foto que você acabou de tirar.",
+    ],
+    dicas: ["A foto vai para a IA do Google só para essa leitura. O app só guarda a foto se o exercício for criado — e aí ela fica no seu aparelho."],
+    ir: { rotulo: "Abrir as Fichas", destino: "treinos" } },
   { id: "meu-exercicio", cat: "fichas", icone: "\u{1F4F8}", titulo: "A máquina da minha academia não está na lista",
     resumo: "Crie o exercício com a foto do aparelho.",
     passos: [
@@ -3245,7 +3256,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-09a";
+const VERSAO_APP = "2026-12-10a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -6323,6 +6334,96 @@ function lerRespostaFichaIA(texto, exercicios) {
   });
   return { nome: txt(j && j.nome, 60), itens: itens };
 }
+// ---------------- O APARELHO PELA FOTO (2026-12-10a) ----------------
+// Pedido do dono: fotografar o aparelho de musculação e o exercício já entrar
+// na ficha, com o músculo e as séries, sem procurar nome nenhum na busca.
+//
+// A regra que manda aqui: **a IA só identifica o aparelho e aponta no catálogo
+// do app**. Quem diz o que o exercício é — músculo principal e ajudante, grupo,
+// descanso recomendado, boneco da execução, apelido do Jarvis — continua sendo
+// o cadastro daqui, conferido. Deixar a IA inventar o músculo seria pôr na
+// ficha um dado que nenhuma tela conseguiria conferir depois, e o mapa
+// muscular, as séries da semana e o "parou de treinar" saem todos dele.
+//
+// É o mesmo caminho da ficha de papel: ler, mostrar, e só entrar com o toque.
+const APARELHO_IA = { maxItens: 4, ladoMax: 1280, qualidade: 0.82 };
+function listaExerciciosIA(exercicios) {
+  const gn = {};
+  GRUPOS.forEach((g) => { gn[g.id] = g.nome; });
+  return (exercicios || []).map((e) => e.id + " = " + e.nome + " (" + (gn[e.grupo] || e.grupo) + (e.equip ? ", " + e.equip : "") + ")").join("\n");
+}
+function pedidoAparelhoIA(exercicios) {
+  return {
+    texto: "Foto de um equipamento de academia (máquina, banco, barra, polia, halter, esteira, bicicleta) ou de alguém usando um. " +
+      "Diga que equipamento é e escolha no catálogo abaixo até 4 exercícios que se fazem NELE, do mais provável para o menos. " +
+      "Olhe o encosto, o assento, os apoios, as alavancas, as polias, o curso do movimento e a placa de carga para separar máquinas parecidas " +
+      "(extensora e flexora; supino e desenvolvimento; remada e puxada; adutora e abdutora). " +
+      "Se a foto não for de equipamento de academia, deixe aparelho vazio e itens vazio. " +
+      "Se for um equipamento que nenhum id do catálogo cobre, deixe itens vazio e preencha novo com o exercício que se faz nele " +
+      "(nome em português do Brasil, grupo, músculos e até 4 passos de execução). Responda só o JSON.\n\nCATÁLOGO (id = nome (grupo, aparelho)):\n" +
+      listaExerciciosIA(exercicios),
+    config: { responseMimeType: "application/json", temperature: 0.1, responseSchema: {
+      type: "OBJECT", properties: {
+        aparelho: { type: "STRING" },
+        certeza: { type: "STRING", enum: ["alta", "media", "baixa"] },
+        itens: { type: "ARRAY", items: { type: "OBJECT", properties: {
+          id: { type: "STRING" }, nome: { type: "STRING" }, motivo: { type: "STRING" } }, required: ["id"] } },
+        novo: { type: "OBJECT", properties: {
+          nome: { type: "STRING" }, grupo: { type: "STRING" }, equip: { type: "STRING" },
+          p: { type: "ARRAY", items: { type: "STRING" } }, s: { type: "ARRAY", items: { type: "STRING" } },
+          passos: { type: "ARRAY", items: { type: "STRING" } }, dica: { type: "STRING" } } } },
+      required: ["aparelho"] } },
+  };
+}
+// A resposta é dado vindo de fora, como todo link: conferida campo a campo.
+// Nenhum grupo, músculo ou id que não exista aqui atravessa.
+function lerRespostaAparelhoIA(texto, exercicios) {
+  const j = jsonDaIA(texto);
+  if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+  const txt = (x, n) => String(x == null ? "" : x).replace(/[<>]/g, "").trim().slice(0, n);
+  const lista = exercicios || [];
+  const sem = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  // o id primeiro; depois o nome, como na foto do prato (a IA às vezes manda o
+  // nome certo com um id que ela inventou)
+  const acha = (id, nome) => {
+    const i = txt(id, 60);
+    const porId = lista.find((e) => e.id === i);
+    if (porId) return porId;
+    const s = sem(nome) || sem(i.replace(/-/g, " "));
+    if (!s || s.length < 3) return null;
+    return lista.find((e) => sem(e.nome) === s) || lista.find((e) => sem(e.nome).split(" (")[0] === s) || null;
+  };
+  const itens = [];
+  const brutos = Array.isArray(j.itens) ? j.itens : [];
+  brutos.forEach((b) => {
+    if (itens.length >= APARELHO_IA.maxItens || !b || typeof b !== "object") return;
+    const e = acha(b.id, b.nome);
+    if (!e || itens.some((x) => x.ex.id === e.id)) return;
+    itens.push({ ex: e, motivo: txt(b.motivo, 90) });
+  });
+  let novo = null;
+  const n = j.novo;
+  if (!itens.length && n && typeof n === "object" && txt(n.nome, 40)) {
+    const musc = (v, mx) => (Array.isArray(v) ? v : []).map((x) => txt(x, 20).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""))
+      .filter((x) => MUSCULOS[x]).filter((x, i, a) => a.indexOf(x) === i).slice(0, mx);
+    const p = musc(n.p, 3), s = musc(n.s, 4).filter((x) => p.indexOf(x) < 0);
+    const g = txt(n.grupo, 20).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    // grupo que não existe aqui vira o do músculo principal, e sem ele nada
+    const porMusculo = { peito: "peito", dorsal: "costas", trapezio: "costas", lombar: "costas", ombros: "ombros",
+      biceps: "biceps", triceps: "triceps", antebraco: "biceps", abdomen: "abdomen", obliquos: "abdomen",
+      quadriceps: "pernas", posteriores: "pernas", adutores: "pernas", panturrilha: "pernas", gluteos: "gluteos" };
+    const grupo = GRUPOS.some((x) => x.id === g) ? g : porMusculo[p[0]] || "";
+    if (grupo && p.length) {
+      novo = { nome: txt(n.nome, 40), grupo: grupo, equip: txt(n.equip, 30), musc: { p: p, s: s },
+        passos: (Array.isArray(n.passos) ? n.passos : []).map((x) => txt(x, 120)).filter(Boolean).slice(0, 6),
+        dica: txt(n.dica, 160) };
+    }
+  }
+  const aparelho = txt(j.aparelho, 60);
+  if (!aparelho && !itens.length && !novo) return null;
+  return { aparelho: aparelho, certeza: ["alta", "media", "baixa"].indexOf(j.certeza) >= 0 ? j.certeza : "media", itens: itens, novo: novo };
+}
+// FIM DO APARELHO PELA FOTO
 function itensDaLeituraIA(lista, catalogo) {
   return (lista || []).filter((x) => x && x.gramas > 0).map((x) => {
     const a = x.a && (catalogo || []).find((c) => c.id === x.a);
@@ -23781,7 +23882,7 @@ function TelaAssistente({ onGerar, onCancelar }) {
   );
 }
 
-function TelaEditarTreino({ treinoInicial, todos, onSalvar, onCancelar, avisar, ordemInicial, fichas, programas, onCopiarPara }) {
+function TelaEditarTreino({ treinoInicial, todos, onSalvar, onCancelar, avisar, ordemInicial, fichas, programas, onCopiarPara, onCriarExercicio }) {
   // Cada item ganha um identificador estável para que remover um do meio da lista
   // não desloque os campos de séries/repetições dos itens seguintes.
   const [t, setT] = useState(() => ({
@@ -23803,6 +23904,8 @@ function TelaEditarTreino({ treinoInicial, todos, onSalvar, onCancelar, avisar, 
   const [copiando, setCopiando] = useState(false);
   const [marcados, setMarcados] = useState({});
   const [destinoCopia, setDestinoCopia] = useState("");
+  // 📷 O aparelho pela foto (2026-12-10a)
+  const [porFoto, setPorFoto] = useState(false);
   const outrasFichas = (fichas || []).filter((f) => f.id !== t.id);
   const qtdMarcados = t.itens.filter((it) => marcados[it.uid]).length;
   const copiar = () => {
@@ -23852,11 +23955,14 @@ function TelaEditarTreino({ treinoInicial, todos, onSalvar, onCancelar, avisar, 
     const p = exCardio(novo) ? novo.padrao || {} : null;
     setT({ ...t, itens: t.itens.map((it, k) => (k === i ? { ...it, exercicioId: id, obs: "", ...(mudouTipo ? { series: p ? 1 : 3, reps: p ? p.min || 30 : 12, descanso: null, drops: 0 } : {}) } : it)) });
   };
-  const addEx = (id) => {
-    const e = todos.find((x) => x.id === id);
-    const p = e && e.cardio ? e.padrao || {} : null;
-    setT({ ...t, itens: [...t.itens, { uid: novoUid(), exercicioId: id, series: p ? 1 : 3, reps: p ? p.min || 30 : 12, obs: "" }] });
+  // pelo objeto, e não pelo id: o exercício criado pela foto do aparelho ainda
+  // não está em `todos` no render em que entra na ficha
+  const addExObj = (e, s, r) => {
+    if (!e) return;
+    const p = e.cardio ? e.padrao || {} : null;
+    setT((v) => ({ ...v, itens: [...v.itens, { uid: novoUid(), exercicioId: e.id, series: s || (p ? 1 : 3), reps: r || (p ? p.min || 30 : 12), obs: "" }] }));
   };
+  const addEx = (id) => addExObj(todos.find((x) => x.id === id));
   const rmEx = (i) => setT({ ...t, itens: t.itens.filter((_, idx) => idx !== i) });
   const exCardioId = (id) => exCardio(todos.find((x) => x.id === id));
   const upItem = (i, campo, val) => setT({ ...t, itens: t.itens.map((it, idx) => (idx === i ? { ...it, [campo]: val } : it)) });
@@ -24122,6 +24228,14 @@ function TelaEditarTreino({ treinoInicial, todos, onSalvar, onCancelar, avisar, 
         </div>
       ) : (
         <div style={S.label}>Adicionar exercício</div>
+      )}
+      {!trocado && onCriarExercicio && FIREBASE_ACESSO.apiKey && (
+        <button style={{ ...S.btnGhost, width: "100%", margin: "8px 0 0", color: "#E1306C", borderColor: "#E1306C66", fontWeight: 700 }}
+          onClick={() => setPorFoto(true)}>📷 Não sabe o nome? Fotografe o aparelho</button>
+      )}
+      {porFoto && (
+        <ExercicioPorFoto exercicios={todos} onCriar={onCriarExercicio} onFechar={() => setPorFoto(false)}
+          onAdicionar={(ex, s, r) => { addExObj(ex, s, r); setPorFoto(false); setBusca(""); avisar("✓ " + ex.nome + " entrou na ficha. Salve a ficha para guardar."); }} />
       )}
       <input ref={buscaRef} style={{ ...S.input, margin: "8px 0 10px" }}
         placeholder={trocado ? "Ou busque outro exercício..." : "Buscar: nome, músculo ou aparelho..."}
@@ -39676,7 +39790,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   autoSerie, onAlternarAuto, onEspelho,
   acoesVoz, vozAtiva, vozBarra, vozAnimado, onDescansando, responderVoz,
   dicas, onDicaVista, onLigarVoz, onEscolaVoz, onCorredor, onBpmEsteira,
-  adaptadoAtivos, onSintomaAdaptado, onAbrirAdaptado, onAjustarTempo }) {
+  adaptadoAtivos, onSintomaAdaptado, onAbrirAdaptado, onAjustarTempo, onCriarExercicio }) {
   // Recorde e última execução de cada exercício: servem de referência ao lado de
   // cada série e permitem festejar o recorde no instante em que ele acontece.
   const recordes = useMemo(() => recordesPorExercicio(historico), [historico]);
@@ -39701,6 +39815,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   const [anotarEsteira, setAnotarEsteira] = useState(null);
 
   const [mostrarAdd, setMostrarAdd] = useState(false);
+  const [porFotoSessao, setPorFotoSessao] = useState(false);
   const [demo, setDemo] = useState(null);        // exercício aberto na demonstração
   const [trocando, setTrocando] = useState(null); // índice do exercício sendo substituído
   const relogiosSalvos = useRef(null);
@@ -40109,19 +40224,24 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
 
   // Adiciona um exercício novo no meio do treino (treino livre).
   // Já entra com a carga da última vez, para não precisar lembrar de nada.
-  const addExercicio = (idEx) => {
-    const sug = sugerirCarga(historico, idEx, 12);
-    setSessao({
-      ...sessao,
-      itens: [...sessao.itens, {
-        uid: novoUid(), exercicioId: idEx, obs: "",
+  // pelo objeto: o exercício criado pela foto do aparelho ainda não está no
+  // catálogo do render em que entra no treino
+  const addExercicioObj = (ex, n, reps) => {
+    if (!ex) return;
+    const r = exCardio(ex) ? null : reps || 12;
+    const sug = sugerirCarga(historico, ex.id, r || 12);
+    setSessao((v) => ({
+      ...v,
+      itens: [...v.itens, {
+        uid: novoUid(), exercicioId: ex.id, obs: "",
         sugerido: sug || null,
-        series: montarSeries(exPorId(idEx), 1, exCardio(exPorId(idEx)) ? null : 12, sug),
+        series: montarSeries(ex, n || 1, exCardio(ex) ? (reps || null) : r, sug),
       }],
-    });
+    }));
     setBuscaEx("");
     setMostrarAdd(false);
   };
+  const addExercicio = (idEx) => addExercicioObj(exPorId(idEx), 1, 12);
 
   // Remove um exercício inteiro do treino
   // ↕ Mudar a ordem no meio do treino. O que guarda posição (o foco do
@@ -42255,6 +42375,14 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
             <button onClick={() => { setMostrarAdd(false); setBuscaEx(""); }} aria-label="Fechar a busca de exercícios"
               style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 20, fontWeight: 800, cursor: "pointer" }}>✕</button>
           </div>
+          {onCriarExercicio && FIREBASE_ACESSO.apiKey && (
+            <button style={{ ...S.btnGhost, width: "100%", marginBottom: 10, color: "#E1306C", borderColor: "#E1306C66", fontWeight: 700 }}
+              onClick={() => setPorFotoSessao(true)}>📷 Não sabe o nome? Fotografe o aparelho</button>
+          )}
+          {porFotoSessao && (
+            <ExercicioPorFoto exercicios={todos} naSessao onCriar={onCriarExercicio} onFechar={() => setPorFotoSessao(false)}
+              onAdicionar={(ex, s, r) => { addExercicioObj(ex, s, r); setPorFotoSessao(false); }} />
+          )}
           <input autoFocus style={{ ...S.input, marginBottom: 10 }} placeholder="Buscar: nome, músculo ou aparelho (ex.: ombro)"
             aria-label="Buscar exercício para adicionar ao treino"
             value={buscaEx} onChange={(e) => setBuscaEx(e.target.value)} />
@@ -45365,6 +45493,7 @@ const ERROS_FOTO_IA = {
   rotulo: "Não deu para ler a tabela. Fotografe de perto, reta e com luz, só a tabela de informação nutricional.",
   edicao: "A IA não devolveu a imagem editada. Tente outro pedido, ou use um filtro (eles funcionam sem internet).",
   ficha: "Não achei exercícios nessa imagem. Fotografe a ficha inteira, reta e com luz (um print também serve).",
+  aparelho: "Não reconheci o aparelho nessa foto. Fotografe a máquina inteira, de frente, com luz — ou procure pelo nome na busca.",
   lento: "A IA do Google está demorando demais agora. Tente de novo em um minuto, ou marque o prato abaixo.",
 };
 // O App Check do Firebase (2026-11-28c): com a proteção ligada no console,
@@ -45513,6 +45642,12 @@ async function lerFichaIA(blob, exercicios) {
   const ped = pedidoFichaIA(exercicios);
   const r = lerRespostaFichaIA(await chamarIA([{ inlineData: { mimeType: "image/jpeg", data: await blobParaBase64(blob) } }, { text: ped.texto }], ped.config), exercicios);
   if (!r || !r.itens.length) throw new Error("ficha");
+  return r;
+}
+async function lerAparelhoIA(blob, exercicios) {
+  const ped = pedidoAparelhoIA(exercicios);
+  const r = lerRespostaAparelhoIA(await chamarIA([{ inlineData: { mimeType: "image/jpeg", data: await blobParaBase64(blob) } }, { text: ped.texto }], ped.config), exercicios);
+  if (!r || (!r.itens.length && !r.novo)) throw new Error("aparelho");
   return r;
 }
 // A lista para conferir (da foto ou do texto): gramas editáveis, o ✓ de cada
@@ -45760,6 +45895,136 @@ function LerFichaIA({ exercicios, onAbrir, onFechar }) {
           </div>
         )}
         <div style={{ fontSize: 10.5, color: "var(--cinza)", lineHeight: 1.4, marginTop: 10 }}>A foto vai para a IA do Google (Gemini) só para esta leitura; o app não guarda a foto. A ficha é a de quem a montou: o app só a registra.</div>
+      </div>
+    </div>
+  );
+}
+// 📷 O aparelho pela foto (2026-12-10a): fotografar a máquina e o exercício
+// entrar na ficha já com o músculo, as séries e o descanso. A IA aponta no
+// catálogo; o que o exercício é sai do cadastro daqui (ver *O aparelho pela
+// foto* no CLAUDE.md). Nada entra sem o toque de confirmar.
+function ExercicioPorFoto({ exercicios, naSessao, onAdicionar, onCriar, onFechar }) {
+  const [estado, setEstado] = useState("pronto");
+  const [erro, setErro] = useState("");
+  const [lido, setLido] = useState(null);
+  const [escolha, setEscolha] = useState(0);
+  const [series, setSeries] = useState(3);
+  const [reps, setReps] = useState(12);
+  const [foto, setFoto] = useState(null);
+  const blobRef = useRef(null);
+  useEffect(() => () => { if (foto) URL.revokeObjectURL(foto); }, [foto]);
+  const ler = async (arq) => {
+    if (!arq) return;
+    setErro(""); setEstado("lendo"); setLido(null);
+    try {
+      const b = await reduzirImagem(arq, APARELHO_IA.ladoMax, APARELHO_IA.qualidade);
+      const r = await lerAparelhoIA(b, exercicios);
+      // a foto reduzida fica à mão: se a máquina não está no catálogo, ela vira
+      // a foto do exercício criado — é o jeito de reconhecer a sua máquina depois
+      blobRef.current = await reduzirImagem(arq, 720, 0.72);
+      setFoto((v) => { if (v) URL.revokeObjectURL(v); return URL.createObjectURL(blobRef.current); });
+      setLido(r);
+      setEscolha(r.itens.length ? 0 : "novo");
+      const ex = r.itens.length ? r.itens[0].ex : null;
+      const p = ex && exCardio(ex) ? ex.padrao || {} : null;
+      setSeries(p ? 1 : 3); setReps(p ? p.min || 30 : 12);
+      setEstado("lido");
+    } catch (e) { setErro(ERROS_FOTO_IA[e && e.message] || ERROS_FOTO_IA.falhou); setEstado("erro"); }
+  };
+  const escolher = (i) => {
+    setEscolha(i);
+    if (i === "novo") { setSeries(3); setReps(12); return; }
+    const ex = lido.itens[i].ex;
+    const p = exCardio(ex) ? ex.padrao || {} : null;
+    setSeries(p ? 1 : 3); setReps(p ? p.min || 30 : 12);
+  };
+  const exEscolhido = lido && escolha !== "novo" && lido.itens[escolha] ? lido.itens[escolha].ex : null;
+  const novo = lido && lido.novo;
+  const [ocupado, setOcupado] = useState(false);
+  const confirmar = async () => {
+    if (ocupado) return;
+    const s = Math.max(1, Math.min(10, parseInt(series) || 3));
+    const r = Math.max(1, Math.min(300, parseInt(reps) || 12));
+    if (exEscolhido) { onAdicionar(exEscolhido, s, r); return; }
+    if (!novo) return;
+    setOcupado(true);
+    try {
+      const ex = await onCriar(novo, blobRef.current);
+      onAdicionar(ex, s, r);
+    } catch (e) { setErro("Não consegui criar o exercício. Tente de novo."); setOcupado(false); }
+  };
+  const nomes = (l) => (l || []).map((m) => MUSCULOS[m]).filter(Boolean).join(", ");
+  const alvo = exEscolhido || (escolha === "novo" && novo ? { nome: novo.nome, grupo: novo.grupo, equip: novo.equip, musc: novo.musc } : null);
+  // o descanso é o da ciência, pelo cadastro: o exercício novo já tem grupo,
+  // músculos e equipamento, e o `tipoDescanso` lê deles
+  const desc = alvo ? descansoDoItem(null, alvo, DESCANSO_GERAL, MODO_DESCANSO) : 0;
+  const linha = (i, nome, sub, selo) => (
+    <button key={String(i)} type="button" onClick={() => escolher(i)} aria-pressed={escolha === i}
+      style={{ width: "100%", textAlign: "left", font: "inherit", fontFamily: "inherit", color: "var(--texto)", display: "flex", alignItems: "center", gap: 10,
+        background: escolha === i ? "#E1306C14" : "transparent", border: "1.5px solid " + (escolha === i ? "#E1306C" : "var(--borda)"),
+        borderRadius: 12, padding: "9px 10px", marginBottom: 6, cursor: "pointer" }}>
+      <span aria-hidden="true" style={{ width: 20, height: 20, flex: "none", borderRadius: "50%", border: "2px solid " + (escolha === i ? "#E1306C" : "var(--borda2)"),
+        background: escolha === i ? "#E1306C" : "transparent", color: "#FFFFFF", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{escolha === i ? "✓" : ""}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontWeight: 700, fontSize: 14 }}>{nome}{selo && <span style={{ ...S.tagCustom }}>{selo}</span>}</span>
+        {sub && <span style={{ display: "block", fontSize: 11.5, color: "var(--cinza)", lineHeight: 1.35 }}>{sub}</span>}
+      </span>
+    </button>
+  );
+  return (
+    <div role="dialog" aria-modal="true" onClick={onFechar} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(5,3,16,.8)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ ...S.card, width: "100%", maxWidth: 520, maxHeight: "92vh", overflowY: "auto", margin: 0, borderRadius: "20px 20px 0 0", padding: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+          <div style={{ ...S.logo, fontSize: 18 }}>Exercício pela foto</div>
+          <button onClick={onFechar} style={{ ...S.btnGhost, width: "auto", flex: "none", padding: "6px 14px" }}>✕</button>
+        </div>
+        <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginBottom: 10 }}>
+          Fotografe o aparelho na academia: a IA reconhece a máquina, acha o exercício no catálogo do app e ele entra {naSessao ? "no treino" : "na ficha"} com o músculo, as séries e o descanso.
+        </div>
+        <CameraOuGaleria principal ocupado={estado === "lendo"} rotuloOcupado="⏳ Reconhecendo o aparelho…"
+          rotuloCamera={lido ? "📷 Outra foto" : "📷 Fotografar o aparelho"} onArquivo={ler} />
+        {estado === "erro" && <div style={{ fontSize: 12.5, color: "#FFB21A", fontWeight: 700, marginTop: 10, lineHeight: 1.45 }}>⚠ {erro}</div>}
+        {estado === "lido" && lido && (
+          <div style={{ marginTop: 12 }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}>
+              {foto && <img src={foto} alt="" style={{ width: 62, height: 62, flex: "none", objectFit: "cover", borderRadius: 12, border: "1px solid var(--borda)" }} />}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={S.label}>A IA reconheceu</div>
+                <div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.3 }}>{lido.aparelho || "um aparelho"}</div>
+                {lido.certeza === "baixa" && <div style={{ fontSize: 11.5, color: "#FFB21A", fontWeight: 700 }}>com dúvida — confira abaixo</div>}
+              </div>
+            </div>
+            <div style={{ ...S.label, marginBottom: 6 }}>{lido.itens.length > 1 ? "Qual exercício é?" : "O exercício"}</div>
+            {lido.itens.map((x, i) => linha(i, x.ex.nome, [grupoPorId(x.ex.grupo).nome, x.ex.equip, x.motivo].filter(Boolean).join(" · "), x.ex.custom ? "Meu" : ""))}
+            {novo && linha("novo", novo.nome, "Criar como exercício meu, com esta foto · " + [grupoPorId(novo.grupo).nome, novo.equip].filter(Boolean).join(", "), "Novo")}
+            {!lido.itens.length && !novo && <div style={{ fontSize: 12.5, color: "#FFB21A", fontWeight: 700, lineHeight: 1.45 }}>⚠ Não achei esse aparelho no catálogo. Procure pelo nome na busca, ou crie o exercício em Exercícios › Criar.</div>}
+            {alvo && (
+              <>
+                <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.5, margin: "8px 0 2px" }}>
+                  💪 {nomes(alvo.musc && alvo.musc.p) || grupoPorId(alvo.grupo).nome}
+                  {nomes(alvo.musc && alvo.musc.s) && <span> · ajudam: {nomes(alvo.musc.s)}</span>}
+                  {desc > 0 && <span> · ⏱ descanso {Math.floor(desc / 60)}:{String(desc % 60).padStart(2, "0")} (recomendado)</span>}
+                </div>
+                <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+                  <label style={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "var(--cinza)" }}>Séries
+                    <input type="number" inputMode="numeric" min="1" max="10" value={series} onChange={(e) => setSeries(e.target.value)}
+                      style={{ ...S.input, width: "100%", marginTop: 4, boxSizing: "border-box" }} />
+                  </label>
+                  <label style={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "var(--cinza)" }}>{exEscolhido && exCardio(exEscolhido) ? "Minutos" : "Repetições"}
+                    <input type="number" inputMode="numeric" min="1" max="300" value={reps} onChange={(e) => setReps(e.target.value)}
+                      style={{ ...S.input, width: "100%", marginTop: 4, boxSizing: "border-box" }} />
+                  </label>
+                </div>
+                <button onClick={confirmar} disabled={ocupado} style={{ ...S.btn, width: "100%", marginTop: 12, opacity: ocupado ? 0.6 : 1 }}>
+                  {ocupado ? "⏳ Criando…" : "✓ Adicionar " + (escolha === "novo" ? "e criar o exercício" : (naSessao ? "ao treino" : "à ficha"))}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        <div style={{ fontSize: 10.5, color: "var(--cinza)", lineHeight: 1.4, marginTop: 10 }}>
+          A foto vai para a IA do Google (Gemini) só para esta leitura. O app só guarda a foto se você criar o exercício — e aí ela fica no seu aparelho.
+        </div>
       </div>
     </div>
   );
@@ -51895,6 +52160,21 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
     setExercicioAberto(ex.id);
   };
 
+  // O exercício criado pela foto do aparelho (2026-12-10a): a foto vai para o
+  // IndexedDB ANTES de o exercício entrar na lista, como no formulário — ao
+  // contrário, uma falha deixaria um exercício prometendo uma foto que não existe.
+  const criarExercicioDaFoto = async (dados, blob) => {
+    const id = "custom-" + Date.now();
+    let temFoto = false;
+    if (blob) {
+      try { await guardarFotoEx(id, blob); esquecerFotoEx(id); temFoto = true; } catch (e) {}
+    }
+    const ex = { id: id, custom: true, nome: dados.nome, grupo: dados.grupo, equip: dados.equip || "",
+      musc: dados.musc || { p: [], s: [] }, passos: dados.passos || [], dica: dados.dica || "", foto: temFoto };
+    setCustomEx((prev) => [...prev, ex]);
+    return ex;
+  };
+
   const excluirCustomEx = (id) => {
     pedirConfirmacao("Excluir este exercício criado por você? Ele sairá das fichas em que estiver.", () => {
       setCustomEx((prev) => prev.filter((e) => e.id !== id));
@@ -52328,11 +52608,13 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         {aba === "editarTreino" && editandoTreino && (
           <TelaEditarTreino key={editandoTreino.id} treinoInicial={editandoTreino} todos={todos} avisar={avisar} ordemInicial={editarOrdem}
             fichas={treinos} programas={programas} onCopiarPara={copiarExerciciosPara}
+            onCriarExercicio={criarExercicioDaFoto}
             onSalvar={salvarTreino}
             onCancelar={() => { setEditandoTreino(null); setAba("treinos"); }} />
         )}
         {aba === "sessao" && sessao && (
           <TelaSessao sessao={sessao} setSessao={setSessao} exPorId={exPorId} todos={todos} pedirConfirmacao={pedirConfirmacao} onAjustarTempo={() => abrirAjusteTempo(null)}
+            onCriarExercicio={criarExercicioDaFoto}
             historico={historico} celebrar={celebrar}
             descanso={descanso} setDescanso={setDescanso}
             som={som} setSom={setSom}

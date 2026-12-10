@@ -1457,7 +1457,7 @@ Treino-Livre/
 ├── divulgacao/          ← o que o ChatGPT do dono lê para criar vídeos: o guia e o NOVIDADES
 ├── material/            ← a oficina dos manuais: o conteúdo de cada público e os geradores
 ├── manuais-dos-usuarios/ ← o que sai dela: PDF, PowerPoint e vídeo de cada público
-└── testes/              ← as 44 suítes (invariantes incluídas), o servidor local e o LEIA-ME delas
+└── testes/              ← as 59 suítes (invariantes incluídas), o servidor local e o LEIA-ME delas
 ```
 
 **A pasta `testes/` fica dentro do repositório de propósito.** Um `git clone`
@@ -8256,6 +8256,57 @@ preencha o que eu comi". No Balance › Anotar › 📷 Foto, o quadro
   Para testar outro modelo: um `generateContent` de texto com a chave e o
   `Referer` do site oficial. **Não validado num celular.**
 
+### O aparelho pela foto (`pedidoAparelhoIA`, `ExercicioPorFoto`, 2026-12-10a)
+
+Pedido do dono: "implementar via foto um exercício de forma mais prática, apenas
+tirando a foto do aparelho de musculação ele já inclui o exercício e a série na
+ficha... via IA busca no catálogo, encontra o exercício, o músculo que trabalha,
+inclui corretamente na ficha com todas as informações necessárias".
+
+- **A regra que manda aqui: a IA só identifica o aparelho e aponta no
+  catálogo.** Quem diz o que o exercício é — grupo, músculo principal e
+  ajudante, descanso recomendado, boneco da execução, apelido do Jarvis —
+  continua sendo o cadastro daqui. Deixar a IA inventar o músculo seria pôr na
+  ficha um dado que nenhuma tela consegue conferir depois, e o mapa muscular,
+  as séries da semana e o "parou de treinar" saem todos dele. **Não troque isso
+  por "a IA diz o músculo".**
+- **O bloco puro** (`APARELHO_IA`, `listaExerciciosIA`, `pedidoAparelhoIA`,
+  `lerRespostaAparelhoIA`, logo antes do `itensDaLeituraIA`): o catálogo
+  inteiro vai no pedido como `id = nome (grupo, aparelho)`, e o texto manda
+  olhar encosto, assento, apoios, alavancas, polias, curso do movimento e placa
+  de carga para separar as máquinas parecidas (extensora e flexora, supino e
+  desenvolvimento, remada e puxada, adutora e abdutora). A resposta é até 4
+  candidatos, cada um com o motivo.
+- **Conferida campo a campo**, como todo dado de fora: id que não existe casa
+  pelo nome (sem acento, sem caixa), repetido entra uma vez, grupo que não é
+  dos `GRUPOS` vira o do músculo principal, músculo fora dos `MUSCULOS` sai, e
+  texto com `<` ou `>` não passa. Sem nada aproveitável, a tela diz o erro
+  (`ERROS_FOTO_IA.aparelho`).
+- **A máquina que não está no catálogo vira um exercício seu** (o `novo` da
+  resposta, `criarExercicioDaFoto` no raiz): nome, grupo, músculos, equipamento,
+  passos e dica da IA, **com a foto que acabou de ser tirada** como a foto do
+  aparelho (`guardarFotoEx`, reduzida a 720 px, antes de o exercício entrar na
+  lista — ao contrário, uma falha deixaria um exercício prometendo uma foto que
+  não existe). É o caso das três remadas da academia que não estão em catálogo
+  nenhum. Só é criado com o toque, e só quando nenhum id do catálogo serviu.
+- **Entra pelo objeto, não pelo id** (`addExObj` no editor, `addExercicioObj`
+  na sessão): o exercício criado ainda não está em `todos` no render em que
+  vai para a ficha. As séries e as repetições são as do app (3×12; aeróbico 1
+  série com os minutos do `padrao`, e o campo diz "Minutos"), editáveis na
+  tela antes de confirmar; o descanso é o `descansoDoItem` de sempre.
+- **Onde fica**: o botão "📷 Não sabe o nome? Fotografe o aparelho" em
+  **Adicionar exercício** (editor de ficha) e em **+ Adicionar exercício**
+  (dentro do treino), e o item na Central de Ajuda. Só com a IA ligada
+  (`FIREBASE_ACESSO.apiKey`), como a ficha de papel.
+- **Vale o App Check APLICADO**: daqui da sessão a IA não responde, então o
+  teste com o Gemini de verdade é no celular do dono.
+- Coberto por `teste-exercicio-foto.js` (47 checagens). No navegador, com a IA
+  de mentira (`testes/ia-aparelho-falsa.js`, que também abre o editor e dispara
+  a foto): a cadeira extensora entrando na ficha com 3×12 e o descanso 1:30, a
+  esteira entrando com 1×30 minutos, a máquina de adutores virando exercício
+  próprio com foto, e o mesmo caminho dentro do treino. **Não validado num
+  celular**, nem com o Gemini de verdade.
+
 ### A IA em mais lugares, e o App Check (`chamarIA`, `APP_CHECK`, 2026-11-28c)
 
 Pedido do dono: "aproveite a ligação com a IA e amplie a capacidade do app".
@@ -9797,7 +9848,7 @@ A suíte vive em `testes/`, **dentro do repositório** (ver *Trabalhar de
 qualquer computador*). Ela recorta as funções do próprio `index.html`:
 
 ```bash
-node testes/rodar.js      # as 41 suítes (2.083 checagens)
+node testes/rodar.js      # as 59 suítes (6.454 checagens)
 node testes/verificar.js  # a conferida de publicação
 node testes/servir.js     # sobe o app em http://localhost:8765
 node testes/navegador.js  # abre o app no Chromium e diz se a tela desenhou sem erro

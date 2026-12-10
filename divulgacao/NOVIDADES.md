@@ -16,6 +16,64 @@
 
 ---
 
+## 2026-12-10a — Não sabe o nome do aparelho? Fotografe
+
+**Em uma frase:** na hora de pôr um exercício na ficha, você fotografa a máquina
+da academia e ela entra pronta, com o músculo, as séries e o descanso.
+
+**O que mudou:**
+- No editor da ficha, em **Adicionar exercício**, e também dentro do treino, em
+  **+ Adicionar exercício**, apareceu o botão **📷 Não sabe o nome? Fotografe o
+  aparelho**.
+- A IA reconhece a máquina da foto e procura o exercício no catálogo do app.
+  Máquinas parecidas aparecem juntas (extensora e flexora, remada e puxada) e
+  você escolhe qual é — com o motivo pelo qual ela achou cada uma.
+- Escolhido o exercício, já vem o músculo que ele trabalha, quem ajuda e o
+  **descanso recomendado**. Séries e repetições dá para ajustar ali mesmo, e um
+  toque põe tudo na ficha.
+- Máquina que não existe no catálogo (aquela da sua academia que não tem em
+  lugar nenhum) **vira um exercício seu**, com o nome, o grupo, os músculos e a
+  foto que você acabou de tirar.
+- Aeróbico também: fotografando a esteira ou a bicicleta, o campo vira
+  **minutos** em vez de repetições.
+
+**Por que importa para quem treina:**
+- Montar ficha trava justamente no nome: ninguém sabe se a máquina da academia
+  é "remada baixa", "remada sentada" ou "puxada horizontal". A foto resolve
+  sem procurar nada.
+- Quem está na academia, no meio do treino, acrescenta um exercício em dois
+  toques, sem sair do lugar.
+- O músculo e o descanso vêm do cadastro do app, não de um chute: o mapa
+  muscular, as séries da semana e o "parou de treinar" continuam certos.
+
+**Como usar:**
+1. Fichas → abra a sua ficha → **Editar** → role até **Adicionar exercício**.
+2. Toque em **📷 Não sabe o nome? Fotografe o aparelho**.
+3. Fotografe a máquina **inteira, de frente e com luz**.
+4. Confira o que a IA achou, ajuste séries e repetições e toque em
+   **✓ Adicionar**.
+5. Dentro do treino é o mesmo caminho, em **+ Adicionar exercício**.
+
+**Ideias de vídeo:**
+- Na academia, de frente para uma máquina: "você sabe o nome disso aqui?" —
+  fotografa, e o exercício entra na ficha com o músculo e o descanso.
+- Lado a lado: procurar na busca por nome (demora, não acha) contra fotografar.
+- A máquina esquisita da academia que não existe em app nenhum virando um
+  exercício seu, com a foto dela.
+
+**Não prometer:**
+- Não diga que a IA "monta o treino" nem que ela decide o que você deve fazer:
+  ela só **reconhece o aparelho** e aponta no catálogo. Quem escolhe é você, e
+  nada entra na ficha sem o toque de confirmar.
+- Não diga que acerta sempre: máquina mal fotografada ou muito parecida com
+  outra pode vir errada — por isso a tela mostra as opções para conferir.
+- Não diga "avaliação", "prescrição" nem "personal".
+- A foto vai para a IA do Google só para essa leitura; o app só guarda a foto
+  se o exercício for criado, e aí ela fica no aparelho.
+- Precisa de internet e da conta aberta.
+
+---
+
 ## 2026-12-09a — Desafios de 21 dias: programas prontos, dia a dia
 
 **Em uma frase:** seis programas de 3 semanas com um objetivo cada, que vão

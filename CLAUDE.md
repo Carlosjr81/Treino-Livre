@@ -4959,6 +4959,22 @@ distância e batimento reais sumiram. Daí:
   devolver. No navegador, com `testes/esteira-falsa.js` e `testes/roteiro-esteira.js`:
   sair e voltar duas vezes no meio de uma caminhada deixou **uma** série
   aberta. **Não validado num celular.**
+- **Juntar a caminhada partida** (`juntarSeriesCardio`, `itemComCardioJunto`,
+  2026-12-10d, pedido do dono no meio do treino: "meu tempo total tem de bater
+  e ficar só um tempo na esteira"). Botão "🔗 Juntar as N séries numa só" no
+  painel do aeróbico (com 2 ou mais séries feitas de cardio). Tempo, distância,
+  kcal, subida e passos **somam**; velocidade, inclinação, watts, nível e
+  cadência são a **média pesada pelo tempo** (a média simples faria 2 min a 10
+  km/h pesar igual a 20 min a 5); o batimento pesa pelo tempo medido
+  (`bpmCob`) e o pico é o maior de todos. **Nada é inventado**: campo que
+  nenhuma série tinha continua sem valor. Coberto em `teste-cardio.js`.
+- **Atualizar no meio do treino de ficha** (`soNoTreino`, 2026-12-10d,
+  pedido do dono): a faixa de versão nova mostra o botão Atualizar durante um
+  treino de sessão, com o aviso de que o treino continua salvo (a sessão é
+  persistida e o rascunho da esteira guarda o que ainda não virou série; o que
+  se perde é a conexão Bluetooth). **Percurso, prova, aula e intervalado
+  continuam travando**: ali o que corre no relógio não volta. A atualização
+  **automática** continua esperando o treino acabar.
 - **O cartão mostra tudo o que a esteira manda**: ritmo, velocidade média,
   batimento (fresco, ou "— segure o pegador"), kcal, subida, MET, potência, e a
   linha "Nesta série" com tempo, km e ❤ média/pico/quanto foi medido. O

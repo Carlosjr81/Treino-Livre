@@ -16,6 +16,38 @@
 
 ---
 
+## 2026-12-10d — Juntar a caminhada partida, e atualizar no meio do treino
+
+**Em uma frase:** a caminhada que ficou em várias séries vira uma só num
+toque, dá para atualizar o app no meio do treino sem perder nada, e o app
+entende "crucifixo inverso" no voador.
+
+**O que mudou:**
+- **"🔗 Juntar as N séries numa só"** no painel do exercício aeróbico, dentro
+  do treino: o tempo, a distância, as calorias e a subida somam; a velocidade,
+  a inclinação e o batimento viram a média pesada pelo tempo. É para quem já
+  tem o treino partido de versões anteriores.
+- **Atualizar no meio do treino de ficha:** a faixa de versão nova passou a
+  ter o botão Atualizar durante o treino, com o aviso de que o treino continua
+  salvo (depois é só reconectar a esteira). Prova na rua, percurso, aula e
+  intervalado continuam travando a atualização.
+- **"Crucifixo inverso" acha o voador invertido** na busca e na foto do
+  aparelho: é o mesmo aparelho do voador de peito, com as manoplas fechadas e
+  sentando de frente para o encosto, e a IA agora sabe disso.
+
+**Por que importa para quem treina:** o histórico fica com um treino de
+esteira só, com o tempo total batendo com o painel da máquina.
+
+**Como usar:** no exercício de esteira, toque em "🔗 Juntar as N séries numa
+só". No histórico, o mesmo treino pode ser ajustado em "Corrigir treino".
+
+**Ideias de vídeo:** a tela com cinco séries quebradas virando uma só.
+
+**Não prometer:** o juntar não inventa número nenhum — ele só soma o que já
+estava gravado.
+
+---
+
 ## 2026-12-10c — A caminhada na esteira não quebra mais, e o treino já diz quantas kcal
 
 **Em uma frase:** sair da tela no meio da caminhada deixou de partir o treino

@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-10c";
+const VERSAO_APP = "2026-12-10d";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4061,6 +4061,62 @@ function moldeCardio(s) {
   if (s && (ehEsteiraPerfil(s.mod) || (!s.mod && temValor(s.vel)))) { delete o.km; delete o.cad; }
   else if (s && s.mod && !camposCardio(s.mod).some((c) => c[0] === "km")) delete o.km;
   return o;
+}
+// JUNTAR AS SÉRIES DE AERÓBICO NUMA SÓ (2026-12-10d, pedido do dono: "meu
+// tempo total tem de bater e ficar só um tempo na esteira, não vários tempos
+// quebradinhos"). O tempo, a distância, as calorias e a subida somam; a
+// velocidade e a inclinação são a MÉDIA PESADA PELO TEMPO de cada pedaço (a
+// média simples faria 2 min a 10 km/h pesar igual a 20 min a 5); o batimento
+// é a média pesada pelo tempo medido, e o pico é o maior de todos. Nada é
+// inventado: campo que nenhuma série tinha continua sem valor.
+function juntarSeriesCardio(series) {
+  const feitas = (series || []).filter((s) => s && s.feito && ehCardio(s));
+  if (feitas.length < 2) return null;
+  const seg = feitas.reduce((a, s) => a + (numDe(s.segundos) || 0), 0);
+  if (!(seg > 0)) return null;
+  const soma = (k) => feitas.reduce((a, s) => a + (numDe(s[k]) || 0), 0);
+  const media = (k) => {
+    let peso = 0, v = 0;
+    feitas.forEach((s) => { const d = numDe(s.segundos) || 0; if (temValor(s[k]) && d > 0) { v += numDe(s[k]) * d; peso += d; } });
+    return peso > 0 ? v / peso : null;
+  };
+  const r = Object.assign(copiaCardio(feitas[0]), { segundos: String(seg), feito: true });
+  ["km", "kcal", "subida", "passos"].forEach((k) => {
+    if (feitas.some((s) => temValor(s[k]))) r[k] = String(Math.round(soma(k) * 100) / 100);
+  });
+  ["vel", "incl", "watts", "nivel", "cad"].forEach((k) => {
+    const m = media(k);
+    if (m === null) delete r[k]; else r[k] = String(Math.round(m * 10) / 10);
+  });
+  // o batimento pesa pelo tempo que foi medido de verdade (bpmCob), não pelo
+  // tempo da série: quem segurou o pegador 1 min não decide a média de 20
+  let pb = 0, vb = 0, cob = 0;
+  feitas.forEach((s) => {
+    const d = numDe(s.segundos) || 0, c = temValor(s.bpmCob) ? numDe(s.bpmCob) : 1;
+    if (temValor(s.bpm) && d > 0) { vb += numDe(s.bpm) * d * c; pb += d * c; }
+    cob += d * c;
+  });
+  if (pb > 0) r.bpm = String(Math.round(vb / pb));
+  if (feitas.some((s) => temValor(s.bpmMax))) r.bpmMax = String(Math.max.apply(null, feitas.filter((s) => temValor(s.bpmMax)).map((s) => numDe(s.bpmMax))));
+  if (feitas.some((s) => temValor(s.bpmCob))) r.bpmCob = String(Math.round((cob / seg) * 100) / 100);
+  if (feitas.every((s) => s.ap)) r.ap = "1";
+  const t0 = feitas.map((s) => numDe(s.t)).filter((x) => x > 0);
+  if (t0.length) r.t = String(Math.max.apply(null, t0));
+  return r;
+}
+// As séries do item depois de juntar: a juntada no lugar da primeira feita, e
+// as que ainda faltam continuam onde estavam.
+function itemComCardioJunto(it) {
+  const j = juntarSeriesCardio(it && it.series);
+  if (!j) return it;
+  let pos = -1;
+  const resto = [];
+  (it.series || []).forEach((s, i) => {
+    if (s && s.feito && ehCardio(s)) { if (pos < 0) pos = resto.length; return; }
+    resto.push(s);
+  });
+  if (pos < 0) pos = 0;
+  return Object.assign({}, it, { series: resto.slice(0, pos).concat([j], resto.slice(pos)) });
 }
 // Linha quebrada entre pontos conhecidos; abaixo do primeiro, o primeiro; acima
 // do último, continua a última inclinação.
@@ -6382,7 +6438,8 @@ function pedidoAparelhoIA(exercicios) {
       "(extensora e flexora; supino e desenvolvimento; remada e puxada; adutora e abdutora; voador e puxada assistida). " +
       "A foto pode estar de trás, de cima ou de lado, com o assento e as pegadas escondidos: aí vale o que está escrito e o desenho das alavancas, e marque certeza baixa. " +
       "O MESMO aparelho quase sempre serve para mais de um exercício, inclusive sentando ao contrário ou mudando a pegada e o assento " +
-      "(o voador faz voador e voador invertido; a polia alta faz puxada e tríceps; o banco faz supino e desenvolvimento): liste também esses. " +
+      "(o voador, ou peck deck, faz voador de peito e, fechando as manoplas e sentando de frente para o encosto, o voador invertido, também chamado crucifixo inverso, que é de costas e ombro; " +
+      "a polia alta faz puxada e tríceps; o banco faz supino e desenvolvimento): liste também esses. " +
       "Se o equipamento serve para vários exercícios (polia, aparelho Smith, halteres, barra, estação multifuncional, banco), " +
       "liste os mais comuns dele, do mais comum para o menos. " +
       "Se a foto não for de equipamento de academia (comida, pessoa, rua, animal, tela de celular), " +
@@ -13776,6 +13833,9 @@ const APELIDOS_EXERCICIO = [
   ["paralela assistida", "graviton-mergulho"], ["mergulho assistido", "graviton-mergulho"],
   ["nuca", "puxada-nuca"], ["atras da nuca", "puxada-nuca"],
   ["voador invertido", "peck-deck-inverso"], ["peck deck inverso", "peck-deck-inverso"], ["crucifixo invertido maquina", "peck-deck-inverso"],
+  ["crucifixo inverso maquina", "peck-deck-inverso"], ["crucifixo inverso aparelho", "peck-deck-inverso"],
+  ["crucifixo inverso no voador", "peck-deck-inverso"], ["voador para costas", "peck-deck-inverso"],
+  ["voador invertido maquina", "peck-deck-inverso"], ["peck deck costas", "peck-deck-inverso"],
   ["flexora sentada", "cadeira-flexora-sentada"], ["cadeira flexora", "cadeira-flexora-sentada"],
   ["banco scott maquina", "rosca-scott-maquina"], ["scott maquina", "rosca-scott-maquina"],
   ["cadeira romana", "cadeira-romana"], ["captain chair", "cadeira-romana"],
@@ -39749,7 +39809,7 @@ function BotaoResumoAnimado({ registro, pts, exPorId, historico, pesoCorporal, v
   );
 }
 
-function PainelCardio({ it, ex, historico, exPorId, pesoCorporal, vozCfg, onCorredor }) {
+function PainelCardio({ it, ex, historico, exPorId, pesoCorporal, vozCfg, onCorredor, onJuntar }) {
   const perfil = (ex && ex.cardio) || "caminhada";
   const feitas = it.series.filter((s) => s.feito);
   const prevista = !feitas.length;
@@ -39782,6 +39842,18 @@ function PainelCardio({ it, ex, historico, exPorId, pesoCorporal, vozCfg, onCorr
   return (
     <div style={{ margin: "4px 0 10px", padding: "10px 12px", borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--borda2)", fontSize: 12, lineHeight: 1.5 }}>
       <div style={{ ...S.label, fontSize: 10, marginBottom: 4 }}>{prevista ? "Previsto para hoje" : "Feito até agora"}</div>
+      {(() => {
+        // a caminhada que ficou partida em várias séries vira uma só, com o
+        // tempo e a distância somados (pedido do dono, 2026-12-10d)
+        if (prevista || !onJuntar) return null;
+        const n = (it.series || []).filter((s) => s && s.feito && ehCardio(s)).length;
+        if (n < 2) return null;
+        return (
+          <button onClick={onJuntar} style={{ ...S.btnGhost, width: "100%", margin: "2px 0 8px", padding: "8px 10px", fontSize: 12.5, fontWeight: 700 }}>
+            🔗 Juntar as {n} séries numa só
+          </button>
+        );
+      })()}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 14px", fontWeight: 800, fontSize: 15 }}>
         {destaques.map((d) => <span key={d}>{d}</span>)}
         <span>~{Math.round(r.kcal)} kcal</span>
@@ -42432,7 +42504,8 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
               );
             })()}
             {ehAerobico && (
-              <PainelCardio it={it} ex={ex} historico={historico} exPorId={exPorId} pesoCorporal={pesoCorporal} vozCfg={vozCfg} onCorredor={onCorredor} />
+              <PainelCardio it={it} ex={ex} historico={historico} exPorId={exPorId} pesoCorporal={pesoCorporal} vozCfg={vozCfg} onCorredor={onCorredor}
+                onJuntar={() => setSessao((ss) => ss && { ...ss, itens: ss.itens.map((x, k) => (k !== ei ? x : itemComCardioJunto(x))) })} />
             )}
             {it.series.some(ehAquecimento) && (
               <div style={{ marginBottom: 6 }}>
@@ -49874,6 +49947,15 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
   }, []);
   const algoVivo = Object.keys(vivos).some((k) => vivos[k]) || EXERCICIO_ATIVO.size > 0 || temPercursoVivo();
   const emExercicio = !!sessao || algoVivo;
+  // Atualizar NO MEIO do treino de ficha, a pedido do dono (2026-12-10d): a
+  // sessão é gravada no aparelho e volta inteira depois da recarga, e o que a
+  // esteira mediu desde a última série está no rascunho. O que se perde é a
+  // conexão Bluetooth, que a tela manda reconectar. Prova na rua, percurso,
+  // aula e intervalado continuam travando a atualização: ali o que corre no
+  // relógio não volta.
+  const soNoTreino = !!sessao && !temPercursoVivo()
+    && Object.keys(vivos).every((k) => !vivos[k] || k === "sessao")
+    && Array.from(EXERCICIO_ATIVO).every((k) => k === "sessao");
   const podeAtualizarSo = !!versaoNova && !sessao && !algoVivo && !modal && !resumoAnim
     && ["inicio", "exercicios", "fichas", "historico", "balance"].indexOf(aba) >= 0;
   useEffect(() => {
@@ -53085,11 +53167,12 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
               <div style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.4 }}>{atualizandoSo ? "⬆ Atualizando sozinho…" : "Tem versão nova do app"}</div>
               <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 2 }}>
                 {atualizandoSo ? "Versão " + versaoNova + ". Leva um instante: seus treinos ficam onde estão."
+                  : soNoTreino ? "Esta é a " + VERSAO_APP + ". A " + versaoNova + " entra sozinha quando o treino acabar — ou atualize agora: o treino continua salvo (depois é só reconectar a esteira)."
                   : sessao ? "Esta é a " + VERSAO_APP + ". A " + versaoNova + " entra sozinha quando o treino acabar."
                   : "Esta é a " + VERSAO_APP + ". Disponível: " + versaoNova + "."}
               </div>
             </div>
-            {!atualizandoSo && !emExercicio && <button onClick={atualizarApp}
+            {!atualizandoSo && (!emExercicio || soNoTreino) && <button onClick={atualizarApp}
               style={{ background: GRAD, color: "#FFFFFF", border: "none", borderRadius: 10,
                 padding: "10px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}>
               Atualizar

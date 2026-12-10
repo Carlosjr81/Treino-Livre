@@ -14,7 +14,7 @@ const leitores = pedaco("const ehAquecimento", "// ---------- ESTATÍSTICAS DE U
 const sugestao = pedaco("function ultimaExecucao", "// ---------- RECUPERAÇÃO POR GRUPO MUSCULAR");
 const duracao = pedaco("function textoDuracao", "function narrarVoz");
 eval(leitores + sugestao + duracao +
-  "\nglobalThis.API = { boletimCardio, boletimSeg, boletimRegra, criarBoletim, falaRitmo, relatoCardio, medirCardio, resumoCardio, cardioDaSemana, fmtRitmo, textoCardio, falaCardio, ehCardio, montarSeries, sugerirCarga, copiaCardio, moldeCardio, destaquesCardio };");
+  "\nglobalThis.API = { juntarSeriesCardio, itemComCardioJunto, boletimCardio, boletimSeg, boletimRegra, criarBoletim, falaRitmo, relatoCardio, medirCardio, resumoCardio, cardioDaSemana, fmtRitmo, textoCardio, falaCardio, ehCardio, montarSeries, sugerirCarga, copiaCardio, moldeCardio, destaquesCardio };");
 const A = globalThis.API;
 
 let ok = 0, mal = 0;
@@ -191,6 +191,26 @@ teste("serie retomada nao repete a marca que passou", null, A.criarBoletim({ tip
 const fd = A.boletimCardio({ seg: 555, km: 1.5, kmh: 9.7, kcal: 148, trecho: { m: 500, seg: 183, dif: -4 } });
 teste("o texto por distancia: marca, trecho, total", true, /^1,5 quilômetros\. Estes 500 metros em 3 minutos e 3 segundos, 4 segundos mais rápido que o anterior\. Tempo total, 9 minutos\./.test(fd));
 teste("o quilometro: Este quilometro", true, /Este quilômetro em 6 minutos, no mesmo ritmo do anterior\./.test(A.boletimCardio({ seg: 720, km: 2, trecho: { m: 1000, seg: 360, dif: 1 } })));
+
+
+console.log("--- juntar a caminhada partida em varias series ---");
+const quebrada = [
+  { segundos: "780", vel: "4.6", incl: "0", km: "1.0", kcal: "50", feito: true, mod: "caminhada", bpm: "100", bpmCob: "1" },
+  { segundos: "180", vel: "5", incl: "0", km: "0.25", kcal: "13", feito: true, mod: "caminhada", bpm: "120", bpmCob: "1" },
+  { segundos: "120", vel: "5", incl: "0", km: "0.17", kcal: "9", feito: true, mod: "caminhada", bpmMax: "140" },
+];
+const j = A.juntarSeriesCardio(quebrada);
+teste("o tempo soma", "1080", j.segundos);
+teste("a distancia e as kcal somam", ["1.42", "72"], [j.km, j.kcal]);
+teste("a velocidade e a media pesada pelo tempo", "4.7", j.vel);
+teste("fica marcada como feita e com o perfil", [true, "caminhada"], [j.feito, j.mod]);
+teste("o batimento e a media pesada pelo tempo medido", "104", j.bpm);
+teste("o pico e o maior de todos", "140", j.bpmMax);
+teste("menos de duas series nao junta", [null, null], [A.juntarSeriesCardio([quebrada[0]]), A.juntarSeriesCardio([])]);
+teste("serie por fazer nao entra na soma", "1080", A.juntarSeriesCardio(quebrada.concat([{ segundos: "600", vel: "5" }])).segundos);
+const itemJ = A.itemComCardioJunto({ exercicioId: "esteira-caminhada", series: quebrada.concat([{ segundos: "600", vel: "5" }]) });
+teste("o item fica com uma serie feita e a que falta", [2, true, false], [itemJ.series.length, !!itemJ.series[0].feito, !!itemJ.series[1].feito]);
+teste("nada e inventado: campo que ninguem tinha continua sem valor", undefined, j.watts);
 
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

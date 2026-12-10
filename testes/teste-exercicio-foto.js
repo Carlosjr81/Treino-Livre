@@ -14,7 +14,8 @@ eval([
   pedaco("const MUSCULOS = {", "\n\n"),
   pedaco("function jsonDaIA(", "function listaCatalogoIA("),
   pedaco("// ---------------- O APARELHO PELA FOTO", "// FIM DO APARELHO PELA FOTO"),
-].join("\n") + "\nglobalThis.A = { APARELHO_IA, listaExerciciosIA, pedidoAparelhoIA, lerRespostaAparelhoIA, GRUPOS, MUSCULOS };");
+  pedaco("const ERROS_FOTO_IA = {", "\n// O App Check do Firebase"),
+].join("\n") + "\nglobalThis.A = { APARELHO_IA, listaExerciciosIA, pedidoAparelhoIA, lerRespostaAparelhoIA, GRUPOS, MUSCULOS, ERROS_FOTO_IA, textoErroIA };");
 
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -52,7 +53,8 @@ teste("o motivo é guardado", "rolo nos tornozelos", bom.itens[0].motivo);
 teste("a certeza vale", "alta", bom.certeza);
 
 // ---- o que a IA inventa não atravessa
-teste("id que não existe sai", [], ler({ aparelho: "x", itens: [{ id: "cadeira-magica" }] }).itens.map((x) => x.ex.id));
+teste("id que não existe sai da lista", ["extensora"], ler({ aparelho: "x", itens: [{ id: "cadeira-magica" }, { id: "extensora" }] }).itens.map((x) => x.ex.id));
+teste("só ids que não existem: nada para pôr na ficha", null, ler({ aparelho: "x", itens: [{ id: "cadeira-magica" }] }));
 teste("id inventado casa pelo nome certo", ["supino-reto"], ler({ aparelho: "x", itens: [{ id: "bench_press", nome: "Supino reto" }] }).itens.map((x) => x.ex.id));
 teste("o nome casa sem acento e sem caixa", ["flexora"], ler({ aparelho: "x", itens: [{ id: "", nome: "mesa flexora" }] }).itens.map((x) => x.ex.id));
 teste("o mesmo exercício duas vezes entra uma", ["extensora"], ler({ aparelho: "x", itens: [{ id: "extensora" }, { id: "extensora" }] }).itens.map((x) => x.ex.id));
@@ -78,8 +80,8 @@ teste("grupo que não existe aqui sai do músculo principal", "pernas",
 teste("músculo que não existe aqui é descartado", ["adutores"],
   ler({ aparelho: "x", itens: [], novo: Object.assign({}, nv, { p: ["adutores", "sartorio", "core"] }) }).novo.musc.p);
 teste("sem músculo que o app conheça, não cria exercício", null,
-  ler({ aparelho: "x", itens: [], novo: Object.assign({}, nv, { p: ["core"], s: [] }) }).novo);
-teste("sem nome, não cria exercício", null, ler({ aparelho: "x", itens: [], novo: Object.assign({}, nv, { nome: "" }) }).novo);
+  ler({ aparelho: "x", itens: [], novo: Object.assign({}, nv, { p: ["core"], s: [] }) }));
+teste("sem nome, não cria exercício", null, ler({ aparelho: "x", itens: [], novo: Object.assign({}, nv, { nome: "" }) }));
 teste("o músculo ajudante não repete o principal", [],
   ler({ aparelho: "x", itens: [], novo: Object.assign({}, nv, { s: ["adutores"] }) }).novo.musc.s);
 teste("músculo com acento e caixa é entendido", ["biceps"],
@@ -102,6 +104,74 @@ teste("a foto é guardada antes de o exercício entrar na lista", true,
   raiz.indexOf("guardarFotoEx") < raiz.indexOf("setCustomEx"));
 teste("o exercício criado nasce como exercício da pessoa", true, /custom: true/.test(raiz));
 teste("sem a IA ligada, o botão não aparece", 2, (html.match(/onCriarExercicio && FIREBASE_ACESSO\.apiKey/g) || []).length);
+
+// ---- a varredura preventiva (2026-12-10b): o que pode dar errado de verdade
+const SAIDA = "ou procure pelo nome na busca abaixo";
+// os erros que a tela do aparelho pode receber: os do chamarIA, o do
+// lerAparelhoIA e o da imagem que o navegador não abre
+const ERROS_DO_APARELHO = ["desligada", "semConta", "rede", "lento", "limite", "appcheck", "falhou", "aparelho", "imagem"];
+teste("os erros da tela do aparelho existem todos", [], ERROS_DO_APARELHO.filter((k) => !A.ERROS_FOTO_IA[k]));
+teste("nenhuma mensagem de erro da tela do aparelho manda marcar o prato", [],
+  ERROS_DO_APARELHO.filter((k) => /prato/i.test(A.textoErroIA(new Error(k), SAIDA))));
+teste("toda mensagem termina com a saída daquela tela", true,
+  ERROS_DO_APARELHO.every((k) => A.textoErroIA(new Error(k), SAIDA).indexOf("Ou procure pelo nome na busca abaixo.") > 0));
+teste("sem saída, a mensagem fica como está (a foto do prato não muda)", A.ERROS_FOTO_IA.rede, A.textoErroIA(new Error("rede")));
+teste("erro que não existe cai no genérico", true, A.textoErroIA(new Error("xyz"), SAIDA).indexOf("A leitura falhou") === 0);
+teste("nenhuma mensagem fica com vírgula solta ou espaço duplo", [],
+  ERROS_DO_APARELHO.filter((k) => /\s[,.]|\s\s/.test(A.textoErroIA(new Error(k), SAIDA))));
+teste("a imagem que o navegador não abre tem mensagem própria", true, /não consegui abrir essa imagem/i.test(A.ERROS_FOTO_IA.imagem));
+// a saída vem do parâmetro: repetida no texto base, o aviso diria duas vezes
+// "procure pelo nome na busca" (visto no navegador em 2026-12-10b)
+teste("nenhuma mensagem repete a saída que a tela acrescenta", [],
+  ERROS_DO_APARELHO.filter((k) => /procure pelo nome|na busca/i.test(A.ERROS_FOTO_IA[k])));
+// a IA alucinando: foto que não é de academia
+teste("sem aparelho, os exercícios que ela listou não valem", null, ler({ aparelho: "", itens: [{ id: "extensora" }] }));
+teste("sem aparelho, nem o exercício novo vale", null, ler({ aparelho: "", itens: [], novo: nv }));
+teste("o novo com nome de exercício que já existe vira esse exercício", ["supino-reto"],
+  ler({ aparelho: "Banco", itens: [], novo: Object.assign({}, nv, { nome: "Supino reto" }) }).itens.map((x) => x.ex.id));
+teste("e nesse caso não cria exercício nenhum", null,
+  ler({ aparelho: "Banco", itens: [], novo: Object.assign({}, nv, { nome: "Supino reto" }) }).novo);
+teste("o pedido manda não inventar exercício fora da academia", true, /não invente exercício/i.test(ped.texto));
+teste("o pedido lista os grupos e os músculos que o app conhece", true,
+  A.GRUPOS.every((g) => ped.texto.indexOf(g.id) >= 0) && Object.keys(A.MUSCULOS).every((m) => ped.texto.indexOf(m) >= 0));
+teste("o pedido manda o nome em português", true, /português do Brasil/.test(ped.texto) && /sem traduzir do inglês/.test(ped.texto));
+teste("o pedido trata aparelho que serve para vários exercícios", true, /vários exercícios/.test(ped.texto));
+// a tela
+teste("a foto velha é descartada antes de cada leitura", true, /blobRef\.current = null/.test(comp));
+teste("imagem que não abre não é culpa da IA", true, /throw new Error\("imagem"\)/.test(comp));
+teste("dois toques no confirmar não adicionam duas vezes", true, /indoRef\.current/.test(comp));
+teste("fechar espera o exercício ser criado", true, /const fechar = \(\) => \{ if \(!ocupado\) onFechar\(\); \}/.test(comp));
+teste("a tela avisa quando o exercício já está na ficha", true, /já está (na ficha|no treino)/.test(comp));
+teste("isometria não pede repetições", true, /por tempo \(os segundos você marca no treino\)/.test(comp));
+teste("a mensagem de erro usa a saída desta tela", true, /textoErroIA\(e, saida\)/.test(comp));
+const raizDup = pedaco("const criarExercicioDaFoto =", "const excluirCustomEx");
+teste("a mesma máquina fotografada duas vezes não cria dois exercícios", true, /const igual = customEx\.find/.test(raizDup));
+// o catálogo ampliado
+const EX = (function () {
+  const i = html.indexOf("const EXERCICIOS = ["), f = html.indexOf("\nconst FRASES_MAROMBA", i);
+  const g = {}; eval(html.slice(i, f) + "\ng.E = EXERCICIOS;"); return g.E;
+})();
+const APARELHOS_NOVOS = ["graviton-puxada", "graviton-mergulho", "puxada-nuca", "remada-baixa-barra", "lombar-maquina",
+  "peck-deck-inverso", "encolhimento-smith", "corda-naval", "cadeira-flexora-sentada", "leg-press-vertical",
+  "panturrilha-smith", "multi-hip-aducao", "box-jump", "rosca-scott-maquina", "rolo-antebraco", "hand-grip", "cadeira-romana"];
+teste("os aparelhos novos entraram no catálogo", [], APARELHOS_NOVOS.filter((id) => !EX.some((e) => e.id === id)));
+teste("nenhum id repetido no catálogo inteiro", EX.length, new Set(EX.map((e) => e.id)).size);
+teste("todo exercício novo tem grupo que o app conhece", [],
+  APARELHOS_NOVOS.filter((id) => !A.GRUPOS.some((g) => g.id === EX.find((e) => e.id === id).grupo)));
+teste("todo exercício novo tem músculo principal que o app conhece", [],
+  APARELHOS_NOVOS.filter((id) => { const e = EX.find((x) => x.id === id); return !e.musc.p.length || e.musc.p.some((m) => !A.MUSCULOS[m]); }));
+teste("todo exercício novo tem nome, equipamento, passos e dica", [],
+  APARELHOS_NOVOS.filter((id) => { const e = EX.find((x) => x.id === id); return !(e.nome && e.equip && e.en && e.passos.length >= 3 && e.dica); }));
+teste("nenhum exercício novo prescreve nem promete", [],
+  APARELHOS_NOVOS.filter((id) => { const e = EX.find((x) => x.id === id);
+    return /(prescri|personal|avaliação física|garante|cura|em \d+ dias)/i.test(e.dica + " " + e.passos.join(" ")); }));
+teste("o catálogo passou de 320 aparelhos e exercícios", true, EX.length >= 320);
+// a mensagem chega na tela como uma frase só (base + saída): o dicionário
+// precisa da frase inteira, senão em inglês ela fica em português
+const EN = require("fs").readFileSync(require("path").join(__dirname, "..", "idioma-en.js"), "utf8");
+teste("toda mensagem da tela do aparelho tem tradução", [],
+  ERROS_DO_APARELHO.filter((k) => k !== "appcheck" && k !== "desligada")
+    .filter((k) => EN.indexOf(JSON.stringify(A.textoErroIA(new Error(k), SAIDA)).slice(1, -1)) < 0));
 
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

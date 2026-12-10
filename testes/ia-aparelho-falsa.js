@@ -63,11 +63,14 @@
     const janela = await esperar(() => porTexto("div[role=dialog]", "Exercício pela foto"));
     const entrada = janela.querySelector("input[type=file]");
     const dt = new DataTransfer();
-    dt.items.add(await fotoFalsa());
+    // o.arquivo: "ruim" imita o HEIC do iPhone ou o arquivo corrompido, que o
+    // navegador aceita escolher e não consegue abrir
+    dt.items.add(o.arquivo === "ruim" ? new File([new Uint8Array([1, 2, 3, 4])], "foto.heic", { type: "image/heic" }) : await fotoFalsa());
     Object.defineProperty(entrada, "files", { value: dt.files, configurable: true });
     entrada.dispatchEvent(new Event("change", { bubbles: true }));
-    await esperar(() => (janela.textContent.indexOf("A IA reconheceu") >= 0 ? 1 : 0), 15000)
+    await esperar(() => (janela.textContent.indexOf("A IA reconheceu") >= 0 || janela.textContent.indexOf("\u26a0") >= 0 ? 1 : 0), 15000)
       .catch(() => null);
+    if (o.soLer) return { lido: janela.innerText.replace(/\n+/g, " | ").slice(0, 400) };
     const lido = janela.innerText;
     if (o.escolher != null) {
       const bs = Array.from(janela.querySelectorAll("button")).filter((b) => b.getAttribute("aria-pressed") !== null);
@@ -76,6 +79,8 @@
     const confirmar = porTexto("div[role=dialog] button", "✓ Adicionar");
     if (!confirmar) return { lido: lido, erro: "sem botão de confirmar" };
     confirmar.click();
+    // dois toques no mesmo instante (dedo que repica, toque duplo sem querer)
+    if (o.duploToque) { confirmar.click(); confirmar.click(); }
     await new Promise((r) => setTimeout(r, 800));
     if (o.salvar) {
       const sv = porTexto("button", "Salvar ficha");

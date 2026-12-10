@@ -1720,7 +1720,7 @@ Na ordem em que aparece no arquivo:
    `numerosPorExtenso`, `depoisDeJarvis`, `acharExercicio`, `interpretarVoz`,
    `responderConsulta`, `AJUDA_FALADA`, `LICOES_JARVIS`, `vozesPtBr`.
    Fica logo antes de `IMAGENS_WGER`.
-8. **Dados** — `GRUPOS`, `MUSCULOS`, `EXERCICIOS` (299, dos quais 14 funcionais, 19 aeróbicos e 25 de mini band),
+8. **Dados** — `GRUPOS`, `MUSCULOS`, `EXERCICIOS` (322, dos quais 14 funcionais, 19 aeróbicos e 25 de mini band),
    `GRUPO_POR_EXERCICIO`, `FICHAS_PADRAO`.
 9. **Estilos** — objeto `S` com estilos inline reaproveitados.
 10. **Imagens** — `IMAGENS_WGER` (mapa fixo) e `ImagemExercicio`.
@@ -1813,7 +1813,7 @@ celular** — não há servidor para onde mandar, e não haveria mesmo que houve
 
 ### Como a repetição é contada
 
-Exigir configuração por exercício é inviável: são 299 no catálogo mais as
+Exigir configuração por exercício é inviável: são 322 no catálogo mais as
 máquinas que o dono fotografa e que não estão em catálogo nenhum. Então:
 
 1. `criarContador` mede **oito ângulos** ao mesmo tempo (cotovelos, joelhos,
@@ -6777,7 +6777,7 @@ Ao adicionar exercícios:
 - **Aceite o casamento só quando os nomes tiverem praticamente o mesmo conjunto
   de palavras.** Imagem errada ensina o movimento errado. Na dúvida, deixe sem
   figura: todo exercício tem botão de vídeo do YouTube como alternativa.
-- Hoje: 177 dos 299 exercícios com imagem do wger. Os 12 movimentos funcionais e os 25 de mini band
+- Hoje: 177 dos 322 exercícios com imagem do wger. Os 12 movimentos funcionais e os 25 de mini band
   não têm figura lá e usam o boneco desenhado (`POSES_FUNCIONAIS`), que é melhor
   para eles do que uma foto parada seria.
 
@@ -7401,7 +7401,7 @@ caso o modo "Toque e fale" é melhor. Isso está dito na ajuda do app.
 
 `APELIDOS_EXERCICIO` traduz o jeito da academia ("agacho", "extensora", "leg")
 para o id. `acharExercicio` procura **primeiro entre os exercícios do treino de
-hoje** e só depois nos 299: quem fala "supino" no meio do treino quer o supino
+hoje** e só depois nos 322: quem fala "supino" no meio do treino quer o supino
 que está na ficha. Na pontuação, quem acerta mais palavras do nome ganha de quem
 acerta uma só — sem isso "rosca direta" perdia para "Rosca 21".
 
@@ -8306,6 +8306,58 @@ inclui corretamente na ficha com todas as informações necessárias".
   esteira entrando com 1×30 minutos, a máquina de adutores virando exercício
   próprio com foto, e o mesmo caminho dentro do treino. **Não validado num
   celular**, nem com o Gemini de verdade.
+
+### A varredura da foto do aparelho, e os 17 aparelhos novos (2026-12-10b)
+
+Pedido do dono: "aja preventivamente e solucione os possíveis erros que possam
+acontecer nesta função; amplie o catálogo de aparelhos."
+
+- **17 aparelhos no catálogo** (322 exercícios): graviton (puxada e mergulho
+  assistidos), puxada atrás da nuca, remada baixa com barra reta, extensão
+  lombar na máquina, voador invertido (peck deck inverso), encolhimento no
+  Smith, corda naval, cadeira flexora sentada, leg press vertical, panturrilha
+  no Smith, adução em pé (multi-hip), salto na caixa, rosca Scott na máquina,
+  rolo de punho, hand grip e a cadeira romana. Cada um com `musc`, `passos`,
+  `dica`, `en`, o desenho em `POSES_EXERCICIO` (ou o boneco em
+  `BONECO_EXERCICIO`) e o apelido da academia em `APELIDOS_EXERCICIO`.
+  **Aparelho novo entra nos quatro lugares**, senão o `teste-poses.js` reprova
+  e a busca pelo nome da academia não acha.
+- **O que foi consertado antes de acontecer** (cada um com teste):
+  - **A foto que não é de academia**: a IA dizer que não viu aparelho e ainda
+    listar exercícios é alucinação — sem `aparelho`, a leitura inteira é
+    descartada. Antes, a foto de um prato podia pôr supino na ficha.
+  - **A imagem que o navegador não abre** (HEIC do iPhone, arquivo corrompido,
+    PDF escolhido na galeria): `reduzirImagem` tem try próprio e lança
+    `imagem`, com mensagem que não culpa a IA.
+  - **As mensagens de erro nasceram na foto do prato** e mandavam "marque o
+    prato abaixo", que não existe nessa tela. `textoErroIA(e, saida)` tira a
+    saída do prato e põe a da tela. **Mensagem nova não repete a saída no
+    texto base** (visto no navegador: o aviso dizia duas vezes).
+  - **Dois toques no confirmar**: trava por `ref`, não por estado — o segundo
+    toque acontece antes de o React redesenhar.
+  - **Fechar enquanto cria**: o ✕ e o toque fora esperam, senão o exercício
+    nascia e a ficha ficava sem ele.
+  - **A mesma máquina fotografada duas vezes** não cria dois exercícios iguais
+    (`criarExercicioDaFoto` procura pelo nome normalizado).
+  - **O `novo` com nome de exercício que já existe** vira esse exercício: nada
+    de uma cópia do supino na lista da pessoa.
+  - **A foto velha** é descartada no começo de cada leitura: uma falha no meio
+    criaria o exercício com a imagem da tentativa anterior.
+  - **"Já está na ficha"** aparece no candidato que a ficha (ou o treino) já
+    tem. Adicionar continua valendo — pode ser de propósito.
+  - **Isometria não pede repetições**: quem conta os segundos é o cronômetro
+    do treino.
+  - **A tradução da frase inteira**: a mensagem chega na tela como base + saída
+    num nó só, e o dicionário precisa dela inteira (a regra do "nunca meia
+    frase"). O teste cobra isso de cada erro.
+- **O pedido ficou mais estrito**: diz os grupos e os músculos que o app
+  conhece, manda o nome em português sem traduzir do inglês, trata aparelho que
+  serve para vários exercícios (polia, Smith, estação) e manda **não inventar
+  exercício** quando a foto não é de academia.
+- Coberto por `teste-exercicio-foto.js` (80 checagens) e `teste-busca.js` (os
+  19 nomes de academia). No navegador: a foto que não é de academia, o HEIC que
+  não abre, o duplo toque entrando uma vez só, a mesma máquina duas vezes com um
+  custom só, e o "já está na ficha". **Não validado num celular.**
 
 ### A IA em mais lugares, e o App Check (`chamarIA`, `APP_CHECK`, 2026-11-28c)
 
@@ -9721,7 +9773,7 @@ colegas 2017.
 | `funcional` | 0:45 | polichinelo, burpee, saltos, mini band |
 | `aerobico` | 1:00 | entre blocos |
 
-- **O tipo sai do cadastro, não de uma lista de 299** (`tipoDescanso`):
+- **O tipo sai do cadastro, não de uma lista de 322** (`tipoDescanso`):
   dois músculos grandes ou mais (entre principal e ajudantes) é composto;
   barra livre no peito, costas, pernas, ombros ou glúteos é pesado; o nome
   que denuncia uma articulação só (`ISOLADO_PELO_NOME`: crucifixo, cadeira,
@@ -9848,7 +9900,7 @@ A suíte vive em `testes/`, **dentro do repositório** (ver *Trabalhar de
 qualquer computador*). Ela recorta as funções do próprio `index.html`:
 
 ```bash
-node testes/rodar.js      # as 59 suítes (6.454 checagens)
+node testes/rodar.js      # as 59 suítes (6.506 checagens)
 node testes/verificar.js  # a conferida de publicação
 node testes/servir.js     # sobe o app em http://localhost:8765
 node testes/navegador.js  # abre o app no Chromium e diz se a tela desenhou sem erro

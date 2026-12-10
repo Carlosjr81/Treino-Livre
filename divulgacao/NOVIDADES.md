@@ -16,6 +16,59 @@
 
 ---
 
+## 2026-12-10b — Mais 17 aparelhos no catálogo, e a foto do aparelho à prova de erro
+
+**Em uma frase:** entraram os aparelhos que faltavam numa academia brasileira
+(graviton, voador invertido, cadeira flexora sentada, corda naval e mais), e a
+foto do aparelho passou a dizer com clareza o que fazer quando algo dá errado.
+
+**O que mudou:**
+- **17 aparelhos novos no catálogo** (agora são 322 exercícios): puxada e
+  mergulho assistidos (graviton), puxada atrás da nuca, remada baixa com barra
+  reta, extensão lombar na máquina, voador invertido (peck deck inverso),
+  encolhimento no Smith, corda naval, cadeira flexora sentada, leg press
+  vertical, panturrilha no Smith, adução em pé na máquina, salto na caixa,
+  rosca Scott na máquina, rolo de punho, hand grip e elevação de pernas na
+  cadeira romana. Cada um com os músculos, os passos, a dica e o desenho da
+  execução.
+- Todos entraram também na **busca pelo nome da academia**: "graviton",
+  "nuca", "voador invertido", "corda naval", "battle rope", "box jump",
+  "cadeira romana", "flexora sentada", "hand grip".
+- **A foto do aparelho ficou à prova de erro:** foto que não é de academia
+  não vira exercício nenhum; imagem que o celular não abre (foto de iPhone,
+  arquivo estranho) diz exatamente isso; dois toques no botão não põem o
+  exercício duas vezes; fotografar a mesma máquina duas vezes não cria dois
+  exercícios iguais; e a tela avisa quando aquele exercício **já está** na
+  ficha ou no treino.
+- Os avisos de falha agora apontam a saída **daquela** tela ("procure pelo
+  nome na busca"), em vez de mandar marcar o prato, que é de outra tela.
+
+**Por que importa para quem treina:**
+- Mais aparelhos no catálogo é mais foto que acerta de primeira, e menos
+  máquina virando "exercício meu" sem precisar.
+- Quando algo falha, a tela diz o que fazer agora, em vez de deixar a pessoa
+  parada no meio da academia.
+
+**Como usar:**
+1. Fichas → sua ficha → **Editar** → **Adicionar exercício** →
+   **📷 Não sabe o nome? Fotografe o aparelho**.
+2. Ou procure pelo nome: "graviton", "corda naval", "voador invertido".
+
+**Ideias de vídeo:**
+- Passeio pela academia mostrando os aparelhos "esquecidos" que agora estão no
+  app: graviton, voador invertido, cadeira romana, corda naval.
+- O lado chato que ninguém mostra: fotografar errado de propósito e o app
+  dizendo o que fazer.
+
+**Não prometer:**
+- A IA não acerta sempre; por isso a tela mostra as opções e quem escolhe é
+  quem treina.
+- Não diga que o catálogo tem "todos os aparelhos": tem os mais comuns, e o
+  que faltar vira um exercício seu com a foto.
+- Nada de "avaliação", "prescrição" nem "personal".
+
+---
+
 ## 2026-12-10a — Não sabe o nome do aparelho? Fotografe
 
 **Em uma frase:** na hora de pôr um exercício na ficha, você fotografa a máquina

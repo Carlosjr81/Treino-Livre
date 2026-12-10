@@ -79,6 +79,19 @@ teste("'concha' (apelido) traz a concha", tem("concha", "band-concha"));
 teste("todo de mini band tem perfil de câmera", BAND.every((id) => html.indexOf("\"" + id + "\": { ") >= 0));
 teste("mini band para cada grupo muscular", ["peito", "costas", "ombros", "biceps", "triceps", "abdomen", "pernas", "gluteos"].every((g) => EXERCICIOS.some((e) => /^band-/.test(e.id) && e.grupo === g)));
 
+console.log("\n--- os aparelhos que entraram em 2026-12-10b ---");
+// quem fotografa o aparelho também procura por ele na busca: o nome da
+// academia tem de chegar no exercício certo
+[["graviton", "graviton-puxada"], ["assistida", "graviton-puxada"], ["mergulho assistido", "graviton-mergulho"],
+ ["nuca", "puxada-nuca"], ["voador invertido", "peck-deck-inverso"], ["flexora sentada", "cadeira-flexora-sentada"],
+ ["corda naval", "corda-naval"], ["battle rope", "corda-naval"], ["box jump", "box-jump"],
+ ["cadeira romana", "cadeira-romana"], ["hand grip", "hand-grip"], ["extensao lombar", "lombar-maquina"],
+ ["leg press vertical", "leg-press-vertical"], ["panturrilha smith", "panturrilha-smith"],
+ ["scott maquina", "rosca-scott-maquina"], ["aducao", "multi-hip-aducao"], ["remada baixa barra", "remada-baixa-barra"],
+ ["encolhimento smith", "encolhimento-smith"], ["rolo de punho", "rolo-antebraco"]].forEach(function (par) {
+  teste("\"" + par[0] + "\" acha " + par[1], ids(par[0]).indexOf(par[1]) >= 0, ids(par[0]).slice(0, 3).join(", "));
+});
+
 console.log("\n--- texto vazio ---");
 teste("sem texto: a lista inteira", ids("").length === EXERCICIOS.length);
 teste("só palavras vazias ('de'): nada", ids("de").length === 0);

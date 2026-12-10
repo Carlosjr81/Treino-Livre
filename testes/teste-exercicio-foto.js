@@ -30,6 +30,8 @@ const CAT = [
   { id: "supino-reto", nome: "Supino reto", grupo: "peito", equip: "Barra", musc: { p: ["peito"], s: ["triceps", "ombros"] } },
   { id: "esteira-caminhada", nome: "Caminhada na esteira", grupo: "pernas", equip: "Esteira", cardio: "caminhada", padrao: { min: 30 } },
   { id: "custom-1", nome: "Remada da academia", grupo: "costas", equip: "Máquina", custom: true, musc: { p: ["dorsal"], s: [] } },
+  { id: "peck-deck", nome: "Voador (peck deck)", grupo: "peito", equip: "Máquina", musc: { p: ["peito"], s: ["ombros"] } },
+  { id: "peck-deck-inverso", nome: "Voador invertido (peck deck inverso)", grupo: "ombros", equip: "Máquina", musc: { p: ["ombros"], s: ["trapezio"] } },
 ];
 const ler = (o) => A.lerRespostaAparelhoIA(typeof o === "string" ? o : JSON.stringify(o), CAT);
 
@@ -91,8 +93,32 @@ teste("no máximo 6 passos", 6, ler({ aparelho: "x", itens: [], novo: Object.ass
 teste("foto que não é de academia: nada para pôr na ficha", [true, null],
   (function () { const r = ler({ aparelho: "", certeza: "baixa", itens: [] }); return [r === null, r]; })());
 
+// ---- a IA errou o aparelho (2026-12-10c): o que está escrito na máquina e a
+// saída manual. Relato do dono: um pec deck fotografado de trás e de cima
+// virou "graviton", e nenhum dos candidatos tinha a ver com a máquina.
+teste("o pedido manda ler o que está escrito no aparelho", true,
+  /leia tudo o que estiver escrito/i.test(ped.texto) && /adesivo/i.test(ped.texto));
+teste("o que está escrito vale mais que o formato", true, /vale MAIS que o formato/.test(ped.texto));
+teste("o pedido avisa da foto de trás, de cima ou de lado", true, /de trás, de cima ou de lado/i.test(ped.texto));
+teste("o pedido manda listar o mesmo aparelho usado ao contrário", true,
+  /sentando ao contrário/i.test(ped.texto) && /voador invertido/i.test(ped.texto));
+teste("o campo escrito está no esquema", "STRING", ped.config.responseSchema.properties.escrito.type);
+const comEscrito = ler({ aparelho: "Voador (peck deck)", escrito: "PEITORAL", itens: [{ id: "peck-deck" }] });
+teste("o texto da máquina volta para a tela", "PEITORAL", comEscrito.escrito);
+teste("sem texto legível, vem vazio", "", ler({ aparelho: "x", itens: [{ id: "extensora" }] }).escrito);
+teste("o escrito é cortado em 80 letras", 80, ler({ aparelho: "x", escrito: "d".repeat(300), itens: [{ id: "extensora" }] }).escrito.length);
+teste("marcação não passa no escrito", true, !/[<>]/.test(ler({ aparelho: "x", escrito: "<b>PEITORAL</b>", itens: [{ id: "extensora" }] }).escrito));
+teste("o mesmo aparelho pode dar os dois exercícios", ["peck-deck", "peck-deck-inverso"],
+  ler({ aparelho: "Voador", escrito: "PEITORAL", itens: [{ id: "peck-deck" }, { id: "peck-deck-inverso" }] }).itens.map((x) => x.ex.id));
+
 // ---- o fluxo no app
 const comp = pedaco("function ExercicioPorFoto(", "// A conferência: a lista vinda da foto");
+teste("a tela mostra o que está escrito na máquina", true, /Na máquina está escrito/.test(comp));
+teste("a tela tem a busca pelo nome quando a IA erra", true,
+  /Não é nenhum desses\? Procure pelo nome/.test(comp) && /buscarExercicios\(exercicios \|\| \[\], busca\)/.test(comp));
+teste("sem nada achado, a busca já nasce aberta", true, /aberto=\{!lido\.itens\.length && !novo\}/.test(comp));
+teste("o escolhido à mão segue o mesmo caminho (séries e descanso)", true,
+  /escolha === "manual" \? manual/.test(comp) && /padraoDe\(ex\)/.test(comp));
 teste("a tela usa a câmera e a galeria", true, /CameraOuGaleria/.test(comp));
 teste("a tela mostra o descanso recomendado do app", true, /descansoDoItem\(null, alvo, DESCANSO_GERAL, MODO_DESCANSO\)/.test(comp));
 teste("o músculo mostrado é o do cadastro, não o da IA", true, /MUSCULOS\[m\]/.test(comp) && /alvo\.musc/.test(comp));

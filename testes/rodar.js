@@ -69,6 +69,7 @@ const SUITES = [
   ["teste-uso", "como voce vai usar o app: os publicos de cada porta e o passo a passo de cada um"],
   ["teste-foto-ia", "a foto do resumo: os filtros e o crivo da edicao pela IA"],
   ["teste-exercicio-foto", "o aparelho pela foto: o que a IA diz e o que o app confere"],
+  ["teste-kcal-treino", "o gasto estimado da ficha, antes de começar"],
 ];
 
 console.log("app: " + caminhoDoApp() + "\n");

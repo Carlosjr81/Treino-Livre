@@ -16,6 +16,53 @@
 
 ---
 
+## 2026-12-10c — A caminhada na esteira não quebra mais, e o treino já diz quantas kcal
+
+**Em uma frase:** sair da tela no meio da caminhada deixou de partir o treino
+em várias séries, o cartão do treino de hoje mostra quanto você vai gastar
+antes de começar, e a foto do aparelho passou a ler o que está escrito na
+máquina.
+
+**O que mudou:**
+- **Um treino só na esteira conectada.** Quem saía da tela do treino para ver
+  outra coisa e voltava encontrava a caminhada partida em várias séries (13
+  min, 3 min, 2 min...). Agora a tela do treino continua viva enquanto a
+  esteira está conectada: o tempo segue o painel, e no Início aparece a faixa
+  "Treino com a esteira em andamento · voltar para ela".
+- **O gasto estimado antes de começar:** o cartão "Seu treino de hoje" e cada
+  ficha mostram "🔥 ~410 kcal", pelo seu peso, pelo tempo e pelo ritmo das
+  séries. É a mesma conta do Balance.
+- **A foto do aparelho lê o adesivo da máquina.** Quase toda máquina de
+  academia traz escrito o nome do exercício ou o músculo, e agora isso vale
+  mais que o formato: a tela mostra "Na máquina está escrito: PEITORAL".
+- A foto também passou a listar o **mesmo aparelho usado ao contrário** (o
+  voador faz voador e voador invertido) e, quando erra, tem **busca pelo nome
+  ali mesmo**: "🔎 Não é nenhum desses? Procure pelo nome".
+
+**Por que importa para quem treina:**
+- Caminhada partida em cinco séries vira um histórico que não diz nada: o
+  treino de hoje é um só, com o tempo e a distância da esteira.
+- Saber o gasto antes de começar ajuda a escolher o treino do dia.
+- Fotografar o aparelho de um ângulo ruim deixou de ser beco sem saída.
+
+**Como usar:**
+- Esteira: conecte como sempre e treine. Pode sair da tela à vontade.
+- O 🔥 aparece sozinho no cartão do treino de hoje e em Fichas.
+- Foto: em Adicionar exercício, "📷 Não sabe o nome? Fotografe o aparelho".
+
+**Ideias de vídeo:**
+- A esteira do lado e o celular na mão: sair do app, voltar, e o tempo
+  continuar correndo na mesma série.
+- O cartão do treino de hoje com "🔥 ~410 kcal" antes de apertar Começar.
+- Fotografar uma máquina e a tela mostrando o que está escrito nela.
+
+**Não prometer:**
+- O 🔥 é **estimativa**, não medida: nenhuma conta de caloria acerta na
+  unidade, e o app diz isso na tela.
+- Não prometa que a foto acerta sempre: por isso existe a busca pelo nome.
+
+---
+
 ## 2026-12-10b — Mais 17 aparelhos no catálogo, e a foto do aparelho à prova de erro
 
 **Em uma frase:** entraram os aparelhos que faltavam numa academia brasileira

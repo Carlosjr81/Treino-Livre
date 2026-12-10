@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-10b";
+const VERSAO_APP = "2026-12-10c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -6374,9 +6374,15 @@ function listaExerciciosIA(exercicios) {
 function pedidoAparelhoIA(exercicios) {
   return {
     texto: "Foto de um equipamento de academia (máquina, banco, barra, polia, halter, esteira, bicicleta) ou de alguém usando um. " +
+      "PRIMEIRO leia tudo o que estiver escrito no aparelho: adesivo, etiqueta, placa, desenho da execução, nome do músculo, nome do exercício, marca e modelo. " +
+      "Quase toda máquina de academia traz escrito nela o nome do exercício ou o músculo que trabalha, e isso vale MAIS que o formato: " +
+      "copie esse texto em escrito (vazio se não houver nada legível) e escolha por ele. " +
       "Diga que equipamento é e escolha no catálogo abaixo até 4 exercícios que se fazem NELE, do mais provável para o menos. " +
       "Olhe o encosto, o assento, os apoios, as alavancas, as polias, o curso do movimento e a placa de carga para separar máquinas parecidas " +
-      "(extensora e flexora; supino e desenvolvimento; remada e puxada; adutora e abdutora). " +
+      "(extensora e flexora; supino e desenvolvimento; remada e puxada; adutora e abdutora; voador e puxada assistida). " +
+      "A foto pode estar de trás, de cima ou de lado, com o assento e as pegadas escondidos: aí vale o que está escrito e o desenho das alavancas, e marque certeza baixa. " +
+      "O MESMO aparelho quase sempre serve para mais de um exercício, inclusive sentando ao contrário ou mudando a pegada e o assento " +
+      "(o voador faz voador e voador invertido; a polia alta faz puxada e tríceps; o banco faz supino e desenvolvimento): liste também esses. " +
       "Se o equipamento serve para vários exercícios (polia, aparelho Smith, halteres, barra, estação multifuncional, banco), " +
       "liste os mais comuns dele, do mais comum para o menos. " +
       "Se a foto não for de equipamento de academia (comida, pessoa, rua, animal, tela de celular), " +
@@ -6389,6 +6395,7 @@ function pedidoAparelhoIA(exercicios) {
     config: { responseMimeType: "application/json", temperature: 0.1, responseSchema: {
       type: "OBJECT", properties: {
         aparelho: { type: "STRING" },
+        escrito: { type: "STRING" },
         certeza: { type: "STRING", enum: ["alta", "media", "baixa"] },
         itens: { type: "ARRAY", items: { type: "OBJECT", properties: {
           id: { type: "STRING" }, nome: { type: "STRING" }, motivo: { type: "STRING" } }, required: ["id"] } },
@@ -6457,7 +6464,7 @@ function lerRespostaAparelhoIA(texto, exercicios) {
   // exercício que a foto não mostra.
   if (!aparelho) return null;
   if (!itens.length && !novo) return null;
-  return { aparelho: aparelho, certeza: ["alta", "media", "baixa"].indexOf(j.certeza) >= 0 ? j.certeza : "media", itens: itens, novo: novo };
+  return { aparelho: aparelho, escrito: txt(j.escrito, 80), certeza: ["alta", "media", "baixa"].indexOf(j.certeza) >= 0 ? j.certeza : "media", itens: itens, novo: novo };
 }
 // FIM DO APARELHO PELA FOTO
 function itensDaLeituraIA(lista, catalogo) {
@@ -9318,6 +9325,40 @@ function estimarRestanteSessao(sessao, exPorId, geral, modo) {
     it, ex: exPorId(it.exercicioId) || null, series: (it.series || []).filter((s) => !s.feito),
   }));
   return Math.round(segundosDasSeries(itens, geral, modo) / 60);
+}
+// Quanto o treino vai gastar, ANTES de começar (pedido do dono, 2026-12-10c:
+// "coloque a estimativa de kcal que será gasto neste treino antes de eu
+// começar o treino"). A régua é a MESMA do Balance (parcelaDoRegistro): o
+// aeróbico pelo medirCardio e a força pelo MET da densidade de séries
+// (Compendium 2024, metMusculacao), sempre acima do repouso — senão o número
+// prometido aqui brigaria com o gasto que aparece no Balance depois do treino.
+// Os minutos vêm do tempo estimado, então quem já fez a ficha é medido pelo
+// relógio dela, não pela conta. Sem peso anotado, 75 kg, e a tela diz isso.
+function estimarKcalFicha(ficha, exPorId, kg, min) {
+  if (!ficha || !(ficha.itens || []).length || !(min > 0)) return null;
+  const peso = numB(kg) > 0 ? numB(kg) : 75;
+  let kcal = 0, minCardio = 0, nForca = 0;
+  itensDaFicha(ficha, exPorId).forEach((x) => {
+    const ex = x.ex;
+    (x.series || []).forEach((s) => {
+      if (ex && ex.cardio) {
+        const seg = segExecucao(ex, s, x.it && x.it.reps);
+        const m = medirCardio({ segundos: String(seg), mod: ex.cardio }, peso, ex.cardio);
+        if (m && m.min) { minCardio += m.min; kcal += Math.max(0, m.kcal - (m.min * peso * 3.5) / 200); }
+      } else if (!s.aquec) nForca += 1;   // aquecimento não entra na densidade, como no histórico
+    });
+  });
+  const forca = Math.max(0, min - minCardio);
+  // sem série de força contada (uma ficha só de aeróbico), o resto do tempo é treino comum
+  const met = forca > 0 && nForca > 0 ? metMusculacao(nForca / (forca / 60)) : 3.5;
+  kcal += ((met - 1) * 3.5 * peso / 200) * forca;
+  return { kcal: Math.round(kcal), cardio: Math.round(minCardio), forca: Math.round(forca), kg: peso, semPeso: !(numB(kg) > 0) };
+}
+// estimativa não finge precisão: dezena acima de 100 kcal, cinco abaixo
+function textoKcalFicha(est) {
+  if (!est || !(est.kcal > 0)) return "";
+  const k = est.kcal >= 100 ? Math.round(est.kcal / 10) * 10 : Math.round(est.kcal / 5) * 5;
+  return "~" + k + " kcal";
 }
 // ---------------- FIM DO TEMPO ESTIMADO
 
@@ -20543,7 +20584,7 @@ function CartaoAppAndroid({ onDepois }) {
 function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo, onAbrirProgresso,
   avisoBackup, onBaixarBackup, onTreinar, onCriarPrograma, onAssistente, onTreinoLivre, onFuncional,
   convite, onSeguir, onDispensarConvite, onCopiarLink, onInstalar, instalado, onEscolaVoz, onPercurso, onZumbi, onIntervalado, onHibrido, onDesafio, onEsteira, desafio21, onDesafio21, onAjustarTempo, onJuntar,
-  saude, onRetrospectiva, retroDepois, onRetroDepois, onExtra, semTreinoHoje, treinouHoje, onSemTreino, onVerDia }) {
+  saude, onRetrospectiva, retroDepois, onRetroDepois, onExtra, semTreinoHoje, treinouHoje, onSemTreino, onVerDia, pesoCorporal }) {
   const ultima = historico[0];
   const est = useMemo(() => calcularEstatisticas(historico), [historico]);
   const temFichas = treinos.length > 0;
@@ -20645,7 +20686,11 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
             <div style={{ fontSize: 21, fontWeight: 800, margin: "6px 0 2px", lineHeight: 1.25 }}>{hoje.ficha.nome}</div>
             <div style={{ fontSize: 13, color: "var(--cinza)", marginBottom: 12, lineHeight: 1.5 }}>
               {hoje.ficha.itens.length} {plural(hoje.ficha.itens.length, "exercício", "exercícios")}
-              {" · ⏱ " + textoTempoFicha(estimarTempoFicha(hoje.ficha, exPorId, historico, DESCANSO_GERAL, MODO_DESCANSO))}
+              {(() => {
+                const est = estimarTempoFicha(hoje.ficha, exPorId, historico, DESCANSO_GERAL, MODO_DESCANSO);
+                const kc = textoKcalFicha(estimarKcalFicha(hoje.ficha, exPorId, pesoCorporal, est && est.min));
+                return <React.Fragment>{" · ⏱ " + textoTempoFicha(est)}{kc ? " · 🔥 " + kc : ""}</React.Fragment>;
+              })()}
               {hoje.motivo ? " · " + hoje.motivo : ""}
             </div>
             {(() => {
@@ -20944,8 +20989,8 @@ function Info({ rotulo, children, aberto }) {
   );
 }
 // Revelar: um botão discreto que abre um grupo de ações (o "⋯ Mais opções").
-function Revelar({ rotulo, rotuloAberto, children, alinhar }) {
-  const [ver, setVer] = useState(false);
+function Revelar({ rotulo, rotuloAberto, children, alinhar, aberto }) {
+  const [ver, setVer] = useState(!!aberto);
   return (
     <React.Fragment>
       <button onClick={() => setVer((v) => !v)} aria-expanded={ver}
@@ -23686,7 +23731,7 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
   onEditar, onExcluirFicha, onCompartilharFicha, onNovoPrograma, onRenomearPrograma, onExcluirPrograma,
   onCompartilharPrograma, onDuplicarFicha, onDuplicarPrograma, onLevarFicha, onMoverFicha, onAssistente, onTreinoLivre, pedirConfirmacao, historico, onAdaptado, nAdaptado,
   onAutoAjuste, onReanalisar, onDesfazerAjuste, onAjustarTempo, onJuntar, onExtra, onFichaPorFoto,
-  onEnfase, onManterEnfase, onEquilibrio, medidas, vezesDe }) {
+  onEnfase, onManterEnfase, onEquilibrio, medidas, vezesDe, pesoCorporal }) {
   // Dentro de um treino: lista de fichas. Se o programa aberto foi excluído,
   // cai de volta na lista em vez de alterar estado durante o render.
   const prog = progAberto ? programas.find((p) => p.id === progAberto) : null;
@@ -23744,7 +23789,14 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
             </div>
             <div style={{ margin: "4px 0 12px" }}>
               {t.itens.length ? (
-                <Info rotulo={<span style={{ color: "var(--cinza)", fontSize: 13 }}>{t.itens.length} {plural(t.itens.length, "exercício", "exercícios")} · ⏱ {textoTempoFicha(estimarTempoFicha(t, exPorId, historico, DESCANSO_GERAL, MODO_DESCANSO))}{t.tempoMax ? " · até " + t.tempoMax + " min" : ""}</span>}>
+                <Info rotulo={(() => {
+                  const est = estimarTempoFicha(t, exPorId, historico, DESCANSO_GERAL, MODO_DESCANSO);
+                  const kc = textoKcalFicha(estimarKcalFicha(t, exPorId, pesoCorporal, est && est.min));
+                  return <span style={{ color: "var(--cinza)", fontSize: 13 }}>{t.itens.length} {plural(t.itens.length, "exercício", "exercícios")} · ⏱ {textoTempoFicha(est)}{kc ? " · 🔥 " + kc : ""}{t.tempoMax ? " · até " + t.tempoMax + " min" : ""}</span>;
+                })()}>
+                  <span style={{ display: "block", marginBottom: 6 }}>{pesoCorporal > 0
+                    ? "O 🔥 é uma estimativa do gasto deste treino, pelo seu peso, pelo tempo e pelo ritmo das séries. É a mesma conta do Balance, acima do que o corpo já gasta parado."
+                    : "O 🔥 é uma estimativa do gasto deste treino, pelo tempo e pelo ritmo das séries. Sem o seu peso anotado, a conta usa 75 kg."}</span>
                   {t.itens.map((it) => { const e = exPorId(it.exercicioId); return e ? e.nome : null; }).filter(Boolean).join(" · ")}
                 </Info>
               ) : <span style={{ color: "var(--cinza)", fontSize: 13 }}>Sem exercícios: toque em ⋯ › Editar.</span>}
@@ -39835,12 +39887,14 @@ function gravarRelogiosSessao(sessao, crono, desc, bolso) {
   } catch (e) {}
 }
 
+// a tela do treino já montou nesta página (ver a recuperação do rascunho)
+let ESTEIRA_RECUPEROU = false;
 function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, descanso, setDescanso, som, setSom, onFinalizar, onDescartar, onVoltar, pedirConfirmacao, pesoCorporal,
   bpm, cardioEstado, onConectarCardio, onDesconectarCardio, vozCfg, contarAlto, onAlternarContagem,
   autoSerie, onAlternarAuto, onEspelho,
   acoesVoz, vozAtiva, vozBarra, vozAnimado, onDescansando, responderVoz,
   dicas, onDicaVista, onLigarVoz, onEscolaVoz, onCorredor, onBpmEsteira,
-  adaptadoAtivos, onSintomaAdaptado, onAbrirAdaptado, onAjustarTempo, onCriarExercicio }) {
+  adaptadoAtivos, onSintomaAdaptado, onAbrirAdaptado, onAjustarTempo, onCriarExercicio, onVivo }) {
   // Recorde e última execução de cada exercício: servem de referência ao lado de
   // cada série e permitem festejar o recorde no instante em que ele acontece.
   const recordes = useMemo(() => recordesPorExercicio(historico), [historico]);
@@ -40795,20 +40849,23 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   // com a tela apagada (ou logo ao acender) deixa a série ABERTA e pausada; a
   // pessoa reconecta e confirma no painel, e a contagem segue de onde estava —
   // o painel não parou de contar, então o tempo de tela apagada entra junto.
+  // quanto tempo depois de a tela voltar uma queda do Bluetooth ainda conta
+  // como "foi a tela que apagou", e não como esteira parada
+  const VOLTA_BT_MS = 45000;
   const voltouEm = useRef(0);
   useEffect(() => {
     const aoVer = () => { if (document.visibilityState === "visible") voltouEm.current = Date.now(); };
     document.addEventListener("visibilitychange", aoVer);
     return () => document.removeEventListener("visibilitychange", aoVer);
   }, []);
-  const telaApagou = () => typeof document !== "undefined" && (document.visibilityState !== "visible" || Date.now() - voltouEm.current < 5000);
+  const telaApagou = (ms) => typeof document !== "undefined" && (document.visibilityState !== "visible" || Date.now() - voltouEm.current < (ms || 5000));
   const [quedaBloqueio, setQuedaBloqueio] = useState(false);
   const ligadaAntes = useRef(btSessao.est.ligada);
   useEffect(() => {
     const antes = ligadaAntes.current;
     ligadaAntes.current = btSessao.est.ligada;
     if (btSessao.est.ligada) { setQuedaBloqueio(false); return; }
-    if (antes && btSessao.est.confirmada && segEst >= 60 && telaApagou()) {
+    if (antes && btSessao.est.confirmada && segEst >= 60 && telaApagou(VOLTA_BT_MS)) {
       setQuedaBloqueio(true);
       falarRef.current("A tela apagou e o Bluetooth " + (apLigado.oNome.startsWith("a ") ? "da " : "do ") + apLigado.nome + " caiu. A série continua aberta: reconecte para seguir contando de onde parou.");
     }
@@ -40832,7 +40889,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
       // falar sem derrubar a conexão (ou parou e desligou o envio)
       const mudo = e.em && agora - e.em > 15000 && !telaApagou();
       if (e.ligada && !zerou && e.mexe && !mudo) { p.desde = null; return; }
-      if (!e.ligada && (e.bloqueio || telaApagou())) { p.desde = null; return; }
+      if (!e.ligada && (e.bloqueio || telaApagou(VOLTA_BT_MS))) { p.desde = null; return; }
       if (p.desde === null) p.desde = agora;
       if (!e.ligada || zerou || agora - p.desde >= 15000) {
         p.desde = null; p.anotouEm = agora;
@@ -40864,7 +40921,8 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   const esteiraConduz = !!(btSessao.est.confirmada && btSessao.est.ligada) || quedaBloqueio;
   const cardioNaSessao = esteiraConduz || !!(crono && sessao.itens[crono.ei] && sessao.itens[crono.ei].series[crono.si] && ehCardio(sessao.itens[crono.ei].series[crono.si]));
   useEffect(() => { marcarCardioAtivo("sessao", cardioNaSessao); }, [cardioNaSessao]);
-  useEffect(() => () => marcarCardioAtivo("sessao", false), []);
+  useEffect(() => { if (onVivo) onVivo(esteiraConduz); }, [esteiraConduz]);
+  useEffect(() => () => { marcarCardioAtivo("sessao", false); if (onVivo) onVivo(false); }, []);
   useEffect(() => {
     if (esteiraConduz && crono && ehEsteiraItem(crono.ei)) setCrono(null);
   }, [esteiraConduz, crono]);
@@ -40892,6 +40950,14 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   }, [segEst]);
   const [recuperadoEst, setRecuperadoEst] = useState(null);
   useEffect(() => {
+    // O rascunho existe para o app FECHAR no meio da caminhada: ao reabrir, ele
+    // vira a série. Numa remontagem da tela dentro da mesma página (sair do
+    // treino para o Início e voltar) ele fechava a série e a caminhada seguia
+    // numa nova — o dono viu uma caminhada de 22 min virar cinco séries
+    // (2026-12-10c). ESTEIRA_RECUPEROU nasce de novo só quando a página é
+    // carregada de novo, que é exatamente o caso que o rascunho cobre.
+    if (ESTEIRA_RECUPEROU) return;
+    ESTEIRA_RECUPEROU = true;
     const p = sessao.esteiraParcial;
     if (!p) return;
     const { ei: eiGuardado, si, seg, painel, uid, ...medido } = p;
@@ -45982,6 +46048,11 @@ function ExercicioPorFoto({ exercicios, naSessao, jaTem, onAdicionar, onCriar, o
   const [series, setSeries] = useState(3);
   const [reps, setReps] = useState(12);
   const [foto, setFoto] = useState(null);
+  // A saída quando a IA erra o aparelho (2026-12-10c, relato do dono: um pec
+  // deck fotografado de trás virou "graviton"). Sem isto, errando, a pessoa
+  // fecha a janela e recomeça pela busca.
+  const [busca, setBusca] = useState("");
+  const [manual, setManual] = useState(null);
   const blobRef = useRef(null);
   const indoRef = useRef(false);
   const saida = "ou procure pelo nome na busca abaixo";
@@ -46019,11 +46090,17 @@ function ExercicioPorFoto({ exercicios, naSessao, jaTem, onAdicionar, onCriar, o
   };
   const escolher = (i) => {
     if (i !== "novo" && !(lido && lido.itens[i])) return;
-    setEscolha(i);
+    setEscolha(i); setManual(null);
     const p = padraoDe(i === "novo" ? null : lido.itens[i].ex);
     setSeries(p.s); setReps(p.r);
   };
-  const exEscolhido = lido && escolha !== "novo" && lido.itens[escolha] ? lido.itens[escolha].ex : null;
+  const escolherManual = (ex) => {
+    setManual(ex); setEscolha("manual"); setBusca("");
+    const p = padraoDe(ex);
+    setSeries(p.s); setReps(p.r);
+  };
+  const achados = useMemo(() => (busca.trim().length < 2 ? [] : buscarExercicios(exercicios || [], busca).slice(0, 6)), [busca, exercicios]);
+  const exEscolhido = escolha === "manual" ? manual : (lido && escolha !== "novo" && lido.itens[escolha] ? lido.itens[escolha].ex : null);
   const novo = lido && lido.novo;
   const [ocupado, setOcupado] = useState(false);
   const confirmar = async () => {
@@ -46049,6 +46126,13 @@ function ExercicioPorFoto({ exercicios, naSessao, jaTem, onAdicionar, onCriar, o
   // o descanso é o da ciência, pelo cadastro: o exercício novo já tem grupo,
   // músculos e equipamento, e o `tipoDescanso` lê deles
   const desc = alvo ? descansoDoItem(null, alvo, DESCANSO_GERAL, MODO_DESCANSO) : 0;
+  const linha2 = (e) => (
+    <button key={e.id} type="button" onClick={() => escolherManual(e)}
+      style={{ width: "100%", textAlign: "left", fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, color: "var(--texto)",
+        background: "transparent", border: "1.5px solid var(--borda)", borderRadius: 12, padding: "8px 10px", marginBottom: 6, cursor: "pointer" }}>
+      {e.nome}<span style={{ display: "block", fontSize: 11.5, fontWeight: 600, color: "var(--cinza)" }}>{[grupoPorId(e.grupo).nome, e.equip].filter(Boolean).join(" · ")}</span>
+    </button>
+  );
   const linha = (i, nome, sub, selo) => (
     <button key={String(i)} type="button" onClick={() => escolher(i)} aria-pressed={escolha === i}
       style={{ width: "100%", textAlign: "left", font: "inherit", fontFamily: "inherit", color: "var(--texto)", display: "flex", alignItems: "center", gap: 10,
@@ -46085,12 +46169,22 @@ function ExercicioPorFoto({ exercicios, naSessao, jaTem, onAdicionar, onCriar, o
                 {lido.certeza === "baixa" && <div style={{ fontSize: 11.5, color: "#FFB21A", fontWeight: 700 }}>com dúvida — confira abaixo</div>}
               </div>
             </div>
+            {lido.escrito && <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.45, marginBottom: 8 }}>📋 Na máquina está escrito: <b style={{ color: "var(--texto)" }}>{lido.escrito}</b></div>}
             <div style={{ ...S.label, marginBottom: 6 }}>{lido.itens.length > 1 ? "Qual exercício é?" : "O exercício"}</div>
             {lido.itens.map((x, i) => linha(i, x.ex.nome,
               [(jaTem || []).indexOf(x.ex.id) >= 0 ? (naSessao ? "já está no treino" : "já está na ficha") : "",
                 grupoPorId(x.ex.grupo).nome, x.ex.equip, x.motivo].filter(Boolean).join(" · "), x.ex.custom ? "Meu" : ""))}
             {novo && linha("novo", novo.nome, "Criar como exercício meu, com esta foto · " + [grupoPorId(novo.grupo).nome, novo.equip].filter(Boolean).join(", "), "Novo")}
-            {!lido.itens.length && !novo && <div style={{ fontSize: 12.5, color: "#FFB21A", fontWeight: 700, lineHeight: 1.45 }}>⚠ Não achei esse aparelho no catálogo. Procure pelo nome na busca, ou crie o exercício em Exercícios › Criar.</div>}
+            {manual && linha("manual", manual.nome, [grupoPorId(manual.grupo).nome, manual.equip, "escolhido por você"].filter(Boolean).join(" · "), manual.custom ? "Meu" : "")}
+            {!lido.itens.length && !novo && !manual && <div style={{ fontSize: 12.5, color: "#FFB21A", fontWeight: 700, lineHeight: 1.45 }}>⚠ Não achei esse aparelho no catálogo. Procure pelo nome aqui embaixo.</div>}
+            {/* A IA erra o aparelho quando a foto é de trás ou de cima. A saída
+                tem de estar aqui, não a uma janela de distância. */}
+            <Revelar rotulo="🔎 Não é nenhum desses? Procure pelo nome" aberto={!lido.itens.length && !novo}>
+              <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: voador, peck deck, remada"
+                style={{ ...S.input, width: "100%", boxSizing: "border-box", marginBottom: 6 }} />
+              {achados.map((e) => linha2(e))}
+              {busca.trim().length >= 2 && !achados.length && <div style={{ fontSize: 12, color: "var(--cinza)" }}>Nada com esse nome. Tente outra palavra, ou tire outra foto de frente, com o assento e as pegadas à vista.</div>}
+            </Revelar>
             {alvo && (
               <>
                 <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.5, margin: "8px 0 2px" }}>
@@ -52432,7 +52526,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
           </button>
         )}
         <FaixaVencimento aba={aba} />
-        {[["desafio", "🏁 Desafio em andamento"], ["intervalado", "⏱ Intervalado em andamento"], ["zumbi", "🧟 Missão em andamento"]].filter((v) => vivos[v[0]] && aba !== v[0]).map((v) => (
+        {[["sessao", "🏃 Treino com a esteira em andamento"], ["desafio", "🏁 Desafio em andamento"], ["intervalado", "⏱ Intervalado em andamento"], ["zumbi", "🧟 Missão em andamento"]].filter((v) => vivos[v[0]] && aba !== v[0] && (v[0] !== "sessao" || sessao)).map((v) => (
           <button key={v[0]} onClick={() => setAba(v[0])} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>{v[1]} · voltar para ela ▶</button>
         ))}
         {aba === "inicio" && parteProfLigada("academia") && <div style={{ padding: "0 18px" }}><MinhaAcademia compacto avisar={avisar} /></div>}
@@ -52477,7 +52571,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onSemTreino={(tipo) => setNutricao((n) => { const hj = diaLocal(Date.now()); const dd = Object.assign({}, n.dias || {});
               dd[hj] = Object.assign({ itens: [], agua: 0 }, dd[hj] || {}, { semTreino: tipo ? { tipo: tipo, em: Date.now() } : undefined }); return Object.assign({}, n, { dias: dd }); })}
             onVerDia={() => setAba("balance")}
-            saude={saude} onRetrospectiva={abrirRetrospectiva} retroDepois={retroDepois}
+            saude={saude} pesoCorporal={pesoCorporal} onRetrospectiva={abrirRetrospectiva} retroDepois={retroDepois}
             onRetroDepois={(a) => { setRetroDepois(a); try { localStorage.setItem("treinolivre:retroDepois", a); } catch (e) {} }}
             meta={meta} exPorId={exPorId} avisoBackup={avisoBackup} onBaixarBackup={baixarBackup}
             onAbrirGrupo={(g) => { setGrupoAberto(g); setExercicioAberto(null); setAba("exercicios"); }}
@@ -52684,7 +52778,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onCancelar={() => { setBaseNovoEx(null); setAba("exercicios"); }} />
         )}
         {aba === "treinos" && (
-          <TelaTreinos programas={programas} treinos={treinos} exPorId={exPorId} historico={historico}
+          <TelaTreinos programas={programas} treinos={treinos} exPorId={exPorId} historico={historico} pesoCorporal={pesoCorporal}
             progAberto={progAberto} setProgAberto={setProgAberto}
             pedirConfirmacao={pedirConfirmacao}
             onTreinar={(t) => iniciarSessao(t)}
@@ -52717,8 +52811,9 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onSalvar={salvarTreino}
             onCancelar={() => { setEditandoTreino(null); setAba("treinos"); }} />
         )}
-        {aba === "sessao" && sessao && (
-          <TelaSessao sessao={sessao} setSessao={setSessao} exPorId={exPorId} todos={todos} pedirConfirmacao={pedirConfirmacao} onAjustarTempo={() => abrirAjusteTempo(null)}
+        {(aba === "sessao" || vivos.sessao) && sessao && (
+          <div style={{ display: aba === "sessao" ? "block" : "none" }}>
+          <TelaSessao sessao={sessao} onVivo={marcarVivo("sessao")} setSessao={setSessao} exPorId={exPorId} todos={todos} pedirConfirmacao={pedirConfirmacao} onAjustarTempo={() => abrirAjusteTempo(null)}
             onCriarExercicio={criarExercicioDaFoto}
             historico={historico} celebrar={celebrar}
             descanso={descanso} setDescanso={setDescanso}
@@ -52739,6 +52834,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
             onVoltar={() => setAba("inicio")}
             adaptadoAtivos={registrosAtivosAdaptado(adaptado)} onSintomaAdaptado={anotarDorAdaptado} onAbrirAdaptado={() => setAba("adaptado")}
             onDescartar={() => { setSessao(null); setAba("inicio"); }} />
+          </div>
         )}
         {avisoRelogioComida > 0 && (
           <button onClick={() => { setAba("balance"); setAvisoRelogioComida(0); }} style={{ position: "fixed", left: "50%", top: 70, transform: "translateX(-50%)", zIndex: 65, padding: "10px 16px", borderRadius: 24, background: "#0b0418ee", border: "1px solid #35E0F0", color: "#fff", fontWeight: 800, fontSize: 13.5, boxShadow: "0 0 18px #35E0F066", cursor: "pointer", whiteSpace: "nowrap" }}>

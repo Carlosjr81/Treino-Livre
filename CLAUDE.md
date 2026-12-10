@@ -4968,6 +4968,14 @@ distância e batimento reais sumiram. Daí:
   km/h pesar igual a 20 min a 5); o batimento pesa pelo tempo medido
   (`bpmCob`) e o pico é o maior de todos. **Nada é inventado**: campo que
   nenhuma série tinha continua sem valor. Coberto em `teste-cardio.js`.
+  **E no "Corrigir treino" também** (2026-12-10e, relato do dono depois da
+  caminhada: "fui lá no histórico corrigir e não encontrei um lugar de juntar
+  N séries em uma série só"). As séries gravadas no histórico **não têm o
+  campo `feito`** (lá toda série já aconteceu), então as duas funções ganharam
+  o segundo parâmetro `todas`; sem ele nada muda no treino, e a série juntada
+  só recebe `feito` quando alguma das originais tinha. O botão fica no cartão
+  do exercício aeróbico da `TelaEditarHistorico`, logo abaixo do total de
+  minutos e km, e vale a partir de 2 séries de cardio.
 - **Atualizar no meio do treino de ficha** (`soNoTreino`, 2026-12-10d,
   pedido do dono): a faixa de versão nova mostra o botão Atualizar durante um
   treino de sessão, com o aviso de que o treino continua salvo (a sessão é
@@ -9968,7 +9976,7 @@ A suíte vive em `testes/`, **dentro do repositório** (ver *Trabalhar de
 qualquer computador*). Ela recorta as funções do próprio `index.html`:
 
 ```bash
-node testes/rodar.js      # as 61 suítes (6.541 checagens)
+node testes/rodar.js      # as 61 suítes (6.556 checagens)
 node testes/verificar.js  # a conferida de publicação
 node testes/servir.js     # sobe o app em http://localhost:8765
 node testes/navegador.js  # abre o app no Chromium e diz se a tela desenhou sem erro

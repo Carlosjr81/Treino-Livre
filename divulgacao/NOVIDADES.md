@@ -16,6 +16,36 @@
 
 ---
 
+## 2026-12-10e — Juntar as séries também no "Corrigir treino"
+
+**Em uma frase:** a caminhada que ficou partida em várias séries agora também
+pode virar uma só depois do treino, lá no histórico.
+
+**O que mudou:** o botão "🔗 Juntar as N séries numa só" existia só dentro do
+treino. Quem só percebia a caminhada quebrada no fim, ao abrir **Corrigir
+treino**, não tinha como arrumar: sobrava apagar série por série e digitar tudo
+de novo. Agora o botão está também ali, no cartão do aeróbico, logo abaixo do
+total de minutos e quilômetros. Os minutos, a distância, as calorias, a subida e
+os passos somam; a velocidade e a inclinação viram a média pesada pelo tempo de
+cada pedaço, e o batimento pesa pelo tempo que foi medido de verdade.
+
+**Por que importa para quem treina:** o tempo na esteira é um só, e o histórico
+tem de dizer isso. Uma caminhada de 22 minutos partida em cinco pedaços engana o
+olho, atrapalha a comparação com a caminhada da semana passada e deixa a
+distância espalhada em cinco linhas.
+
+**Como usar:** Histórico › o treino › **Corrigir** › no cartão da caminhada,
+toque em **🔗 Juntar as N séries numa só** e depois em **Salvar correções**.
+
+**Ideias de vídeo:** mostrar a tela com a caminhada em cinco linhas, tocar no
+botão e mostrar a linha única com o tempo e os quilômetros certos; falar que os
+números somam sozinhos e que a velocidade vira a média do percurso inteiro.
+
+**Não prometer:** o botão junta o que está gravado; ele não busca nada do painel
+da esteira nem corrige minutos que ninguém anotou.
+
+---
+
 ## 2026-12-10d — Juntar a caminhada partida, e atualizar no meio do treino
 
 **Em uma frase:** a caminhada que ficou em várias séries vira uma só num

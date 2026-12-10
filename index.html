@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-10d";
+const VERSAO_APP = "2026-12-10e";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4069,8 +4069,10 @@ function moldeCardio(s) {
 // média simples faria 2 min a 10 km/h pesar igual a 20 min a 5); o batimento
 // é a média pesada pelo tempo medido, e o pico é o maior de todos. Nada é
 // inventado: campo que nenhuma série tinha continua sem valor.
-function juntarSeriesCardio(series) {
-  const feitas = (series || []).filter((s) => s && s.feito && ehCardio(s));
+// `todas` vale para as séries gravadas no histórico, que não têm o campo
+// `feito` (lá toda série já aconteceu): é o "Corrigir treino".
+function juntarSeriesCardio(series, todas) {
+  const feitas = (series || []).filter((s) => s && (todas || s.feito) && ehCardio(s));
   if (feitas.length < 2) return null;
   const seg = feitas.reduce((a, s) => a + (numDe(s.segundos) || 0), 0);
   if (!(seg > 0)) return null;
@@ -4080,7 +4082,8 @@ function juntarSeriesCardio(series) {
     feitas.forEach((s) => { const d = numDe(s.segundos) || 0; if (temValor(s[k]) && d > 0) { v += numDe(s[k]) * d; peso += d; } });
     return peso > 0 ? v / peso : null;
   };
-  const r = Object.assign(copiaCardio(feitas[0]), { segundos: String(seg), feito: true });
+  const r = Object.assign(copiaCardio(feitas[0]), { segundos: String(seg) });
+  if (feitas.some((s) => s.feito)) r.feito = true;
   ["km", "kcal", "subida", "passos"].forEach((k) => {
     if (feitas.some((s) => temValor(s[k]))) r[k] = String(Math.round(soma(k) * 100) / 100);
   });
@@ -4106,13 +4109,13 @@ function juntarSeriesCardio(series) {
 }
 // As séries do item depois de juntar: a juntada no lugar da primeira feita, e
 // as que ainda faltam continuam onde estavam.
-function itemComCardioJunto(it) {
-  const j = juntarSeriesCardio(it && it.series);
+function itemComCardioJunto(it, todas) {
+  const j = juntarSeriesCardio(it && it.series, todas);
   if (!j) return it;
   let pos = -1;
   const resto = [];
   (it.series || []).forEach((s, i) => {
-    if (s && s.feito && ehCardio(s)) { if (pos < 0) pos = resto.length; return; }
+    if (s && (todas || s.feito) && ehCardio(s)) { if (pos < 0) pos = resto.length; return; }
     resto.push(s);
   });
   if (pos < 0) pos = 0;
@@ -43083,6 +43086,10 @@ function TelaEditarHistorico({ registro, exPorId, onSalvar, onCancelar, avisar }
     }),
   });
   const rmItem = (ei) => setR({ ...r, itens: r.itens.filter((unused, i) => i !== ei) });
+  // a caminhada partida em vários pedaços vira uma série só (2026-12-10e,
+  // pedido do dono: no histórico não havia como juntar). As séries do
+  // histórico não têm o campo `feito`, por isso o segundo parâmetro.
+  const juntar = (ei) => setR({ ...r, itens: r.itens.map((it, i) => (i !== ei ? it : itemComCardioJunto(it, true))) });
   const upObs = (ei, val) => setR({ ...r, itens: r.itens.map((it, i) => (i === ei ? { ...it, obs: val } : it)) });
 
   const salvar = () => {
@@ -43145,6 +43152,11 @@ function TelaEditarHistorico({ registro, exPorId, onSalvar, onCancelar, avisar }
               const totKm = cardio.reduce((a, s) => a + (parseFloat(String(s.km || "").replace(",", ".")) || 0), 0);
               return (<>
                 {cardio.length > 0 && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginBottom: 6 }}>Total: <b style={{ color: "var(--texto)" }}>{totMin >= 60 ? Math.floor(totMin / 60) + " h " + (totMin % 60) + " min" : totMin + " min"}</b>{totKm > 0 ? " · " + String(Math.round(totKm * 100) / 100).replace(".", ",") + " km" : ""}. Confira os minutos de cada série com o painel da esteira.</div>}
+                {cardio.length > 1 && (
+                  <button onClick={() => juntar(ei)} style={{ ...S.btnGhost, width: "100%", margin: "0 0 10px", padding: "9px 10px", fontSize: 12.5, fontWeight: 700 }}>
+                    {"\u{1F517}"} Juntar as {cardio.length} séries numa só
+                  </button>
+                )}
                 <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
                   <div style={{ width: 26 }} />
                   {rot.map((t) => <div key={t} style={{ flex: t === "Segundos" ? 2 : 1, ...S.label, fontSize: 10, textAlign: "center" }}>{t}</div>)}

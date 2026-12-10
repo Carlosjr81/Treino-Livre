@@ -212,5 +212,17 @@ const itemJ = A.itemComCardioJunto({ exercicioId: "esteira-caminhada", series: q
 teste("o item fica com uma serie feita e a que falta", [2, true, false], [itemJ.series.length, !!itemJ.series[0].feito, !!itemJ.series[1].feito]);
 teste("nada e inventado: campo que ninguem tinha continua sem valor", undefined, j.watts);
 
+// No "Corrigir treino" as series ja gravadas nao tem o campo feito: la toda
+// serie ja aconteceu (2026-12-10e, pedido do dono)
+const doHist = quebrada.map((s) => { const c = Object.assign({}, s); delete c.feito; return c; });
+teste("sem o parametro todas, serie do historico nao junta", null, A.juntarSeriesCardio(doHist));
+const jh = A.juntarSeriesCardio(doHist, true);
+teste("com todas, o historico junta com os mesmos numeros", ["1080", "1.42", "72", "4.7"], [jh.segundos, jh.km, jh.kcal, jh.vel]);
+teste("e nao inventa o campo feito", undefined, jh.feito);
+const itemH = A.itemComCardioJunto({ exercicioId: "esteira-caminhada", series: doHist }, true);
+teste("o item do historico fica com uma serie so", [1, "1080"], [itemH.series.length, itemH.series[0].segundos]);
+const comForca = A.itemComCardioJunto({ exercicioId: "supino", series: [{ peso: "80", reps: "10" }, { peso: "80", reps: "8" }] }, true);
+teste("serie de forca nao e juntada", 2, comForca.series.length);
+
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

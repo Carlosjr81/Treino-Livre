@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-10c**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-11a**.
 
 ---
 
@@ -414,8 +414,8 @@ O principal diferencial. A pessoa **fala** e ele anota, sem tocar no celular, co
 - **Parou, a série fecha sozinha** com o tempo real, a distância, as calorias, o batimento (média e
   pico, mesmo segurando o pegador só de vez em quando) e a média de watts e de giro.
 - **Nada se perde:**
-  - tela apagada: a série fica pausada e continua ao reconectar;
-  - app fechado no meio: "Recuperei a série";
+  - tela apagada ou saiu do app: a série fica aberta e pausada, o app reconecta sozinho a mesma esteira na volta e a caminhada segue numa série só (desde 2026-12-11a);
+  - app fechado no meio: a série volta aberta e continua na mesma caminhada;
   - Finalizar treino com o aparelho andando: a série é anotada antes.
 - **Segurança:**
   - você confirma que é a sua máquina mexendo no painel;

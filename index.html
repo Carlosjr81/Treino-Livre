@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-10e";
+const VERSAO_APP = "2026-12-11a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -11873,6 +11873,7 @@ function criarEsteira(opcoes) {
   }
 
   async function montar(dev, pedido) {
+    if (dispositivo) { try { dispositivo.removeEventListener("gattserverdisconnected", aoCair); } catch (e) {} }
     dispositivo = dev;
     dispositivo.addEventListener("gattserverdisconnected", aoCair);
     servidor = await dispositivo.gatt.connect();
@@ -11929,6 +11930,14 @@ function criarEsteira(opcoes) {
       return montar(dev, pedido);
     },
     tipo() { return tipo; },
+    idDispositivo() { return dispositivo ? dispositivo.id : null; },
+    dispositivoAtual() { return dispositivo; },
+    // A única volta sem a janela de escolher (2026-12-11a, pedido do dono: "não
+    // pode quebrar o treino de forma alguma"): a MESMA máquina (o mesmo objeto,
+    // ou o mesmo id que o navegador já tinha liberado), com uma série aberta
+    // dela neste treino, minutos depois de o Bluetooth cair. Quem confirma que
+    // é a mesma esteira de antes é o painel: ver a TelaSessao.
+    async retomar(dev, pedido) { return montar(dev, pedido || tipo || "esteira"); },
     // NÃO existe `reconectar()`, e a ausência é proposital — ver o comentário
     // do topo. Se um dia alguém for tentado a acrescentar, a pergunta é: como
     // o app sabe que a esteira conhecida é a que está na frente da pessoa?
@@ -11962,7 +11971,7 @@ function criarEsteira(opcoes) {
       const p = controle.writeValueWithResponse ? controle.writeValueWithResponse(bytes) : controle.writeValue(bytes);
       return p.then(() => true).catch(() => false);
     },
-    desconectar() {
+    desconectar(esquecer) {
       try { if (dados) dados.removeEventListener("characteristicvaluechanged", aoDado); } catch (e) {}
       try { if (controle) controle.removeEventListener("characteristicvaluechanged", aoResposta); } catch (e) {}
       try { if (sensorFc) sensorFc.removeEventListener("characteristicvaluechanged", aoFc); } catch (e) {}
@@ -11970,7 +11979,7 @@ function criarEsteira(opcoes) {
       try { if (dispositivo && dispositivo.gatt.connected) dispositivo.gatt.disconnect(); } catch (e) {}
       // Devolve a permissão. Sem isto o navegador guarda a esteira de hoje e o
       // app poderia alcançá-la amanhã — quando ela for de outra pessoa.
-      try { if (dispositivo && dispositivo.forget) dispositivo.forget(); } catch (e) {}
+      if (esquecer !== false) try { if (dispositivo && dispositivo.forget) dispositivo.forget(); } catch (e) {}
       dados = null; controle = null; temControle = false; dispositivo = null;
       avisar("desligado");
     },
@@ -30622,10 +30631,10 @@ function ConexaoEsteiraSessao({ est, tipo, outro, onConectar, onConfirmar, onDes
       <div style={caixa}>
         {retomar ? (
           <div style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 10, padding: 10, borderRadius: 10, background: "var(--bg2)", border: "1px solid var(--obs)" }}>
-            <b style={{ color: "var(--obs)" }}>⏸ A tela apagou e o celular cortou o Bluetooth.</b> Nada se perdeu:
+            <b style={{ color: "var(--obs)" }}>⏸ O Bluetooth caiu (saiu do app ou a tela apagou).</b> Nada se perdeu:
             a série continua aberta em <b>{mmssSeg(retomar.seg)}</b>
-            {retomar.km ? " · " + num1(retomar.km) + " km" : ""}. Reconecte e confirme no painel: a contagem segue de onde
-            parou, com o tempo em que a tela ficou apagada.
+            {retomar.km ? " · " + num1(retomar.km) + " km" : ""}. O app tenta reconectar sozinho {ap.oNome}; se demorar, toque
+            abaixo. A contagem segue de onde parou, com o tempo em que você esteve fora.
             <button onClick={onAnotarAteAqui} style={{ ...S.btnGhost, width: "100%", marginTop: 8 }}>Já terminei: anotar a série até aqui</button>
           </div>
         ) : null}
@@ -30913,11 +30922,29 @@ function usarEsteira() {
     setEst({ ligada: false, nome: "", comanda: false, confirmada: false, podeComandar: false, dado: null, faixa: null, estado: "desligado", erro: "" });
   };
 
-  // Ao sair da tela, solta a esteira: deixar a conexão aberta impede que outro
-  // app (ou a própria esteira) a use depois.
-  useEffect(() => () => { if (ref.current) ref.current.desconectar(); }, []);
+  // A mesma máquina de volta, sem a janela de escolher: o objeto que já estava
+  // aqui ou, depois de a página recarregar, o mesmo id que o navegador ainda
+  // tem liberado. Nunca outra: sem o id certo, não há volta automática.
+  const retomar = async (id, pedido) => {
+    const e = montar();
+    let dev = e.dispositivoAtual ? e.dispositivoAtual() : null;
+    if ((!dev || (id && dev.id !== id)) && id && navigator.bluetooth && navigator.bluetooth.getDevices) {
+      const l = await navigator.bluetooth.getDevices();
+      dev = l.find((x) => x.id === id) || null;
+    }
+    if (!dev) throw new Error("sem o aparelho");
+    const info = await e.retomar(dev, pedido);
+    setEst((s) => Object.assign({}, s, { ligada: true, nome: info.nome, podeComandar: info.podeComandar,
+      comanda: false, confirmada: false, faixa: info.faixaVel, tipo: info.tipo, dado: null, erro: "", estado: "ligado" }));
+  };
 
-  return { est: est, conectar: conectar, confirmar: confirmar, desconectar: desconectar, motor: () => ref.current, estRef: estRef };
+  // Ao sair da tela, solta a esteira: deixar a conexão aberta impede que outro
+  // app (ou a própria esteira) a use depois. Com uma série aberta dela, solta
+  // sem esquecer: a tela que volta precisa achar a mesma máquina.
+  const manter = useRef(false);
+  useEffect(() => () => { if (ref.current) ref.current.desconectar(!manter.current); }, []);
+
+  return { est: est, conectar: conectar, confirmar: confirmar, desconectar: desconectar, retomar: retomar, manter: manter, motor: () => ref.current, estRef: estRef };
 }
 // ---------------- PROVA HÍBRIDA: AS CONTAS (2026-12-07c)
 // Puro, sem tela: coberto por teste-hibrido.js.
@@ -39962,8 +39989,6 @@ function gravarRelogiosSessao(sessao, crono, desc, bolso) {
   } catch (e) {}
 }
 
-// a tela do treino já montou nesta página (ver a recuperação do rascunho)
-let ESTEIRA_RECUPEROU = false;
 function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, descanso, setDescanso, som, setSom, onFinalizar, onDescartar, onVoltar, pedirConfirmacao, pesoCorporal,
   bpm, cardioEstado, onConectarCardio, onDesconectarCardio, vozCfg, contarAlto, onAlternarContagem,
   autoSerie, onAlternarAuto, onEspelho,
@@ -40740,6 +40765,18 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   if (btSessao.est.confirmada) confirmouEst.current = true;
   const confirmadaAgora = btSessao.est.confirmada;
   const [baseEst, setBaseEst] = useState(() => (sessao.esteiraParcial && sessao.esteiraParcial.painel) || ZERO_EST);
+  // O que a série aberta já tinha medido antes de a tela do treino montar de
+  // novo (a página recarregou, o Android fechou a aba, saiu do treino e voltou).
+  // A série continua ABERTA: o que a máquina contar daqui em diante soma por
+  // cima disto, a partir de onde o painel estava (baseEst). Antes, o rascunho
+  // virava uma série fechada e a caminhada seguia numa nova: uma caminhada
+  // partida a cada saída do app (relato do dono, 2026-12-11a).
+  const [offEst, setOffEst] = useState(() => {
+    const p = sessao.esteiraParcial;
+    if (!p || !(p.seg >= 60)) return Object.assign({}, ZERO_EST);
+    return { seg: p.seg, m: numDe(p.km) > 0 ? numDe(p.km) * 1000 : 0, kcal: numDe(p.kcal) || 0, subida: numDe(p.subida) || 0,
+      bpm: p.bpm || null, bpmMax: p.bpmMax || null };
+  });
   const dadoBruto = btSessao.est.dado || {};
   bpmFonteRef.current = btSessao.est.confirmada && dadoBruto.bpm > 0 && dadoBruto.bpmEm && Date.now() - dadoBruto.bpmEm < 10000 ? dadoBruto.bpm : bpm > 0 ? bpm : 0;
   // Tudo conta pelo odômetro (ver criarOdometroEsteira): o painel zerado ao
@@ -40753,8 +40790,9 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   const reguaVelha = cumEst.seg > 0 && cumEst.seg + 5 < baseEst.seg;
   useEffect(() => { if (reguaVelha) setBaseEst(ZERO_EST); }, [reguaVelha]);
   const baseUsada = reguaVelha ? ZERO_EST : baseEst;
-  const segEst = Math.max(0, cumEst.seg - baseUsada.seg);
-  const mEst = cumEst.m > 0 || cumEst.mDoPainel ? Math.max(0, cumEst.m - baseUsada.m) : null;
+  const segEst = offEst.seg + Math.max(0, cumEst.seg - baseUsada.seg);
+  const mCruEst = cumEst.m > 0 || cumEst.mDoPainel ? Math.max(0, cumEst.m - baseUsada.m) : null;
+  const mEst = mCruEst === null ? (offEst.m > 0 ? offEst.m : null) : mCruEst + offEst.m;
   // O batimento de cada série, desde a última anotação (ver criarLeituraFc).
   // Conta só leitura nova (bpmEm), nunca o número que ficou parado.
   const fcSerie = useRef(criarLeituraFc());
@@ -40771,10 +40809,13 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     // ap: medida pela máquina conectada. No gasto do dia ela vence o relógio
     const x = { ap: "1" };
     if (mEst > 0) x.km = String(Math.round(mEst) / 1000);
-    if (cumEst.kcal !== null && cumEst.kcal - baseUsada.kcal > 0) x.kcal = String(Math.round(cumEst.kcal - baseUsada.kcal));
-    if (cumEst.subida !== null && cumEst.subida - baseUsada.subida > 0) x.subida = String(Math.round((cumEst.subida - baseUsada.subida) * 10) / 10);
+    const kc = (cumEst.kcal !== null ? Math.max(0, cumEst.kcal - baseUsada.kcal) : 0) + offEst.kcal;
+    if (kc > 0) x.kcal = String(Math.round(kc));
+    const sb = (cumEst.subida !== null ? Math.max(0, cumEst.subida - baseUsada.subida) : 0) + offEst.subida;
+    if (sb > 0) x.subida = String(Math.round(sb * 10) / 10);
     const fc = fcSerie.current.fechar(segEst);
     if (fc) { x.bpm = String(fc.medio); x.bpmMax = String(fc.max); if (fc.cob !== null) x.bpmCob = String(fc.cob); }
+    else if (offEst.bpm) { x.bpm = String(offEst.bpm); if (offEst.bpmMax) x.bpmMax = String(offEst.bpmMax); }
     // bicicleta, elíptico, escada, remo: a média da série e o nível do painel
     if (tipoLigado && tipoLigado !== "esteira") {
       const m = mediaAp.current.fechar();
@@ -40787,6 +40828,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   const moverRegua = () => {
     const t = odoEst.current.total();
     setBaseEst({ seg: t.seg, m: t.m, kcal: t.kcal || 0, subida: t.subida || 0 });
+    setOffEst(Object.assign({}, ZERO_EST));
     fcSerie.current = criarLeituraFc();
     mediaAp.current = criarMediaAparelho();
     setSessao((ss) => (ss && ss.esteiraParcial ? { ...ss, esteiraParcial: null } : ss));
@@ -40934,17 +40976,67 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     return () => document.removeEventListener("visibilitychange", aoVer);
   }, []);
   const telaApagou = (ms) => typeof document !== "undefined" && (document.visibilityState !== "visible" || Date.now() - voltouEm.current < (ms || 5000));
+  // Qualquer queda do Bluetooth com a série aberta deixa a série ABERTA e
+  // pausada, com a tela à vista ou não (2026-12-11a): sair do app, a tela
+  // apagar, o Chrome cortar o Bluetooth da aba escondida, o sinal falhar. Quem
+  // fecha a série é a esteira parando (15 s parada ou o painel zerado), o
+  // Finalizar, o "Já terminei" ou o Desconectar.
   const [quedaBloqueio, setQuedaBloqueio] = useState(false);
   const ligadaAntes = useRef(btSessao.est.ligada);
+  // a máquina e o painel na hora da queda: é por eles que a volta sabe que é
+  // a mesma esteira, com a mesma caminhada ainda contando
+  const idDevEst = useRef((sessao.esteiraParcial && sessao.esteiraParcial.dev) || null);
+  const painelQueda = useRef((sessao.esteiraParcial && sessao.esteiraParcial.painel) || null);
   useEffect(() => {
     const antes = ligadaAntes.current;
     ligadaAntes.current = btSessao.est.ligada;
-    if (btSessao.est.ligada) { setQuedaBloqueio(false); return; }
-    if (antes && btSessao.est.confirmada && segEst >= 60 && telaApagou(VOLTA_BT_MS)) {
+    if (btSessao.est.ligada) {
+      const m = btSessao.motor();
+      const id = m && m.idDispositivo ? m.idDispositivo() : null;
+      if (id) idDevEst.current = id;
+      return;
+    }
+    if (antes && btSessao.est.confirmada && segEst >= 60) {
+      painelQueda.current = { seg: dadoBruto.segundos || 0, m: dadoBruto.metros || 0 };
       setQuedaBloqueio(true);
-      falarRef.current("A tela apagou e o Bluetooth " + (apLigado.oNome.startsWith("a ") ? "da " : "do ") + apLigado.nome + " caiu. A série continua aberta: reconecte para seguir contando de onde parou.");
+      falarRef.current("O Bluetooth " + (apLigado.oNome.startsWith("a ") ? "da " : "do ") + apLigado.nome + " caiu. A série continua aberta, e eu reconecto sozinho para seguir de onde parou.");
     }
   }, [btSessao.est.ligada]);
+  useEffect(() => { if (btSessao.est.ligada && btSessao.est.confirmada) setQuedaBloqueio(false); }, [btSessao.est.ligada, btSessao.est.confirmada]);
+  // A volta sozinha: com a série aberta pausada e a tela à vista, tenta a
+  // mesma máquina a cada 5 s (e na hora em que a tela volta).
+  const autoEst = useRef({ ativo: false, pacotes: 0 });
+  const pedidoEst = useRef(null);
+  useEffect(() => {
+    btSessao.manter.current = quedaBloqueio || !!(btSessao.est.confirmada && btSessao.est.ligada);
+    if (!quedaBloqueio) return;
+    let vivo = true, tentando = false;
+    const tentar = async () => {
+      if (!vivo || tentando || btSessao.estRef.current.ligada || document.visibilityState !== "visible") return;
+      tentando = true;
+      try { await btSessao.retomar(idDevEst.current, pedidoEst.current); autoEst.current = { ativo: true, pacotes: 0 }; } catch (e) {}
+      tentando = false;
+    };
+    tentar();
+    const iv = setInterval(tentar, 5000);
+    document.addEventListener("visibilitychange", tentar);
+    return () => { vivo = false; clearInterval(iv); document.removeEventListener("visibilitychange", tentar); };
+  }, [quedaBloqueio]);
+  // Voltou: confirma sozinho só se o painel continua de onde estava (o tempo
+  // ou a distância não voltaram para trás). Painel zerado é outra caminhada:
+  // aí a pessoa confirma no painel, como sempre.
+  useEffect(() => {
+    const a = autoEst.current;
+    if (!a.ativo || !btSessao.est.ligada || btSessao.est.confirmada) return;
+    const d = btSessao.est.dado;
+    if (!d) return;
+    a.pacotes++;
+    const q = painelQueda.current || {};
+    const continua = (d.segundos !== undefined && q.seg > 0 && d.segundos + 5 >= q.seg)
+      || (d.metros !== undefined && q.m > 0 && d.metros + 5 >= q.m);
+    if (continua) { a.ativo = false; btSessao.confirmar(true); return; }
+    if (a.pacotes > 12 || (d.segundos !== undefined && q.seg > 0) || (d.metros !== undefined && q.m > 0)) a.ativo = false;
+  }, [btSessao.est.dado, btSessao.est.ligada]);
   const anotarEstRef = useRef(null);
   anotarEstRef.current = anotarDaEsteira;
   const estadoParada = useRef({});
@@ -40962,9 +41054,12 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
       const zerou = e.reinicio && agora - e.reinicio < 10000;
       // 15 s sem pacote nenhum, com a tela à vista há tempo: a máquina parou de
       // falar sem derrubar a conexão (ou parou e desligou o envio)
-      const mudo = e.em && agora - e.em > 15000 && !telaApagou();
-      if (e.ligada && !zerou && e.mexe && !mudo) { p.desde = null; return; }
-      if (!e.ligada && (e.bloqueio || telaApagou(VOLTA_BT_MS))) { p.desde = null; return; }
+      // Sem pacote nenhum (o celular ou o Chrome segurou o Bluetooth) ou sem
+      // conexão não é parada: não há como saber se a pessoa ainda anda, e
+      // fechar aqui partia a caminhada. A série espera aberta.
+      const mudo = e.em && agora - e.em > 15000;
+      if (!e.ligada || mudo) { p.desde = null; return; }
+      if (!zerou && e.mexe) { p.desde = null; return; }
       if (p.desde === null) p.desde = agora;
       if (!e.ligada || zerou || agora - p.desde >= 15000) {
         p.desde = null; p.anotouEm = agora;
@@ -41009,10 +41104,11 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   const rascunhoEst = () => {
     if (!serieConduzida || !(segEst >= 60)) return null;
     const media = mEst > 0 && tipoDoItem(serieConduzida.ei) === "esteira" ? (mEst / segEst) * 3.6 : 0;
-    const r = Object.assign({ ei: serieConduzida.ei, si: serieConduzida.si, uid: sessao.itens[serieConduzida.ei].uid || null, seg: segEst }, extrasEsteira());
+    const r = Object.assign({ ei: serieConduzida.ei, si: serieConduzida.si, uid: sessao.itens[serieConduzida.ei].uid || null, seg: segEst, dev: idDevEst.current }, extrasEsteira());
     // onde o painel estava (os números crus dele, não os somados): é de onde
     // a série seguinte conta, se o app reabrir com a esteira ainda andando
-    r.painel = { seg: dadoBruto.segundos || 0, m: cumEst.mDoPainel ? dadoBruto.metros || 0 : 0, kcal: dadoBruto.kcal || 0, subida: dadoBruto.subida || 0 };
+    // sem pacote nesta conexão (acabou de voltar), fica a régua de antes
+    r.painel = btSessao.est.dado ? { seg: dadoBruto.segundos || 0, m: cumEst.mDoPainel ? dadoBruto.metros || 0 : 0, kcal: dadoBruto.kcal || 0, subida: dadoBruto.subida || 0 } : baseEst;
     if (media > 0) r.vel = String(Math.round(media * 10) / 10);
     return r;
   };
@@ -41025,28 +41121,30 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   }, [segEst]);
   const [recuperadoEst, setRecuperadoEst] = useState(null);
   useEffect(() => {
-    // O rascunho existe para o app FECHAR no meio da caminhada: ao reabrir, ele
-    // vira a série. Numa remontagem da tela dentro da mesma página (sair do
-    // treino para o Início e voltar) ele fechava a série e a caminhada seguia
-    // numa nova — o dono viu uma caminhada de 22 min virar cinco séries
-    // (2026-12-10c). ESTEIRA_RECUPEROU nasce de novo só quando a página é
-    // carregada de novo, que é exatamente o caso que o rascunho cobre.
-    if (ESTEIRA_RECUPEROU) return;
-    ESTEIRA_RECUPEROU = true;
+    // O rascunho é a série aberta de quando a tela do treino saiu (a página
+    // recarregou, o Android fechou a aba, saiu do treino e voltou). Ela volta
+    // ABERTA e pausada, com o que já tinha medido (offEst), e a mesma máquina
+    // é procurada sozinha: a caminhada continua na mesma série.
     const p = sessao.esteiraParcial;
     if (!p) return;
-    const { ei: eiGuardado, si, seg, painel, uid, ...medido } = p;
+    const { ei: eiGuardado, si, seg, painel, uid, dev, ...medido } = p;
     const ei = uid ? sessao.itens.findIndex((it) => it.uid === uid) : eiGuardado;
     const it0 = ei >= 0 ? sessao.itens[ei] : null;
     const s = it0 && it0.series[si];
-    // a série "a criar" (passou da última planejada) nasce agora; uma que já
-    // está feita foi anotada depois do rascunho, e não se mexe nela
     const nova = !!it0 && !s && si === it0.series.length;
-    if (!it0 || (!s && !nova) || (s && s.feito) || !(seg >= 60)) { setSessao((ss) => ss && { ...ss, esteiraParcial: null }); return; }
-    const ult = it0.series[it0.series.length - 1];
-    const novo = Object.assign(nova && ult ? moldeCardio(ult) : {}, medido, { segundos: String(seg), feito: true });
-    setSessao((ss) => ss && { ...ss, esteiraParcial: null, itens: ss.itens.map((it, i) => i !== ei ? it
-      : { ...it, series: nova ? it.series.concat([novo]) : it.series.map((x, j) => (j !== si ? x : { ...x, ...novo })) }) });
+    if (!it0 || (!s && !nova) || (s && s.feito) || !(seg >= 60)) {
+      setOffEst(Object.assign({}, ZERO_EST)); setBaseEst(ZERO_EST);
+      setSessao((ss) => ss && { ...ss, esteiraParcial: null });
+      return;
+    }
+    if (nova) {
+      const ult = it0.series[it0.series.length - 1];
+      const nv = Object.assign(ult ? moldeCardio(ult) : {}, medido.vel ? { vel: medido.vel } : {}, { segundos: String(seg), feito: false });
+      setSessao((ss) => ss && { ...ss, itens: ss.itens.map((it, i) => i !== ei ? it : { ...it, series: it.series.concat([nv]) }) });
+    }
+    pedidoEst.current = aparelhoDoEx(exPorId(it0.exercicioId));
+    setFocoEi(ei);
+    setQuedaBloqueio(true);
     setRecuperadoEst({ ei: ei, seg: seg, km: medido.km });
   }, []);
   // "Finalizar treino" com a esteira andando: a série aberta é anotada antes,
@@ -41056,7 +41154,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   const finalizar = () => {
     // o ▶ que o app conduz para de falar junto com o treino
     if (crono && cronoNoBolso.current === crono.inicio) { cronoNoBolso.current = 0; ligarBolso(null, crono.ei, null, null, undefined, false, { parar: 1 }); }
-    const aberta = confirmouEst.current && segEst >= 60 ? anotarDaEsteira() : null;
+    const aberta = (confirmouEst.current || quedaBloqueio) && segEst >= 60 ? anotarDaEsteira() : null;
     if (aberta) { setFinalizarPend(aberta); return; }
     // o ▶ de um aeróbico ainda rodando: grava o tempo que passou antes de fechar
     if (crono && cronoCardioSeg(crono.ei, crono.si) >= 60) {
@@ -41135,6 +41233,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     return ei >= 0 ? { ei: ei, si: sessao.itens[ei].series.length, nova: true } : null;
   };
   const serieConduzida = esteiraConduz ? serieDaEsteira() || serieAlem() : null;
+  if (serieConduzida && sessao.itens[serieConduzida.ei]) pedidoEst.current = aparelhoDoEx(exPorId(sessao.itens[serieConduzida.ei].exercicioId)) || pedidoEst.current;
   cardioNoGrupo.current = cardioNoGrupo.current || !!serieConduzida;
   // o desafio entre amigos: a esteira parou, o "correndo agora" para junto
   useEffect(() => { if (!serieConduzida) AO_VIVO_GRUPO.parar(); }, [!!serieConduzida]);
@@ -42343,8 +42442,8 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
 
             {recuperadoEst && recuperadoEst.ei === ei && (
               <div style={{ fontSize: 12.5, lineHeight: 1.5, padding: "9px 11px", borderRadius: 10, marginBottom: 8, background: "var(--ok-bg)", border: "1px solid var(--ok)", color: "var(--ok)" }}>
-                ↩ O app tinha fechado no meio da esteira. Recuperei a série: {textoDuracao(recuperadoEst.seg)}
-                {recuperadoEst.km ? " · " + num1(numDe(recuperadoEst.km)) + " km" : ""}, gravada até o último registro (a cada 10 s).
+                ↩ A tela do treino tinha fechado no meio da esteira. A série continua ABERTA em {textoDuracao(recuperadoEst.seg)}
+                {recuperadoEst.km ? " · " + num1(numDe(recuperadoEst.km)) + " km" : ""}, e o que a esteira contar daqui em diante soma nela.
                 <button onClick={() => setRecuperadoEst(null)} style={{ background: "none", border: "none", color: "var(--ok)", textDecoration: "underline", cursor: "pointer", padding: 0, marginLeft: 6, fontSize: 12 }}>ok</button>
               </div>
             )}

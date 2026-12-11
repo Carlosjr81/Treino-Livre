@@ -4959,6 +4959,35 @@ distância e batimento reais sumiram. Daí:
   devolver. No navegador, com `testes/esteira-falsa.js` e `testes/roteiro-esteira.js`:
   sair e voltar duas vezes no meio de uma caminhada deixou **uma** série
   aberta. **Não validado num celular.**
+- **Sair do app nunca quebra a caminhada** (`offEst`, `retomar` na esteira,
+  2026-12-11a, relato do dono com prints: conectado na esteira, a caminhada
+  continuava saindo em 6 + 2 min a cada saída do app). Duas causas: a queda do
+  Bluetooth com a tela à vista por mais de 45 s, ou a página recarregada pelo
+  Android, **fechava a série**. Hoje:
+  - **Toda queda com a série aberta e confirmada vira pausa** (`quedaBloqueio`),
+    com a tela à vista ou não. A série só fecha pela esteira parando (15 s
+    parada ou painel zerado, com a conexão viva), pelo Finalizar, pelo "Já
+    terminei" ou pelo Desconectar. Sem pacote (`mudo`) também não fecha mais.
+  - **O rascunho não vira série fechada**: na montagem da tela (página
+    recarregada, aba descartada, saiu e voltou), a série volta **aberta** com o
+    que já tinha medido (`offEst`: seg, m, kcal, subida, bpm), e o que a
+    esteira contar soma por cima a partir de onde o painel estava (`baseEst` =
+    `painel` do rascunho). `ESTEIRA_RECUPEROU` saiu. O Finalizar anota a série
+    aberta mesmo sem reconectar.
+  - **A volta sozinha da MESMA máquina** (exceção ao "não existe reconectar",
+    decidida aqui pelo pedido do dono "não pode quebrar de forma alguma"): com a
+    série pausada e a tela à vista, a cada 5 s, `btSessao.retomar(id, pedido)`
+    tenta o mesmo objeto (`dispositivoAtual`) ou, depois de recarregar, o mesmo
+    id pelo `navigator.bluetooth.getDevices()` (o rascunho guarda `dev`). Nunca
+    outra máquina. **A confirmação é automática só se o painel continuou**
+    (`painelQueda`: o tempo ou a distância do painel não voltaram para trás);
+    painel zerado, a pessoa confirma como sempre. Só leitura, nunca comando.
+    Ao desmontar com a série aberta, a permissão não é esquecida
+    (`btSessao.manter`, `desconectar(false)`); o Desconectar continua esquecendo.
+  - No navegador, com `testes/esteira-falsa.js` (agora com id): a queda com
+    20 s de espera não fechou nada e a esteira voltou sozinha; e um rascunho de 6
+    min recarregado virou 10 min na mesma série depois de a esteira contar mais
+    4 min. **Não validado num celular** (o `getDevices` do Chrome do Android).
 - **Juntar a caminhada partida** (`juntarSeriesCardio`, `itemComCardioJunto`,
   2026-12-10d, pedido do dono no meio do treino: "meu tempo total tem de bater
   e ficar só um tempo na esteira"). Botão "🔗 Juntar as N séries numa só" no

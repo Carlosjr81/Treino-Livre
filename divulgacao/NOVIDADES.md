@@ -16,6 +16,39 @@
 
 ---
 
+## 2026-12-11a — Sair do app não quebra mais a caminhada na esteira
+
+**Em uma frase:** com a esteira conectada, você pode sair do Treino Livre, usar
+outro app e voltar: a caminhada continua numa série só, do começo ao fim.
+
+**O que mudou:** quando você saía do app, o celular cortava o Bluetooth da
+esteira (e às vezes fechava a tela do treino para economizar memória). Na volta,
+o pedaço feito virava uma série fechada e o resto ia para uma série nova: a
+caminhada saía partida em vários pedaços. Agora a série fica **aberta e
+pausada** enquanto você está fora, o app **reconecta sozinho a mesma esteira**
+quando você volta e confere no painel que é a mesma caminhada (o tempo e a
+distância do painel continuaram de onde estavam). O tempo em que você esteve
+fora entra junto, porque a esteira não parou de contar. A série só fecha quando
+a esteira para de verdade, quando você toca em Finalizar ou em "Já terminei".
+
+**Por que importa para quem treina:** quem caminha na esteira quase sempre mexe
+no celular: responde mensagem, troca a música, abre o Instagram. O tempo na
+esteira é um só, e o histórico tem de mostrar uma caminhada só, com a distância
+e as calorias certas.
+
+**Como usar:** nada muda. Conecte a esteira no treino como sempre e caminhe;
+pode sair do app à vontade. Se a esteira não voltar sozinha, toque em
+**📶 Reconectar a esteira**: a contagem segue de onde parou.
+
+**Ideias de vídeo:** caminhando na esteira, abrir o WhatsApp, responder, voltar
+ao Treino Livre e mostrar o tempo da série continuando, numa série só.
+
+**Não prometer:** que funciona em toda esteira (só nas que têm o Bluetooth
+aberto das máquinas de academia) nem no iPhone (a Apple não libera o Bluetooth
+para sites).
+
+---
+
 ## 2026-12-10e — Juntar as séries também no "Corrigir treino"
 
 **Em uma frase:** a caminhada que ficou partida em várias séries agora também

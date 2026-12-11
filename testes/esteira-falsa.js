@@ -31,7 +31,7 @@
   };
   const quedas = [];
   const dev = {
-    name: "Esteira de teste",
+    name: "Esteira de teste", id: "dev-teste",
     gatt: { connected: true, connect() { this.connected = true; return Promise.resolve({ getPrimaryService: () => Promise.resolve(servico) }); }, disconnect() { this.connected = false; } },
     addEventListener(nome, fn) { if (nome === "gattserverdisconnected") quedas.push(fn); },
     removeEventListener() {},

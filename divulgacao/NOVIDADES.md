@@ -16,6 +16,28 @@
 
 ---
 
+## 2026-12-14b — Ajuste no acesso: primeiro o plano, depois a liberação
+
+**Em uma frase:** quem se cadastra escolhe o plano e paga logo de cara, e a
+conta abre assim que o pagamento é conferido.
+
+**O que mudou:** antes, o cadastro novo ficava em "aguardando a liberação" e
+só depois via os planos. Agora, logo depois de criar a conta, a pessoa já vê os
+planos ("O seu cadastro está feito. Escolha o plano e pague") e, quando o
+pagamento é confirmado, o app abre sozinho, sem outra espera.
+
+**Por que importa para quem treina:** um passo a menos entre se cadastrar e
+começar a treinar.
+
+**Como usar:** criar a conta, escolher o plano, pagar pelo Pix e tocar em "Já
+paguei". A tela confere sozinha e abre o app.
+
+**Ideias de vídeo:** não é novidade para vídeo (ajuste de cadastro).
+
+**Não prometer:** liberação na hora: o pagamento é conferido pelo criador do app.
+
+---
+
 ## 2026-12-14a — O que o app gravou nunca é trocado pelo relógio
 
 **Em uma frase:** a caminhada que você fez com a esteira conectada (ou com o ▶ do

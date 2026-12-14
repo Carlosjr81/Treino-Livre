@@ -1355,6 +1355,34 @@ usuários: os pagos, os que não estão pagos, os cortesia".
   contagem). No navegador, com o Firebase de mentira e onze contas de todos os
   tipos: o quadro inteiro e o filtro de cada linha.
 
+## Pagar antes de pedir (`pendenteSemPagar`, `pendentesParaAvisar`, `liberaAoPagar`, 2026-12-14b)
+
+Relato do dono, com print do Balance: "toda hora aparece alguém aguardando
+liberação, e a pessoa não pagou ainda; que os usuários peçam depois do pagamento,
+e o pedido para mim também; veja os casos de cortesia para não silenciar quem eu
+possa liberar".
+
+- **Quem**: com a cobrança ligada, a conta "pendente" (não liberada nem bloqueada)
+  cujo `planoDaConta` dá "pagar" (sem cortesia, sem `pagoAte`, sem vitalício,
+  fora do teste). Dono nunca.
+- **Do lado da pessoa**: o `Porteiro` mostra a `TelaAssinatura` (fase "pagar",
+  com a vitrine) em vez do "aguardando", com "O seu cadastro está feito. Escolha o
+  plano e pague". O "Já paguei" cria o pagamento informado de sempre.
+- **Do lado do dono**: o aviso "N cadastros esperando" conta só
+  `pendentesParaAvisar` (quem espera e não precisa pagar antes: cobrança
+  desligada, dentro do teste, com cortesia ou já pago). O aviso que chega é o de
+  sempre, "💳 N pagamentos para confirmar".
+- **Confirmar o pagamento libera** (`liberaAoPagar`, no `confirmarPagamento` e
+  no `registrarPagamento`): pendente ou vencido vira `status: "liberado"` com
+  `decididoEm`; bloqueado continua bloqueado.
+- **A cortesia não fica calada**: a conta continua no filtro "Aguardando" do
+  painel, e o cartão dela diz "💳 Ainda não pagou" com "🎁 Dar cortesia e
+  liberar" (o `darCortesia` já libera quem espera).
+- `situacaoConta` não mudou (o painel, os filtros e os tipos continuam iguais).
+- Coberto em `teste-acesso.js`. No navegador, com o `painel-tipos.js`: o dono sem o
+  aviso do Hugo (pendente sem pagar), o Hugo na tela de planos, e o cartão dele no
+  painel com a cortesia. **Não validado no Firebase de verdade.**
+
 ## O lembrete de vencimento (`tempoDePlano`, `avisoDeVencimento`, `FaixaVencimento`, 2026-11-26f)
 
 Pedido do dono: "faça um lembrete de vencimento para os usuários não deixarem

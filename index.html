@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-14a";
+const VERSAO_APP = "2026-12-14b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -53727,6 +53727,28 @@ function ordenarContas(lista, agora, cob) {
 // ou bloqueado é contado por aí (não tem plano para olhar); o resto vai pelo
 // `planoDaConta`, a mesma régua que deixa entrar ou barra.
 const TIPOS_PLANO = ["dono", "pago", "vitalicio", "cortesia", "profissional", "teste", "gratis"];
+// Pagar antes de pedir (2026-12-14b, pedido do dono: "a pessoa pede liberação e
+// não pagou; que peça depois do pagamento, e o aviso para mim também"). Com a
+// cobrança ligada, o cadastro que espera e não tem plano (nem cortesia, nem
+// teste, nem pago) vê a tela de planos, e não "aguardando". O dono não é avisado
+// por ele: o aviso chega quando a pessoa informa o pagamento ("💳 pagamentos
+// para confirmar"), e confirmar libera a conta. Ele continua na lista
+// "Aguardando" do painel, com a cortesia a um toque.
+function pendenteSemPagar(c, agora, cob) {
+  if (!c || !cob || !cob.ligada || ehEmailDono(c.email)) return false;
+  if (situacaoConta(c, agora, null) !== "pendente") return false;
+  return planoDaConta(c, agora, cob).tipo === "pagar";
+}
+// O cadastro que espera e que vale o aviso ao dono: o que não precisa pagar antes
+function pendentesParaAvisar(lista, agora, cob) {
+  return (lista || []).filter((c) => c && c.status === "pendente" && !pendenteSemPagar(c, agora, cob));
+}
+// O pagamento confirmado também abre a porta de quem esperava ou venceu (o
+// bloqueado continua bloqueado)
+function liberaAoPagar(c, agora) {
+  const s = situacaoConta(c, agora, null);
+  return s === "pendente" || s === "vencido" ? { status: "liberado", ate: 0, motivo: "", decididoEm: agora } : {};
+}
 function tipoDaConta(c, agora, cob) {
   const s = situacaoConta(c, agora, cob);
   if (s === "pendente" || s === "bloqueado" || s === "pagar" || s === "vencido") return s;
@@ -54671,7 +54693,7 @@ function Porteiro({ children }) {
       // o dono fica sabendo, ao abrir o app, de quem está esperando a liberação
       // e de quem avisou que pagou
       if (dono && status === "liberado") {
-        contaApi.listar(s.idToken).then((l) => { setPendentes(l.filter((c) => c.status === "pendente").length); setAutoNov(autoNovos(l, lerAutoVisto()).length); }, () => {});
+        contaApi.listar(s.idToken).then((l) => { setPendentes(pendentesParaAvisar(l, Date.now(), cob).length); setAutoNov(autoNovos(l, lerAutoVisto()).length); }, () => {});
         contaApi.listarPagamentos(s.idToken).then((l) => setPagPend(l.filter((p) => p.status === "informado").length), () => {});
       }
       // O acesso perto de vencer (5 dias): um aviso por dia, com "Renovar"
@@ -54685,6 +54707,7 @@ function Porteiro({ children }) {
         }
       }
       if (status === "pendente" && !dono) { try { localStorage.setItem(CHAVE_ESPEROU, "1"); } catch (x) {} }
+      if (status === "pendente" && !dono && pendenteSemPagar(d, agora, cob)) { setFase("pagar"); return; }
       setFase(status === "liberado" ? "dentro" : status === "bloqueado" ? "bloqueado" : status === "vencido" ? "vencido" : status === "pagar" ? "pagar" : "aguardando");
     } catch (e) {
       if (e.semRede) {
@@ -55134,7 +55157,7 @@ function TelaAssinatura({ sessao, cob, barrado, onSair, onFechar, onConferir }) 
         <div style={{ fontSize: 38 }} aria-hidden="true">💪</div>
         <div style={{ fontSize: 20, fontWeight: 800 }}>{barrado ? "O Treino Livre é para quem tem plano" : "Planos e pagamento"}</div>
         <div style={{ color: "var(--cinza)", fontSize: 14, marginTop: 4, lineHeight: 1.5 }}>
-          {barrado ? (p && p.ate > 0 ? "O seu acesso terminou em " + new Date(p.ate).toLocaleDateString("pt-BR") + ". " : "O acesso ao app agora é por plano. ") : (p ? "Hoje: " + textoPlanoConta(p, c) + ". " : "")}
+          {barrado && sessao && sessao.status === "pendente" ? "O seu cadastro está feito. Escolha o plano e pague: assim que o criador conferir o pagamento, o app abre sozinho aqui. " : barrado ? (p && p.ate > 0 ? "O seu acesso terminou em " + new Date(p.ate).toLocaleDateString("pt-BR") + ". " : "O acesso ao app agora é por plano. ") : (p ? "Hoje: " + textoPlanoConta(p, c) + ". " : "")}
           Escolha um plano: os seus treinos continuam todos no seu celular.
         </div>
       </div>
@@ -59267,7 +59290,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
       const base = planoPorId(cob, p.plano) || { id: p.plano, dias: 30 };
       const pl = Object.assign({}, base, { dias: p.plano === "vitalicio" ? 0 : p.dias > 0 ? p.dias : base.dias });
       const ag = Date.now();
-      const campos = acessoPago(conta, pl, ag);
+      const campos = Object.assign(acessoPago(conta, pl, ag), liberaAoPagar(conta, ag));
       const escritas = [contaApi.escrita("pagamentos/" + p.uid, { status: "confirmado", confirmadoEm: ag, motivo: "" }, { existe: true })];
       if (conta) escritas.push(contaApi.escrita("usuarios/" + conta.uid, campos, { existe: true }));
       await contaApi.commit(escritas, await token());
@@ -59300,7 +59323,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
     try {
       const pl = planoPorId(cob, planoId);
       const ag = Date.now();
-      const campos = acessoPago(c, pl, ag);
+      const campos = Object.assign(acessoPago(c, pl, ag), liberaAoPagar(c, ag));
       const pag = { conta: c.uid, email: c.email || "", nome: c.nome || "", plano: pl.id, planoNome: pl.nome, valor: Math.round((+valor || 0) * 100) / 100, dias: pl.dias,
         metodo: "manual", txid: "", nota: "Registrado pelo dono", condicoes: "", status: "confirmado", em: ag, confirmadoEm: ag };
       await contaApi.commit([contaApi.escrita("pagamentos/" + c.uid + "_" + ag, pag, { existe: false, servidor: "servidorEm" }),
@@ -59522,6 +59545,12 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
             )}
             {c.nota ? <div style={{ fontSize: 12.5, color: "var(--obs)", fontStyle: "italic", marginTop: 6 }}>📝 {c.nota}</div> : null}
 
+            {!souEu && pendenteSemPagar(c, agora, cob) && escolhendoPrazo !== c.uid && (!acao || acao.uid !== c.uid) && (
+              <div style={{ marginTop: 10, border: "1px solid var(--borda)", borderRadius: 12, padding: "9px 11px", fontSize: 13, lineHeight: 1.5, color: "var(--cinza)" }}>
+                💳 <b style={{ color: "var(--texto)" }}>Ainda não pagou.</b> Está vendo a tela de planos; você é avisado quando a pessoa informar o pagamento, e confirmar já libera. Para liberar sem pagar, dê cortesia.
+                <button onClick={() => setAcao({ uid: c.uid, tipo: "cortesia", motivo: "" })} style={{ ...S.btnGhost, width: "100%", padding: "9px 8px", fontSize: 13.5, marginTop: 8 }}>🎁 Dar cortesia e liberar</button>
+              </div>
+            )}
             {!souEu && sit === "pendente" && c.cortesia && escolhendoPrazo !== c.uid && (
               <div style={{ marginTop: 10, border: "1px solid var(--obs)", borderRadius: 12, padding: "9px 11px", fontSize: 13, lineHeight: 1.5 }}>
                 ⚠ <b>Ainda aguardando.</b> A cortesia dispensa o pagamento, mas não abre o cadastro: falta liberar.

@@ -16,6 +16,25 @@
 
 ---
 
+## 2026-12-14d — Quem pagou não perde o acesso por um prazo antigo (não divulgar)
+
+**Em uma frase:** ajuste interno no acesso: o plano pago vale mais que um prazo
+de liberação dado antes do pagamento.
+
+**O que mudou:** quando o criador liberava alguém por um prazo (por exemplo, 30
+dias) e a pessoa pagava depois, o prazo antigo continuava valendo e podia
+barrar quem pagou. Agora o pagamento tira o prazo antigo, e enquanto o plano
+pago valer a pessoa entra.
+
+**Por que importa para quem treina:** nada a mostrar; quem paga entra até o fim
+do plano.
+
+**Como usar:** nada a fazer.
+
+**Ideias de vídeo:** nenhuma.
+
+**Não prometer:** nada.
+
 ## 2026-12-14c — Ajuste no painel do criador (não divulgar)
 
 **Em uma frase:** ajuste interno no painel de quem administra o app; nada muda

@@ -1392,6 +1392,14 @@ possa liberar".
   aviso do Hugo (pendente sem pagar), o Hugo na tela de planos, e o cartão dele no
   painel com a cortesia. **Não validado no Firebase de verdade.**
 
+- **O plano pago vence o prazo manual** (2026-12-14d, relato do dono: liberou
+  o Kauã por 30 dias, ele pagou, e o painel mostrava "Liberado até 13/01/2027"
+  junto de "Mensal até 13/01/2028"). O `ate` do status continuava valendo e
+  o `situacaoConta` daria "vencido" com o plano pago. Hoje `pagoValendo`
+  (vitalício ou `pagoAte` no futuro) impede o vencido, o `liberaAoPagar` tira
+  o `ate` de quem já estava liberado com prazo, e o "Liberado até" some do
+  painel e dos Ajustes enquanto o plano pago vale.
+
 ## O lembrete de vencimento (`tempoDePlano`, `avisoDeVencimento`, `FaixaVencimento`, 2026-11-26f)
 
 Pedido do dono: "faça um lembrete de vencimento para os usuários não deixarem

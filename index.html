@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-14c";
+const VERSAO_APP = "2026-12-14d";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -53755,7 +53755,9 @@ function pendentesParaAvisar(lista, agora, cob) {
 // bloqueado continua bloqueado)
 function liberaAoPagar(c, agora) {
   const s = situacaoConta(c, agora, null);
-  return s === "pendente" || s === "vencido" ? { status: "liberado", ate: 0, motivo: "", decididoEm: agora } : {};
+  if (s === "pendente" || s === "vencido") return { status: "liberado", ate: 0, motivo: "", decididoEm: agora };
+  // liberado com prazo manual: pagou, quem manda é o plano (o prazo sai)
+  return s === "liberado" && c && c.ate > 0 ? { ate: 0 } : {};
 }
 function tipoDaConta(c, agora, cob) {
   const s = situacaoConta(c, agora, cob);
@@ -53872,9 +53874,12 @@ function erroDeConta(codigo) {
 // A situação de verdade de uma conta. Liberado com o prazo vencido é
 // "vencido": o prazo existe para o dono poder liberar por um tempo (um mês de
 // teste, uma assinatura) sem ter de lembrar de bloquear depois.
+function pagoValendo(d, agora) { return !!(d && (d.vitalicio || d.pagoAte > agora)); }
 function situacaoConta(d, agora, cob) {
   if (!d) return "pendente";
-  if (d.status === "liberado" && d.ate > 0 && agora >= d.ate) return "vencido";
+  // O plano pago vence o prazo manual (2026-12-14d, relato do dono: liberou o
+  // Kauã por 30 dias, ele pagou, e o prazo de 30 dias o barraria mesmo pago).
+  if (d.status === "liberado" && d.ate > 0 && agora >= d.ate && !pagoValendo(d, agora)) return "vencido";
   const s = d.status === "liberado" || d.status === "bloqueado" ? d.status : "pendente";
   if (s === "liberado" && cob && cob.ligada && planoDaConta(d, agora, cob).tipo === "pagar") return "pagar";
   return s;
@@ -55451,7 +55456,7 @@ function CartaoConta({ onPainel }) {
     <div style={S.card}>
       <div style={S.label}>{c.dono ? "👑 Sua conta (dono do app)" : "👤 Sua conta"}</div>
       <div style={{ fontSize: 14, margin: "6px 0 10px" }}>{c.nome ? <b>{c.nome}</b> : null}{c.nome ? " · " : ""}{c.email}</div>
-      {c.ate > 0 && <div style={{ fontSize: 13, color: "var(--cinza)", marginBottom: 10 }}>Acesso liberado até {new Date(c.ate).toLocaleDateString("pt-BR")}.</div>}
+      {c.ate > 0 && !pagoValendo(c, Date.now()) && <div style={{ fontSize: 13, color: "var(--cinza)", marginBottom: 10 }}>Acesso liberado até {new Date(c.ate).toLocaleDateString("pt-BR")}.</div>}
       {!c.dono && c.plano && ((c.cob && c.cob.ligada) || ["pago", "vitalicio", "cortesia"].indexOf(c.plano.tipo) >= 0) && (
         <div style={{ border: "1px solid var(--borda2)", borderRadius: 12, padding: "10px 12px", marginBottom: 10 }}>
           <div style={{ fontSize: 14, fontWeight: 700 }}>Seu plano: {textoPlanoConta(c.plano, c.cob)}</div>
@@ -59512,7 +59517,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
               {entrouAutomatico(c) && <><span style={{ color: "var(--texto)", fontWeight: 700 }}>🤖 Entrou pela aprovação automática</span>{(c.criadoEm || 0) > autoVistoAntes ? " · novo" : ""}<br /></>}
               Cadastro: {c.criadoEm ? new Date(c.criadoEm).toLocaleDateString("pt-BR") : "—"} · Último acesso: {on ? "online agora" : quandoAcessou(c.ultimoAcesso, agora)}
               <br />{c.acessos || 0} {plural(c.acessos || 0, "acesso", "acessos")}{c.aparelho ? " · " + c.aparelho : ""}{c.versao ? " · versão " + c.versao : ""}
-              {c.ate > 0 && <><br />{sit === "vencido" ? "Prazo venceu em " : "Liberado até "}{new Date(c.ate).toLocaleDateString("pt-BR")}</>}
+              {c.ate > 0 && !pagoValendo(c, agora) && <><br />{sit === "vencido" ? "Prazo venceu em " : "Liberado até "}{new Date(c.ate).toLocaleDateString("pt-BR")}</>}
               {sit === "bloqueado" && c.motivo ? <><br />Motivo do bloqueio: {c.motivo}</> : null}
               {c.aviso ? <><br />📩 Recado: “{c.aviso}” {(c.avisoVisto || 0) >= (c.avisoEm || 0) ? "(visto)" : "(ainda não visto)"}</> : null}
               {c.senhaLinkEm ? <><br />Último link de senha nova: {quandoAcessou(c.senhaLinkEm, agora)}</> : null}

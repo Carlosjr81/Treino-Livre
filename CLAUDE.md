@@ -1399,6 +1399,15 @@ possa liberar".
   (vitalício ou `pagoAte` no futuro) impede o vencido, o `liberaAoPagar` tira
   o `ate` de quem já estava liberado com prazo, e o "Liberado até" some do
   painel e dos Ajustes enquanto o plano pago vale.
+- **Corrigir o vencimento** (2026-12-14e: o dono disse que o Kauã pagou 30 dias,
+  e o painel mostrava o plano até 13/01/2028). Em "⋯ Mais opções" de quem tem
+  `pagoAte`, "📅 Corrigir o vencimento" grava a data escolhida
+  (`fimDoDiaDeTexto`, o fim do dia local) e tira o `ate` manual; com o prazo
+  da liberação, um botão o usa como data. Os botões de "Registrar pagamento" e
+  os pagamentos para confirmar mostram os dias, e o editor de planos avisa
+  dias fora do comum (`diasForaDoComum`, `DIAS_ESPERADOS_PLANO`). A causa
+  dos 395 dias não foi achada no código (um plano anual somado, ou o Mensal com
+  dias errados em "⚙ Planos").
 
 ## O lembrete de vencimento (`tempoDePlano`, `avisoDeVencimento`, `FaixaVencimento`, 2026-11-26f)
 

@@ -16,6 +16,23 @@
 
 ---
 
+## 2026-12-14e — Ajuste no painel do criador (não divulgar)
+
+**Em uma frase:** ajuste interno no painel de quem administra o app; nada muda
+para quem treina.
+
+**O que mudou:** o criador pode corrigir à mão até quando vale o plano pago de
+uma conta, vê quantos dias cada plano dá ao registrar ou confirmar um
+pagamento, e é avisado quando um plano está com dias fora do comum.
+
+**Por que importa para quem treina:** nada a mostrar.
+
+**Como usar:** nada a fazer.
+
+**Ideias de vídeo:** nenhuma.
+
+**Não prometer:** nada.
+
 ## 2026-12-14d — Quem pagou não perde o acesso por um prazo antigo (não divulgar)
 
 **Em uma frase:** ajuste interno no acesso: o plano pago vale mais que um prazo

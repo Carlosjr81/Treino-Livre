@@ -10,7 +10,7 @@ function pedaco(de, ate) {
 const plural = (n, s, p) => (n === 1 ? s : p);
 eval(pedaco("const semAcento = (s) =>", ";\n") + ";\nglobalThis.semAcento = semAcento;");
 eval(pedaco("// ---------------- ACESSO: AS CONTAS", "// ---------------- FIM DAS CONTAS") +
-  "\nglobalThis.A = { paraFirestore, deFirestore, aparelhoDe, liberadoSemRede, ordenarContas, resumoContas, filtrarContas, erroDeConta, ehEmailDono, sugerirEmail, FIREBASE_ACESSO, EMAIL_DONO, situacaoConta, prazoAte, recadoNovo, csvContas, filtroConta, entrouAutomatico, autoNovos, csvAceites, ordenarAceites, lerCobranca, planoDaConta, acessoPago, pixCopiaECola, crc16Pix, txidPagamento, planosAtivos, planoPorId, resumoPagamentos, csvPagamentos, ordenarPagamentos, fimDoDia, textoPlanoConta, precoTexto, tempoDePlano, avisoDeVencimento, DIAS_AVISO_VENCE, tipoDaConta, resumoPlanos, TIPOS_PLANO, filtroConta, conferirComprovante, dadosComprovanteValidos, linkDmInstagram, textoDmComprovante, COMPROVANTE_MAX_CHARS, origemOficial, esperaLogin, falhaLogin, LOGIN_LIVRES, textoEspera, pendenteSemPagar, pendentesParaAvisar, liberaAoPagar, cadastrosNovosSemPagar, pagoValendo };");
+  "\nglobalThis.A = { paraFirestore, deFirestore, aparelhoDe, liberadoSemRede, ordenarContas, resumoContas, filtrarContas, erroDeConta, ehEmailDono, sugerirEmail, FIREBASE_ACESSO, EMAIL_DONO, situacaoConta, prazoAte, recadoNovo, csvContas, filtroConta, entrouAutomatico, autoNovos, csvAceites, ordenarAceites, lerCobranca, planoDaConta, acessoPago, pixCopiaECola, crc16Pix, txidPagamento, planosAtivos, planoPorId, resumoPagamentos, csvPagamentos, ordenarPagamentos, fimDoDia, textoPlanoConta, precoTexto, tempoDePlano, avisoDeVencimento, DIAS_AVISO_VENCE, tipoDaConta, resumoPlanos, TIPOS_PLANO, filtroConta, conferirComprovante, dadosComprovanteValidos, linkDmInstagram, textoDmComprovante, COMPROVANTE_MAX_CHARS, origemOficial, esperaLogin, falhaLogin, LOGIN_LIVRES, textoEspera, pendenteSemPagar, pendentesParaAvisar, liberaAoPagar, cadastrosNovosSemPagar, pagoValendo, diasForaDoComum, fimDoDiaDeTexto, textoDeData };");
 
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -94,6 +94,12 @@ console.log("\n--- prazo, recado, filtros e a planilha ---");
   teste("prazo manual vencido com vitalício continua liberado", "liberado", A.situacaoConta({ status: "liberado", ate: ag - 1, vitalicio: true }, ag));
   teste("pagar com prazo manual tira o prazo", 0, A.liberaAoPagar({ status: "liberado", ate: ag + 30 * 864e5 }, ag).ate);
   teste("pagar sem prazo manual não mexe em nada", "{}", JSON.stringify(A.liberaAoPagar({ status: "liberado" }, ag)));
+  teste("mensal de 30 dias é comum", false, A.diasForaDoComum({ id: "mensal", dias: 30 }));
+  teste("mensal de 395 dias é fora do comum", true, A.diasForaDoComum({ id: "mensal", dias: 395 }));
+  teste("anual de 365 é comum", false, A.diasForaDoComum({ id: "anual", dias: 365 }));
+  { const d = new Date(A.fimDoDiaDeTexto("2027-01-13")); teste("a data digitada é o fim do dia local", "13/0/2027 23", d.getDate() + "/" + d.getMonth() + "/" + d.getFullYear() + " " + d.getHours()); }
+  teste("data e texto vão e voltam", "2027-01-13", A.textoDeData(A.fimDoDiaDeTexto("2027-01-13")));
+  teste("data torta não vale", 0, A.fimDoDiaDeTexto("13/01/2027"));
   teste("bloqueado continua bloqueado mesmo com prazo", "bloqueado", A.situacaoConta({ status: "bloqueado", ate: ag + 864e5 }, ag));
   teste("sem prazo: zero", 0, A.prazoAte(0, ag));
   teste("30 dias vale até o fim do dia", "27/11/2026 23:59", new Date(A.prazoAte(30, ag)).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", ""));

@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-14d";
+const VERSAO_APP = "2026-12-14e";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -53986,6 +53986,13 @@ function lerApoio(c) {
 }
 function planosAtivos(cob) { return ((cob && cob.planos) || []).filter((p) => p.ativo && p.preco > 0); }
 function planoPorId(cob, id) { return ((cob && cob.planos) || PLANOS_PADRAO).find((p) => p.id === id) || null; }
+// Os dias de um plano fora do comum (mensal que não é ~30, anual que não é ~365):
+// um número errado em "⚙ Planos" daria um ano de acesso a quem pagou um mês.
+const DIAS_ESPERADOS_PLANO = { mensal: [28, 31], anual: [360, 366], unico: [84, 93] };
+function diasForaDoComum(p) { const f = p && DIAS_ESPERADOS_PLANO[p.id]; const d = Math.round(+(p && p.dias) || 0); return !!f && (d < f[0] || d > f[1]); }
+// "AAAA-MM-DD" do campo de data, no fim do dia local (new Date("AAAA-MM-DD") é UTC)
+function fimDoDiaDeTexto(t) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t || "")); if (!m) return 0; return new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59, 999).getTime(); }
+function textoDeData(ms) { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function fimDoDia(ms) { const d = new Date(ms); d.setHours(23, 59, 59, 999); return d.getTime(); }
 function precoTexto(v) { return "R$ " + (+v || 0).toFixed(2).replace(".", ","); }
 // De que jeito esta conta entra hoje. "pagar" é o único que barra.
@@ -56281,7 +56288,7 @@ function CartaoCobranca({ cob, carregado, lista, agora, semPlano, pagamentos, sa
             <div key={p.uid} style={{ borderTop: "1px solid var(--borda2)", padding: "8px 0" }}>
               <div style={{ fontWeight: 800, fontSize: 14 }}>{p.nome || p.email} · {precoTexto(p.valor)}</div>
               <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5 }}>
-                {p.planoNome || p.plano} · {p.metodo === "link" ? "link de pagamento" : "Pix"} · {dataHora(p.servidorEm || p.em)}<br />
+                {p.planoNome || p.plano}{p.dias > 0 ? " (" + p.dias + " dias)" : ""} · {p.metodo === "link" ? "link de pagamento" : "Pix"} · {dataHora(p.servidorEm || p.em)}<br />
                 {p.email}{p.txid ? " · código " + p.txid : ""}{p.nota ? <><br />“{p.nota}”</> : null}
               </div>
               <ComprovantePagamento id={p.uid} />
@@ -56342,6 +56349,7 @@ function EditorCobranca({ cob, salvarCfg }) {
             {p.id !== "vitalicio" && <input value={p.dias} onChange={(e) => mudar(p.id, { dias: e.target.value })} inputMode="numeric" aria-label="Dias de acesso" style={{ ...campo, flex: 1 }} />}
           </div>
           <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 4 }}>nome · preço (R$){p.id !== "vitalicio" ? " · dias de acesso" : " · para sempre"}</div>
+          {diasForaDoComum(p) && <div style={{ fontSize: 12, color: "var(--perigo)", fontWeight: 700, marginTop: 4 }}>⚠ {p.dias} dias para o plano {p.nome}? Confira: cada pagamento dele dá esses dias de acesso.</div>}
           <input value={p.link || ""} onChange={(e) => mudar(p.id, { link: e.target.value })} placeholder="Link de pagamento (opcional: Mercado Pago, PagSeguro, Stripe…)" aria-label="Link de pagamento"
             style={{ ...campo, marginTop: 6, fontSize: 12.5 }} />
         </div>
@@ -59538,13 +59546,27 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
                 </div>
               </div>
             )}
+            {ac && ac.tipo === "vence" && (
+              <div style={{ marginTop: 10, border: "1px solid var(--borda2)", borderRadius: 12, padding: 10 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>📅 Até quando o plano pago vale</div>
+                <div style={{ fontSize: 12, color: "var(--cinza)", marginBottom: 8, lineHeight: 1.5 }}>Hoje está até {new Date(c.pagoAte).toLocaleDateString("pt-BR")}. Depois dessa data a pessoa volta para a tela de planos, e os lembretes de vencimento saem antes dela.</div>
+                {c.ate > 0 && textoDeData(c.ate) !== ac.data && <button onClick={() => setAcao(Object.assign({}, ac, { data: textoDeData(c.ate) }))} style={{ ...S.btnGhost, width: "100%", padding: "8px 6px", fontSize: 12.5, marginBottom: 8 }}>Usar o prazo da liberação: {new Date(c.ate).toLocaleDateString("pt-BR")}</button>}
+                <input type="date" value={ac.data || ""} onChange={(e) => setAcao(Object.assign({}, ac, { data: e.target.value }))} aria-label="Data do vencimento" style={S.input} />
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button onClick={() => setAcao(null)} style={{ ...S.btnGhost, flex: 1, padding: "9px 8px", fontSize: 13.5 }}>Cancelar</button>
+                  <button disabled={!fimDoDiaDeTexto(ac.data) || mexendo === c.uid} onClick={async () => { const ate = fimDoDiaDeTexto(ac.data);
+                      if (await gravar(c, c.ate > 0 ? { pagoAte: ate, ate: 0 } : { pagoAte: ate }, "📅 Vencimento corrigido: o plano vale até " + new Date(ate).toLocaleDateString("pt-BR") + ".")) setAcao(null); }}
+                    style={{ ...S.btn, flex: 1, padding: "9px 8px", fontSize: 13.5 }}>Salvar a data</button>
+                </div>
+              </div>
+            )}
             {ac && ac.tipo === "pagamento" && (
               <div style={{ marginTop: 10, border: "1px solid var(--borda2)", borderRadius: 12, padding: 10 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>💳 Registrar um pagamento recebido (já libera o acesso)</div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                   {cob.planos.map((pl) => (
                     <button key={pl.id} onClick={() => setAcao(Object.assign({}, ac, { plano: pl.id, valor: String(pl.preco).replace(".", ",") }))}
-                      style={{ ...(ac.plano === pl.id ? S.btn : S.btnGhost), flex: "1 1 45%", padding: "8px 6px", fontSize: 12.5 }}>{pl.nome}</button>
+                      style={{ ...(ac.plano === pl.id ? S.btn : S.btnGhost), flex: "1 1 45%", padding: "8px 6px", fontSize: 12.5 }}>{pl.nome}{pl.dias > 0 ? " · " + pl.dias + " dias" : ""}</button>
                   ))}
                 </div>
                 <label style={{ fontSize: 12.5, fontWeight: 700 }}>Valor recebido (R$)
@@ -59627,6 +59649,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
                       () => gravar(c, { cortesia: false, cortesiaAte: 0 }, "Cortesia retirada."))} style={pequeno}>🎁 Tirar a cortesia</button>
                   : <button onClick={() => setAcao({ uid: c.uid, tipo: "cortesia", motivo: "" })} style={pequeno}>🎁 Dar cortesia</button>)}
                 {!souEu && <button onClick={() => setAcao({ uid: c.uid, tipo: "pagamento", plano: "", valor: "" })} style={pequeno}>💳 Registrar pagamento</button>}
+                {!souEu && c.pagoAte > 0 && !c.vitalicio && <button onClick={() => setAcao({ uid: c.uid, tipo: "vence", data: textoDeData(c.pagoAte) })} style={pequeno}>📅 Corrigir o vencimento</button>}
                 {(pagamentos || []).some((p) => p.conta === c.uid) && <button onClick={() => setVerPagamentos({ busca: c.email || "" })} style={pequeno}>💳 Ver pagamentos</button>}
                 <button onClick={() => setEditando({ uid: c.uid, campo: "nota", valor: c.nota || "" })} style={pequeno}>📝 Nota</button>
                 {!souEu && (c.bodybuilder

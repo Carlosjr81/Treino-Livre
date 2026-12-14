@@ -16,6 +16,36 @@
 
 ---
 
+## 2026-12-14a — O que o app gravou nunca é trocado pelo relógio
+
+**Em uma frase:** a caminhada que você fez com a esteira conectada (ou com o ▶ do
+app) fica com os números do app, e o relógio só entra quando o app não gravou
+nada.
+
+**O que mudou:** antes, se o relógio medisse mais tempo ou mais distância que o
+app, o registro do relógio tomava o lugar da caminhada do app. Agora a regra é
+uma só: **o que o app gravou naquela hora vale** (esteira conectada, ▶ da série,
+percurso com o mapa, treino da academia). O relógio entra sozinho só quando o app
+não gravou nada: a caminhada na rua sem o app, o exercício que o app não
+acompanhou. E as caminhadas que o relógio já tinha trocado **voltam sozinhas** ao
+histórico com os dados do app; o registro do relógio vai para a lixeira.
+
+**Por que importa para quem treina:** a esteira conectada mede velocidade,
+inclinação e distância da própria máquina; são os números mais certos que existem
+para aquela caminhada, e agora são eles que ficam no histórico e no gasto do dia.
+
+**Como usar:** nada a fazer. Treine com a esteira conectada ou com o ▶ como
+sempre; o relógio continua servindo para o que você faz fora do app.
+
+**Ideias de vídeo:** "Esteira conectada + relógio no pulso: qual número vale?"
+mostrando o histórico com a caminhada da esteira, e uma caminhada na rua sem o app
+entrando sozinha pelo relógio.
+
+**Não prometer:** que o relógio e a esteira vão dar o mesmo número (cada um mede
+de um jeito); dizer só que o app fica com o da esteira.
+
+---
+
 ## 2026-12-11a — Sair do app não quebra mais a caminhada na esteira
 
 **Em uma frase:** com a esteira conectada, você pode sair do Treino Livre, usar

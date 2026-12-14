@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-11a";
+const VERSAO_APP = "2026-12-14a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -8913,14 +8913,14 @@ function medidasDoRegistro(h, exPorId) {
   if (h.rota && h.rota.ms > 0) min = h.rota.ms / 60000;
   return { km: km, min: min, soCardio: cardio > 0 && outro === 0 };
 }
-// O que fazer com cada atividade do relógio, sem perguntar (2026-12-06j, pedido
-// do dono: "nem me pergunte; considere o mais completo e preciso"):
-//   - o app não gravou nada na hora: entra o registro do relógio (a atividade
-//     passa a contar no gasto do dia do Body Balance);
-//   - o app gravou pela metade (menos de 85% da distância ou do tempo do
-//     relógio): o do relógio entra e os pedaços do app vão para a lixeira;
-//   - o app gravou bem: fica o do app (ele tem o traçado do mapa), e um registro
-//     do relógio que tenha entrado antes sai.
+// O que fazer com cada atividade do relógio, sem perguntar. A regra (2026-12-14a,
+// pedido do dono: "se tiver dados de esteira conectada ou do app ligado, use
+// esses; só use o relógio quando nenhum outro dado estiver disponível"):
+//   - o app não gravou nada na hora: entra o registro do relógio (a caminhada
+//     fora da academia, o exercício que o app não acompanhou);
+//   - o app gravou QUALQUER coisa naquela hora (esteira conectada, ▶, percurso,
+//     musculação, mesmo que pela metade): fica o do app, e um registro do
+//     relógio que tenha entrado antes sai. O relógio nunca toma o lugar do app.
 // Nunca duplica: a mesma atividade gravada por dois apps (Samsung Health e
 // Google Fit) vira uma só (semRepetir); o registro do relógio tem o id da
 // atividade (hc-<começo>); o que a pessoa mandou para a lixeira não volta
@@ -8943,19 +8943,13 @@ function resolverComRelogio(historico, atividades, exPorId, agora, fora) {
     });
     // outro registro do relógio na mesma hora (outra fonte da mesma atividade): fica o que já está
     if (sobre.some((h) => String(h.id).indexOf("hc-") === 0)) return;
-    const med = sobre.map((h) => medidasDoRegistro(h, exPorId));
-    if (med.some((m) => !m.soCardio)) return;
-    const relKm = a.x && a.x.m ? a.x.m / 1000 : 0, relMin = dur / 60000;
-    const appKm = med.reduce((t, m) => t + m.km, 0), appMin = med.reduce((t, m) => t + m.min, 0);
-    const appBom = sobre.length > 0 && ((relKm <= 0.3 || appKm >= relKm * 0.85) && appMin >= relMin * 0.85 || appComMapa(sobre, med, relKm, relMin));
-    if (appBom) { if (meu) remover[meu.id] = { reg: meu, motivo: "app" }; return; }
+    // o app gravou algo nessa hora: o app vale, sempre
+    if (sobre.length) { if (meu) remover[meu.id] = { reg: meu, motivo: "app" }; return; }
     if (!meu) {
-      const base = sobre.length && sobre[0].itens && sobre[0].itens[0] ? sobre[0].itens[0].exercicioId : null;
-      const r = registroDoRelogio(a, exPorId, base);
+      const r = registroDoRelogio(a, exPorId, null);
       if (!r) return;
-      adicionar.push({ reg: r, a: a, appKm: appKm, appMin: appMin, pedacos: sobre.length, ids: sobre.map((x) => x.id) });
+      adicionar.push({ reg: r, a: a, appKm: 0, appMin: 0, pedacos: 0, ids: [] });
     }
-    sobre.forEach((h) => { remover[h.id] = { reg: h, motivo: "relogio" }; });
   });
   return { adicionar: adicionar, remover: Object.keys(remover).map((k) => remover[k]) };
 }
@@ -8969,6 +8963,14 @@ function appComMapa(sobre, med, relKm, relMin) {
   if (!sobre.length || !sobre.every((h) => h.rota && !h.rota.semTraco && !h.rota.relogio && !h.rota.editado)) return false;
   const km = med.reduce((t, m) => t + m.km, 0), min = med.reduce((t, m) => t + m.min, 0);
   return (relKm > 0.3 ? km >= relKm * APP_COM_MAPA_MIN : true) && min >= relMin * APP_COM_MAPA_MIN;
+}
+// Os registros do app que um registro do relógio mandou para a lixeira (na
+// mesma hora, marcados com trocadoRelogio): são os que voltam (2026-12-14a)
+function pedacosTrocadosPeloRelogio(reg, lixeira) {
+  const j = intervaloDoRegistro(reg);
+  return (lixeira || []).map((x) => x && x.reg).filter((r) => r && r.trocadoRelogio && String(r.id).indexOf("hc-") !== 0)
+    .filter((r) => { const k = intervaloDoRegistro(r); return k.ini < j.fim + 120000 && k.fim > j.ini - 120000; })
+    .sort((a, b) => intervaloDoRegistro(a).ini - intervaloDoRegistro(b).ini);
 }
 // O registro do Treino Livre feito com o que o relógio mediu
 function registroDoRelogio(a, exPorId, base) {
@@ -52036,6 +52038,30 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
       aplicarTraco(reg.id, pts, "relogio");
     });
   }, [carregado, saude, historico]);
+  // O que o relógio trocou antes da 2026-12-14a (a esteira conectada, o ▶, o
+  // percurso pela metade): os registros do app voltam da lixeira, e o do relógio
+  // vai para ela (e não volta: o hc- na lixeira fica fora do resolverComRelogio).
+  const devolvidoRef = useRef({});
+  useEffect(() => {
+    if (!carregado || !lixeira.length || sessao) return;
+    if (temPercursoVivo() || EXERCICIO_ATIVO.size > 0 || Object.keys(vivos).some((k) => vivos[k])) return;
+    let l = lixeira, devolver = [], tirar = {};
+    historico.forEach((reg) => {
+      if (String(reg.id).indexOf("hc-") !== 0 || devolvidoRef.current[reg.id]) return;
+      devolvidoRef.current[reg.id] = true;
+      const pedacos = pedacosTrocadosPeloRelogio(reg, l);
+      if (!pedacos.length) return;
+      const ids = pedacos.map((x) => x.id);
+      l = l.filter((x) => ids.indexOf(x.reg.id) < 0);
+      l = lixeiraComApagado(l, Object.assign({}, reg, { trocadoRelogio: true }), Date.now());
+      tirar[reg.id] = true;
+      devolver = devolver.concat(pedacos.map((x) => { const c = Object.assign({}, x); delete c.trocadoRelogio; return c; }));
+    });
+    if (!devolver.length) return;
+    gravarLixeira(l);
+    setHistorico((prev) => juntarRecuperados(prev.filter((x) => !tirar[x.id]), devolver));
+    avisar("⌚ O treino gravado pelo app (esteira ou ▶) voltou ao histórico no lugar do registro do relógio. O do relógio foi para a lixeira.");
+  }, [carregado, historico, lixeira, sessao, vivos]);
   // O que o relógio já tinha trocado antes desta versão: os pedaços do celular
   // estão na lixeira com o traçado guardado; o desenho deles volta para o cartão.
   const tracoVelhoRef = useRef({});

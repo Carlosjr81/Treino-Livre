@@ -3558,6 +3558,20 @@ Entrada pelo botão **🗺 Caminhada ou corrida na rua (GPS)** na tela inicial
   era a suspeita principal; instalar fecha o app). Coberto em `teste-rota.js`; no
   navegador, 10 min guardados voltaram com 0,9 km e 10:25 de tempo total. **Não
   validado num celular.**
+- **O app vale mais que o relógio, sempre** (2026-12-14a, relato do dono: a
+  caminhada na esteira conectada foi trocada pelo registro do relógio; "só use
+  o relógio quando nenhum outro dado estiver disponível"). No
+  `resolverComRelogio`, **qualquer** registro do app que cruze a hora da
+  atividade (esteira conectada, ▶, percurso, musculação, mesmo pela metade)
+  fica, e o `hc-` daquela hora sai. O relógio só entra quando o app não gravou
+  nada. As regras de 85% e da "metade com mapa" (`appComMapa`, que ainda existe
+  para o efeito do traçado velho) deixaram de decidir a troca. **Os de antes**:
+  um efeito no raiz (`pedacosTrocadosPeloRelogio`) devolve da lixeira os
+  registros do app marcados `trocadoRelogio` na mesma hora de um `hc-` e manda
+  o `hc-` para a lixeira (de onde ele não volta), uma vez, fora de exercício.
+  As notas abaixo sobre "o relógio conserta" valem só para quando o app não
+  gravou nada. Coberto em `teste-saude.js`; no navegador, a esteira de 40 min
+  voltando no lugar do registro do relógio. **Não validado num celular.**
 - **O relógio conserta a corrida** (`correcoesDoRelogio`, `registroDoRelogio`,
   `intervaloDoRegistro`, `CorrecoesRelogio`, 2026-12-06h, pedido do dono: "no meu
   relógio tem todos os dados dessa caminhada; use isso como recurso quando falhar").

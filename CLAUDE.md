@@ -1379,6 +1379,15 @@ possa liberar".
   painel, e o cartão dela diz "💳 Ainda não pagou" com "🎁 Dar cortesia e
   liberar" (o `darCortesia` já libera quem espera).
 - `situacaoConta` não mudou (o painel, os filtros e os tipos continuam iguais).
+- **Mas o dono vê cada cadastro novo** (2026-12-14c, pedido dele: "sempre que
+  uma pessoa se cadastrar eu preciso ver; a decisão de dar cortesia depende
+  disso; a pessoa fica na tela de planos até pagar e eu liberar, ou eu dar a
+  cortesia"). `cadastrosNovosSemPagar` (pendente sem pagar, criado depois da
+  última visita ao painel, a mesma marca `treinolivre:autoVisto`) vira
+  "🆕 N cadastros novos (na tela de planos)" no topo do app do dono
+  (`contaNovos`), e o cartão da pessoa no painel ganha o selo "🆕 cadastro
+  novo" junto do "Dar cortesia e liberar". Abrir o painel zera o aviso. A pessoa
+  continua na tela de planos.
 - Coberto em `teste-acesso.js`. No navegador, com o `painel-tipos.js`: o dono sem o
   aviso do Hugo (pendente sem pagar), o Hugo na tela de planos, e o cartão dele no
   painel com a cortesia. **Não validado no Firebase de verdade.**

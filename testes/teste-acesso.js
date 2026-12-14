@@ -10,7 +10,7 @@ function pedaco(de, ate) {
 const plural = (n, s, p) => (n === 1 ? s : p);
 eval(pedaco("const semAcento = (s) =>", ";\n") + ";\nglobalThis.semAcento = semAcento;");
 eval(pedaco("// ---------------- ACESSO: AS CONTAS", "// ---------------- FIM DAS CONTAS") +
-  "\nglobalThis.A = { paraFirestore, deFirestore, aparelhoDe, liberadoSemRede, ordenarContas, resumoContas, filtrarContas, erroDeConta, ehEmailDono, sugerirEmail, FIREBASE_ACESSO, EMAIL_DONO, situacaoConta, prazoAte, recadoNovo, csvContas, filtroConta, entrouAutomatico, autoNovos, csvAceites, ordenarAceites, lerCobranca, planoDaConta, acessoPago, pixCopiaECola, crc16Pix, txidPagamento, planosAtivos, planoPorId, resumoPagamentos, csvPagamentos, ordenarPagamentos, fimDoDia, textoPlanoConta, precoTexto, tempoDePlano, avisoDeVencimento, DIAS_AVISO_VENCE, tipoDaConta, resumoPlanos, TIPOS_PLANO, filtroConta, conferirComprovante, dadosComprovanteValidos, linkDmInstagram, textoDmComprovante, COMPROVANTE_MAX_CHARS, origemOficial, esperaLogin, falhaLogin, LOGIN_LIVRES, textoEspera, pendenteSemPagar, pendentesParaAvisar, liberaAoPagar };");
+  "\nglobalThis.A = { paraFirestore, deFirestore, aparelhoDe, liberadoSemRede, ordenarContas, resumoContas, filtrarContas, erroDeConta, ehEmailDono, sugerirEmail, FIREBASE_ACESSO, EMAIL_DONO, situacaoConta, prazoAte, recadoNovo, csvContas, filtroConta, entrouAutomatico, autoNovos, csvAceites, ordenarAceites, lerCobranca, planoDaConta, acessoPago, pixCopiaECola, crc16Pix, txidPagamento, planosAtivos, planoPorId, resumoPagamentos, csvPagamentos, ordenarPagamentos, fimDoDia, textoPlanoConta, precoTexto, tempoDePlano, avisoDeVencimento, DIAS_AVISO_VENCE, tipoDaConta, resumoPlanos, TIPOS_PLANO, filtroConta, conferirComprovante, dadosComprovanteValidos, linkDmInstagram, textoDmComprovante, COMPROVANTE_MAX_CHARS, origemOficial, esperaLogin, falhaLogin, LOGIN_LIVRES, textoEspera, pendenteSemPagar, pendentesParaAvisar, liberaAoPagar, cadastrosNovosSemPagar };");
 
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -396,6 +396,8 @@ console.log("\n--- a cobrança (o app pago) ---");
   teste("cobranca desligada: espera como sempre", false, A.pendenteSemPagar(novo, ag, desl));
   teste("o dono so e avisado de quem nao precisa pagar antes", ["cp"],
     A.pendentesParaAvisar([novo, Object.assign({}, novo, { uid: "cp", cortesia: true }), base({ uid: "lib", status: "liberado" })], ag, zero).map((c) => c.uid));
+  teste("o dono ve o cadastro novo sem pagar (depois da ultima visita)", ["nv"], A.cadastrosNovosSemPagar([novo, Object.assign({}, novo, { uid: "velho", criadoEm: ag - 9 * dia })], ag - 3 * dia, ag, zero).map((c) => c.uid));
+  teste("o cadastro com cortesia nao entra nos novos sem pagar", 0, A.cadastrosNovosSemPagar([Object.assign({}, novo, { cortesia: true })], 0, ag, zero).length);
   teste("confirmar o pagamento libera quem esperava", "liberado", A.liberaAoPagar(novo, ag).status);
   teste("confirmar o pagamento nao desbloqueia", undefined, A.liberaAoPagar(base({ status: "bloqueado" }), ag).status);
   teste("confirmar o pagamento de quem ja estava liberado nao mexe no status", undefined, A.liberaAoPagar(base({ status: "liberado" }), ag).status);

@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-14b";
+const VERSAO_APP = "2026-12-14c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -49600,7 +49600,7 @@ function Portaria({ temDados, podeInstalar, onInstalar, onCopiarLink, onEntrar }
     </div>
   );
 }
-function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista }) {
+function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, onContaVista }) {
   const [aba, setAba] = useState("inicio");
   const [treinos, setTreinos] = useState([]);
   const [historico, setHistorico] = useState([]);
@@ -52735,8 +52735,9 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, onContaVista 
         onAjustes={() => setAba(aba === "ajustes" ? "inicio" : "ajustes")}
         onAjuda={() => setAjuda("")} />
       <div style={{ paddingTop: 14 }}>
-        {(contaPendentes > 0 || contaPagamentos > 0 || contaAuto > 0) && aba !== "painelUsuarios" && aba !== "sessao" && (
+        {(contaPendentes > 0 || contaPagamentos > 0 || contaAuto > 0 || contaNovos > 0) && aba !== "painelUsuarios" && aba !== "sessao" && (
           <button onClick={() => { if (onContaVista) onContaVista(); setAba("painelUsuarios"); }} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>
+            {contaNovos > 0 ? "🆕 " + contaNovos + " " + plural(contaNovos, "cadastro novo", "cadastros novos") + " (na tela de planos)" + (contaPendentes > 0 || contaPagamentos > 0 || contaAuto > 0 ? " · " : "") : ""}
             {contaPendentes > 0 ? "👥 " + contaPendentes + " " + plural(contaPendentes, "cadastro esperando", "cadastros esperando") + " a sua liberação" : ""}
             {contaPendentes > 0 && contaPagamentos > 0 ? " · " : ""}
             {contaPagamentos > 0 ? "💳 " + contaPagamentos + " " + plural(contaPagamentos, "pagamento", "pagamentos") + " para confirmar" : ""}
@@ -53739,6 +53740,13 @@ function pendenteSemPagar(c, agora, cob) {
   if (situacaoConta(c, agora, null) !== "pendente") return false;
   return planoDaConta(c, agora, cob).tipo === "pagar";
 }
+// Os cadastros novos que estão na tela de planos (2026-12-14c, pedido do dono:
+// "sempre que uma pessoa se cadastrar eu preciso ver; a decisão de dar cortesia
+// depende disso"). Novo é o que chegou depois da última visita do dono ao painel
+// (a mesma marca do "entrou sozinho"). A pessoa continua na tela de planos.
+function cadastrosNovosSemPagar(lista, visto, agora, cob) {
+  return (lista || []).filter((c) => pendenteSemPagar(c, agora, cob) && (c.criadoEm || 0) > (visto || 0));
+}
 // O cadastro que espera e que vale o aviso ao dono: o que não precisa pagar antes
 function pendentesParaAvisar(lista, agora, cob) {
   return (lista || []).filter((c) => c && c.status === "pendente" && !pendenteSemPagar(c, agora, cob));
@@ -54587,6 +54595,7 @@ function Porteiro({ children }) {
   const [msg, setMsg] = useState("");
   const [pendentes, setPendentes] = useState(0);
   const [autoNov, setAutoNov] = useState(0);
+  const [novosCad, setNovosCad] = useState(0);
   const [recado, setRecado] = useState(null);
   const [aceito, setAceito] = useState(termosAceitos);
   const [prontoSaude, setProntoSaude] = useState(() => prontidaoValida());
@@ -54693,7 +54702,7 @@ function Porteiro({ children }) {
       // o dono fica sabendo, ao abrir o app, de quem está esperando a liberação
       // e de quem avisou que pagou
       if (dono && status === "liberado") {
-        contaApi.listar(s.idToken).then((l) => { setPendentes(pendentesParaAvisar(l, Date.now(), cob).length); setAutoNov(autoNovos(l, lerAutoVisto()).length); }, () => {});
+        contaApi.listar(s.idToken).then((l) => { setPendentes(pendentesParaAvisar(l, Date.now(), cob).length); setAutoNov(autoNovos(l, lerAutoVisto()).length); setNovosCad(cadastrosNovosSemPagar(l, lerAutoVisto(), Date.now(), cob).length); }, () => {});
         contaApi.listarPagamentos(s.idToken).then((l) => setPagPend(l.filter((p) => p.status === "informado").length), () => {});
       }
       // O acesso perto de vencer (5 dias): um aviso por dia, com "Renovar"
@@ -54747,7 +54756,7 @@ function Porteiro({ children }) {
     CONTA_ATUAL = s ? { email: s.email, nome: s.nome, uid: s.uid, ate: s.ate || 0, dono: ehEmailDono(s.email) && !!s.verificado, sair: sair,
       cob: s.cob || null, plano: s.conta ? planoDaConta(s.conta, Date.now(), s.cob) : null, assinar: () => setAssinando(true),
       bodybuilder: !!(s.conta && s.conta.bodybuilder) } : null;
-    const app = CONTA_ATUAL && CONTA_ATUAL.dono ? React.cloneElement(children, { contaPendentes: pendentes, contaPagamentos: pagPend, contaAuto: autoNov, onContaVista: () => { setPendentes(0); setPagPend(0); setAutoNov(0); } }) : children;
+    const app = CONTA_ATUAL && CONTA_ATUAL.dono ? React.cloneElement(children, { contaPendentes: pendentes, contaPagamentos: pagPend, contaAuto: autoNov, contaNovos: novosCad, onContaVista: () => { setPendentes(0); setPagPend(0); setAutoNov(0); setNovosCad(0); } }) : children;
     const fecharAviso = () => { try { localStorage.setItem("treinolivre:avisoVence", new Date().toDateString()); } catch (x) {} setAvisoVence(null); };
     const mostrarInstalar = instalarAposLiberar && CONTA_ATUAL && !CONTA_ATUAL.dono;
     return (
@@ -59547,6 +59556,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
 
             {!souEu && pendenteSemPagar(c, agora, cob) && escolhendoPrazo !== c.uid && (!acao || acao.uid !== c.uid) && (
               <div style={{ marginTop: 10, border: "1px solid var(--borda)", borderRadius: 12, padding: "9px 11px", fontSize: 13, lineHeight: 1.5, color: "var(--cinza)" }}>
+                {(c.criadoEm || 0) > autoVistoAntes && <span style={{ marginRight: 6, fontSize: 11, fontWeight: 800, color: "#fff", background: "var(--marca)", borderRadius: 99, padding: "1px 7px" }}>🆕 cadastro novo</span>}
                 💳 <b style={{ color: "var(--texto)" }}>Ainda não pagou.</b> Está vendo a tela de planos; você é avisado quando a pessoa informar o pagamento, e confirmar já libera. Para liberar sem pagar, dê cortesia.
                 <button onClick={() => setAcao({ uid: c.uid, tipo: "cortesia", motivo: "" })} style={{ ...S.btnGhost, width: "100%", padding: "9px 8px", fontSize: 13.5, marginTop: 8 }}>🎁 Dar cortesia e liberar</button>
               </div>

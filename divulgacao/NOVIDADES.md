@@ -16,6 +16,25 @@
 
 ---
 
+## 2026-12-14c — Ajuste no painel do criador (não divulgar)
+
+**Em uma frase:** ajuste interno no painel de quem administra o app; nada muda
+para quem treina.
+
+**O que mudou:** o criador do app passa a ser avisado de cada cadastro novo,
+mesmo antes do pagamento. Para quem se cadastra, continua igual à 2026-12-14b:
+escolhe o plano e paga, e o app abre quando o pagamento é conferido.
+
+**Por que importa para quem treina:** nada a mostrar.
+
+**Como usar:** nada a fazer.
+
+**Ideias de vídeo:** nenhuma (não divulgar).
+
+**Não prometer:** nada.
+
+---
+
 ## 2026-12-14b — Ajuste no acesso: primeiro o plano, depois a liberação
 
 **Em uma frase:** quem se cadastra escolhe o plano e paga logo de cara, e a

@@ -1462,6 +1462,23 @@ do treinador, do aluno e do dono. **Telas de verdade, não slides**:
   para o Google Drive dele, como o manual do dono.
 - **Mudou a tela, refaça o vídeo**: os dois comandos acima, e o roteiro só muda
   se o texto dos botões mudou.
+- **Os cinco públicos** (2026-12-16b): `treinador.js`, `aluno.js`, `sozinho.js`
+  (do plano pago pelo Pix ao treino montado e ao Body Balance), `nutricionista.js`
+  e `academia.js`. Todos mostram a escolha do plano (pedido do dono: "não vi onde
+  eles escolhem o plano"). `conta` com `novo: true` troca de conta sem pular o
+  questionário de saúde; `alunosEntram(email, n, area)` liga os alunos a um
+  treinador, nutricionista ou academia. `TELA_N`/`TELA_DE` mudam quanto do texto
+  da tela o `--explorar` imprime. Aula de academia no roteiro: a hora tem de ser
+  depois da hora em que se grava (senão "já foi").
+- **O que os vídeos acharam e foi corrigido (2026-12-16b)**: a área da
+  nutricionista falava "alunos" e "sem treino" (`AL` na `TelaProfissional`,
+  `al` no `ConviteEmLote`, `qa` no `CartaoPlanoProf`); o paciente só de
+  nutricionista via "faça o primeiro treino"; o aluno de academia, "receba o
+  treino" (agora `academia`, marcado pelo `CHAVE_CHECKIN`); o plano do
+  profissional era só uma DM (agora mensal ou anual, Pix copia e cola e "Já
+  paguei", e o dono marca o plano como antes); e num aparelho novo o atalho da
+  área só aparecia na volta seguinte ao app (o `setSouProf` lia antes de a
+  sincronia acabar).
 
 ## O lembrete de vencimento (`tempoDePlano`, `avisoDeVencimento`, `FaixaVencimento`, 2026-11-26f)
 

@@ -16,6 +16,28 @@
 
 ---
 
+## 2026-12-16b — Nutricionista, academia e o plano do profissional pelo Pix
+
+**Em uma frase:** a nutricionista fala com "pacientes", a academia guia o aluno até a reserva e o check-in, e o treinador, a nutricionista e a academia pagam o plano pelo Pix, como quem treina sozinho.
+
+**O que mudou**
+- O plano do profissional: em "💳 Seu plano de profissional", escolha o plano pelo número de alunos (ou pacientes), mensal ou anual, copie o código Pix e toque em "✅ Já paguei: avisar o criador do app". A mensagem vai pronta com o código do pagamento; o plano aparece marcado quando o pagamento é conferido.
+- A área da nutricionista fala em pacientes e metas: "Convidar vários pacientes", "sem metas enviadas", e o botão "🥗 Mandar as primeiras metas" abre direto as metas do primeiro paciente.
+- O paciente de nutricionista tem o passo a passo dele (receber as metas e anotar a comida), sem "faça o primeiro treino"; no Body Balance, um aviso diz que as metas da nutricionista já estão valendo.
+- O aluno de academia tem o passo "Reserve uma aula e faça o check-in".
+- Na tela de planos, o botão virou "🔑 Tenho um código de convite" (vale para aluno de treinador, paciente de nutricionista e aluno de academia).
+- Num celular novo, o atalho da área do profissional aparece logo, sem esperar a volta seguinte ao app.
+
+**Por que importa para quem treina:** cada pessoa vê o caminho dela, com as palavras dela, do cadastro ao primeiro uso, sem precisar de ninguém explicando.
+
+**Como usar:** profissional: Início › 🎓 Área do profissional › 💳 Seu plano de profissional › Ver os planos e os preços. Paciente: toque em "🥗 Usar no meu Body Balance" quando as metas chegarem. Aluno de academia: no topo do Início, "Você está em" › Quero ir › 📍 Cheguei.
+
+**Ideias de vídeo:** os vídeos de passo a passo nas telas reais (treinador, aluno, quem treina sozinho, nutricionista e academia), cada um mostrando a escolha do plano.
+
+**Não prometer:** o app não cobra nem recebe pelo profissional dos alunos dele; o plano do profissional é conferido à mão pelo criador do app (não há liberação automática pelo banco). Nunca chamar o treinador de "personal".
+
+---
+
 ## 2026-12-16a — Treinador e aluno entram sem tropeço
 
 **Em uma frase:** o treinador se cadastra e pede o acesso de profissional já na

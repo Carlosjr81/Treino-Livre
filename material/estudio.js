@@ -104,7 +104,7 @@ async function fazer(p, a, ctx, estado) {
   if (a.marcar) { const el = await achar(p, a.marcar, a.n); await el.click(); return p.waitForTimeout(300); }
   if (a.conta) {
     // troca de aparelho: outra pessoa, o mesmo "servidor" (o fb-falso)
-    await p.evaluate((email) => {
+    await p.evaluate(([email, novo]) => {
       const e = JSON.parse(localStorage.getItem("fb-falso"));
       const c = e.contas[email];
       const nome = (e.docs[c.uid] || {}).nome || "";
@@ -113,8 +113,8 @@ async function fazer(p, a, ctx, estado) {
       if (c) localStorage.setItem("treinolivre:conta", JSON.stringify({ uid: c.uid, email: c.email, idToken: "tok:" + c.uid, refresh: "ref:" + c.uid, expira: Date.now() + 3e6, verificado: true, nome: nome }));
       // quem já usava o app já aceitou os termos e respondeu o questionário
       localStorage.setItem("treinolivre:termos", JSON.stringify({ v: "2026-11-27p", em: Date.now() }));
-      localStorage.setItem("treinolivre:prontidao", JSON.stringify({ v: "2026-11-02", em: Date.now(), r: "nao" }));
-    }, a.conta);
+      if (!novo) localStorage.setItem("treinolivre:prontidao", JSON.stringify({ v: "2026-11-02", em: Date.now(), r: "nao" }));
+    }, [a.conta, !!a.novo]);
     return recarregar(p, a);
   }
   if (a.sair) {
@@ -146,7 +146,7 @@ async function recarregar(p, a) {
 }
 
 async function textoDaTela(p) {
-  return p.evaluate(() => document.body.innerText.replace(/\n+/g, " / ").slice(0, 2500));
+  return p.evaluate((n) => document.body.innerText.replace(/\n+/g, " / ").slice(0, n), +(process.env.TELA_N || 2500));
 }
 
 async function rodar(roteiroArq, saida, explorar) {
@@ -185,7 +185,7 @@ async function rodar(roteiroArq, saida, explorar) {
       const img = "passo-" + String(passos.length + 1).padStart(2, "0") + ".jpg";
       if (!explorar) await p.screenshot({ path: path.join(saida, img), type: "jpeg", quality: 90 });
       passos.push({ img, alvo, titulo: ps.titulo || "", fala: ps.fala || "", digita: ps.toque && ps.toque.preencher ? ps.toque.valor : "", escolhe: ps.toque && ps.toque.escolher ? ps.toque.opcao : "", semToque: !ps.toque });
-      if (explorar) console.log("\n[" + (i + 1) + "] " + (ps.titulo || "") + "\n" + (await textoDaTela(p)).slice(0, 900));
+      if (explorar) console.log("\n[" + (i + 1) + "] " + (ps.titulo || "") + "\n" + (await textoDaTela(p)).slice(+(process.env.TELA_DE || 0), +(process.env.TELA_DE || 0) + +(process.env.TELA_N || 900)));
       if (ps.toque) await fazer(p, ps.toque, ctx);
       for (const a of ps.depois || []) await fazer(p, a, ctx);
     } catch (x) {

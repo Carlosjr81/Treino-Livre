@@ -9,7 +9,7 @@ module.exports = {
   cenario: c.cenario,
   titulo: "Aluno do treinador",
   subtitulo: "Do convite no WhatsApp ao primeiro treino",
-  fecho: ["Abriu o link do convite", "Criou a conta: o código já estava lá", "Entrou com o código do treinador", "Recebeu o treino e começou"],
+  fecho: ["Abriu o link do convite", "Criou a conta: o código já estava lá", "Sem plano: o acesso vem pelo treinador", "Entrou com o código do treinador", "Recebeu o treino e começou"],
   passos: preparo.concat([
     P("O link do convite", "O seu treinador mandou um convite no WhatsApp. Toque no link: o app abre já com o código dele guardado. Comece criando a sua conta.", null, { antes: [{ conviteDe: "marcos@exemplo.com", espera: 6500 }], ver: "Você veio pelo convite" }),
     P("Crie a sua conta", "Veja a mensagem em cima: o código do treinador já está guardado. Escreva o seu nome.", { preencher: "Seu nome", valor: "Ana Souza" }),
@@ -18,7 +18,9 @@ module.exports = {
     P("Os termos", "Marque a caixa dos termos.", { marcar: "Li e aceito os Termos" }),
     P("O aviso de saúde", "E a do aviso de saúde.", { marcar: "Entendo que o app é uma ferramenta" }),
     P("Criar minha conta", "Toque em Criar minha conta.", { clicar: "Criar minha conta", pausa: 2500 }),
-    P("Entre com o código", "Conta criada. Como você veio pelo treinador, não precisa escolher plano: o código dele já está preenchido. Toque em Entrar com o código.", { clicar: "Entrar com o código", pausa: 4000 }),
+    P("A tela dos planos", "Conta criada! Esta é a tela dos planos: quem treina sozinho escolhe e paga aqui. Toque em Ver os planos.", { clicar: "Ver os planos ↓", pausa: 1500 }),
+    P("Você não precisa de plano", "Mensal, anual, três meses ou vitalício. Mas você veio pelo convite do seu treinador: o seu acesso vem pelo plano dele, e você não precisa escolher nenhum.", null, { ver: "○ Mensal" }),
+    P("Entre com o código", "Lá em cima, o código do treinador já está preenchido. Toque em Entrar com o código.", { clicar: "Entrar com o código", pausa: 4000 }),
     P("Perguntas de saúde", "Antes do primeiro treino, sete perguntas rápidas de saúde. Responda com sinceridade.", { clicar: "Não", pausa: 400 }),
   ], [2, 3, 4, 5, 6].map((n) => P("", "", { clicar: "Não", pausa: 400 }, { oculto: true })), [
     P("Última pergunta", "Última.", { clicar: "Não", pausa: 1200 }),

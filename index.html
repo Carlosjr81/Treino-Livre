@@ -3275,7 +3275,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-16a";
+const VERSAO_APP = "2026-12-16b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -7190,11 +7190,15 @@ function limiteAlunosDoProf(p, cfg) {
   return cfg && +cfg.limiteAlunos > 0 ? Math.round(+cfg.limiteAlunos) : 0;
 }
 // O texto pronto para o profissional pedir o plano ao dono pela DM
-function textoPedidoPlanoProf(pl, eu) {
+function textoPedidoPlanoProf(pl, eu, pago) {
   const reais2 = (v) => "R$ " + (+v).toFixed(2).replace(".", ",");
-  return "Olá! Sou profissional de Educação Física no Treino Livre e quero o plano " + pl.nome
-    + " (" + (pl.alunos ? "até " + pl.alunos + " alunos" : "alunos sem limite") + "): " + reais2(pl.mes) + " por mês ou " + reais2(pl.ano) + " por ano."
-    + "\nNome: " + ((eu && eu.nome) || "") + "\nCREF: " + ((eu && eu.cref) || "") + "\nE-mail: " + ((eu && eu.email) || "");
+  const tipo = eu && eu.tipo === "nutri" ? "nutricionista" : eu && eu.tipo === "academia" ? "academia" : "profissional de Educação Física";
+  const reg = eu && eu.tipo === "nutri" ? "CRN" : "CREF";
+  const quanto = pago ? (pago.per === "ano" ? reais2(pl.ano) + " (anual)" : reais2(pl.mes) + " (mensal)") : reais2(pl.mes) + " por mês ou " + reais2(pl.ano) + " por ano";
+  return (pago ? "Olá! Paguei pelo Pix o plano " : "Olá! Sou " + tipo + " no Treino Livre e quero o plano ") + pl.nome
+    + " (" + (pl.alunos ? "até " + pl.alunos + " alunos" : "alunos sem limite") + "): " + quanto + "."
+    + (pago && pago.txid ? "\nCódigo do pagamento: " + pago.txid : "")
+    + "\n" + (pago ? "Sou " + tipo + ". " : "") + "Nome: " + ((eu && eu.nome) || "") + "\n" + reg + ": " + ((eu && eu.cref) || "") + "\nE-mail: " + ((eu && eu.email) || "");
 }
 function resumoProfissionais(profs, vinculos) {
   const r = { total: 0, pendente: 0, aprovado: 0, bloqueado: 0, recusado: 0, alunos: 0 };
@@ -48283,6 +48287,9 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
             <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5 }}>{completoConta && jaUsava
               ? "O Balance ganhou categorias dentro de cada objetivo: modo praia, corredor de rua, modo atleta, modo open e as categorias de campeonato. Escolha a sua para a meta seguir o formato que você quer."
               : "Diga o objetivo, a categoria, a idade, a altura e o peso. Com isso o app calcula o seu gasto (e usa o relógio quando houver) e a meta de cada dia."}</div>
+            {perfil.metasNutri && perfil.metasNutri.k > 0 && <div style={{ ...blocoRelevo("#4CD137"), padding: "10px 12px", marginTop: 10, fontSize: 13, lineHeight: 1.5 }}>
+              🥗 As metas {perfil.metasNutri.nome ? "de " + perfil.metasNutri.nome.split(" ")[0] : "do seu nutricionista"} já estão valendo ({perfil.metasNutri.k} kcal por dia). Aqui o app só precisa conhecer você, para calcular o gasto do dia e mostrar o balanço.
+            </div>}
           </div>
           {perfilForm}
           <div style={{ ...S.card, borderColor: faltaConfig.length ? "var(--borda2)" : "#4CD13788" }}>
@@ -52690,8 +52697,11 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
         try { localStorage.setItem("treinolivre:profConferido", String(Date.now())); } catch (e) {}
       }
       ultima = Date.now();
-      sincronizarAluno().then((d) => { if (d) setAlunoProf(d); }).catch(() => {});
-      try { setSouProf(localStorage.getItem(CHAVE_SOU_PROF) || ""); } catch (e) {}
+      // o pedido de profissional é relido do servidor na sincronia: o atalho da área
+      // aparece logo, também num aparelho novo (antes só na volta seguinte ao app)
+      const relerSouProf = () => { try { setSouProf(localStorage.getItem(CHAVE_SOU_PROF) || ""); } catch (e) {} };
+      sincronizarAluno().then((d) => { if (d) setAlunoProf(d); relerSouProf(); }).catch(relerSouProf);
+      relerSouProf();
     };
     ir();
     const aoVoltar = () => { if (document.visibilityState === "visible") ir(); };
@@ -52769,6 +52779,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
           const usoP = lerUsoProf();
           const estadoUso = { treinos: historico.length, vinculos: lerJsonLocal(CHAVE_VINCULOS_ALUNO, []),
             recebeu: programas.some((p) => p.deProf) || !!(nutricao.perfil && nutricao.perfil.metasNutri),
+            acadUsou: Object.keys(lerJsonLocal(CHAVE_CHECKIN, {})).length > 0,
             balanceOk: Object.keys(nutricao.dias || {}).some((d) => ((nutricao.dias[d] || {}).itens || []).length > 0),
             souProf: (() => { try { return localStorage.getItem(CHAVE_SOU_PROF) || ""; } catch (e) { return ""; } })(), souProfTipo: usoP.tipo, usoProf: usoP };
           const perfil = perfilDeUso(perfilUso, estadoUso, partesUso);
@@ -52794,7 +52805,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
         {aba === "inicio" && souProf === "aprovado" && algumaParteProf() && (
           <div style={{ padding: "0 18px" }}>
             <button onClick={() => setAba("profissional")} style={{ ...blocoRelevo("#4DEBFF"), width: "100%", padding: "11px 14px", marginBottom: 12, cursor: "pointer", color: "var(--texto)", fontWeight: 800, fontSize: 14, textAlign: "left" }}>
-              🎓 Área do profissional: os seus alunos ›
+              🎓 Área do profissional: os seus {lerUsoProf().tipo === "nutri" ? "pacientes" : "alunos"} ›
             </button>
           </div>
         )}
@@ -55184,7 +55195,7 @@ function EntrarPeloProfissional({ onConferir }) {
   return (
     <div style={{ ...S.card }}>
       <div style={S.label}>🎓 Veio por um profissional?</div>
-      {opcao("aluno", "🔑", "Tenho o código do meu treinador", "Aluno de treinador, nutricionista ou academia: entre com o código que ele mandou.")}
+      {opcao("aluno", "🔑", "Tenho um código de convite", "Aluno de treinador, paciente de nutricionista ou aluno de academia: entre com o código que ele mandou.")}
       {aba === "aluno" && (
         <div className="fade-in" style={{ marginTop: 10 }}>
           <label style={{ fontSize: 13, fontWeight: 700 }}>Código do convite
@@ -56947,9 +56958,13 @@ function passosDoPerfil(perfil, e) {
     add("codigo", "Entre com o código do seu profissional", "Ele manda um link ou um código de 6 letras (ex.: K7MP4Q). Abriu o link? O app confere sozinho.", ativos.length > 0, "codigo", "Digitar o código");
     const nutriV = ativos.some((v) => v.area === "nutri");
     const treinoV = !ativos.length || ativos.some((v) => v.area !== "nutri");
-    add("receber", treinoV && nutriV ? "Receba o treino e as metas" : nutriV ? "Receba as metas do nutricionista" : "Receba o treino do seu profissional",
+    // aluno só de academia: o passo é a grade, a reserva e o check-in
+    const acadSo = ativos.length > 0 && ativos.every((v) => v.area === "academia");
+    if (acadSo) add("academia", "Reserve uma aula e faça o check-in", "No topo do Início, abra o cartão Você está em: veja o mural e a grade, reserve a vaga na aula e, ao chegar, toque em 📍 Cheguei.", x.acadUsou, null, "", false);
+    else add("receber", treinoV && nutriV ? "Receba o treino e as metas" : nutriV ? "Receba as metas do nutricionista" : "Receba o treino do seu profissional",
       "Quando ele mandar, aparece um aviso logo abaixo deste cartão: é só tocar em Receber (as metas: Usar no meu Body Balance).", x.recebeu, null, "", !ativos.length);
-    add("treinar", "Faça o primeiro treino", "No Início, toque em ▶ Começar e marque cada série no ✓. Ele acompanha se você deixou compartilhar.", (x.treinos || 0) > 0, "comecar", "▶ Começar o treino de hoje");
+    // paciente só de nutricionista: o passo do treino não é dele
+    if (treinoV) add("treinar", "Faça o primeiro treino", "No Início, toque em ▶ Começar e marque cada série no ✓. Ele acompanha se você deixou compartilhar.", (x.treinos || 0) > 0, "comecar", "▶ Começar o treino de hoje");
     if (nutriV) add("comida", "Anote a comida no Body Balance", "Toque em + Comida (ou 📷 Foto do prato). O nutricionista vê os totais do dia, nunca os nomes dos alimentos.", x.balanceOk, "balance", "Abrir o Body Balance");
   } else if (perfil === "treinador" || perfil === "nutri" || perfil === "academia") {
     const nutri = perfil === "nutri", acad = perfil === "academia";
@@ -57669,19 +57684,24 @@ function CartaoPlanoProf({ eu, cfg, avisar }) {
   const [aberto, setAberto] = useState(false);
   const planos = lerPlanosProf(cfg).filter((p) => p.ativo);
   const meu = planoProfDoProf(eu, cfg);
-  const pedir = (pl) => {
-    const t = textoPedidoPlanoProf(pl, eu);
+  const qa = eu && eu.tipo === "nutri" ? "pacientes" : "alunos";
+  // o plano escolhido: mensal ou anual, com o Pix pronto (o mesmo copia e cola da tela de planos)
+  const [esc, setEsc] = useState(null);
+  const pix = (lerCobranca(cfg || {}).pix) || {};
+  const pedir = (pl, pago) => {
+    const t = textoPedidoPlanoProf(pl, eu, pago);
     try { navigator.clipboard.writeText(t); } catch (e) {}
-    avisar("Mensagem copiada. Cole na conversa com @" + INSTAGRAM + " que abriu: o plano é marcado na sua conta depois do pagamento.");
+    avisar("Mensagem copiada. Cole na conversa com @" + INSTAGRAM + " que abriu" + (pago ? " e mande junto o comprovante" : "") + ": o plano é marcado na sua conta assim que o pagamento for conferido.");
     try { window.open(linkDmInstagram(INSTAGRAM), "_blank"); } catch (e) {}
   };
+  const copiaPix = esc && pix.chave ? pixCopiaECola({ chave: pix.chave, nome: pix.nome, cidade: pix.cidade, valor: esc.per === "ano" ? esc.pl.ano : esc.pl.mes, txid: esc.txid }) : "";
   const reais2 = (v) => "R$ " + (+v).toFixed(2).replace(".", ",");
   return (
     <div style={S.card}>
       <div style={S.label}>💳 Seu plano de profissional</div>
-      <div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{meu ? meu.nome + " · " + (meu.alunos ? "até " + meu.alunos + " alunos" : "alunos sem limite") : "Ainda sem plano"}</div>
+      <div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{meu ? meu.nome + " · " + (meu.alunos ? "até " + meu.alunos + " " + qa : qa + " sem limite") : "Ainda sem plano"}</div>
       {meu && meu.pers && <div style={{ fontSize: 13, marginTop: 4 }}>💼 Combinado com você: {meu.mes > 0 ? <b>{reais2(meu.mes)} por mês</b> : null}{meu.mes > 0 && meu.ano > 0 ? " ou " : ""}{meu.ano > 0 ? <b>{reais2(meu.ano)} por ano</b> : null}</div>}
-      {permissoesDoProf(eu, cfg).gratis && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 4, lineHeight: 1.5 }}>Os seus alunos vinculados usam o app pelo seu plano, sem precisar assinar o plano individual.</div>}
+      {permissoesDoProf(eu, cfg).gratis && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 4, lineHeight: 1.5 }}>Os seus {qa} vinculados usam o app pelo seu plano, sem precisar assinar o plano individual.</div>}
       <button onClick={() => setAberto(!aberto)} style={{ ...S.btnGhost, width: "100%", marginTop: 10, fontSize: 13 }}>{aberto ? "▴ Esconder os planos" : "▾ Ver os planos e os preços"}</button>
       {aberto && (
         <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
@@ -57689,15 +57709,30 @@ function CartaoPlanoProf({ eu, cfg, avisar }) {
             <div key={pl.id} style={{ ...blocoRelevo(meu && meu.id === pl.id ? "#4CD137" : "#4DEBFF", meu && meu.id === pl.id), padding: 12 }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                 <b style={{ fontFamily: FONTE_JOGO, fontSize: 17, flex: 1 }}>{pl.nome}</b>
-                <span style={{ fontSize: 12.5, color: "var(--cinza)" }}>{pl.alunos ? "até " + pl.alunos + " alunos" : "alunos sem limite"}</span>
+                <span style={{ fontSize: 12.5, color: "var(--cinza)" }}>{pl.alunos ? "até " + pl.alunos + " " + qa : qa + " sem limite"}</span>
               </div>
               <div style={{ fontSize: 14, marginTop: 4 }}><b>{reais2(pl.mes)}</b> por mês · ou <b>{reais2(pl.ano)}</b> por ano</div>
-              {pl.alunos > 0 && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 2 }}>No anual, sai {reais2(pl.ano / 12 / pl.alunos)} por aluno por mês.</div>}
+              {pl.alunos > 0 && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 2 }}>No anual, sai {reais2(pl.ano / 12 / pl.alunos)} por {qa === "alunos" ? "aluno" : "paciente"} por mês.</div>}
               {meu && meu.id === pl.id ? <div style={{ fontSize: 12.5, color: "var(--ok)", fontWeight: 800, marginTop: 6 }}>✓ É o seu plano</div>
-                : <button onClick={() => pedir(pl)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>Quero este plano</button>}
+                : esc && esc.pl.id === pl.id ? (
+                  <div style={{ marginTop: 8 }}>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      {[["mes", "Mensal · " + reais2(pl.mes)], ["ano", "Anual · " + reais2(pl.ano)]].map(([per, t]) => (
+                        <button key={per} onClick={() => setEsc(Object.assign({}, esc, { per: per }))} style={{ ...blocoRelevo(esc.per === per ? "#4DEBFF" : null, esc.per === per), flex: 1, padding: "8px 4px", fontWeight: 800, fontSize: 12.5, color: "var(--texto)", cursor: "pointer" }}>{esc.per === per ? "◉ " : "○ "}{t}</button>
+                      ))}
+                    </div>
+                    {copiaPix ? <>
+                      <div style={{ fontSize: 12.5, marginTop: 8, lineHeight: 1.45 }}><b>1.</b> Pague {reais2(esc.per === "ano" ? pl.ano : pl.mes)} pelo Pix: copie o código e cole no app do seu banco (Pix › Copia e cola).</div>
+                      <button onClick={() => { try { navigator.clipboard.writeText(copiaPix); } catch (e) {} avisar("Código Pix copiado. Cole no app do seu banco, em Pix › Copia e cola."); }} style={{ ...S.btnGhost, width: "100%", marginTop: 6, fontSize: 13 }}>📋 Copiar o código Pix</button>
+                      <div style={{ fontSize: 12.5, marginTop: 8, lineHeight: 1.45 }}><b>2.</b> Avise que pagou, com o comprovante: o plano aparece aqui quando o pagamento for conferido.</div>
+                      <button onClick={() => pedir(pl, esc)} style={{ ...S.btn, width: "100%", marginTop: 6, fontSize: 13.5 }}>✅ Já paguei: avisar o criador do app</button>
+                    </> : <button onClick={() => pedir(pl, null)} style={{ ...S.btn, width: "100%", marginTop: 8, fontSize: 13.5 }}>💬 Pedir este plano ao criador do app</button>}
+                    <button onClick={() => setEsc(null)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12.5, cursor: "pointer", width: "100%", marginTop: 6 }}>Escolher outro plano</button>
+                  </div>
+                ) : <button onClick={() => setEsc({ pl: pl, per: "mes", txid: txidPagamento((CONTA_ATUAL && CONTA_ATUAL.uid) || "", Date.now()) })} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>Quero este plano</button>}
             </div>
           ))}
-          <div style={{ fontSize: 11.5, color: "var(--cinza)", lineHeight: 1.5 }}>O pagamento é combinado com o dono do app pela mensagem; o plano aparece aqui quando ele marcar na sua conta. O plano é do uso da ferramenta: o que você cobra dos seus alunos é com você.</div>
+          <div style={{ fontSize: 11.5, color: "var(--cinza)", lineHeight: 1.5 }}>Escolha o plano, pague pelo Pix e avise com o comprovante: o plano aparece aqui quando o criador do app conferir o pagamento. O plano é do uso da ferramenta: o que você cobra dos seus {qa} é com você.</div>
         </div>
       )}
     </div>
@@ -58352,15 +58387,16 @@ function ConviteEmLote({ link, codigo, profNome, nutri, copiar }) {
   const [enviados, setEnviados] = useState({});
   const entradaRef = useRef(null);
   const lista = lerListaAlunos(texto);
-  if (!aberto) return <button onClick={() => setAberto(true)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>👥 Convidar vários alunos de uma vez (lista ou planilha)</button>;
+  const al = nutri ? ["paciente", "pacientes"] : ["aluno", "alunos"];
+  if (!aberto) return <button onClick={() => setAberto(true)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>👥 Convidar vários {al[1]} de uma vez (lista ou planilha)</button>;
   return (
     <div style={{ marginTop: 10, borderTop: "1px solid var(--borda)", paddingTop: 10 }}>
-      <div style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 8 }}>Escreva ou cole a lista dos seus alunos (uma pessoa por linha: <b>nome; telefone; e-mail</b>), ou escolha uma planilha (CSV). Sai um convite pronto para cada um, e é só tocar em WhatsApp.</div>
+      <div style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 8 }}>Escreva ou cole a lista dos seus {al[1]} (uma pessoa por linha: <b>nome; telefone; e-mail</b>), ou escolha uma planilha (CSV). Sai um convite pronto para cada um, e é só tocar em WhatsApp.</div>
       <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={5} placeholder={"Ana Souza; (11) 98888-7777\nBruno Lima; bruno@email.com"} style={{ ...S.input, width: "100%", fontSize: 13, resize: "vertical" }} />
       <input ref={entradaRef} type="file" accept=".csv,text/csv,text/plain" style={{ display: "none" }} aria-hidden="true" tabIndex={-1}
         onChange={(e) => { const a = e.target.files && e.target.files[0]; e.target.value = ""; if (!a) return; const fr = new FileReader(); fr.onload = () => setTexto(String(fr.result || "")); fr.readAsText(a); }} />
       <button onClick={() => entradaRef.current && entradaRef.current.click()} style={{ ...S.btnGhost, width: "100%", marginTop: 6, fontSize: 13 }}>📄 Escolher a planilha (CSV)</button>
-      {lista.length > 0 && <div style={{ ...S.label, margin: "12px 0 6px" }}>{lista.length} {plural(lista.length, "aluno", "alunos")} · {Object.keys(enviados).length} {plural(Object.keys(enviados).length, "convidado", "convidados")}</div>}
+      {lista.length > 0 && <div style={{ ...S.label, margin: "12px 0 6px" }}>{lista.length} {plural(lista.length, al[0], al[1])} · {Object.keys(enviados).length} {plural(Object.keys(enviados).length, "convidado", "convidados")}</div>}
       {lista.map((a, i) => {
         const msg = textoConviteAluno(a.nome, profNome, link, codigo, nutri);
         const chave = a.fone || a.email || a.nome;
@@ -58377,7 +58413,7 @@ function ConviteEmLote({ link, codigo, profNome, nutri, copiar }) {
           </div>
         );
       })}
-      <div style={{ fontSize: 11.5, color: "var(--cinza2)", marginTop: 8, lineHeight: 1.45 }}>A lista fica só no seu aparelho, nada vai para o servidor. Cada aluno traz o próprio histórico de treinos em Ajustes › Vim de outro app, e a comida em Balance › Perfil.</div>
+      <div style={{ fontSize: 11.5, color: "var(--cinza2)", marginTop: 8, lineHeight: 1.45 }}>A lista fica só no seu aparelho, nada vai para o servidor. Cada {al[0]} traz o próprio histórico de treinos em Ajustes › Vim de outro app, e a comida em Balance › Perfil.</div>
     </div>
   );
 }
@@ -58414,6 +58450,8 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const jarvisLiberado = !!(eu && cfg && permissoesDoProf(eu, cfg, nutri ? "nutri" : "treino").jarvis);
   const jarvisNo = (v) => quemMontaAluno(jarvisLiberado, v) === "jarvis";
   const jarvisMonta = false; // o envio em lote: os alunos com o Jarvis ficam de fora, um a um
+  // a nutricionista tem pacientes; o treinador e a academia, alunos
+  const AL = nutri ? { a: "paciente", as: "pacientes", A: "Paciente", As: "Pacientes" } : { a: "aluno", as: "alunos", A: "Aluno", As: "Alunos" };
   const R = (t) => (!nutri ? t : ({ "treino vencido": "metas vencidas", "sem treino": "sem metas", "vence em 7 dias": "vencem em 7 dias" }[t] || t));
   const sessao = async () => tokenValido(lerSessaoConta());
   const carregar = async () => {
@@ -58562,9 +58600,9 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
     const maxSem = Math.max(1, ...((pr && pr.semanas) || [0]));
     return (
       <div>
-        <button style={S.voltar} onClick={() => { setAberto(null); setEnvio(null); }}>← Todos os alunos</button>
+        <button style={S.voltar} onClick={() => { setAberto(null); setEnvio(null); }}>← Todos os {AL.as}</button>
         <div style={S.card}>
-          <div style={{ fontWeight: 800, fontSize: 18 }}>{v.alunoNome || "Aluno"}</div>
+          <div style={{ fontWeight: 800, fontSize: 18 }}>{v.alunoNome || AL.A}</div>
           <div style={{ fontSize: 12.5, color: "var(--cinza)", wordBreak: "break-all" }}>{v.alunoEmail} · com você desde {fmtDataProf(v.em)}</div>
           <div style={{ marginTop: 6 }}>{(st.id === "inativo" ? ["inativo"] : st.flags.length ? st.flags : ["emDia"]).map((f) => <ChipSituacao key={f} id={f} nutri={nutri} />)}</div>
         </div>
@@ -58609,7 +58647,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
         <div style={S.card}>
           <div style={S.label}>💬 Recados</div>
           {v.status === "ativo"
-            ? <ConversaRecados recados={recados} v={sel.id} eu={v.prof} nomeOutro={(v.alunoNome || "aluno").split(" ")[0]} onEnviar={(t) => responder(sel, t)} vazio="Nenhum recado ainda. Escreva o primeiro: chega na tela do aluno." />
+            ? <ConversaRecados recados={recados} v={sel.id} eu={v.prof} nomeOutro={(v.alunoNome || "aluno").split(" ")[0]} onEnviar={(t) => responder(sel, t)} vazio={"Nenhum recado ainda. Escreva o primeiro: chega na tela do " + AL.a + "."} />
             : <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>Os recados valem só com o vínculo ativo.</div>}
         </div>
         <div style={S.card}>
@@ -58706,8 +58744,8 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
   const semAlunos = !rc.total;
   const cartaoConvite = (
     <div style={{ ...S.card, borderColor: semAlunos ? "#4DEBFF88" : undefined }}>
-        <div style={S.label}>📨 {semAlunos ? "Comece por aqui: convide os seus alunos" : "Convide os seus alunos"}</div>
-        <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "6px 0 10px" }}>Mande o link (ou o código). O aluno cria a conta dele, entra com o código e escolhe se compartilha os registros com você. Funciona no Android e no iPhone.</div>
+        <div style={S.label}>📨 {semAlunos ? "Comece por aqui: convide os seus " + AL.as : "Convide os seus " + AL.as}</div>
+        <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, margin: "6px 0 10px" }}>Mande o link (ou o código). O {AL.a} cria a conta, entra com o código e escolhe se compartilha os registros com você. Funciona no Android e no iPhone.</div>
         {convite ? (
           <>
             <div style={{ ...blocoRelevo("#4DEBFF"), textAlign: "center", padding: "12px", fontFamily: FONTE_JOGO, fontSize: 30, letterSpacing: 6, color: "#4DEBFF" }}>{convite.uid}</div>
@@ -58728,7 +58766,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
         <div style={{ fontWeight: 800, fontSize: 17, marginTop: 4 }}>{eu.nome}</div>
         <div style={{ fontSize: 12.5, color: "var(--cinza)" }}>{acad ? "Responsável técnico: " + (eu.resp || "—") + " · CREF " : nutri ? "🥗 Nutricionista · " : "CREF "}{eu.cref} · {rc.ativos} {nutri ? plural(rc.ativos, "paciente ativo", "pacientes ativos") : plural(rc.ativos, "aluno ativo", "alunos ativos")}{lim ? " de " + lim + " do seu plano" : ""}</div>
         {lim > 0 && rc.ativos >= lim && <div style={{ fontSize: 12.5, color: "#FFB21A", marginTop: 6 }}>Você chegou ao limite de alunos. Para mais, fale com o dono do app.</div>}
-        {semAlunos && <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, marginTop: 8 }}>Os números da sua carteira (quem está em dia, quem sumiu, quem está sem treino) aparecem aqui quando o primeiro aluno entrar com o seu código.</div>}
+        {semAlunos && <div style={{ fontSize: 13, color: "var(--cinza)", lineHeight: 1.5, marginTop: 8 }}>Os números da sua carteira (quem está em dia, quem sumiu, quem está {nutri ? "sem metas" : "sem treino"}) aparecem aqui quando o primeiro {AL.a} entrar com o seu código.</div>}
         {!semAlunos && <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginTop: 10 }}>
           {tile(rc.ativos, "ativos", "ativos", "#4DEBFF")}
           {tile(rc.emDia, "em dia", "emDia", "#4CD137")}
@@ -58748,7 +58786,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
         return (
           <div style={{ ...S.card, borderColor: at.length ? "#FFB21A88" : undefined }}>
             <div style={S.label}>🔔 Precisa de atenção hoje{at.length ? " · " + at.length : ""}</div>
-            {!at.length && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>✓ Ninguém com pendência: todos com treino válido, treinando e sem recado esperando.</div>}
+            {!at.length && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 6 }}>✓ Ninguém com pendência: {nutri ? "todos com metas válidas, anotando e sem recado esperando." : "todos com treino válido, treinando e sem recado esperando."}</div>}
             {at.slice(0, 6).map((x) => (
               <button key={x.id} onClick={() => { setAberto(x.id); const al = alunos.find((a) => a.id === x.id); setNota((al && al.vinculo.nota) || ""); }}
                 style={{ ...blocoRelevo(x.motivos[0].p >= 5 ? "#FF4D6D" : "#FFB21A"), display: "block", width: "100%", textAlign: "left", padding: "9px 12px", marginTop: 8, cursor: "pointer", color: "var(--texto)" }}>
@@ -58759,7 +58797,13 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
             {at.length > 6 && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>E mais {at.length - 6}: veja a lista de alunos embaixo.</div>}
             {(() => {
               // quem ainda não recebeu treino: um toque abre o envio já com eles marcados
-              if (nutri) return null;
+              if (nutri) {
+                // a nutricionista manda as metas a um paciente de cada vez: um toque abre o primeiro sem metas
+                const sem1 = alunos.filter((a) => a.vinculo.status === "ativo" && !jarvisNo(a.vinculo) && situacaoAluno(a, agora).flags.indexOf("semTreino") >= 0);
+                if (!sem1.length) return null;
+                return <button onClick={() => { setAberto(sem1[0].id); setNota(sem1[0].vinculo.nota || ""); setEnvio(Object.assign({ dias: 30, recado: "", texto: "" }, (sem1[0].progresso && sem1[0].progresso.metas) || {})); window.scrollTo(0, 0); }}
+                  style={{ ...S.btn, width: "100%", marginTop: 10 }}>🥗 Mandar as primeiras metas{sem1.length > 1 ? " (" + sem1.length + " sem metas)" : ""}: começar por {(sem1[0].vinculo.alunoNome || "").split(" ")[0]}</button>;
+              }
               const sem = alunos.filter((a) => a.vinculo.status === "ativo" && !jarvisNo(a.vinculo) && situacaoAluno(a, agora).flags.indexOf("semTreino") >= 0);
               if (!sem.length) return null;
               const sel = {}; sem.forEach((a) => { sel[a.id] = true; });
@@ -58861,11 +58905,11 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
       })()}
       <div style={S.card}>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <div style={{ ...S.label, flex: 1 }}>👥 Alunos · {lista.length}</div>
+          <div style={{ ...S.label, flex: 1 }}>👥 {AL.As} · {lista.length}</div>
           {filtro !== "ativos" && <button onClick={() => setFiltro("ativos")} style={{ background: "none", border: "none", color: "var(--marca)", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>Ver os ativos</button>}
         </div>
-        {alunos.length > 5 && <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar aluno" style={{ ...S.input, marginTop: 8 }} />}
-        {!alunos.length && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 8, lineHeight: 1.5 }}>Ainda nenhum aluno. Mande o convite: quem entrar com o seu código aparece aqui.</div>}
+        {alunos.length > 5 && <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={"Buscar " + AL.a} style={{ ...S.input, marginTop: 8 }} />}
+        {!alunos.length && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 8, lineHeight: 1.5 }}>Ainda nenhum {AL.a}. Mande o convite: quem entrar com o seu código aparece aqui.</div>}
         {lista.map((a) => {
           const s = situacaoAluno(a, agora), ent = entregasAtivas(a.entregas)[0];
           return (
@@ -58874,14 +58918,14 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
                 <b style={{ flex: 1, minWidth: 0, fontSize: 14.5 }}>{a.vinculo.alunoNome || a.vinculo.alunoEmail}</b>
                 <span style={{ fontSize: 11.5, color: "var(--cinza)" }}>{a.progresso && a.progresso.ult ? "treinou há " + diasDesde(a.progresso.ult, agora) + " d" : ""}</span>
               </div>
-              <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 2 }}>{ent ? ent.nome + (ent.validade ? " · até " + fmtDataProf(ent.validade) : "") : "sem treino enviado"}</div>
+              <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 2 }}>{ent ? ent.nome + (ent.validade ? " · até " + fmtDataProf(ent.validade) : "") : nutri ? "sem metas enviadas" : "sem treino enviado"}</div>
               <div style={{ marginTop: 4 }}>{(s.id === "inativo" ? ["inativo"] : s.flags.length ? s.flags.slice(0, 3) : ["emDia"]).map((f) => <ChipSituacao key={f} id={f} nutri={nutri} />)}</div>
             </button>
           );
         })}
       </div>
       <div style={{ fontSize: 11.5, color: "var(--cinza2)", lineHeight: 1.5, margin: "0 4px 16px" }}>
-        Os treinos que você manda são orientação sua, como profissional de Educação Física (Lei 9.696/1998). O Treino Livre é a ferramenta de registro e de envio.
+        {nutri ? "As metas que você manda são orientação sua, como nutricionista (Lei 8.234/1991)." : "Os treinos que você manda são orientação sua, como profissional de Educação Física (Lei 9.696/1998)."} O Treino Livre é a ferramenta de registro e de envio.
       </div>
       {erro && <div style={{ color: "var(--perigo)", fontSize: 13, margin: "0 4px 16px" }}>{erro}</div>}
     </div>

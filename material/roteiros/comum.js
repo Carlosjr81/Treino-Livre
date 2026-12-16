@@ -13,7 +13,7 @@ const criarConta = (nome, email) => [
 ];
 // os alunos da lista (menos os que já existem) entram com o código do treinador,
 // como cada um faria no próprio celular (é o vídeo do aluno que mostra isso)
-const alunosEntram = (emailProf, quantos) => ({ js: `(() => {
+const alunosEntram = (emailProf, quantos, area) => ({ js: `(() => {
   const e = JSON.parse(localStorage.getItem("fb-falso"));
   const prof = e.contas[${JSON.stringify(emailProf)}].uid;
   const cod = Object.keys(e.col.convites || {}).find((k) => e.col.convites[k].prof === prof);
@@ -26,7 +26,7 @@ const alunosEntram = (emailProf, quantos) => ({ js: `(() => {
     const uid = "ual" + i;
     e.contas[email] = { uid, email, senha: "treino123", verificado: true };
     e.docs[uid] = { email, nome, status: "pendente", criadoEm: agora - (5 - i) * 6e5 };
-    e.col.vinculos[prof + "_" + uid] = { prof, aluno: uid, codigo: cod, alunoNome: nome, alunoEmail: email, profNome: pf.nome, status: "ativo", em: agora - (5 - i) * 6e5, consente: true, consenteEm: agora, area: "treino" };
+    e.col.vinculos[prof + "_" + uid] = { prof, aluno: uid, codigo: cod, alunoNome: nome, alunoEmail: email, profNome: pf.nome, status: "ativo", em: agora - (5 - i) * 6e5, consente: true, consenteEm: agora, area: ${JSON.stringify(area || "treino")} };
   });
   localStorage.setItem("fb-falso", JSON.stringify(e));
 })()` });

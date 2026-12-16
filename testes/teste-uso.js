@@ -44,8 +44,13 @@ confere(r.passos[1].bloq, "receber fica travado sem vínculo");
 r = passosDoPerfil("aluno", { treinos: 0, vinculos: [{ status: "ativo", area: "treino" }] });
 confere(r.proximo.id === "receber" && r.feitos === 1, "com vínculo: receber");
 r = passosDoPerfil("aluno", { treinos: 2, recebeu: true, vinculos: [{ status: "ativo", area: "nutri" }] });
-confere(r.total === 4 && r.proximo.id === "comida" && r.proximo.ir === "balance", "paciente de nutri: anotar a comida");
+confere(r.total === 3 && r.proximo.id === "comida" && r.proximo.ir === "balance", "paciente de nutri: anotar a comida");
+confere(!r.passos.some((p) => p.id === "treinar"), "paciente só de nutricionista: sem o passo do treino");
 confere(/metas/.test(r.passos[1].t), "receber as metas");
+r = passosDoPerfil("aluno", { treinos: 0, vinculos: [{ status: "ativo", area: "academia" }] });
+confere(r.proximo.id === "academia" && !r.passos.some((p) => p.id === "receber"), "aluno de academia: reservar e fazer o check-in");
+r = passosDoPerfil("aluno", { treinos: 0, acadUsou: true, vinculos: [{ status: "ativo", area: "academia" }] });
+confere(r.passos.find((p) => p.id === "academia").feito, "o check-in marca o passo da academia");
 r = passosDoPerfil("aluno", { treinos: 2, recebeu: true, balanceOk: true, vinculos: [{ status: "ativo", area: "nutri" }] });
 confere(r.pronto && r.proximo === null, "aluno com tudo feito: pronto");
 

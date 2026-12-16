@@ -14,7 +14,7 @@ module.exports = {
   cenario: c.cenario,
   titulo: "Treinador",
   subtitulo: "Do cadastro aos seus 5 alunos treinando",
-  fecho: ["Conta criada e CREF conferido", "Convite mandado aos 5 alunos", "Primeiro treino enviado para todos", "Na área: quem treinou, quem sumiu, recados"],
+  fecho: ["Conta criada e CREF conferido", "Convite mandado aos 5 alunos", "Primeiro treino enviado para todos", "Plano escolhido e pago pelo Pix", "Na área: quem treinou, quem sumiu, recados"],
   passos: cadastro.concat([
     P("Sou treinador", "Sua conta está criada. Como você vai usar o app com alunos, toque em: Sou treinador, nutricionista ou academia.", { clicar: "Sou treinador, nutricionista ou academia", pausa: 1500 }),
     P("O seu CREF", "O formulário já vem aberto, com o seu nome. Digite o número do seu CREF e escolha o estado.", { preencher: "Número do CREF", valor: "123456-G" }),
@@ -36,6 +36,16 @@ module.exports = {
     P("A sua carteira", "Aqui estão os seus cinco alunos ativos. O app avisa o que precisa de atenção hoje: todos estão sem treino. Toque em Mandar o primeiro treino para os cinco.", { clicar: "Mandar o primeiro treino para os 5", pausa: 1500 }),
     P("Qual treino e por quanto tempo", "Escolha o treino das suas fichas, por quanto tempo ele vale, e se quiser, um recado. Os cinco já vêm marcados. Toque em Revisar o envio.", { clicar: "Revisar o envio", pausa: 800 }),
     P("Confira e envie", "Confira cada aluno e toque em Enviar para cinco.", { clicar: "Enviar para 5", pausa: 2500 }),
-    P("Tudo em dia", "Enviado! Cada aluno recebe um aviso no app e toca em Receber. Daqui para a frente, é nesta área que você vê quem treinou, quem sumiu, os recados e quando o treino vence. Bom trabalho!", null, { antes: [{ clicar: "OK", pausa: 800 }], ver: "Ninguém com pendência" }),
+    P("O seu plano de profissional", "Enviado! Falta o seu plano. Os seus alunos usam o app pelo seu plano, sem pagar nada a mais. Desça até Seu plano de profissional e toque em Ver os planos e os preços.", { clicar: "Ver os planos e os preços", pausa: 1000 }, { antes: [{ clicar: "OK", pausa: 800 }] }),
+    P("Escolha pelo número de alunos", "Cada plano tem um número de alunos: Start até cinco, Pro até vinte, Equipe até cinquenta, e Sem limite. Para os seus cinco alunos, o Start basta. Toque em Quero este plano.", { clicar: "Quero este plano", n: 0, pausa: 900 }),
+    P("Mensal ou anual", "Escolha mensal ou anual: o anual sai mais em conta. Depois, toque em Copiar o código Pix e pague no app do seu banco.", { clicar: "Copiar o código Pix", pausa: 900 }),
+    P("Avise que pagou", "Pagou? Toque em Já paguei. A mensagem vai pronta para o criador do app, com o código do pagamento: mande junto o comprovante.", { clicar: "Já paguei: avisar o criador do app", pausa: 1500 }, { antes: [{ clicar: "OK", pausa: 600 }] }),
+    // o dono confere e marca o plano (o vídeo dele mostra o painel)
+    P("", "", { js: `(() => { const e = JSON.parse(localStorage.getItem("fb-falso")); const uid = e.contas["marcos@exemplo.com"].uid; e.col.profissionais[uid].plano = "start"; e.col.profissionais[uid].planoEm = Date.now(); localStorage.setItem("fb-falso", JSON.stringify(e)); })()` }, { oculto: true }),
+    P("", "", { recarregar: true, espera: 4000 }, { oculto: true }),
+    P("", "", { clicar: "Área do profissional: os seus alunos", pausa: 2500 }, { oculto: true }),
+    P("", "", { clicar: "Ver os planos e os preços", pausa: 1000 }, { oculto: true }),
+    P("Plano ativo", "Conferido o pagamento, o plano aparece marcado na sua área: É o seu plano. O que você cobra dos seus alunos é com você.", null, { ver: "É o seu plano" }),
+    P("Tudo em dia", "Daqui para a frente, é nesta área que você vê quem treinou, quem sumiu, os recados e quando o treino vence. Bom trabalho!", null, { ver: "Ninguém com pendência" }),
   ]),
 };

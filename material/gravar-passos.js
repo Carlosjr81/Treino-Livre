@@ -89,7 +89,7 @@ async function main() {
   // o vídeo sem som, quadro a quadro
   const mudo = path.join(os.tmpdir(), "tl-mudo-" + Date.now() + ".mp4");
   const ff = spawn("ffmpeg", ["-y", "-v", "error", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-r", String(FPS), mudo], { stdio: ["pipe", "inherit", "inherit"] });
+    "-vf", "scale=720:1280:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", String(FPS), mudo], { stdio: ["pipe", "inherit", "inherit"] });
   const nq = Math.ceil(total * FPS);
   for (let q = 0; q < nq; q++) {
     await pg.evaluate((tt) => window.desenhar(tt), q / FPS);
@@ -115,7 +115,7 @@ async function main() {
   filtros.push("[mus][chave]sidechaincompress=threshold=0.02:ratio=9:attack=20:release=450[musb]");
   filtros.push("[voz][musb]amix=inputs=2:normalize=0,alimiter=limit=0.95[som]");
   const som = path.join(os.tmpdir(), "tl-som-" + Date.now() + ".m4a");
-  execFileSync("ffmpeg", ["-y", "-v", "error"].concat(entradas, ["-filter_complex", filtros.join(";"), "-map", "[som]", "-c:a", "aac", "-b:a", "160k", "-t", total.toFixed(2), som]));
+  execFileSync("ffmpeg", ["-y", "-v", "error"].concat(entradas, ["-filter_complex", filtros.join(";"), "-map", "[som]", "-c:a", "aac", "-b:a", "96k", "-t", total.toFixed(2), som]));
   fs.mkdirSync(path.dirname(path.resolve(saida)), { recursive: true });
   execFileSync("ffmpeg", ["-y", "-v", "error", "-i", mudo, "-i", som, "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", saida]);
   fs.unlinkSync(mudo); fs.unlinkSync(som);
@@ -252,11 +252,11 @@ function desenharPasso(s, k, u, op, dx) {
   } else { c.dedo.style.display = "none"; c.ondas.forEach((o) => { o.style.display = "none"; }); }
 }
 window.desenhar = function (t) {
-  // o fundo anda sempre
-  [["l1", 0.13, 0], ["l2", 0.09, 2], ["l3", 0.11, 4]].forEach(([id, v, f]) => {
+  // o fundo fica parado: o movimento é o da tela e do dedo, e o vídeo cabe
+  // no limite de envio do Google Drive (cada quadro igual ao anterior custa quase nada)
+  [["l1", -140, -60], ["l2", 300, 520], ["l3", -80, 700]].forEach(([id, x, y]) => {
     const e = document.getElementById(id);
-    e.style.left = (W2(Math.sin(t * v * 6 + f)) * 380 - 120) + "px";
-    e.style.top = (W2(Math.cos(t * v * 5 + f * 1.3)) * 780 - 100) + "px";
+    e.style.left = x + "px"; e.style.top = y + "px";
   });
   let i = S.findIndex((s) => t >= s.ini && t < s.ini + s.dur);
   if (i < 0) i = S.length - 1;

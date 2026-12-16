@@ -16,6 +16,42 @@
 
 ---
 
+## 2026-12-16a — Treinador e aluno entram sem tropeço
+
+**Em uma frase:** o treinador se cadastra e pede o acesso de profissional já na
+primeira tela, e o aluno que vem pelo convite entra com o código sem precisar
+escolher plano.
+
+**O que mudou:**
+- Na tela de planos de quem acabou de criar a conta há o cartão "🎓 Veio por um
+  profissional?", com duas portas: "🔑 Tenho o código do meu treinador" (o código
+  do link já vem preenchido) e "🏋️ Sou treinador, nutricionista ou academia" (o
+  pedido com o CREF, já aberto).
+- O treinador aprovado entra no app sozinho, sem tocar em nada: a tela confere a
+  cada 30 segundos.
+- Na área do profissional, sem alunos ainda, o convite vem no topo; "Convidar
+  vários alunos de uma vez" monta um convite de WhatsApp para cada nome da lista.
+- "Precisa de atenção hoje" ganhou o botão "Mandar o primeiro treino para os N
+  sem treino".
+- O treino que veio do treinador diz de quem é e até quando vale.
+- O criador do app é avisado no topo quando um treinador pede o acesso.
+
+**Por que importa para quem treina:** o aluno do treinador abre o link, cria a
+conta e já está treinando com o treino dele, sem se perder na tela de planos.
+
+**Como usar:** treinador: crie a conta, toque em "Sou treinador" e peça o acesso.
+Aluno: abra o link que o treinador mandou, crie a conta e toque em "Entrar com o
+código".
+
+**Ideias de vídeo:** o passo a passo do treinador (do cadastro aos 5 alunos com
+treino), o do aluno (do link do WhatsApp ao primeiro treino).
+
+**Não prometer:** que o app substitui o profissional; que o acesso do treinador
+é imediato (o criador confere o CREF antes de aprovar). Nunca chame o treinador
+de "personal" no texto do app.
+
+---
+
 ## 2026-12-14e — Ajuste no painel do criador (não divulgar)
 
 **Em uma frase:** ajuste interno no painel de quem administra o app; nada muda

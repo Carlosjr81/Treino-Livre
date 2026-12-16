@@ -67,3 +67,11 @@ A regra vem do `CLAUDE.md`, seções *A defesa legal* e *Treino Livre*:
   "Medidas do aluno".
 
 Texto novo aqui passa pelas mesmas regras.
+
+## Vídeos de passo a passo nas telas reais
+
+    node material/estudio.js material/roteiros/treinador.js /tmp/capturas
+    node material/gravar-passos.js material/roteiros/treinador.js /tmp/capturas "saida.mp4"
+
+Os roteiros (`roteiros/treinador.js`, `aluno.js`, `dono.js`) dizem o que tocar e
+o que a narração fala em cada passo. O vídeo do dono não vai para o repositório.

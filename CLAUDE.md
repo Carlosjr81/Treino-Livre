@@ -1409,6 +1409,60 @@ possa liberar".
   dos 395 dias não foi achada no código (um plano anual somado, ou o Mensal com
   dias errados em "⚙ Planos").
 
+## O treinador e o aluno entram pela tela de planos (`EntrarPeloProfissional`, `profissionalEntra`, 2026-12-16a)
+
+Achado ao montar os vídeos de passo a passo (pedido do dono: "se no teste não
+estiver intuitivo, já corrija o sistema"). Com a cobrança ligada, a conta nova
+cai na tela de planos, e o pedido de profissional e o código do treinador só
+existiam **dentro** do app: o treinador novo e o aluno do link ficavam presos.
+
+- **A porta na tela de planos** (`EntrarPeloProfissional`, acima da vitrine, só
+  com `contaProfLigada() && algumaParteProf()`): "🔑 Tenho o código do meu
+  treinador" (código já preenchido; grava o vínculo como o `CartaoMeuTreinador`,
+  limpa o código e o `#aluno=`, marca `treinolivre:perfilUso` "aluno") e "🏋️ Sou
+  treinador…" (`<CartaoProfissional naEntrada />`, com o formulário já aberto).
+  Com o pedido pendente, a tela confere sozinha a cada 30 s.
+- **O porteiro deixa entrar** o profissional aprovado (`profissionalEntra`: a
+  parte dele aberta no config) e o aluno com vínculo ativo, também com a conta
+  "pendente"; `situacaoConta` dá "liberado" a pendente com `viaProfAte` no
+  futuro (o painel marca os dois ao carregar: o "aguardando" não os conta).
+- **O código do link** (`#aluno=`) é guardado já na abertura (no script, perto do
+  `CHAVE_CONVITE_PROF`), e o cadastro diz "Você veio pelo convite do seu
+  treinador". O texto do cadastro diz que vale para treinador também.
+- **O aceite dos termos do cadastro** não pede de novo ao entrar (`setAceito`).
+- **O dono** recebe "🎓 N profissionais pedindo acesso: conferir e aprovar ▶"
+  (`contaProf`, rola até `#painel-prof`); quem pediu acesso, o profissional
+  aprovado e os alunos dele saem do "cadastros novos" e do "esperando".
+- **A área do profissional sem alunos** põe o convite no topo ("Comece por aqui")
+  no lugar dos 9 números zerados; o lote virou "Convidar vários alunos de uma
+  vez (lista ou planilha)"; "Precisa de atenção hoje" ganhou "📤 Mandar o
+  primeiro treino para os N sem treino" (abre o lote já marcado).
+- **O programa do treinador** (`deProf`) mostra no detalhe de quem é e até
+  quando vale, sem o ajuste automático nem a ênfase (como já era na lista).
+- Coberto em `teste-profissional.js` e `teste-acesso.js`.
+
+## Os vídeos de passo a passo (`material/estudio.js`, `material/gravar-passos.js`, `material/roteiros/`)
+
+Pedido do dono: vídeos navegando nas telas reais, narrados e animados, na visão
+do treinador, do aluno e do dono. **Telas de verdade, não slides**:
+
+- `node material/estudio.js material/roteiros/treinador.js pasta` abre o app
+  (o `index.html` com o Firebase de mentira e o cenário `cenario-video.js`:
+  cobrança ligada, zero dias de teste, as áreas abertas), segue o roteiro como
+  uma pessoa (preencher, marcar, clicar, escolher, trocar de conta, abrir o
+  link de convite) e guarda a foto de cada passo, onde o dedo toca e a fala.
+  `--explorar` só imprime o texto de cada tela. Passo `oculto` acontece sem ir
+  para o vídeo (o dono aprovando no vídeo do treinador, por exemplo).
+- `node material/gravar-passos.js roteiro pasta saida.mp4` monta o vídeo
+  1080×1920: abertura com o logo, o celular desenhado com a tela, zoom no alvo,
+  o anel e o dedo tocando, o texto digitado aparecendo, a legenda e a narração
+  (`narrar.js`, 1,12× mais ligeira), a música do resumo abaixando sob a voz, e
+  o fecho com a recapitulação. `--previa` tira alguns quadros soltos.
+- **O vídeo do dono não vai para o repositório** (é o painel de controle): vai só
+  para o Google Drive dele, como o manual do dono.
+- **Mudou a tela, refaça o vídeo**: os dois comandos acima, e o roteiro só muda
+  se o texto dos botões mudou.
+
 ## O lembrete de vencimento (`tempoDePlano`, `avisoDeVencimento`, `FaixaVencimento`, 2026-11-26f)
 
 Pedido do dono: "faça um lembrete de vencimento para os usuários não deixarem

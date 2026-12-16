@@ -1420,7 +1420,8 @@ var TEXTOS_EN = {
   "Ligar para o SAMU (192)": "Call emergency services (SAMU 192, Brazil)",
   // --- Entrar e criar conta ---
   "Crie a sua conta": "Create your account",
-  "Leva 30 segundos. Depois é só esperar a liberação do criador do app.": "It takes 30 seconds. Then just wait for the app's creator to approve it.",
+  "Leva 30 segundos. Vale para quem treina, para treinador, nutricionista e academia: o próximo passo pergunta como você vai usar.": "It takes 30 seconds. It works for people who train, for trainers, nutritionists and gyms: the next step asks how you will use it.",
+  "Você veio pelo convite do seu treinador. Crie a conta: o código dele já está guardado e entra no próximo passo.": "You came through your trainer's invite. Create the account: the code is already saved and goes in the next step.",
   "Fichas e cargas": "Workouts and loads", "Treino por voz": "Voice logging", "Conta repetições": "Counts reps", "Seu nome": "Your name", "E-mail": "E-mail",
   "Crie uma senha": "Create a password", "Ler os termos": "Read the terms",
   "Acesso liberado pelo criador · sugestões feitas com IA, que não substituem o médico · os treinos ficam no seu celular.": "Access approved by the creator · AI-made suggestions that don't replace a doctor · your workouts stay on your phone.",

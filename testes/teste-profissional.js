@@ -21,7 +21,7 @@ function pedaco(de, ate) {
 eval(pedaco("const CONDICOES_PROFISSIONAL = {", "const GUIA_CONECTAR = [") +
   pedaco("// ---------------- PROFISSIONAL E ALUNOS: AS CONTAS", "// ---------------- FIM DE PROFISSIONAL E ALUNOS") +
   "\nglobalThis.P = { CONDICOES_PROFISSIONAL, CONSENTIMENTO_ALUNO, UFS_BR, normalizarCref, novoCodigoConvite, lerCodigoConvite, LETRAS_CONVITE, pacoteParaAluno, lerPacoteAluno," +
-  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, permissoesDoProf, quemMontaAluno, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido, normalizarCrn, areaDoProf, metasParaPacote, lerPacoteMetas, resumoNutriAluno, aderenciaMetas, CONDICOES_NUTRI, CONSENTIMENTO_NUTRI, AREAS_PROF };");
+  " resumoProgressoAluno, situacaoAluno, resumoCarteira, filtroAluno, textoCarteiraParaIA, csvAlunos, alunoLiberadoPorProf, profissionalEntra, permissoesDoProf, quemMontaAluno, alunosAtivosPorProf, limiteAlunosDoProf, resumoProfissionais, nomeCurto, PLANOS_PROF_PADRAO, lerPlanosProf, planoProfDoProf, textoPedidoPlanoProf, RETORNO_TREINO, retornoValido, atencaoHoje, novosRecados, recadoValido, normalizarCrn, areaDoProf, metasParaPacote, lerPacoteMetas, resumoNutriAluno, aderenciaMetas, CONDICOES_NUTRI, CONSENTIMENTO_NUTRI, AREAS_PROF };");
 eval(pedaco("function metasNutriNoDia(", "function metaDoDia(") + "\nglobalThis.MN = metasNutriNoDia;");
 eval(pedaco("// O código de barras (2026-11-28zc)", "// FIM DO CÓDIGO DE BARRAS") + "\nglobalThis.CB = { rotuloDoOpenFood, codigoBarrasValido };");
 const CB = globalThis.CB;
@@ -106,6 +106,9 @@ console.log("--- o acesso do aluno pelo profissional ---");
 const vs = [{ prof: "p1", status: "ativo" }];
 teste("com a chave e o profissional aprovado: entra", true, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado" } }, { alunoViaProf: true }));
 teste("sem a chave do dono: não", false, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado" } }, {}));
+// o profissional aprovado entra sem passar pela tela de planos (2026-12-16a), só com a parte dele aberta
+teste("profissional aprovado com a parte aberta: entra", [true, true, true], [[{ status: "aprovado" }, { modoProf: true, profTreino: true }], [{ status: "aprovado", tipo: "nutri" }, { modoProf: true, profNutri: true }], [{ status: "aprovado", tipo: "academia" }, { modoProf: true, profAcad: true }]].map(([p, c]) => P.profissionalEntra(p, c)));
+teste("pendente, parte fechada ou porta fechada: não", [false, false, false, false], [[{ status: "pendente" }, { modoProf: true, profTreino: true }], [{ status: "aprovado" }, { modoProf: true, profNutri: true }], [{ status: "aprovado" }, { modoProf: false, profTreino: true }], [null, { modoProf: true, profTreino: true }]].map(([p, c]) => P.profissionalEntra(p, c)));
 teste("profissional pendente ou bloqueado: não", [false, false], ["pendente", "bloqueado"].map((s) => P.alunoLiberadoPorProf(vs, { p1: { status: s } }, { alunoViaProf: true })));
 teste("a ficha do profissional vence o padrão: alunos dele entram, os do outro pagam", [true, false],
   [P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", alunoGratis: true } }, { alunoViaProf: false }), P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", alunoGratis: false } }, { alunoViaProf: true })]);
@@ -296,7 +299,7 @@ teste("a chave geral do dono existe e desligada esconde tudo", true, /function a
 teste("os Ajustes só mostram a área com a chave ligada", true, /\{algumaParteProf\(\) && \(\s*<div id="aj-treinador"/.test(app));
 teste("a tela inicial só mostra o aviso do aluno com a chave ligada", true, /algumaParteProf\(\) && <AvisosAluno/.test(app));
 teste("o app só vai ao servidor com a chave ligada", true, /if \(!carregado \|\| !areaProfLigada\(\)\) return undefined;/.test(app));
-teste("a entrada pelo aluno no porteiro exige a chave geral (e a ficha de cada um decide)", true, /cfg && cfg\.modoProf && situacaoConta\(d, agora, cob\) === "pagar"/.test(app));
+teste("a entrada pelo aluno no porteiro exige a chave geral (e a ficha de cada um decide)", true, /cfg && cfg\.modoProf && \(sit0 === "pagar" \|\| sit0 === "pendente"\)/.test(app));
 
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

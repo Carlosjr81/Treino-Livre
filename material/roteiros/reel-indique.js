@@ -10,7 +10,7 @@ module.exports = {
   passos: base.passos.slice(0, iC + 1).map((p) => Object.assign({}, p, { oculto: true, fala: "" })).concat([
     P("Os Ajustes", "Já usa o Treino Livre e gosta? Dá para ganhar tempo de acesso indicando. Toque na engrenagem, nos Ajustes.", { clicar: "Abrir os ajustes", pausa: 1500 }),
     P("Indique e ganhe 1 mês", "Logo abaixo da sua conta está o Indique e ganhe um mês. O seu link é só seu.", null, { ver: "Indique e ganhe 1 mês" }),
-    P("Mande no WhatsApp", "Um toque manda o link no WhatsApp, com a mensagem pronta. Quando o amigo criar a conta pelo seu link e assinar um plano, você ganha trinta dias, somados ao seu plano.", null, { ver: "Mandar no WhatsApp" }),
+    P("Compartilhe o link", "Um toque compartilha o link com a mensagem pronta, por onde você quiser. Quando o amigo criar a conta pelo seu link e assinar um plano, você ganha trinta dias, somados ao seu plano.", null, { ver: "Compartilhar o meu link" }),
     P("Sem limite", "Vale uma vez por pessoa indicada, e não tem limite de pessoas. Bora indicar!", null, { ver: "sem limite de pessoas" }),
   ]),
 };

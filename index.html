@@ -3268,11 +3268,9 @@ const LINK_APP = "https://carlosjr81.github.io/Treino-Livre/";
 // num story já publicado não tem como ser corrigido.
 const INSTAGRAM = "carlos.jr.81";
 const LINK_INSTAGRAM = "https://instagram.com/" + INSTAGRAM;
-// Mandar um texto pelo WhatsApp de quem usa (a indicação): o wa.me sem número
-// abre a escolha do contato. NUNCA ponha aqui o número do dono (decisão dele,
-// 2026-12-17d: o número dele é pessoal e não aparece no app nem na divulgação;
-// quem fala com o dono fala pelo direct do Instagram, falarComDono).
-function linkWhatsApp(texto) { return "https://wa.me/" + (texto ? "?text=" + encodeURIComponent(texto) : ""); }
+// Os canais de contato são o próprio app e o Instagram (decisão do dono,
+// 2026-12-17e/f): o contato com o dono nunca é por telefone nem WhatsApp. Quem fala
+// com o dono fala pelo direct do Instagram (falarComDono).
 // Falar com o dono: o direct do Instagram não aceita texto pronto no link,
 // então a mensagem vai copiada e o direct abre
 function falarComDono(texto) {
@@ -3304,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-17e";
+const VERSAO_APP = "2026-12-17f";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -21128,8 +21126,7 @@ function CartaoIndique() {
       <div style={S.label}>🎁 Indique e ganhe 1 mês</div>
       <div style={{ fontSize: 14, lineHeight: 1.55 }}>Mande o seu link para quem treina. Quem criar a conta por ele e assinar um plano dá a você <b>{BONUS_INDICACAO_DIAS} dias de acesso</b>, somados ao seu plano. Vale uma vez por pessoa indicada, sem limite de pessoas.</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-        <a href={linkWhatsApp(t)} target="_blank" rel="noreferrer" style={{ ...S.btn, flex: "1 1 150px", textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>💬 Mandar no WhatsApp</a>
-        <button onClick={compartilhar} style={{ ...S.btnGhost, flex: "1 1 120px" }}>📤 Compartilhar</button>
+        <button onClick={compartilhar} style={{ ...S.btn, flex: "1 1 150px" }}>📤 Compartilhar o meu link</button>
         <button onClick={copiar} style={{ ...S.btnGhost, flex: "1 1 120px" }}>{copiado ? "✓ Copiado" : "📋 Copiar o link"}</button>
       </div>
       <Info rotulo="Como funciona">O link leva a sua conta. Quando a pessoa paga o primeiro plano e o pagamento é confirmado, os {BONUS_INDICACAO_DIAS} dias entram sozinhos no seu acesso e um aviso aparece para você. Não há dinheiro envolvido: o presente é o tempo de acesso.</Info>

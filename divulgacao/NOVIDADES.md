@@ -16,6 +16,27 @@
 
 ---
 
+## 2026-12-17f — Indique: compartilhe o link por onde quiser
+
+**Em uma frase:** o "Indique e ganhe 1 mês" ganhou o botão "📤 Compartilhar o meu link", que abre a lista de compartilhar do celular.
+
+**O que mudou**
+- Um botão só para compartilhar o link de indicação, por onde a pessoa preferir; e o copiar continua.
+
+**Por que importa para quem treina**
+- Indicar fica a um toque, pelo app que a pessoa já usa com os amigos.
+
+**Como usar**
+- Ajustes › 🎁 Indique e ganhe 1 mês › Compartilhar o meu link.
+
+**Ideias de vídeo**
+- Nenhuma nova (é um ajuste).
+
+**Não prometer**
+- Os canais oficiais do Treino Livre são o próprio app e o Instagram @carlos.jr.81. Nunca divulgar telefone nem WhatsApp.
+
+---
+
 ## 2026-12-17e — Falar com o Carlos é pelo direct do Instagram
 
 **Em uma frase:** a atendente, a página de atendimento e a tela de planos levam ao direct do Instagram do Carlos (com a dúvida copiada para colar), e não a um número de telefone.
@@ -54,11 +75,11 @@
 
 **Como usar**
 - Dúvida antes de assinar: na tela de planos, "💬 Dúvidas? Pergunte aqui".
-- Indicar: Ajustes › 🎁 Indique e ganhe 1 mês › Mandar no WhatsApp (abre o WhatsApp de quem indica, para escolher o amigo).
+- Indicar: Ajustes › 🎁 Indique e ganhe 1 mês › Compartilhar o meu link.
 
 **Ideias de vídeo**
 - "Pergunte qualquer coisa": a tela de planos, a pergunta "quanto custa para treinador?" e a resposta na hora.
-- "Indique e ganhe": o link indo para o amigo no WhatsApp.
+- "Indique e ganhe": o link indo para o amigo.
 
 **Não prometer**
 - A indicação dá **tempo de acesso**, não dinheiro, e só quando a pessoa indicada assina um plano.

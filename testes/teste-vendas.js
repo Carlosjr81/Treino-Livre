@@ -72,7 +72,7 @@ teste("resposta com 'personal' é descartada", null, V.lerRespostaAtendente('{"r
 teste("resposta torta: null", null, V.lerRespostaAtendente("não é json"));
 teste("ação estranha vira vazio", "", V.lerRespostaAtendente('{"resposta":"Ok.","humano":true,"acao":"comprar"}').acao);
 teste("a mensagem para o dono leva a dúvida e o nome", true, /Minha dúvida: dá para parcelar\?/.test(V.textoWhatsVendas("dá para parcelar?", { nome: "Ana Souza", email: "ana@x.com" })) && /Ana Souza/.test(V.textoWhatsVendas("x", { nome: "Ana Souza" })));
-teste("o número pessoal do dono nunca aparece no app (decisão dele)", false, /wa\.me\/\d|WHATSAPP_DONO/.test(html));
+teste("nenhum número do dono no app (os canais são o app e o Instagram)", false, /WHATSAPP_DONO|linkWhatsApp|wa\.me\/55\d/.test(html));
 teste("falar com o dono é pelo direct do Instagram", true, /function falarComDono/.test(html) && /ig\.me\/m\//.test(html));
 
 console.log("--- a indicação ---");

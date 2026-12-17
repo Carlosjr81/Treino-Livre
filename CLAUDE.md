@@ -1455,10 +1455,11 @@ Instagram e do WhatsApp Business) é o artifact "Plano de vendas".
 - **O número do dono NUNCA aparece** (decisão dele, 17/12/2026: "senão perco
   minha paz, é o meu número pessoal"). Foi posto na 17d e tirado na 17e; o
   `teste-vendas.js` reprova se voltar. Quem fala com o dono fala pelo direct do
-  Instagram (`falarComDono(texto)`: copia a mensagem e abre `ig.me/m/`), e
-  `linkWhatsApp(texto)` é só o wa.me SEM número (a indicação, para quem usa
-  escolher o contato). Se um dia houver um número comercial separado, ele entra
-  com a decisão dele.
+  Instagram (`falarComDono(texto)`: copia a mensagem e abre `ig.me/m/`).
+  **Os canais de comunicação do Treino Livre são o próprio app e o Instagram**
+  (decisão dele, 17/12/2026): nada de WhatsApp na atendente, na página de
+  atendimento, nos carrosséis, nas legendas nem no guia do ChatGPT. A
+  indicação usa o compartilhar do celular (17f).
 - **A atendente** (bloco puro A ATENDENTE DE VENDAS, `ASSUNTOS_VENDAS`,
   `responderVendas`, `AtendenteVendas`): primeiro as perguntas frequentes, no
   aparelho, sem custo; o que não casar vai à IA do app (`pedidoAtendenteIA`,
@@ -1904,7 +1905,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v423) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v424) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

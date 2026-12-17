@@ -31,6 +31,12 @@ rules_version = '2';
 // Versão 15 (2026-12-17): o Duo, treinador e nutricionista na mesma conta
 //   (tipo 'duo', com o CRN em 'crn', e o vínculo com area 'duo').
 //   A v15 leva todas as anteriores.
+// Versão 16 (2026-12-17): as travas do teste e a indicação. A conta nova pode
+//   levar quem indicou (indicadoPor), o número do aparelho (aparelhoId) e a
+//   impressão do navegador (impressao); a hora do cadastro tem de ser a de
+//   agora (sem criadoEm no futuro para esticar o teste); e "testes/" guarda o
+//   aparelho e o e-mail que já usaram o teste: cada um cria uma vez, ninguém
+//   altera, só o dono apaga. A v16 leva todas as anteriores.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -58,7 +64,8 @@ service cloud.firestore {
       return txt(d, 'email', 200) && txt(d, 'nome', 120) && txt(d, 'status', 20)
         && num(d, 'criadoEm') && num(d, 'ultimoAcesso') && num(d, 'acessos')
         && txt(d, 'aparelho', 200) && txt(d, 'versao', 30)
-        && num(d, 'avisoVisto') && txt(d, 'termos', 30) && num(d, 'termosEm');
+        && num(d, 'avisoVisto') && txt(d, 'termos', 30) && num(d, 'termosEm')
+        && txt(d, 'indicadoPor', 128) && txt(d, 'aparelhoId', 40) && txt(d, 'impressao', 40);
     }
     function aceiteValido(d) {
       return txt(d, 'conta', 128) && txt(d, 'nome', 120) && txt(d, 'termos', 60) && num(d, 'em')
@@ -92,19 +99,36 @@ service cloud.firestore {
       // (ou já "liberado", se o dono ligou a aprovação automática)
       allow create: if dono() || (eu(uid)
         && request.resource.data.email == request.auth.token.email
-        && request.resource.data.keys().hasOnly(['email', 'nome', 'status', 'criadoEm', 'ultimoAcesso', 'acessos', 'aparelho', 'versao'])
+        && request.resource.data.keys().hasOnly(['email', 'nome', 'status', 'criadoEm', 'ultimoAcesso', 'acessos', 'aparelho', 'versao', 'indicadoPor', 'aparelhoId', 'impressao'])
         && contaValida(request.resource.data)
+        && request.resource.data.criadoEm < request.time.toMillis() + 600000
+        && request.resource.data.criadoEm > request.time.toMillis() - 600000
         && (request.resource.data.status == 'pendente'
             || (request.resource.data.status == 'liberado' && autoLiberar())));
 
       // a pessoa só atualiza quando entrou, de onde, que viu o recado e que
       // aceitou os termos; o status, o prazo e as notas, nunca
       allow update: if dono() || (eu(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso', 'acessos', 'aparelho', 'versao', 'avisoVisto', 'termos', 'termosEm'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso', 'acessos', 'aparelho', 'versao', 'avisoVisto', 'termos', 'termosEm', 'aparelhoId', 'impressao'])
         && contaValida(request.resource.data));
 
       // o dono remove da lista; a pessoa apaga a própria conta
       allow delete: if dono() || eu(uid);
+    }
+
+    // Quem já usou o teste (v16): o aparelho (a_) e o e-mail em hash (e_).
+    // Quem tem conta lê um (é como o app sabe que o teste já foi usado); a
+    // pessoa cria só no próprio nome, uma vez; ninguém altera; só o dono
+    // lista e apaga (para devolver o teste a quem foi barrado por engano).
+    match /testes/{id} {
+      allow get: if request.auth != null;
+      allow list, delete: if dono();
+      allow create: if request.auth != null
+        && id.matches('[ae]_[a-z0-9]{16,40}')
+        && request.resource.data.conta == request.auth.uid
+        && request.resource.data.keys().hasOnly(['conta', 'em'])
+        && num(request.resource.data, 'em');
+      allow update: if false;
     }
 
     // O histórico de aceites dos termos: a prova para o dono se defender.

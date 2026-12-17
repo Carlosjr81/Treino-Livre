@@ -1442,6 +1442,65 @@ possa liberar".
   dos 395 dias não foi achada no código (um plano anual somado, ou o Mensal com
   dias errados em "⚙ Planos").
 
+## Vendas: a atendente, a indicação e as travas do teste (2026-12-17d)
+
+Pedido do dono: "o gargalo é vendas, não tenho equipe; bots que passem as
+primeiras informações, captem e fechem vendas com os planos existentes, e me
+acionem quando não souberem"; e, no meio do trabalho, "travas que impeçam
+usar vários e-mails para ganhar vários testes de 7 dias, e outras brechas".
+Ele escolheu **sem custo adicional** e **sem anúncio pago**. O plano de vendas
+inteiro (diagnóstico, metodologias, roteiros, calendário, textos dos robôs do
+Instagram e do WhatsApp Business) é o artifact "Plano de vendas".
+
+- **O WhatsApp do atendimento** é `WHATSAPP_DONO` ("55XXXXXXXXXXX", número
+  dado pelo dono para isto) e `linkWhatsApp(texto)`. Troca num lugar só.
+- **A atendente** (bloco puro A ATENDENTE DE VENDAS, `ASSUNTOS_VENDAS`,
+  `responderVendas`, `AtendenteVendas`): primeiro as perguntas frequentes, no
+  aparelho, sem custo; o que não casar vai à IA do app (`pedidoAtendenteIA`,
+  com os preços de agora no pedido, e `lerRespostaAtendente` descarta resposta
+  com "grátis", "personal", prescrição ou promessa); sem IA ou sem resposta,
+  "chamar o Carlos" abre o WhatsApp com a dúvida escrita (`textoWhatsVendas`).
+  Saúde, dor e remédio vão sempre para "procure o médico" + o Carlos. Fica na
+  tela de planos (`TelaAssinatura`) e na página de atendimento. **Assunto ou
+  preço novo entra em `ASSUNTOS_VENDAS`**; os preços saem de `ctxVendas`
+  (config lida pelo porteiro em `CFG_VENDAS`, senão os padrões).
+- **A página de atendimento** (`MODO_ATENDIMENTO`, `?atendimento=sozinho|treinador|nutri|duo|academia`,
+  `PaginaAtendimento`, `OFERTAS_PUBLICO`): o link da bio. Sem porteiro, sem
+  conta; os preços são os padrões (a config só é lida com conta).
+- **A indicação** (`linkIndicacao` → `#indica=<uid>`, guardado em
+  `treinolivre:indicadoPor` na abertura e gravado como `indicadoPor` no
+  cadastro): ao confirmar (ou registrar) o **primeiro** pagamento da conta
+  indicada, o mesmo commit dá 30 dias a quem indicou (`bonusIndicacao`,
+  `BONUS_INDICACAO_DIAS`, com `aviso` e `indicacoes`) e marca `indicacaoPaga`.
+  Não vale entre contas do mesmo aparelho, da mesma impressão ou do mesmo
+  e-mail sem disfarces. Cartão `CartaoIndique` nos Ajustes.
+- **As travas do teste** (bloco puro AS TRAVAS DO TESTE, `conferirTeste` no
+  porteiro, só para quem estaria no teste):
+  - o teste começa só com o **e-mail confirmado** (o cadastro manda o e-mail de
+    confirmação a todos; `AvisoSemTeste` com "Já confirmei" e "Mandar de novo");
+  - vale **uma vez por e-mail sem disfarces** (`emailCanonico`: pontos e
+    "+qualquer" do Gmail) e **por aparelho** (`idDoAparelho`: localStorage +
+    cookie `tlAp`), marcados em `testes/` (`e_`<hash do e-mail>, `a_`<aparelho>):
+    o primeiro a chegar fica com eles; apagar a conta e criar de novo não dá
+    outro teste;
+  - e-mail de caixa temporária não cria conta (`emailDescartavel`);
+  - a hora do servidor vence o relógio do celular atrasado (`anotarHoraServidor`
+    em toda resposta do Firestore, `agoraConfiavel` no porteiro), e as regras
+    só aceitam `criadoEm` com até 10 min da hora do servidor;
+  - a **impressão do navegador** (`textoImpressao`) só avisa o dono ("👀
+    Navegador igual ao de…"), nunca tira o teste: celulares do mesmo modelo
+    podem ter a mesma;
+  - o painel marca `semTeste` pelo mesmo critério (`marcarTestesRepetidos`).
+  - **O limite, dito ao dono**: quem programa pula isto na própria cópia, e quem
+    limpa os dados do navegador ganha um aparelho "novo" (mas precisa de outro
+    e-mail confirmado). Quem já estava no teste quando isto saiu precisa
+    confirmar o e-mail para continuar nele.
+- **Regras versão 16** (`testes/`, os campos `indicadoPor`, `aparelhoId`,
+  `impressao`, e o `criadoEm` perto da hora do servidor), publicadas pelo Actions.
+- Coberto por `teste-vendas.js`. No navegador, com `testes/cenario-vendas.js`
+  (`window.__caso` = "email", "repetido" ou "ok"): os três caminhos, e a página
+  `?atendimento=treinador` com a atendente. **Não validado num celular.**
+
 ## O treinador e o aluno entram pela tela de planos (`EntrarPeloProfissional`, `profissionalEntra`, 2026-12-16a)
 
 Achado ao montar os vídeos de passo a passo (pedido do dono: "se no teste não
@@ -1840,7 +1899,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v374) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v422) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

@@ -16,6 +16,36 @@
 
 ---
 
+## 2026-12-17d — Tire suas dúvidas na hora, indique e ganhe 1 mês
+
+**Em uma frase:** a tela de planos ganhou uma atendente que responde na hora sobre o app, os planos e os preços (e chama o Carlos no WhatsApp quando não souber), e quem indica o Treino Livre ganha 1 mês de acesso.
+
+**O que mudou**
+- **A atendente** na tela de planos: perguntas prontas ("Quanto custa?", "Sou treinador", "Como eu pago?") e um campo para escrever. Ela responde com os planos e preços de verdade e leva até os planos ou até o código do treinador.
+- **Falar com uma pessoa:** em qualquer momento, um toque abre o WhatsApp do Carlos ((número removido)) já com a dúvida escrita.
+- **A página de atendimento** para o link da bio: carlosjr81.github.io/Treino-Livre/?atendimento=treinador (ou =sozinho, =nutri, =duo, =academia). Mostra o que cada público ganha, a tabela de preços, a atendente e o botão do WhatsApp.
+- **Indique e ganhe 1 mês** (Ajustes): o seu link para mandar no WhatsApp. Quem criar a conta por ele e assinar um plano dá a você 30 dias de acesso, somados ao seu plano.
+- **O teste vale uma vez por pessoa:** o teste de 7 dias começa depois de confirmar o e-mail, e vale uma vez por e-mail e por aparelho. E-mail de caixa temporária não cria conta.
+- O comprovante do Pix também pode ir pelo WhatsApp.
+
+**Por que importa para quem treina**
+- Quem chega tira a dúvida na hora, sem esperar resposta no direct.
+- Quem gosta do app ganha tempo de acesso indicando para os amigos.
+
+**Como usar**
+- Dúvida antes de assinar: na tela de planos, "💬 Dúvidas? Pergunte aqui".
+- Indicar: Ajustes › 🎁 Indique e ganhe 1 mês › Mandar no WhatsApp.
+
+**Ideias de vídeo**
+- "Pergunte qualquer coisa": a tela de planos, a pergunta "quanto custa para treinador?" e a resposta na hora.
+- "Indique e ganhe": o link indo para o amigo no WhatsApp.
+
+**Não prometer**
+- A indicação dá **tempo de acesso**, não dinheiro, e só quando a pessoa indicada assina um plano.
+- Não dizer que o teste é "grátis": diga "teste de 7 dias".
+
+---
+
 ## 2026-12-17c — O aluno do profissional usa o app sem pagar
 
 **Em uma frase:** quem treina com um treinador, um nutricionista ou uma academia que usa o Treino Livre entra no app inteiro sem pagar nada, enquanto o profissional estiver com o plano em dia.

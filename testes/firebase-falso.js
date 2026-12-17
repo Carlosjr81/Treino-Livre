@@ -113,12 +113,13 @@
         return resp(200, { writeResults: feitos.map(() => ({})) });
       }
       // ---- Versão 8: o profissional e os alunos (as regras de firebase/firestore.rules) ----
-      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso", "recados", "reservas", "checkins"];
+      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso", "recados", "reservas", "checkins", "testes"];
       e.col = e.col || {};
       NOVAS.forEach((c) => { e.col[c] = e.col[c] || {}; });
       const profOk = (uid) => !!(e.col.profissionais[uid] && e.col.profissionais[uid].status === "aprovado");
-      const lePode = (col, d) => dono || col === "profissionais" || col === "convites" || d.prof === eu.uid || d.aluno === eu.uid || d.acad === eu.uid;
+      const lePode = (col, d) => dono || col === "testes" || col === "profissionais" || col === "convites" || d.prof === eu.uid || d.aluno === eu.uid || d.acad === eu.uid;
       const gravaPode = (col, id, novo, antigo) => {
+        if (col === "testes") return dono || (!antigo && novo.conta === eu.uid);
         if (dono) return true;
         const fim = Object.assign({}, antigo || {}, novo), k = Object.keys(novo), so = (l) => k.every((x) => l.indexOf(x) >= 0);
         if (col === "profissionais") return id === eu.uid && (antigo ? so(["nome", "cref", "uf", "whats", "marca", "marcaLogo", "marcaEm", "marcaCores", "resp", "grade", "mural", "muralEm", "endereco", "horario", "contrato", "contratoEm"]) : fim.status === "pendente" && fim.email === eu.email);
@@ -214,7 +215,7 @@
       if (!dono) {
         const auto = !!(e.config && e.config.auto);
         if (!existe && (!(novo.status === "pendente" || (novo.status === "liberado" && auto)) || novo.email !== eu.email)) return erro(403, "PERMISSION_DENIED");
-        if (existe && Object.keys(novo).some((k) => ["ultimoAcesso", "acessos", "aparelho", "versao", "avisoVisto", "termos", "termosEm"].indexOf(k) < 0)) return erro(403, "PERMISSION_DENIED");
+        if (existe && Object.keys(novo).some((k) => ["ultimoAcesso", "acessos", "aparelho", "versao", "avisoVisto", "termos", "termosEm", "aparelhoId", "impressao"].indexOf(k) < 0)) return erro(403, "PERMISSION_DENIED");
       }
       e.docs[uid] = Object.assign({}, e.docs[uid] || {}, novo); gravar(e);
       return resp(200, { name: "x/documents/usuarios/" + uid, fields: daDoc(e.docs[uid]) });

@@ -3268,6 +3268,11 @@ const LINK_APP = "https://carlosjr81.github.io/Treino-Livre/";
 // num story já publicado não tem como ser corrigido.
 const INSTAGRAM = "carlos.jr.81";
 const LINK_INSTAGRAM = "https://instagram.com/" + INSTAGRAM;
+// O WhatsApp do atendimento (pedido do dono, 2026-12-17d): a atendente do app,
+// a página de atendimento e o comprovante chamam o dono por aqui. Número com o
+// país e o DDD, só os dígitos (é o formato do wa.me).
+const WHATSAPP_DONO = "55XXXXXXXXXXX";
+function linkWhatsApp(texto, numero) { return "https://wa.me/" + (numero === undefined ? WHATSAPP_DONO : numero) + (texto ? "?text=" + encodeURIComponent(texto) : ""); }
 // Apoiar o Treino Livre (pedido do dono, 2026-11-16a): a doação pelo Pix (a
 // chave é a do método de pagamento, em config/acesso) e os links de afiliado
 // que estão nos destaques do Instagram dele. Link novo ou trocado: só aqui.
@@ -3293,7 +3298,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-17c";
+const VERSAO_APP = "2026-12-17d";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -9264,6 +9269,8 @@ const MODO_CORRIDA = typeof location !== "undefined" && /[?&]modo=corrida\b/.tes
 // ?modo=gps: o app Android abre esta página escondida para passar à página
 // visível o GPS do próprio Android (GpsService), quando o do Chrome falha.
 const MODO_GPSPONTE = typeof location !== "undefined" && /[?&]modo=gps\b/.test(location.search);
+// A página de atendimento (o link da bio, 2026-12-17d): ?atendimento=treinador
+const MODO_ATENDIMENTO = typeof location !== "undefined" && /[?&]atendimento\b/.test(location.search);
 // O app que tem o GpsService abre o site com gpsapp=1 (guardado, como o bolso)
 const GPS_APP = (() => {
   try {
@@ -21101,6 +21108,28 @@ function BemVindo({ onAssistente, onFuncional, onEscolaVoz }) {
 //  - Info: o rótulo à vista e um ⓘ; a explicação abre ali mesmo, no toque.
 //  - LinhaCompacta: um convite numa linha (ícone, frase, botão pequeno, ✕),
 //    no lugar de um cartão inteiro com botão em degradê.
+// "Indique e ganhe 1 mês" (2026-12-17d): o link com a conta de quem indica.
+function CartaoIndique() {
+  const [copiado, setCopiado] = useState(false);
+  if (!CONTA_ATUAL || CONTA_ATUAL.dono || !CONTA_ATUAL.uid) return null;
+  const c = CONTA_ATUAL.cob || lerCobranca(CFG_VENDAS);
+  const link = linkIndicacao(CONTA_ATUAL.uid);
+  const t = textoIndicacao(link, c.testeDias || 0);
+  const compartilhar = () => { try { if (navigator.share) { navigator.share({ text: t }).catch(() => {}); return; } } catch (e) {} copiar(); };
+  const copiar = () => { try { navigator.clipboard.writeText(t).then(() => setCopiado(true), () => {}); } catch (e) {} };
+  return (
+    <div id="aj-indique" style={{ ...S.card, scrollMarginTop: 90 }}>
+      <div style={S.label}>🎁 Indique e ganhe 1 mês</div>
+      <div style={{ fontSize: 14, lineHeight: 1.55 }}>Mande o seu link para quem treina. Quem criar a conta por ele e assinar um plano dá a você <b>{BONUS_INDICACAO_DIAS} dias de acesso</b>, somados ao seu plano. Vale uma vez por pessoa indicada, sem limite de pessoas.</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+        <a href={linkWhatsApp(t, "")} target="_blank" rel="noreferrer" style={{ ...S.btn, flex: "1 1 150px", textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>💬 Mandar no WhatsApp</a>
+        <button onClick={compartilhar} style={{ ...S.btnGhost, flex: "1 1 120px" }}>📤 Compartilhar</button>
+        <button onClick={copiar} style={{ ...S.btnGhost, flex: "1 1 120px" }}>{copiado ? "✓ Copiado" : "📋 Copiar o link"}</button>
+      </div>
+      <Info rotulo="Como funciona">O link leva a sua conta. Quando a pessoa paga o primeiro plano e o pagamento é confirmado, os {BONUS_INDICACAO_DIAS} dias entram sozinhos no seu acesso e um aviso aparece para você. Não há dinheiro envolvido: o presente é o tempo de acesso.</Info>
+    </div>
+  );
+}
 function Info({ rotulo, children, aberto }) {
   const [ver, setVer] = useState(!!aberto);
   return (
@@ -21627,6 +21656,7 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
       </div>
 
       <div id="aj-conta" style={{ scrollMarginTop: 90 }}><CartaoConta onPainel={onPainelUsuarios} /></div>
+      <CartaoIndique />
       {algumaParteProf() && (
         <div id="aj-treinador" style={{ scrollMarginTop: 90 }}>
           {!(CONTA_ATUAL && CONTA_ATUAL.dono) && onTrocarPerfil && (() => {
@@ -54080,7 +54110,7 @@ function planoDaConta(d, agora, cob) {
   // o teste conta do cadastro, ou do dia em que a cobrança foi ligada: quem já
   // usava ganha o mesmo prazo que quem chega, em vez de ser barrado na hora
   const ini = Math.max((d && d.criadoEm) || 0, c.desde || 0);
-  const fimTeste = c.testeDias > 0 ? fimDoDia(ini + c.testeDias * 864e5) : 0;
+  const fimTeste = c.testeDias > 0 && !(d && d.semTeste) ? fimDoDia(ini + c.testeDias * 864e5) : 0;
   if (fimTeste && agora < fimTeste) return { tipo: "teste", ate: fimTeste };
   return { tipo: "pagar", ate: Math.max(fimTeste, (d && d.pagoAte) || 0) };
 }
@@ -54225,6 +54255,93 @@ function falhaLogin(t, agora) {
 function textoEspera(seg) { return seg >= 60 ? Math.ceil(seg / 60) + " min" : seg + " s"; }
 // ---------------- FIM DAS CONTAS
 
+// ---------------- AS TRAVAS DO TESTE (2026-12-17d)
+// Pedido do dono: "impeça as pessoas de usar vários e-mails para ganhar vários
+// testes de 7 dias, e outras brechas que eu não previ". O teste vale uma vez
+// por pessoa, e "pessoa" sai de três sinais:
+// - o e-mail sem os disfarces (pontos e "+qualquer" do Gmail, maiúsculas):
+//   carlos.jr+2@gmail.com é o mesmo que carlosjr@gmail.com;
+// - o aparelho (um número sorteado uma vez e guardado no navegador e num
+//   cookie): a segunda conta criada no mesmo celular não ganha outro teste;
+// - o e-mail confirmado: o teste só começa com o e-mail confirmado (o link que
+//   chega na caixa de entrada), o que barra e-mail inventado; e-mail de caixa
+//   temporária (mailinator, 10minutemail...) nem cria a conta.
+// Quem já usou o teste vai direto para a tela de planos. Os sinais do aparelho
+// e do e-mail ficam em "testes/" no Firebase (criados uma vez, ninguém altera
+// pelo app), e por isso apagar a conta e criar de novo também não dá outro
+// teste. A impressão do aparelho (o jeito do navegador) só AVISA o dono: dois
+// celulares do mesmo modelo podem ter a mesma, e barrar por ela barraria gente
+// honesta. O limite, dito ao dono: quem programa pula isto na própria cópia do
+// app, e quem limpa os dados do navegador ganha um aparelho "novo" (mas não um
+// e-mail novo sem confirmar outra caixa de entrada).
+const DOMINIOS_DESCARTAVEIS = ["mailinator.com", "10minutemail.com", "10minutemail.net", "guerrillamail.com", "guerrillamail.net", "sharklasers.com",
+  "temp-mail.org", "tempmail.com", "tempmail.net", "temp-mail.io", "tempmailo.com", "yopmail.com", "yopmail.net", "trashmail.com", "getnada.com", "nada.email",
+  "dispostable.com", "maildrop.cc", "mailnesia.com", "mintemail.com", "throwawaymail.com", "fakeinbox.com", "emailondeck.com", "mohmal.com", "tmail.ws",
+  "moakt.com", "mail.tm", "mailtm.com", "minuteinbox.com", "spamgourmet.com", "burnermail.io", "inboxkitten.com", "luxusmail.org", "cs.email", "emailfake.com",
+  "fakemail.net", "tempinbox.com", "tempr.email", "discard.email", "mvrht.com", "linshiyouxiang.net", "33mail.com", "anonaddy.me", "simplelogin.co", "mailpoof.com"];
+function emailDescartavel(email) {
+  const d = String(email || "").toLowerCase().trim().split("@")[1] || "";
+  return !!d && DOMINIOS_DESCARTAVEIS.some((x) => d === x || d.endsWith("." + x));
+}
+function emailCanonico(email) {
+  const e = String(email || "").toLowerCase().trim();
+  const i = e.lastIndexOf("@");
+  if (i < 1) return e;
+  let u = e.slice(0, i), d = e.slice(i + 1);
+  u = u.split("+")[0];
+  if (d === "googlemail.com") d = "gmail.com";
+  if (d === "gmail.com") u = u.replace(/\./g, "");
+  return u + "@" + d;
+}
+// O número do aparelho: sorteado uma vez, no armazenamento e num cookie
+const CHAVE_APARELHO_ID = "treinolivre:aparelhoId";
+function idDoAparelho(ls, doc) {
+  let id = "";
+  try { id = ls.getItem(CHAVE_APARELHO_ID) || ""; } catch (e) {}
+  if (!/^[a-z0-9]{16,40}$/.test(id)) { try { const m = /(?:^|; )tlAp=([a-z0-9]{16,40})/.exec(doc.cookie || ""); if (m) id = m[1]; } catch (e) {} }
+  if (!/^[a-z0-9]{16,40}$/.test(id)) id = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, "").slice(0, 28);
+  try { ls.setItem(CHAVE_APARELHO_ID, id); } catch (e) {}
+  try { doc.cookie = "tlAp=" + id + "; max-age=315360000; path=/; SameSite=Lax"; } catch (e) {}
+  return id;
+}
+// O jeito do navegador, sem os números de versão (que mudam a cada atualização)
+function textoImpressao(n, sc, tz) {
+  const ua = String((n && n.userAgent) || "").replace(/[\d._]+/g, "#");
+  const tela = sc ? [Math.min(sc.width, sc.height), Math.max(sc.width, sc.height), sc.colorDepth].join("x") : "";
+  return [ua, tela, (n && n.hardwareConcurrency) || "", (n && n.deviceMemory) || "", (n && n.language) || "", tz || "", (n && n.platform) || "", (n && n.maxTouchPoints) || ""].join("|");
+}
+// As chaves em "testes/": e_ (e-mail) e a_ (aparelho). O e-mail vai em hash:
+// quem lê a chave não descobre o e-mail.
+function chavesDoTeste(hashEmail, aparelhoId) {
+  return [hashEmail ? "e_" + String(hashEmail).slice(0, 40) : "", /^[a-z0-9]{16,40}$/.test(aparelhoId || "") ? "a_" + aparelhoId : ""].filter(Boolean);
+}
+// Os documentos lidos: algum é de outra conta? É o teste que já foi usado.
+function testeRepetido(docs, uid) { return (docs || []).some((d) => d && d.conta && d.conta !== uid); }
+// O painel do dono: contas com o mesmo aparelho (ou a mesma impressão, ou o
+// mesmo e-mail sem disfarces). Só a mais antiga de cada grupo fica com o teste;
+// a impressão só marca suspeita (não tira o teste).
+function marcarTestesRepetidos(lista) {
+  const l = (lista || []).slice().sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0));
+  const primeiro = { a: {}, e: {}, f: {} }, marca = {};
+  l.forEach((c) => {
+    if (!c || !c.uid) return;
+    const k = { a: c.aparelhoId || "", e: c.email ? emailCanonico(c.email) : "", f: c.impressao || "" };
+    ["a", "e"].forEach((t) => { if (!k[t]) return; const p = primeiro[t][k[t]]; if (p && p.uid !== c.uid) marca[c.uid] = Object.assign(marca[c.uid] || {}, { semTeste: "repetido", repetidoDe: p.nome || p.email || "outra conta" }); else if (!p) primeiro[t][k[t]] = c; });
+    if (k.f) { const p = primeiro.f[k.f]; if (p && p.uid !== c.uid && !marca[c.uid]) marca[c.uid] = { suspeita: p.nome || p.email || "outra conta" }; else if (!p) primeiro.f[k.f] = c; }
+  });
+  return (lista || []).map((c) => (c && marca[c.uid] ? Object.assign({}, c, marca[c.uid]) : c));
+}
+// A hora do servidor: as respostas do Firestore trazem a hora do Google
+// (updateTime, commitTime, readTime). Com o relógio do celular atrasado (quem
+// volta o relógio para esticar o teste), vale a do servidor.
+let DESVIO_SERVIDOR = 0;
+function anotarHoraServidor(j, local) {
+  const t = j && (j.commitTime || j.updateTime || j.readTime);
+  const ms = t ? Date.parse(t) : NaN;
+  if (isFinite(ms)) DESVIO_SERVIDOR = ms - (local || Date.now());
+}
+function agoraConfiavel(local) { const l = local || Date.now(); return DESVIO_SERVIDOR > 5 * 60000 ? l + DESVIO_SERVIDOR : l; }
+// ---------------- FIM DAS TRAVAS DO TESTE
 // ---- A conversa com o Firebase (REST) ----
 function configAcesso() {
   // para testar sem o Firebase de verdade: um projeto de mentira no armazenamento
@@ -54241,6 +54358,7 @@ async function chamarFirebase(url, opcoes) {
     const cod = (j && j.error && (j.error.message || j.error.status)) || "HTTP_" + r.status;
     const x = new Error(cod); x.status = r.status; throw x;
   }
+  if (Array.isArray(j)) anotarHoraServidor(j[0]); else anotarHoraServidor(j);
   return j;
 }
 const contaApi = {
@@ -54387,6 +54505,40 @@ async function tokenValido(s) {
   const n = sessaoDeResposta(j, s);
   gravarSessaoConta(n);
   return n;
+}
+// A conferência do teste (as travas): marca o aparelho e o e-mail em
+// "testes/" (o primeiro a chegar fica com eles) e confere o e-mail confirmado.
+// Rede ou regras antigas falhando: não barra ninguém.
+async function conferirTeste(s, d) {
+  const ok = "treinolivre:testeOk:" + s.uid;
+  try { if (localStorage.getItem(ok) === "1") return {}; } catch (e) {}
+  let repetido = false;
+  try {
+    const ap = idDoAparelho(localStorage, document);
+    let he = "";
+    try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tl|" + emailCanonico(s.email))); he = Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join(""); } catch (e) {}
+    let imp = "";
+    try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(textoImpressao(navigator, window.screen, Intl.DateTimeFormat().resolvedOptions().timeZone))); imp = Array.from(new Uint8Array(b)).slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join(""); } catch (e) {}
+    const docs = [];
+    for (const k of chavesDoTeste(he, ap)) {
+      let doc = await contaApi.lerEm("testes/" + k, s.idToken).catch(() => undefined);
+      if (doc === null) { try { await contaApi.gravarEm("testes/" + k, { conta: s.uid, em: Date.now() }, s.idToken, "&currentDocument.exists=false"); doc = { conta: s.uid }; } catch (x) { doc = await contaApi.lerEm("testes/" + k, s.idToken).catch(() => undefined); } }
+      if (doc) docs.push(doc);
+    }
+    repetido = testeRepetido(docs, s.uid);
+    // o painel do dono vê o aparelho e a impressão de cada conta
+    if (d && (d.aparelhoId !== ap || d.impressao !== imp)) contaApi.gravar(s.uid, { aparelhoId: ap, impressao: imp }, s.idToken).catch(() => {});
+  } catch (e) {}
+  if (repetido) return { semTeste: "repetido" };
+  // o e-mail confirmado (o Google já vem confirmado)
+  if (!s.verificado) {
+    let u = null;
+    try { u = await contaApi.conferir(s.idToken); } catch (e) { return {}; }
+    if (!u || !u.emailVerified) return { semTeste: "email" };
+    try { s = await tokenValido(Object.assign({}, s, { expira: 0, verificado: true })); } catch (e) {}
+  }
+  try { localStorage.setItem(ok, "1"); } catch (e) {}
+  return { s: s };
 }
 // O aceite dos termos mora no aparelho (e na conta, quando as regras do
 // Firebase deixam: versão 3). Só vale o da versão de agora.
@@ -54718,12 +54870,13 @@ function Porteiro({ children }) {
         if (!s.verificado) { s = await tokenValido(Object.assign({}, s, { expira: 0, verificado: true })); }
       }
       let d = await contaApi.ler(s.uid, s.idToken);
-      const agora = Date.now();
+      const agora = agoraConfiavel();
       // A regra de quem entra (aprovação automática e cobrança), que todos
       // leem. Sem resposta, vale a última que este aparelho conheceu.
       let cfg = null;
       try { cfg = await contaApi.lerConfig(s.idToken); } catch (x) { cfg = undefined; }
       const cob = cfg === undefined ? (s.cob || lerCobranca(null)) : lerCobranca(cfg);
+      if (cfg) CFG_VENDAS = cfg;
       if (cfg !== undefined) {
         const m = (cfg && cfg.modoProf ? "1" : "0") + "|" + (cfg && cfg.profTreino ? "t" : "") + (cfg && cfg.profNutri ? "n" : "") + (cfg && cfg.profAcad ? "a" : "");
         let antes = null;
@@ -54745,8 +54898,15 @@ function Porteiro({ children }) {
         const autoLib = !dono && !!(cfg && cfg.auto);
         const novo = { email: s.email, nome: s.nome || "", criadoEm: agora, ultimoAcesso: agora, acessos: 1,
           aparelho: aparelhoDe(navigator.userAgent, NO_APP_ANDROID), versao: VERSAO_APP };
-        try { d = await contaApi.gravar(s.uid, Object.assign({}, novo, { status: dono || autoLib ? "liberado" : "pendente" }), s.idToken, true); }
-        catch (x) { if (!autoLib) throw x; d = await contaApi.gravar(s.uid, Object.assign({}, novo, { status: "pendente" }), s.idToken, true); }
+        // quem indicou (o link #indica=, guardado na abertura): com as regras
+        // antigas o campo é recusado, e o cadastro vai sem ele
+        const ind = (() => { try { return localStorage.getItem(CHAVE_INDICADO) || ""; } catch (e) { return ""; } })();
+        const comInd = ind && ind !== s.uid && !dono ? Object.assign({}, novo, { indicadoPor: ind }) : novo;
+        const gravarNovo = async (st) => { try { return await contaApi.gravar(s.uid, Object.assign({}, comInd, { status: st }), s.idToken, true); }
+          catch (x) { if (comInd === novo) throw x; return await contaApi.gravar(s.uid, Object.assign({}, novo, { status: st }), s.idToken, true); } };
+        try { d = await gravarNovo(dono || autoLib ? "liberado" : "pendente"); }
+        catch (x) { if (!autoLib) throw x; d = await gravarNovo("pendente"); }
+        try { localStorage.removeItem(CHAVE_INDICADO); } catch (e) {}
         contou.current = true;
         vistoEm.current = agora;
       } else if (dono && d.status !== "liberado") {
@@ -54771,6 +54931,13 @@ function Porteiro({ children }) {
           }
         } catch (x) {}
       }
+      // As travas do teste: só quem ainda estaria no teste é conferido (duas
+      // leituras), e uma vez conferido e confirmado, este aparelho guarda o ok
+      if (!dono && d && cob.ligada && planoDaConta(d, agora, cob).tipo === "teste") {
+        const t = await conferirTeste(s, d);
+        if (t.s) s = t.s;
+        if (t.semTeste) d = Object.assign({}, d, { semTeste: t.semTeste });
+      }
       let status = situacaoConta(d, agora, dono ? null : cob);
       if (status === "pendente" && d && d.viaProfAte > agora) status = "liberado";
       // o aceite dos termos: o da conta vale neste aparelho (aceitou em outro),
@@ -54794,7 +54961,7 @@ function Porteiro({ children }) {
       // a conta guardada leva o que decide o plano: sem rede, o vencimento
       // continua valendo (liberadoSemRede)
       const conta = d ? { email: d.email || s.email, criadoEm: d.criadoEm || 0, pagoAte: d.pagoAte || 0, vitalicio: !!d.vitalicio, plano: d.plano || "",
-        cortesia: !!d.cortesia, cortesiaAte: d.cortesiaAte || 0, cortesiaMotivo: d.cortesiaMotivo || "", bodybuilder: !!d.bodybuilder, viaProfAte: d.viaProfAte || 0 } : null;
+        cortesia: !!d.cortesia, cortesiaAte: d.cortesiaAte || 0, cortesiaMotivo: d.cortesiaMotivo || "", bodybuilder: !!d.bodybuilder, viaProfAte: d.viaProfAte || 0, semTeste: d.semTeste || "" } : null;
       gravarSessaoConta(Object.assign({}, s, { status: d && d.status, ate: (d && d.ate) || 0, motivo: (d && d.motivo) || "", conferidoEm: agora, nome: (d && d.nome) || s.nome, cob: cob, conta: conta }));
       // o dono fica sabendo, ao abrir o app, de quem está esperando a liberação
       // e de quem avisou que pagou
@@ -54808,8 +54975,8 @@ function Porteiro({ children }) {
           const aprov = {}; pf.forEach((p) => { if (p.status === "aprovado") aprov[p.uid] = p; });
           vs.forEach((v) => { if (v.status === "ativo" && aprov[v.prof] && profComPlano(aprov[v.prof]) && permissoesDoProf(aprov[v.prof], cfg, areaDoProf(aprov[v.prof])).gratis) pedem[v.aluno] = 1; });
           setProfPend(pp.length);
-          setPendentes(pendentesParaAvisar(l, Date.now(), cob).filter((c) => !pedem[c.uid]).length); setAutoNov(autoNovos(l, lerAutoVisto()).length);
-          setNovosCad(cadastrosNovosSemPagar(l, lerAutoVisto(), Date.now(), cob).filter((c) => !pedem[c.uid]).length);
+          setPendentes(pendentesParaAvisar(marcarTestesRepetidos(l), Date.now(), cob).filter((c) => !pedem[c.uid]).length); setAutoNov(autoNovos(l, lerAutoVisto()).length);
+          setNovosCad(cadastrosNovosSemPagar(marcarTestesRepetidos(l), lerAutoVisto(), Date.now(), cob).filter((c) => !pedem[c.uid]).length);
         }, () => {});
         contaApi.listarPagamentos(s.idToken).then((l) => setPagPend(l.filter((p) => p.status === "informado").length), () => {});
       }
@@ -54998,6 +55165,7 @@ function TelaConta({ onEntrou, msgInicial }) {
       return;
     }
     if (senha.length < 6) { setMsg(modo === "criar" ? "Crie uma senha com pelo menos 6 caracteres." : erroDeConta("MISSING_PASSWORD")); return; }
+    if (modo === "criar" && emailDescartavel(em)) { setMsg("Esse e-mail é de caixa temporária e não serve para criar a conta. Use o seu e-mail de sempre (Gmail, Outlook, iCloud…)."); return; }
     if (modo === "criar" && !(marcas[0] && marcas[1])) { setMsg("Para criar a conta, leia e aceite os Termos de Uso: marque as duas caixas logo acima do botão."); return; }
     const lerTent = () => { try { return JSON.parse(localStorage.getItem(CHAVE_TENTATIVAS) || "null"); } catch (e) { return null; } };
     const espera = modo === "entrar" ? esperaLogin(lerTent(), Date.now()) : 0;
@@ -55009,7 +55177,7 @@ function TelaConta({ onEntrou, msgInicial }) {
       const s = sessaoDeResposta(j, { nome: modo === "criar" ? nome.trim().slice(0, 60) : "" });
       gravarSessaoConta(s);
       try { localStorage.setItem(CHAVE_EMAIL_CONTA, em); } catch (x) {}
-      if (modo === "criar" && ehEmailDono(em)) { try { await contaApi.confirmarEmail(s.idToken); } catch (x) {} }
+      if (modo === "criar") { try { await contaApi.confirmarEmail(s.idToken); } catch (x) {} }
       if (modo === "criar") gravarAceiteTermos(Date.now(), "cadastro");
       onEntrou();
     } catch (x) {
@@ -55150,6 +55318,254 @@ const QR_LIB = { url: "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcod
 // A vitrine: o que a pessoa ganha ao entrar. Sem botão em degradê aqui — o
 // primário desta tela é o pagamento, lá embaixo (a regra de uma ação
 // principal por tela).
+// ---------------- A ATENDENTE DE VENDAS E A INDICAÇÃO (2026-12-17d)
+// Pedido do dono: "o gargalo é vendas, não tenho equipe; bots que passem as
+// primeiras informações, captem, interajam e fechem vendas com os planos e
+// preços existentes, e me acionem quando não souberem". Sem servidor: a
+// atendente responde primeiro pelas perguntas frequentes (no aparelho, sem
+// internet e sem custo) e, para o resto, pela IA que o app já tem, com os
+// planos e preços reais no pedido. O que ela não souber vai para o WhatsApp do
+// dono, já com a dúvida escrita. As respostas nunca dizem "grátis" sobre o app,
+// nunca "personal", não orientam treino, dieta nem remédio, e não inventam
+// número, prazo nem desconto (o teste procura).
+function normalizarVendas(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9$,. ]+/g, " ").replace(/\s+/g, " ").trim(); }
+function precoVendas(v) { return "R$ " + (+v || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+// O contexto: os planos de quem treina sozinho e a escada dos profissionais,
+// já normalizados (quem monta é ctxVendas, fora do bloco)
+function linhasSozinho(ctx) {
+  return (ctx.sozinho || []).map((p) => p.nome + ": " + precoVendas(p.preco) + (p.dias === 30 ? " por mês" : p.dias === 365 ? " por ano (" + precoVendas(p.preco / 12) + " por mês)" : " (" + p.dias + " dias)")).join("; ");
+}
+function linhasEscada(lista, quem) {
+  const l = (lista || []).filter((p) => p.ativo !== false);
+  if (!l.length) return "";
+  return l.map((p) => p.nome + " (até " + p.alunos + " " + quem + "): " + precoVendas(p.mes) + " por mês ou " + precoVendas(p.ano) + " por ano").join("; ");
+}
+function faixaEscada(lista, quem) {
+  const l = (lista || []).filter((p) => p.ativo !== false);
+  if (!l.length) return "";
+  const a = l[0], z = l[l.length - 1];
+  return "de " + precoVendas(a.mes) + " por mês (" + a.nome + ", até " + a.alunos + " " + quem + ") a " + precoVendas(z.mes) + " por mês (" + z.nome + ", até " + z.alunos + " " + quem + ")";
+}
+function textoTeste(ctx) {
+  return ctx.teste > 0 ? "Você usa o app inteiro por " + ctx.teste + " dias antes de escolher um plano: é só criar a conta." : "O acesso é pelo plano: escolha um na tela de planos.";
+}
+// Os assuntos, na ordem em que são conferidos: saúde e "falar com alguém"
+// primeiro, depois o mais específico (Duo antes de treinador e nutricionista).
+const ASSUNTOS_VENDAS = [
+  { id: "saude", re: /\b(dor|doi|lesao|lesionad|machuc|remedio|medicament|doenc|gravid|gestant|diabet|pressao alta|hipertens|cirurgi|hormoni|anabol|bomba|ciclo de|tendinit|hernia)/,
+    r: () => ({ texto: "Sobre saúde, dor, lesão ou remédio eu não oriento por aqui: o app não substitui o médico nem o profissional de Educação Física. Procure um médico antes de treinar. Se a dúvida for sobre o app, chamo o Carlos para você.", humano: true }) },
+  { id: "humano", re: /(falar com|atendente|humano|uma pessoa|o carlos|whats|zap|contato|suporte|reclama|nao funciona|nao abre|deu erro|problema|bug)/,
+    r: () => ({ texto: "Claro! Toque no botão abaixo e a conversa abre no WhatsApp do Carlos, o criador do app, já com a sua mensagem.", humano: true }) },
+  { id: "duo", re: /(\bduo\b|os dois|treinador e nutri|nutricionista e treinador|nutri e personal|personal e nutri|cref e crn|crn e cref)/,
+    r: (c) => ({ texto: "Para quem é treinador e nutricionista ao mesmo tempo existe o Duo: os alunos recebem o treino e as metas de alimentação na mesma conta. Os planos vão " + faixaEscada(c.duo, "alunos") + ", e os seus alunos não pagam nada pelo app enquanto o seu plano estiver em dia. Para começar: crie a conta e peça o acesso em \"Sou treinador, nutricionista ou academia\" (pede o CREF e o CRN).", acao: "profissional" }) },
+  { id: "academia", re: /(academia|\bbox\b|estudio|studio|grade de aula|aulas coletivas|check.?in|catraca|reserva de aula)/,
+    r: (c) => ({ texto: "Para academia: você publica a grade de aulas e o mural, os alunos reservam a aula e fazem o check-in pelo app, e você vê a presença e a frequência. Os treinadores da academia mandam os treinos pelo app. Os planos vão " + faixaEscada(c.prof, "alunos") + ", e os alunos da academia não pagam nada pelo app enquanto o plano estiver em dia. Para começar: crie a conta e peça o acesso de academia (com o CREF do responsável técnico).", acao: "profissional" }) },
+  { id: "nutri", re: /(nutri|\bcrn\b|paciente|consultorio)/,
+    r: (c) => ({ texto: "Para nutricionista: você manda as metas (calorias, proteína, carboidrato, gordura e água) direto para o Body Balance do paciente e acompanha o dia a dia de cada um. Os planos vão " + faixaEscada(c.prof, "pacientes") + ", e os seus pacientes não pagam nada pelo app enquanto o seu plano estiver em dia. Para começar: crie a conta e peça o acesso de nutricionista (com o CRN).", acao: "profissional" }) },
+  { id: "treinador", re: /(treinador|personal|professor|instrutor|educador fisico|educacao fisica|\bcref\b|meus alunos|tenho alunos|dar aula|consultoria)/,
+    r: (c) => ({ texto: "Para treinador: você monta o treino e manda para o app do aluno, acompanha quem treinou, a carga e o progresso, conversa pelos recados e controla mensalidade e contrato. Os seus alunos não pagam nada pelo app enquanto o seu plano estiver em dia. Os planos vão " + faixaEscada(c.prof, "alunos") + ". Para começar: crie a conta e peça o acesso em \"Sou treinador, nutricionista ou academia\" (com o CREF).", acao: "profissional" }) },
+  { id: "convite", re: /(meu treinador|minha nutri|meu personal|codigo|convite|fui convidad)/,
+    r: () => ({ texto: "Se o seu treinador, nutricionista ou academia usa o Treino Livre, peça o código de convite (6 letras e números). Na tela de planos, toque em \"Tenho um código de convite\": com o plano dele em dia, você entra sem pagar nada pelo app.", acao: "profissional" }) },
+  { id: "indicacao", re: /(indica|indicar|cupom|desconto|promoc|ganhar um mes|ganho um mes)/,
+    r: () => ({ texto: "Não há cupom de desconto. O que existe é a indicação: no app, em Ajustes, \"Indique e ganhe 1 mês\". Quem criar a conta pelo seu link e assinar um plano dá a você 1 mês de acesso, somado ao seu plano." }) },
+  { id: "teste", re: /(teste|testar|experiment|gratis|gratuit|de graca|\bfree\b|\b7 dias\b|sete dias|antes de pagar|sem pagar)/,
+    r: (c) => ({ texto: textoTeste(c) + " Depois, os planos de quem treina sozinho são: " + linhasSozinho(c) + ". Os seus treinos ficam no seu celular, com ou sem plano.", acao: "teste" }) },
+  { id: "pagamento", re: /(\bpix\b|cartao|credito|debito|boleto|como (eu )?pag|onde (eu )?pag|eu pago|forma de pag|onde pag|ja paguei|comprovante|pagamento)/,
+    r: () => ({ texto: "O pagamento é pelo Pix: a tela de planos gera o código copia e cola (e o QR) com o valor certo. Depois de pagar, toque em \"Já paguei\" e anexe o comprovante. O Carlos confere no extrato e libera, normalmente em até 1 dia útil; a tela abre o app sozinha quando é liberada.", acao: "planos" }) },
+  { id: "renovar", re: /(cancel|renova|automatic|fidelidade|multa|contrato|recorrent|cobra todo mes|debito automatico)/,
+    r: () => ({ texto: "Não há renovação automática nem cartão guardado: o plano acaba no fim do período, e o app avisa alguns dias antes para você renovar. Não há fidelidade nem multa. Renovando antes de vencer, os dias que faltavam são somados.", acao: "planos" }) },
+  { id: "aparelho", re: /(iphone|\bios\b|android|samsung|xiaomi|motorola|celular|instalar|baixar|app store|play store|computador|notebook|tablet)/,
+    r: () => ({ texto: "Funciona no Android (com o app Treino Livre, que liga o relógio e a Conexão Saúde) e no iPhone (pelo Safari, em Compartilhar › Adicionar à Tela de Início). Também abre no computador. É o mesmo app nos três." }) },
+  { id: "relogio", re: /(relogio|watch|smartwatch|garmin|amazfit|cinta|batimento|frequencia cardiaca|pulseira)/,
+    r: () => ({ texto: "No Galaxy Watch e em relógios com Wear OS você marca as séries e acompanha o descanso no pulso. Os outros relógios mandam passos, sono e batimento pela Conexão Saúde, e as cintas e relógios que transmitem o batimento conectam ao vivo. O Apple Watch não conecta." }) },
+  { id: "dados", re: /(dados|privacidade|lgpd|seguro|seguranca|meus treinos|perder|backup)/,
+    r: () => ({ texto: "Os seus treinos, as fotos e a alimentação ficam no seu celular, e dá para baixar o backup a qualquer momento. A conta guarda só o acesso (nome, e-mail e o plano). A política de privacidade está no app." }) },
+  { id: "precos", re: /(preco|quanto|valor|custa|plano|mensal|anual|assinatura|pagar|caro|barato|r\$)/,
+    r: (c) => ({ texto: "Para quem treina sozinho: " + linhasSozinho(c) + ". " + textoTeste(c) + " Para treinador, nutricionista e academia, os planos vão " + faixaEscada(c.prof, "alunos") + ", e os alunos deles não pagam nada pelo app.", acao: "planos" }) },
+  { id: "funciona", re: /(o que (o app|ele|isso) faz|como funciona|funcionalidade|recurso|serve pra|jarvis|\bvoz\b|camera|alimenta|caloria|balance|comida|dieta|corrida|esteira|resumo)/,
+    r: () => ({ texto: "O Treino Livre anota o treino pela voz (o Jarvis), conta as repetições pela câmera, monta o treino em 3 perguntas e ajusta as séries semana a semana, sugere a carga pelo seu histórico, acompanha corrida e caminhada com o mapa, e no Body Balance você anota a alimentação (até pela foto do prato) e vê o balanço do dia. No fim de cada treino sai um resumo animado para postar." }) },
+];
+// A resposta pelas perguntas frequentes; null quando nenhum assunto casa (aí
+// vai para a IA, e sem ela, para o dono)
+function responderVendas(pergunta, ctx) {
+  const t = normalizarVendas(pergunta);
+  if (!t) return null;
+  for (const a of ASSUNTOS_VENDAS) if (a.re.test(t)) return Object.assign({ id: a.id, humano: false, acao: "" }, a.r(ctx || {}));
+  return null;
+}
+// O pedido à IA: a base é tudo o que as perguntas frequentes sabem, com os
+// preços de agora, e as regras de sempre
+function pedidoAtendenteIA(pergunta, historico, ctx) {
+  const base = ASSUNTOS_VENDAS.filter((a) => a.id !== "humano" && a.id !== "saude").map((a) => "- " + a.r(ctx || {}).texto).join("\n");
+  const conversa = (historico || []).slice(-6).map((m) => (m.de === "eu" ? "Cliente: " : "Atendente: ") + String(m.t || "").slice(0, 400)).join("\n");
+  const texto = "Você é a atendente de vendas do app Treino Livre, em português do Brasil. Responda em no máximo 4 frases curtas, gentil e direta, " +
+    "usando SÓ as informações abaixo. Nunca invente preço, prazo, desconto, recurso ou promessa. Nunca diga que o app é grátis, gratuito ou de graça " +
+    "(diga que dá para testar por alguns dias). Nunca use a palavra personal: diga treinador. Não oriente treino, dieta, remédio, dor ou lesão: " +
+    "nesses casos diga que o app não substitui o médico nem o profissional de Educação Física, e marque humano. Se a resposta não estiver nas " +
+    "informações, ou o cliente pedir para falar com alguém, ou for reclamação ou problema técnico, marque humano (o Carlos, criador do app, responde " +
+    "no WhatsApp). Escolha a ação: planos (ver os planos e pagar), teste (criar a conta e testar), profissional (pedir o acesso de profissional ou " +
+    "usar o código do treinador) ou vazio.\n\nINFORMAÇÕES:\n" + base + "\n\n" + (conversa ? "CONVERSA ATÉ AGORA:\n" + conversa + "\n\n" : "") +
+    "PERGUNTA DO CLIENTE: " + String(pergunta || "").slice(0, 600);
+  return { texto: texto, config: { responseMimeType: "application/json", temperature: 0.3, maxOutputTokens: 600,
+    responseSchema: { type: "OBJECT", properties: { resposta: { type: "STRING" }, humano: { type: "BOOLEAN" }, acao: { type: "STRING", enum: ["planos", "teste", "profissional", ""] } }, required: ["resposta", "humano"] } } };
+}
+// A resposta da IA conferida: texto curto, sem as palavras que o app não usa
+// (a resposta com uma delas não é mostrada: vai para o dono)
+const PROIBIDAS_VENDAS = /(gratis|gratuit|de graca|personal|prescri|avaliacao fisica|liberado para treinar|garant|emagre[cç]a|perca \d|resultado em \d)/;
+function lerRespostaAtendente(txt) {
+  let j = null;
+  try { j = JSON.parse(String(txt || "").replace(/^```(json)?/, "").replace(/```$/, "").trim()); } catch (e) { return null; }
+  if (!j || typeof j.resposta !== "string" || !j.resposta.trim()) return null;
+  const r = j.resposta.trim().slice(0, 900);
+  if (PROIBIDAS_VENDAS.test(normalizarVendas(r))) return null;
+  return { texto: r, humano: j.humano === true, acao: ["planos", "teste", "profissional"].includes(j.acao) ? j.acao : "" };
+}
+// A mensagem que abre no WhatsApp do dono
+function textoWhatsVendas(pergunta, quem) {
+  const q = String(pergunta || "").trim().slice(0, 500);
+  return "Olá, Carlos! Vim pelo Treino Livre" + (quem && quem.nome ? " (sou " + String(quem.nome).slice(0, 60) + (quem.email ? ", " + String(quem.email).slice(0, 80) : "") + ")" : "") + "." + (q ? " Minha dúvida: " + q : " Quero saber mais sobre os planos.");
+}
+// A indicação: o link leva o id da conta de quem indica. Quando a pessoa
+// indicada paga o primeiro plano, o dono confirma e, no mesmo toque, quem
+// indicou ganha 1 mês (BONUS_INDICACAO_DIAS) somado ao plano dele.
+const BONUS_INDICACAO_DIAS = 30;
+function linkIndicacao(uid) { return LINK_APP + "#indica=" + String(uid || ""); }
+function lerIndicacaoHash(hash) { const m = /#indica=([A-Za-z0-9]{10,40})\b/.exec(String(hash || "")); return m ? m[1] : ""; }
+function bonusIndicacao(conta, indicante, agora) {
+  if (!conta || !conta.indicadoPor || conta.indicacaoPaga || !indicante || indicante.uid === conta.uid || indicante.uid !== conta.indicadoPor) return null;
+  // indicar a si mesmo com outro e-mail, no mesmo aparelho, não vale
+  if ((conta.aparelhoId && conta.aparelhoId === indicante.aparelhoId) || (conta.impressao && conta.impressao === indicante.impressao) ||
+    (conta.email && indicante.email && emailCanonico(conta.email) === emailCanonico(indicante.email))) return null;
+  const ag = agora || Date.now();
+  const nome = String(conta.nome || "Uma pessoa").split(" ")[0];
+  const aviso = "🎁 " + nome + " entrou pela sua indicação e assinou um plano: você ganhou " + BONUS_INDICACAO_DIAS + " dias de acesso. Obrigado por indicar o Treino Livre!";
+  const extra = indicante.vitalicio ? {} : { pagoAte: Math.max(ag, +indicante.pagoAte || 0) + BONUS_INDICACAO_DIAS * 864e5 };
+  return { conta: { indicacaoPaga: ag }, indicante: Object.assign(extra, { aviso: aviso, avisoEm: ag, indicacoes: (+indicante.indicacoes || 0) + 1 }) };
+}
+function textoIndicacao(link, teste) {
+  return "Estou usando o Treino Livre nos meus treinos: o Jarvis anota as séries pela voz, a câmera conta as repetições e o Body Balance acompanha a alimentação. " +
+    (teste > 0 ? "Dá para testar " + teste + " dias: " : "Conheça: ") + link;
+}
+// ---------------- FIM DA ATENDENTE DE VENDAS
+// O contexto da atendente: os planos de agora (da config, quando o porteiro já
+// leu; senão os padrões)
+let CFG_VENDAS = null;
+function ctxVendas(cob) {
+  const c = cob || lerCobranca(CFG_VENDAS);
+  return { sozinho: planosAtivos(c).map((p) => ({ nome: p.nome, preco: p.preco, dias: p.dias })), teste: c.testeDias || 0,
+    prof: lerPlanosProf(CFG_VENDAS), duo: lerPlanosProf(CFG_VENDAS, "duo") };
+}
+const PERGUNTAS_VENDAS = ["Quanto custa?", "Como funciona o teste?", "Sou treinador", "Sou nutricionista", "Tenho academia", "Como eu pago?", "Funciona no iPhone?", "O que o app faz?"];
+function AtendenteVendas({ cob, onAcao, inicial, titulo }) {
+  const ctx = ctxVendas(cob);
+  const [msgs, setMsgs] = useState(() => [{ de: "bot", t: inicial || "Oi! Sou a atendente do Treino Livre. Pergunte o que quiser sobre o app, os planos e os preços: respondo na hora. Se eu não souber, chamo o Carlos, o criador do app." }]);
+  const [txt, setTxt] = useState("");
+  const [pensando, setPensando] = useState(false);
+  const fim = React.useRef(null);
+  useEffect(() => { try { if (fim.current && msgs.length > 1) fim.current.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} }, [msgs.length, pensando]);
+  const quem = CONTA_ATUAL ? { nome: CONTA_ATUAL.nome, email: CONTA_ATUAL.email } : null;
+  const temIA = !!(FIREBASE_ACESSO.apiKey && lerSessaoConta() && (lerSessaoConta() || {}).refresh);
+  const perguntar = async (q0) => {
+    const q = String(q0 || "").trim();
+    if (!q || pensando) return;
+    setTxt("");
+    const hist = msgs.concat([{ de: "eu", t: q }]);
+    setMsgs(hist);
+    let r = responderVendas(q, ctx);
+    if (!r && temIA) {
+      setPensando(true);
+      try { const ped = pedidoAtendenteIA(q, msgs, ctx); r = lerRespostaAtendente(await chamarIA([{ text: ped.texto }], ped.config)); } catch (e) { r = null; }
+      setPensando(false);
+    }
+    if (!r) r = { texto: "Essa eu prefiro que o Carlos, o criador do app, responda. Toque no botão abaixo: a conversa abre no WhatsApp dele já com a sua pergunta.", humano: true };
+    setMsgs(hist.concat([{ de: "bot", t: r.texto, humano: r.humano, acao: r.acao, q: q }]));
+  };
+  const ultimaPergunta = (msgs.filter((m) => m.de === "eu").slice(-1)[0] || {}).t || "";
+  const ROTULO_ACAO = { planos: "Ver os planos ↓", teste: "▶ Criar a conta e testar", profissional: "🎓 Sou profissional / tenho código" };
+  return (
+    <div style={{ ...S.card }} id="atendente-vendas">
+      <div style={S.label}>{titulo || "💬 Tire suas dúvidas"}</div>
+      <div style={{ maxHeight: 360, overflowY: "auto", display: "grid", gap: 8, padding: "4px 0" }}>
+        {msgs.map((m, i) => (
+          <div key={i} style={{ justifySelf: m.de === "eu" ? "end" : "start", maxWidth: "88%" }}>
+            <div style={{ padding: "9px 12px", borderRadius: 14, fontSize: 14, lineHeight: 1.5,
+              background: m.de === "eu" ? "var(--marca)" : "var(--superficie2, var(--card2))", color: m.de === "eu" ? "#fff" : "var(--texto)",
+              borderBottomRightRadius: m.de === "eu" ? 4 : 14, borderBottomLeftRadius: m.de === "eu" ? 14 : 4 }}>{m.t}</div>
+            {m.de === "bot" && (m.acao || m.humano) && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                {m.acao && onAcao && <button onClick={() => onAcao(m.acao)} style={{ ...S.btnGhost, padding: "6px 12px", fontSize: 13 }}>{ROTULO_ACAO[m.acao]}</button>}
+                {m.humano && <a href={linkWhatsApp(textoWhatsVendas(m.q, quem))} target="_blank" rel="noreferrer" style={{ ...S.btnGhost, padding: "6px 12px", fontSize: 13, textDecoration: "none", color: "var(--ok)", borderColor: "var(--ok)" }}>💬 Falar com o Carlos no WhatsApp</a>}
+              </div>
+            )}
+          </div>
+        ))}
+        {pensando && <div style={{ fontSize: 13, color: "var(--cinza)" }}>Digitando…</div>}
+        <div ref={fim} />
+      </div>
+      {msgs.length < 3 && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+          {PERGUNTAS_VENDAS.map((q) => <button key={q} onClick={() => perguntar(q)} style={{ padding: "6px 11px", borderRadius: 999, border: "1px solid var(--borda2)", background: "var(--card)", color: "var(--texto)", fontFamily: "inherit", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>{q}</button>)}
+        </div>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); perguntar(txt); }} style={{ display: "flex", gap: 6, marginTop: 10 }}>
+        <input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Escreva a sua pergunta" aria-label="Sua pergunta" maxLength={600} style={{ ...S.input, flex: 1, minWidth: 0, width: "auto" }} />
+        <button type="submit" disabled={!txt.trim() || pensando} style={{ ...S.btn, width: "auto", flex: "none", padding: "0 16px" }}>Enviar</button>
+      </form>
+      <a href={linkWhatsApp(textoWhatsVendas(ultimaPergunta, quem))} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", fontSize: 13, color: "var(--ok)", fontWeight: 700, marginTop: 10, textDecoration: "none" }}>💬 Prefere falar com uma pessoa? Chame o Carlos no WhatsApp</a>
+    </div>
+  );
+}
+// O que cada público ganha, na página de atendimento (só o que o app faz hoje)
+const OFERTAS_PUBLICO = [
+  { id: "sozinho", ic: "💪", nome: "Treino sozinho", chamada: "O treino anotado pela voz, a câmera contando as repetições e a alimentação no mesmo app.",
+    itens: ["O Jarvis anota peso e repetições pela voz, sem digitar", "A câmera conta as repetições", "Monte o treino em 3 perguntas, ajustado semana a semana", "Body Balance: a alimentação, até pela foto do prato", "Corrida e caminhada com o mapa, e o resumo animado para postar"] },
+  { id: "treinador", ic: "🏋️", nome: "Sou treinador", chamada: "Mande o treino para o app do aluno e acompanhe quem treinou. Os seus alunos não pagam nada pelo app.",
+    itens: ["O treino chega no app do aluno, com carga, descanso e observação", "Veja quem treinou, a carga e o progresso de cada um", "Recados, mensalidade e contrato no mesmo lugar", "A sua marca e as suas cores no app dos seus alunos", "Os alunos entram sem pagar enquanto o seu plano estiver em dia"], prof: "alunos" },
+  { id: "nutri", ic: "🥗", nome: "Sou nutricionista", chamada: "As suas metas direto no Body Balance do paciente, e o dia a dia de cada um na sua tela.",
+    itens: ["Metas de calorias, proteína, carboidrato, gordura e água", "O paciente anota a comida, até pela foto do prato", "Você acompanha a adesão de cada um", "Os pacientes entram sem pagar enquanto o seu plano estiver em dia"], prof: "pacientes" },
+  { id: "duo", ic: "🏋️🥗", nome: "Treinador e nutricionista", chamada: "Treino e alimentação do aluno na mesma conta, num plano só.",
+    itens: ["Os treinos e as metas de alimentação na mesma conta", "Troque entre o lado do treino e o da nutrição com um toque", "Os alunos entram sem pagar enquanto o seu plano estiver em dia"], prof: "alunos", duo: true },
+  { id: "academia", ic: "🏟", nome: "Tenho academia", chamada: "Grade de aulas, reserva e check-in pelo app, e os treinos dos seus treinadores.",
+    itens: ["Publique a grade de aulas e o mural", "O aluno reserva a aula e faz o check-in", "Presença e frequência de cada aluno", "Os alunos entram sem pagar enquanto o plano da academia estiver em dia"], prof: "alunos" },
+];
+function PaginaAtendimento() {
+  const ini = (() => { try { const m = /[?&]atendimento=([a-z]+)/.exec(location.search); return m && OFERTAS_PUBLICO.some((o) => o.id === m[1]) ? m[1] : "sozinho"; } catch (e) { return "sozinho"; } })();
+  const [pub, setPub] = useState(ini);
+  const o = OFERTAS_PUBLICO.find((x) => x.id === pub);
+  const ctx = ctxVendas(null);
+  const escada = o.duo ? ctx.duo : ctx.prof;
+  const ir = (a) => { if (a === "planos") { const el = document.getElementById("precos"); if (el) el.scrollIntoView({ behavior: "smooth" }); } else window.location.href = LINK_APP; };
+  return (
+    <div style={{ ...S.app, minHeight: "100vh" }}>
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "18px 16px 48px" }}>
+        <div style={{ textAlign: "center", margin: "8px 0 16px" }}>
+          <img src={LOGO_APP} alt="Treino Livre" style={{ width: 150, height: "auto" }} />
+          <div style={{ ...S.logo, fontSize: 22, marginTop: 6 }}>O seu treino, livre de papel</div>
+          <div style={{ color: "var(--cinza)", fontSize: 14, marginTop: 4 }}>Escolha o que combina com você:</div>
+        </div>
+        <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center", marginBottom: 14 }}>
+          {OFERTAS_PUBLICO.map((x) => <button key={x.id} role="tab" aria-selected={pub === x.id} onClick={() => setPub(x.id)}
+            style={{ padding: "8px 12px", borderRadius: 999, border: "1px solid " + (pub === x.id ? "var(--marca)" : "var(--borda2)"), background: pub === x.id ? "var(--marca)" : "var(--card)", color: pub === x.id ? "#fff" : "var(--texto)", fontFamily: "inherit", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>{x.ic} {x.nome}</button>)}
+        </div>
+        <div style={{ ...S.card, background: "var(--card-grad)" }}>
+          <div style={{ fontWeight: 800, fontSize: 17, lineHeight: 1.35 }}>{o.ic} {o.chamada}</div>
+          {o.itens.map((t, i) => <div key={i} style={{ display: "flex", gap: 7, fontSize: 14, lineHeight: 1.5, marginTop: 7 }}><span style={{ color: "var(--ok)", fontWeight: 800 }} aria-hidden="true">✓</span><span>{t}</span></div>)}
+          <a href={LINK_APP} style={{ ...S.btn, display: "block", textAlign: "center", textDecoration: "none", marginTop: 14, boxSizing: "border-box" }}>{ctx.teste > 0 ? "▶ Criar a conta e testar " + ctx.teste + " dias" : "▶ Criar a minha conta"}</a>
+        </div>
+        <div id="precos" style={S.card}>
+          <div style={S.label}>Planos e preços</div>
+          {!o.prof ? ctx.sozinho.map((p) => <div key={p.nome} style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: "1px solid var(--borda)", fontSize: 14 }}><span>{p.nome}</span><b>{precoTexto(p.preco)}{p.dias === 30 ? "/mês" : p.dias === 365 ? "/ano" : ""}</b></div>)
+            : escada.filter((p) => p.ativo !== false).map((p) => <div key={p.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--borda)", fontSize: 14 }}><span>{p.nome} · até {p.alunos.toLocaleString("pt-BR")} {o.prof}</span><b style={{ whiteSpace: "nowrap" }}>{precoTexto(p.mes)}/mês</b></div>)}
+          <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 8, lineHeight: 1.5 }}>{o.prof ? "No anual, você paga 9 mensalidades pelo ano. " : ""}Pagamento pelo Pix, sem renovação automática e sem fidelidade.</div>
+        </div>
+        <AtendenteVendas onAcao={ir} titulo="💬 Pergunte o que quiser" inicial={"Oi! Sou a atendente do Treino Livre. Pergunte sobre o app, os planos e os preços" + (o.prof ? " para " + o.nome.replace(/^(Sou|Tenho) /i, "").toLowerCase() : "") + ": respondo na hora. Se eu não souber, chamo o Carlos, o criador do app."} key={pub} />
+        <a href={linkWhatsApp(textoWhatsVendas("", null))} target="_blank" rel="noreferrer" style={{ ...S.btnGhost, display: "block", textAlign: "center", textDecoration: "none", boxSizing: "border-box", color: "var(--ok)", borderColor: "var(--ok)" }}>💬 Falar com o Carlos no WhatsApp</a>
+        <a href={LINK_INSTAGRAM} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", color: "var(--marca)", fontWeight: 700, fontSize: 13.5, marginTop: 12, textDecoration: "none" }}>Instagram @{INSTAGRAM}</a>
+        <div style={{ marginTop: 14 }}><AvisoSaude mini /></div>
+      </div>
+    </div>
+  );
+}
 function VitrineApp({ onVerPlanos }) {
   return (
     <div style={{ marginBottom: 14 }}>
@@ -55261,6 +55677,30 @@ function EntrarPeloProfissional({ onConferir }) {
     </div>
   );
 }
+function AvisoSemTeste({ motivo, sessao, onConferir }) {
+  const [msg, setMsg] = useState("");
+  const [indo, setIndo] = useState(false);
+  const dias = (lerCobranca(CFG_VENDAS).testeDias || TESTE_DIAS_PADRAO);
+  if (motivo === "email") {
+    const reenviar = async () => { setIndo(true); setMsg(""); try { const s = await tokenValido(lerSessaoConta()); await contaApi.confirmarEmail(s.idToken); setMsg("✅ Enviado para " + s.email + ". Abra o e-mail (olhe também o spam) e toque no link."); } catch (x) { setMsg(erroDeConta(x.message)); } setIndo(false); };
+    return (
+      <div style={{ ...S.card, borderColor: "var(--marca)" }}>
+        <div style={{ fontWeight: 800, fontSize: 16 }}>📧 Confirme o seu e-mail para começar os {dias} dias de teste</div>
+        <div style={{ fontSize: 13.5, color: "var(--cinza)", lineHeight: 1.55, marginTop: 6 }}>Mandamos um link para <b style={{ color: "var(--texto)" }}>{sessao.email}</b>. Toque nele e volte aqui: o teste começa na hora. Não chegou? Olhe o spam ou peça de novo.</div>
+        <button onClick={() => { if (onConferir) onConferir(true); }} style={{ ...S.btn, width: "100%", marginTop: 10 }}>✓ Já confirmei</button>
+        <button onClick={reenviar} disabled={indo} style={{ ...S.btnGhost, width: "100%", marginTop: 8 }}>{indo ? "Enviando…" : "📨 Mandar o e-mail de novo"}</button>
+        {msg && <div style={{ fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>{msg}</div>}
+      </div>
+    );
+  }
+  return (
+    <div style={{ ...S.card, borderColor: "var(--obs)" }}>
+      <div style={{ fontWeight: 800, fontSize: 15.5 }}>ℹ O período de teste já foi usado</div>
+      <div style={{ fontSize: 13.5, color: "var(--cinza)", lineHeight: 1.55, marginTop: 6 }}>O teste de {dias} dias vale uma vez por pessoa, e este aparelho ou este e-mail já o usou. Escolha um plano abaixo para continuar: os seus treinos continuam no celular.</div>
+      <a href={linkWhatsApp(textoWhatsVendas("Acho que o meu teste foi marcado como usado por engano.", sessao))} target="_blank" rel="noreferrer" style={{ display: "block", color: "var(--ok)", fontWeight: 700, fontSize: 13, marginTop: 8, textDecoration: "none" }}>💬 Acha que é engano? Fale com o Carlos no WhatsApp</a>
+    </div>
+  );
+}
 function TelaAssinatura({ sessao, cob, barrado, onSair, onFechar, onConferir }) {
   const c = cob || lerCobranca(null);
   const planos = planosAtivos(c);
@@ -55364,11 +55804,16 @@ function TelaAssinatura({ sessao, cob, barrado, onSair, onFechar, onConferir }) 
         <div style={{ fontSize: 38 }} aria-hidden="true">💪</div>
         <div style={{ fontSize: 20, fontWeight: 800 }}>{barrado ? "O Treino Livre é para quem tem plano" : "Planos e pagamento"}</div>
         <div style={{ color: "var(--cinza)", fontSize: 14, marginTop: 4, lineHeight: 1.5 }}>
-          {barrado && sessao && sessao.status === "pendente" ? "O seu cadastro está feito. Escolha o plano e pague: assim que o criador conferir o pagamento, o app abre sozinho aqui. " : barrado ? (p && p.ate > 0 ? "O seu acesso terminou em " + new Date(p.ate).toLocaleDateString("pt-BR") + ". " : "O acesso ao app agora é por plano. ") : (p ? "Hoje: " + textoPlanoConta(p, c) + ". " : "")}
+          {barrado && sessao && sessao.conta && sessao.conta.semTeste === "email" ? "O seu cadastro está feito. Confirme o seu e-mail para começar o teste, ou escolha um plano. " : barrado && sessao && sessao.status === "pendente" ? "O seu cadastro está feito. Escolha o plano e pague: assim que o criador conferir o pagamento, o app abre sozinho aqui. " : barrado ? (p && p.ate > 0 ? "O seu acesso terminou em " + new Date(p.ate).toLocaleDateString("pt-BR") + ". " : "O acesso ao app agora é por plano. ") : (p ? "Hoje: " + textoPlanoConta(p, c) + ". " : "")}
           Escolha um plano: os seus treinos continuam todos no seu celular.
         </div>
       </div>
-      {barrado && <EntrarPeloProfissional onConferir={onConferir} />}
+      {barrado && sessao && sessao.conta && sessao.conta.semTeste && c.testeDias > 0 && <AvisoSemTeste motivo={sessao.conta.semTeste} sessao={sessao} onConferir={onConferir} />}
+      {barrado && <div id="porta-prof"><EntrarPeloProfissional onConferir={onConferir} /></div>}
+      <AtendenteVendas cob={c} titulo={barrado ? "💬 Dúvidas? Pergunte aqui" : "💬 Dúvidas sobre os planos?"} onAcao={(a) => {
+        const el = document.getElementById(a === "profissional" ? "porta-prof" : "planos-da-vitrine");
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }} />
       {barrado && <VitrineApp onVerPlanos={() => { const el = document.getElementById("planos-da-vitrine"); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
       {pendente && (
         <div style={{ ...S.card, borderColor: "var(--obs)" }}>
@@ -55378,7 +55823,8 @@ function TelaAssinatura({ sessao, cob, barrado, onSair, onFechar, onConferir }) 
             {barrado ? " Esta tela confere sozinha a cada 30 segundos." : ""}
           </div>
           {barrado && onConferir && <button onClick={() => { onConferir(); carregarMeus(); }} style={{ ...S.btnGhost, width: "100%", marginTop: 10 }}>🔄 Conferir agora</button>}
-          {!dm && <button onClick={() => abrirDm(pendente)} style={{ background: "none", border: "none", color: "var(--marca)", fontWeight: 700, cursor: "pointer", fontSize: 13, padding: "8px 0 0", textAlign: "left" }}>📩 Não anexou o comprovante? Mande pela DM do Instagram</button>}
+          {!dm && <a href={linkWhatsApp(textoDmComprovante(pendente, precoTexto(pendente.valor)))} target="_blank" rel="noreferrer" style={{ display: "block", color: "var(--ok)", fontWeight: 700, fontSize: 13, padding: "8px 0 0", textDecoration: "none" }}>💬 Não anexou o comprovante? Mande pelo WhatsApp</a>}
+          {!dm && <button onClick={() => abrirDm(pendente)} style={{ background: "none", border: "none", color: "var(--marca)", fontWeight: 700, cursor: "pointer", fontSize: 13, padding: "8px 0 0", textAlign: "left" }}>📩 Ou pela DM do Instagram</button>}
         </div>
       )}
       {!planos.length && <div style={{ ...S.card, fontSize: 14, color: "var(--cinza)" }}>Nenhum plano disponível agora. Fale com o criador do app: Instagram @{INSTAGRAM}.</div>}
@@ -56651,6 +57097,9 @@ const CHAVE_CONVITE_PROF = "treinolivre:conviteProf";
 // quem ainda não tem conta passa pelo cadastro e pela tela de planos antes de
 // chegar ao app, e o código entra lá, já preenchido
 try { const mConv = /#aluno=([A-Za-z0-9]{6})/.exec(window.location.hash || ""); if (mConv) localStorage.setItem(CHAVE_CONVITE_PROF, mConv[1].toUpperCase()); } catch (e) {}
+// o link de indicação (#indica=<conta>): guardado até o cadastro, que o leva
+const CHAVE_INDICADO = "treinolivre:indicadoPor";
+try { const ind = lerIndicacaoHash(window.location.hash); if (ind) { localStorage.setItem(CHAVE_INDICADO, ind); window.history.replaceState(null, "", window.location.pathname + window.location.search); } } catch (e) {}
 function lerJsonLocal(k, padrao) { try { return JSON.parse(localStorage.getItem(k) || "null") || padrao; } catch (e) { return padrao; } }
 function gravarJsonLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function contaProfLigada() { return acessoLigado() && !!(CONTA_ATUAL && CONTA_ATUAL.uid); }
@@ -59508,6 +59957,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
           l0 = l0.map((c) => (ok[c.uid] ? Object.assign({}, c, { viaProfAte: Date.now() + 864e5 }) : c));
         } catch (x) {}
       }
+      l0 = marcarTestesRepetidos(l0);
       setLista(ordenarContas(l0, Date.now(), lerCobranca(cfg0)));
       // carimba quem entrou sozinho, para a origem ficar mesmo depois de uma decisão
       l0.filter((c) => entrouAutomatico(c) && !c.entrouAuto).forEach((c) => {
@@ -59605,10 +60055,15 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
       const ag = Date.now();
       const campos = Object.assign(acessoPago(conta, pl, ag), liberaAoPagar(conta, ag));
       const escritas = [contaApi.escrita("pagamentos/" + p.uid, { status: "confirmado", confirmadoEm: ag, motivo: "" }, { existe: true })];
+      // a indicação: o primeiro pagamento de quem veio pelo link dá 1 mês a quem indicou
+      const indicante = conta && conta.indicadoPor ? (lista || []).find((x) => x.uid === conta.indicadoPor) : null;
+      const bonus = bonusIndicacao(conta, indicante, ag);
+      if (bonus) { Object.assign(campos, bonus.conta); escritas.push(contaApi.escrita("usuarios/" + indicante.uid, bonus.indicante, { existe: true })); }
       if (conta) escritas.push(contaApi.escrita("usuarios/" + conta.uid, campos, { existe: true }));
       await contaApi.commit(escritas, await token());
       mudarPagamento(p.uid, { status: "confirmado", confirmadoEm: ag, motivo: "" });
-      if (conta) setLista((l) => ordenarContas(l.map((x) => (x.uid === conta.uid ? Object.assign({}, x, campos) : x)), Date.now(), cob));
+      if (conta) setLista((l) => ordenarContas(l.map((x) => (x.uid === conta.uid ? Object.assign({}, x, campos) : bonus && x.uid === indicante.uid ? Object.assign({}, x, bonus.indicante) : x)), Date.now(), cob));
+      if (bonus) avisar(indicante.uid, "🎁 " + (indicante.nome || "Quem indicou") + " ganhou " + BONUS_INDICACAO_DIAS + " dias pela indicação.");
       avisar(p.conta, "✅ Pagamento confirmado: " + (campos.vitalicio ? "acesso vitalício" : "acesso até " + new Date(campos.pagoAte).toLocaleDateString("pt-BR")) + ".");
     } catch (x) { setErro(erroDeConta(x.message)); }
     setMexendo(null);
@@ -59639,8 +60094,12 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
       const campos = Object.assign(acessoPago(c, pl, ag), liberaAoPagar(c, ag));
       const pag = { conta: c.uid, email: c.email || "", nome: c.nome || "", plano: pl.id, planoNome: pl.nome, valor: Math.round((+valor || 0) * 100) / 100, dias: pl.dias,
         metodo: "manual", txid: "", nota: "Registrado pelo dono", condicoes: "", status: "confirmado", em: ag, confirmadoEm: ag };
+      const indicante = c.indicadoPor ? (lista || []).find((x) => x.uid === c.indicadoPor) : null;
+      const bonus = bonusIndicacao(c, indicante, ag);
+      if (bonus) Object.assign(campos, bonus.conta);
       await contaApi.commit([contaApi.escrita("pagamentos/" + c.uid + "_" + ag, pag, { existe: false, servidor: "servidorEm" }),
-        contaApi.escrita("usuarios/" + c.uid, campos, { existe: true })], await token());
+        contaApi.escrita("usuarios/" + c.uid, campos, { existe: true })].concat(bonus ? [contaApi.escrita("usuarios/" + indicante.uid, bonus.indicante, { existe: true })] : []), await token());
+      if (bonus) setLista((l) => l.map((x) => (x.uid === indicante.uid ? Object.assign({}, x, bonus.indicante) : x)));
       setPagamentos((l) => ordenarPagamentos([Object.assign({ uid: c.uid + "_" + ag }, pag)].concat(l || [])));
       setLista((l) => ordenarContas(l.map((x) => (x.uid === c.uid ? Object.assign({}, x, campos) : x)), Date.now(), cob));
       avisar(c.uid, "💳 Pagamento registrado: " + (campos.vitalicio ? "acesso vitalício" : "acesso até " + new Date(campos.pagoAte).toLocaleDateString("pt-BR")) + ".");
@@ -59813,6 +60272,10 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
               <span style={{ fontSize: 12, fontWeight: 700, color: st.cor, whiteSpace: "nowrap" }}>{st.icone} {st.nome}</span>
             </div>
             <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.6, marginTop: 6 }}>
+              {c.semTeste === "repetido" && <><span style={{ color: "var(--perigo)", fontWeight: 700 }}>⚠ Teste já usado: mesmo aparelho ou mesmo e-mail de {c.repetidoDe}</span> · vai direto para a tela de planos<br /></>}
+              {c.suspeita && <><span style={{ color: "var(--obs)", fontWeight: 700 }}>👀 Navegador igual ao de {c.suspeita}</span> · pode ser outra conta da mesma pessoa (ou só o mesmo modelo de celular)<br /></>}
+              {c.indicadoPor && <><span style={{ color: "var(--texto)", fontWeight: 700 }}>🤝 Indicado por {((lista || []).find((x) => x.uid === c.indicadoPor) || {}).nome || "uma conta"}</span>{c.indicacaoPaga ? " · 1 mês dado a quem indicou" : " · quando pagar, quem indicou ganha 1 mês"}<br /></>}
+              {+c.indicacoes > 0 && <><span style={{ color: "var(--texto)", fontWeight: 700 }}>🎁 Indicou {c.indicacoes} {c.indicacoes === 1 ? "pessoa que assinou" : "pessoas que assinaram"}</span><br /></>}
               {entrouAutomatico(c) && <><span style={{ color: "var(--texto)", fontWeight: 700 }}>🤖 Entrou pela aprovação automática</span>{(c.criadoEm || 0) > autoVistoAntes ? " · novo" : ""}<br /></>}
               Cadastro: {c.criadoEm ? new Date(c.criadoEm).toLocaleDateString("pt-BR") : "—"} · Último acesso: {on ? "online agora" : quandoAcessou(c.ultimoAcesso, agora)}
               <br />{c.acessos || 0} {plural(c.acessos || 0, "acesso", "acessos")}{c.aparelho ? " · " + c.aparelho : ""}{c.versao ? " · versão " + c.versao : ""}
@@ -59992,7 +60455,7 @@ function CopiaNaoOficial({ moldura }) {
 const NUMA_MOLDURA = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
 const FORA_DO_OFICIAL = (() => { try { return !origemOficial(location.hostname); } catch (e) { return false; } })();
 ReactDOM.createRoot(document.getElementById("root")).render(NUMA_MOLDURA || FORA_DO_OFICIAL ? <CopiaNaoOficial moldura={NUMA_MOLDURA} />
-  : MODO_OCULOS ? <TelaOculosNativa /> : MODO_BOLSO || MODO_CORRIDA || MODO_GPSPONTE ? <div /> : <Porteiro><TreinoLivre /></Porteiro>);
+  : MODO_ATENDIMENTO ? <PaginaAtendimento /> : MODO_OCULOS ? <TelaOculosNativa /> : MODO_BOLSO || MODO_CORRIDA || MODO_GPSPONTE ? <div /> : <Porteiro><TreinoLivre /></Porteiro>);
 
 // Modo offline: depois da primeira visita, o app abre mesmo sem internet.
 // (localhost entra na lista para dar pra testar o modo offline antes de publicar)

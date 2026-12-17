@@ -85,7 +85,11 @@ const indicante = { uid: uidA, nome: "Ana", pagoAte: ag + 10 * 864e5, aparelhoId
 const nova = { uid: uidB, nome: "Bia Lima", indicadoPor: uidA, aparelhoId: "bbbbbbbbbbbbbbbbbbbb", email: "bia@gmail.com" };
 const b = V.bonusIndicacao(nova, indicante, ag);
 teste("quem indicou ganha 30 dias somados ao que tinha", ag + 40 * 864e5, b && b.indicante.pagoAte);
-teste("sem plano, conta de agora", ag + 30 * 864e5, V.bonusIndicacao(nova, Object.assign({}, indicante, { pagoAte: 0 }), ag).indicante.pagoAte);
+teste("quem indicou sem plano: nada", null, V.bonusIndicacao(nova, Object.assign({}, indicante, { pagoAte: 0 }), ag));
+teste("quem indicou com o plano vencido: nada", null, V.bonusIndicacao(nova, Object.assign({}, indicante, { pagoAte: ag - 864e5 }), ag));
+teste("quem indicou só na cortesia: nada", null, V.bonusIndicacao(nova, Object.assign({}, indicante, { pagoAte: 0, cortesia: true, cortesiaAte: ag + 30 * 864e5 }), ag));
+teste("sem ganhar, a indicação não é gasta (a conta não fica marcada)", null, V.bonusIndicacao(nova, Object.assign({}, indicante, { pagoAte: 0 }), ag));
+teste("depois de assinar, o próximo pagamento do indicado dá o mês", ag + 40 * 864e5, V.bonusIndicacao(nova, indicante, ag).indicante.pagoAte);
 teste("o recado diz o nome de quem entrou", true, /Bia entrou pela sua indicação/.test(b.indicante.aviso));
 teste("a conta indicada fica marcada (uma vez só)", ag, b.conta.indicacaoPaga);
 teste("segunda vez: nada", null, V.bonusIndicacao(Object.assign({}, nova, { indicacaoPaga: ag }), indicante, ag));

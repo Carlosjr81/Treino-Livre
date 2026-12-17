@@ -1484,6 +1484,13 @@ Instagram e do WhatsApp Business) é o artifact "Plano de vendas".
   `BONUS_INDICACAO_DIAS`, com `aviso` e `indicacoes`) e marca `indicacaoPaga`.
   Não vale entre contas do mesmo aparelho, da mesma impressão ou do mesmo
   e-mail sem disfarces. Cartão `CartaoIndique` nos Ajustes.
+  **Só ganha quem está com o plano pago ativo** (regra do dono, 2026-12-17g:
+  `indicacaoValendo`, vitalício ou `pagoAte` no futuro na hora da confirmação;
+  teste e cortesia não contam), e a pessoa indicada precisa fechar um plano.
+  Sem plano ativo, `bonusIndicacao` devolve nada e a conta indicada **não** é
+  marcada: o mês vale no próximo pagamento dela feito com o plano de quem
+  indicou em dia. O cartão avisa quem não tem plano ativo, e o painel do dono
+  diz "quem indicou está sem plano pago ativo".
 - **As travas do teste** (bloco puro AS TRAVAS DO TESTE, `conferirTeste` no
   porteiro, só para quem estaria no teste):
   - o teste começa só com o **e-mail confirmado** (o cadastro manda o e-mail de
@@ -1918,7 +1925,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v424) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v425) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

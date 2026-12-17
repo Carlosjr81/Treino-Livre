@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-17f";
+const VERSAO_APP = "2026-12-17g";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -21125,11 +21125,12 @@ function CartaoIndique() {
     <div id="aj-indique" style={{ ...S.card, scrollMarginTop: 90 }}>
       <div style={S.label}>🎁 Indique e ganhe 1 mês</div>
       <div style={{ fontSize: 14, lineHeight: 1.55 }}>Mande o seu link para quem treina. Quem criar a conta por ele e assinar um plano dá a você <b>{BONUS_INDICACAO_DIAS} dias de acesso</b>, somados ao seu plano. Vale uma vez por pessoa indicada, sem limite de pessoas.</div>
+      {!indicacaoValendo(CONTA_ATUAL, Date.now()) && <div style={{ fontSize: 13, color: "#FFB21A", marginTop: 8, lineHeight: 1.5 }}>⚠ Para ganhar o mês, o seu plano pago precisa estar ativo quando a pessoa indicada pagar. No teste ou na cortesia, a indicação fica guardada e vale quando você assinar.</div>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
         <button onClick={compartilhar} style={{ ...S.btn, flex: "1 1 150px" }}>📤 Compartilhar o meu link</button>
         <button onClick={copiar} style={{ ...S.btnGhost, flex: "1 1 120px" }}>{copiado ? "✓ Copiado" : "📋 Copiar o link"}</button>
       </div>
-      <Info rotulo="Como funciona">O link leva a sua conta. Quando a pessoa paga o primeiro plano e o pagamento é confirmado, os {BONUS_INDICACAO_DIAS} dias entram sozinhos no seu acesso e um aviso aparece para você. Não há dinheiro envolvido: o presente é o tempo de acesso.</Info>
+      <Info rotulo="Como funciona">O link leva a sua conta. Quando a pessoa paga um plano e o pagamento é confirmado, os {BONUS_INDICACAO_DIAS} dias entram sozinhos no seu acesso e um aviso aparece para você. Duas condições: o seu plano pago precisa estar ativo nessa hora (teste e cortesia não contam), e a pessoa indicada precisa fechar um plano. Se o seu plano não estiver ativo, a indicação não se perde: vale no próximo pagamento dela feito com o seu plano em dia. Não há dinheiro envolvido: o presente é o tempo de acesso.</Info>
     </div>
   );
 }
@@ -55033,7 +55034,7 @@ function Porteiro({ children }) {
   if (fase === "dentro") {
     CONTA_ATUAL = s ? { email: s.email, nome: s.nome, uid: s.uid, ate: s.ate || 0, dono: ehEmailDono(s.email) && !!s.verificado, sair: sair,
       cob: s.cob || null, plano: s.conta ? planoDaConta(s.conta, Date.now(), s.cob) : null, assinar: () => setAssinando(true),
-      bodybuilder: !!(s.conta && s.conta.bodybuilder) } : null;
+      bodybuilder: !!(s.conta && s.conta.bodybuilder), pagoAte: (s.conta && +s.conta.pagoAte) || 0, vitalicio: !!(s.conta && s.conta.vitalicio) } : null;
     const app = CONTA_ATUAL && CONTA_ATUAL.dono ? React.cloneElement(children, { contaPendentes: pendentes, contaPagamentos: pagPend, contaAuto: autoNov, contaNovos: novosCad, contaProf: profPend, onContaVista: () => { setPendentes(0); setPagPend(0); setAutoNov(0); setNovosCad(0); setProfPend(0); } }) : children;
     const fecharAviso = () => { try { localStorage.setItem("treinolivre:avisoVence", new Date().toDateString()); } catch (x) {} setAvisoVence(null); };
     const mostrarInstalar = instalarAposLiberar && CONTA_ATUAL && !CONTA_ATUAL.dono;
@@ -55370,7 +55371,7 @@ const ASSUNTOS_VENDAS = [
   { id: "convite", re: /(meu treinador|minha nutri|meu personal|codigo|convite|fui convidad)/,
     r: () => ({ texto: "Se o seu treinador, nutricionista ou academia usa o Treino Livre, peça o código de convite (6 letras e números). Na tela de planos, toque em \"Tenho um código de convite\": com o plano dele em dia, você entra sem pagar nada pelo app.", acao: "profissional" }) },
   { id: "indicacao", re: /(indica|indicar|cupom|desconto|promoc|ganhar um mes|ganho um mes)/,
-    r: () => ({ texto: "Não há cupom de desconto. O que existe é a indicação: no app, em Ajustes, \"Indique e ganhe 1 mês\". Quem criar a conta pelo seu link e assinar um plano dá a você 1 mês de acesso, somado ao seu plano." }) },
+    r: () => ({ texto: "Não há cupom de desconto. O que existe é a indicação: no app, em Ajustes, \"Indique e ganhe 1 mês\". Quem criar a conta pelo seu link e assinar um plano dá a você 1 mês de acesso, somado ao seu plano. Vale para quem está com o plano pago ativo na hora em que a pessoa indicada paga." }) },
   { id: "teste", re: /(teste|testar|experiment|gratis|gratuit|de graca|\bfree\b|\b7 dias\b|sete dias|antes de pagar|sem pagar)/,
     r: (c) => ({ texto: textoTeste(c) + " Depois, os planos de quem treina sozinho são: " + linhasSozinho(c) + ". Os seus treinos ficam no seu celular, com ou sem plano.", acao: "teste" }) },
   { id: "pagamento", re: /(\bpix\b|cartao|credito|debito|boleto|como (eu )?pag|onde (eu )?pag|eu pago|forma de pag|onde pag|ja paguei|comprovante|pagamento)/,
@@ -55434,15 +55435,21 @@ function textoWhatsVendas(pergunta, quem) {
 const BONUS_INDICACAO_DIAS = 30;
 function linkIndicacao(uid) { return LINK_APP + "#indica=" + String(uid || ""); }
 function lerIndicacaoHash(hash) { const m = /#indica=([A-Za-z0-9]{10,40})\b/.exec(String(hash || "")); return m ? m[1] : ""; }
+function indicacaoValendo(indicante, agora) { return !!(indicante && (indicante.vitalicio || +indicante.pagoAte > (agora || Date.now()))); }
 function bonusIndicacao(conta, indicante, agora) {
   if (!conta || !conta.indicadoPor || conta.indicacaoPaga || !indicante || indicante.uid === conta.uid || indicante.uid !== conta.indicadoPor) return null;
   // indicar a si mesmo com outro e-mail, no mesmo aparelho, não vale
   if ((conta.aparelhoId && conta.aparelhoId === indicante.aparelhoId) || (conta.impressao && conta.impressao === indicante.impressao) ||
     (conta.email && indicante.email && emailCanonico(conta.email) === emailCanonico(indicante.email))) return null;
   const ag = agora || Date.now();
+  // Quem indica precisa estar com o plano pago valendo (2026-12-17g, regra do
+  // dono): teste, cortesia e plano vencido não ganham. Sem ganhar agora, a
+  // indicação não é gasta: vale no próximo pagamento confirmado do indicado
+  // feito com o plano de quem indicou em dia.
+  if (!indicacaoValendo(indicante, ag)) return null;
   const nome = String(conta.nome || "Uma pessoa").split(" ")[0];
   const aviso = "🎁 " + nome + " entrou pela sua indicação e assinou um plano: você ganhou " + BONUS_INDICACAO_DIAS + " dias de acesso. Obrigado por indicar o Treino Livre!";
-  const extra = indicante.vitalicio ? {} : { pagoAte: Math.max(ag, +indicante.pagoAte || 0) + BONUS_INDICACAO_DIAS * 864e5 };
+  const extra = indicante.vitalicio ? {} : { pagoAte: +indicante.pagoAte + BONUS_INDICACAO_DIAS * 864e5 };
   return { conta: { indicacaoPaga: ag }, indicante: Object.assign(extra, { aviso: aviso, avisoEm: ag, indicacoes: (+indicante.indicacoes || 0) + 1 }) };
 }
 function textoIndicacao(link, teste) {
@@ -60277,7 +60284,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
             <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.6, marginTop: 6 }}>
               {c.semTeste === "repetido" && <><span style={{ color: "var(--perigo)", fontWeight: 700 }}>⚠ Teste já usado: mesmo aparelho ou mesmo e-mail de {c.repetidoDe}</span> · vai direto para a tela de planos<br /></>}
               {c.suspeita && <><span style={{ color: "var(--obs)", fontWeight: 700 }}>👀 Navegador igual ao de {c.suspeita}</span> · pode ser outra conta da mesma pessoa (ou só o mesmo modelo de celular)<br /></>}
-              {c.indicadoPor && <><span style={{ color: "var(--texto)", fontWeight: 700 }}>🤝 Indicado por {((lista || []).find((x) => x.uid === c.indicadoPor) || {}).nome || "uma conta"}</span>{c.indicacaoPaga ? " · 1 mês dado a quem indicou" : " · quando pagar, quem indicou ganha 1 mês"}<br /></>}
+              {c.indicadoPor && <><span style={{ color: "var(--texto)", fontWeight: 700 }}>🤝 Indicado por {((lista || []).find((x) => x.uid === c.indicadoPor) || {}).nome || "uma conta"}</span>{c.indicacaoPaga ? " · 1 mês dado a quem indicou" : indicacaoValendo((lista || []).find((x) => x.uid === c.indicadoPor), Date.now()) ? " · quando pagar, quem indicou ganha 1 mês" : " · quem indicou está sem plano pago ativo: sem bônus por enquanto"}<br /></>}
               {+c.indicacoes > 0 && <><span style={{ color: "var(--texto)", fontWeight: 700 }}>🎁 Indicou {c.indicacoes} {c.indicacoes === 1 ? "pessoa que assinou" : "pessoas que assinaram"}</span><br /></>}
               {entrouAutomatico(c) && <><span style={{ color: "var(--texto)", fontWeight: 700 }}>🤖 Entrou pela aprovação automática</span>{(c.criadoEm || 0) > autoVistoAntes ? " · novo" : ""}<br /></>}
               Cadastro: {c.criadoEm ? new Date(c.criadoEm).toLocaleDateString("pt-BR") : "—"} · Último acesso: {on ? "online agora" : quandoAcessou(c.ultimoAcesso, agora)}

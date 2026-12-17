@@ -16,6 +16,28 @@
 
 ---
 
+## 2026-12-17g — Indique e ganhe 1 mês: a regra ficou clara
+
+**Em uma frase:** o mês de presente pela indicação vale para quem está com o plano pago ativo, quando a pessoa indicada fecha um plano.
+
+**O que mudou**
+- Para ganhar os 30 dias, quem indicou precisa estar com o plano pago ativo na hora em que a pessoa indicada paga. Teste e cortesia não contam.
+- A pessoa indicada precisa fechar um plano (o pagamento confirmado).
+- Se quem indicou estiver sem plano naquela hora, a indicação não se perde: vale no próximo pagamento da pessoa indicada feito com o plano em dia.
+- O cartão "Indique e ganhe 1 mês" avisa quem ainda não tem plano pago ativo.
+
+**Por que importa para quem treina**
+- Quem assina e indica os amigos ganha mais tempo de acesso; a regra está escrita na tela, sem surpresa.
+
+**Como usar**
+- Ajustes › 🎁 Indique e ganhe 1 mês › Compartilhar o meu link. O mês entra sozinho quando a pessoa indicada paga e o seu plano está ativo.
+
+**Ideias de vídeo**
+- "Assinante indica, ganha 1 mês": mostrar o cartão nos Ajustes e o aviso de presente chegando.
+
+**Não prometer**
+- Não dizer que o teste ou a cortesia dão o mês. Não chamar de "grátis": é tempo de acesso somado ao plano.
+
 ## 2026-12-17f — Indique: compartilhe o link por onde quiser
 
 **Em uma frase:** o "Indique e ganhe 1 mês" ganhou o botão "📤 Compartilhar o meu link", que abre a lista de compartilhar do celular.

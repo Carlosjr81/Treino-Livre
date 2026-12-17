@@ -3293,7 +3293,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-17b";
+const VERSAO_APP = "2026-12-17c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -7136,7 +7136,10 @@ function csvAlunos(alunos, agora) {
 // vínculo): na preparação de um atleta ele desliga o Jarvis e assume. O
 // `monta: "jarvis"` antigo na ficha do profissional conta como liberado.
 function permissoesDoProf(p, cfg, area) {
-  const padrao = { jarvis: !!(cfg && cfg.jarvisProf === true), gratis: !!(cfg && cfg.alunoViaProf), marca: !(cfg && cfg.marcaProf === false) };
+  // 2026-12-17c, decisão do dono: "aluno do profissional entra sem pagar é bom
+  // argumento de vendas". Vale por padrão; a escolha nova mora em alunoViaProf2
+  // (o alunoViaProf antigo, salvo antes da decisão, não vale mais).
+  const padrao = { jarvis: !!(cfg && cfg.jarvisProf === true), gratis: cfg && cfg.alunoViaProf2 !== undefined && cfg.alunoViaProf2 !== null ? !!cfg.alunoViaProf2 : true, marca: !(cfg && cfg.marcaProf === false) };
   const jarvisProprio = !!(p && (typeof p.jarvis === "boolean" || p.monta === "jarvis"));
   return {
     jarvis: p && typeof p.jarvis === "boolean" ? p.jarvis : p && p.monta === "jarvis" ? true : padrao.jarvis,
@@ -7162,8 +7165,14 @@ function profissionalEntra(p, cfg) {
   const a = areaDoProf(p);
   return a === "nutri" ? !!cfg.profNutri : a === "academia" ? !!cfg.profAcad : a === "duo" ? !!(cfg.profTreino && cfg.profNutri) : !!cfg.profTreino;
 }
-function alunoLiberadoPorProf(vinculos, profs, cfg) {
-  return (vinculos || []).some((v) => v && v.status === "ativo" && profs && profs[v.prof] && profs[v.prof].status === "aprovado"
+// O profissional está com o plano em dia? É o que paga a entrada dos alunos:
+// sem plano marcado pelo dono, ou com o prazo vencido, o aluno volta a precisar
+// do plano dele. Plano marcado antes do prazo existir (sem planoAte) vale.
+function profComPlano(p, agora) {
+  return !!(p && p.plano && (!(+p.planoAte > 0) || +p.planoAte > (agora || Date.now())));
+}
+function alunoLiberadoPorProf(vinculos, profs, cfg, agora) {
+  return (vinculos || []).some((v) => v && v.status === "ativo" && profs && profs[v.prof] && profs[v.prof].status === "aprovado" && profComPlano(profs[v.prof], agora)
     && permissoesDoProf(profs[v.prof], cfg, areaV(v.area) === "duo" ? "treino" : areaV(v.area)).gratis);
 }
 function alunosAtivosPorProf(vinculos) {
@@ -54797,7 +54806,7 @@ function Porteiro({ children }) {
           const pp = pf.filter((p) => p.status === "pendente");
           const pedem = {}; pf.forEach((p) => { pedem[p.uid] = 1; });
           const aprov = {}; pf.forEach((p) => { if (p.status === "aprovado") aprov[p.uid] = p; });
-          vs.forEach((v) => { if (v.status === "ativo" && aprov[v.prof] && permissoesDoProf(aprov[v.prof], cfg, areaDoProf(aprov[v.prof])).gratis) pedem[v.aluno] = 1; });
+          vs.forEach((v) => { if (v.status === "ativo" && aprov[v.prof] && profComPlano(aprov[v.prof]) && permissoesDoProf(aprov[v.prof], cfg, areaDoProf(aprov[v.prof])).gratis) pedem[v.aluno] = 1; });
           setProfPend(pp.length);
           setPendentes(pendentesParaAvisar(l, Date.now(), cob).filter((c) => !pedem[c.uid]).length); setAutoNov(autoNovos(l, lerAutoVisto()).length);
           setNovosCad(cadastrosNovosSemPagar(l, lerAutoVisto(), Date.now(), cob).filter((c) => !pedem[c.uid]).length);
@@ -57743,7 +57752,8 @@ function CartaoPlanoProf({ eu, cfg, avisar }) {
       <div style={S.label}>💳 Seu plano de profissional</div>
       <div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{meu ? meu.nome + " · " + (meu.alunos ? "até " + meu.alunos + " " + qa : qa + " sem limite") : "Ainda sem plano"}</div>
       {meu && meu.pers && <div style={{ fontSize: 13, marginTop: 4 }}>💼 Combinado com você: {meu.mes > 0 ? <b>{reais2(meu.mes)} por mês</b> : null}{meu.mes > 0 && meu.ano > 0 ? " ou " : ""}{meu.ano > 0 ? <b>{reais2(meu.ano)} por ano</b> : null}</div>}
-      {permissoesDoProf(eu, cfg).gratis && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 4, lineHeight: 1.5 }}>Os seus {qa} vinculados usam o app pelo seu plano, sem precisar assinar o plano individual.</div>}
+      {meu && +eu.planoAte > 0 && <div style={{ fontSize: 13, marginTop: 4, color: profComPlano(eu) ? "var(--cinza)" : "var(--perigo)" }}>{profComPlano(eu) ? "📅 Pago até " + new Date(+eu.planoAte).toLocaleDateString("pt-BR") + ". Renove antes para os seus " + qa + " não perderem o acesso." : "⛔ O seu plano venceu em " + new Date(+eu.planoAte).toLocaleDateString("pt-BR") + ": renove para os seus " + qa + " voltarem a entrar sem pagar."}</div>}
+      {permissoesDoProf(eu, cfg).gratis && <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 4, lineHeight: 1.5 }}>🎁 Os seus {qa} vinculados usam o app inteiro sem pagar nada, enquanto o seu plano estiver em dia.</div>}
       <button onClick={() => setAberto(!aberto)} style={{ ...S.btnGhost, width: "100%", marginTop: 10, fontSize: 13 }}>{aberto ? "▴ Esconder os planos" : "▾ Ver os planos e os preços"}</button>
       {aberto && (
         <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
@@ -59281,6 +59291,21 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
               </select>
             </label>
             {p.plano === "pers" && <PlanoNegociado p={p} gravar={gravar} />}
+            {p.plano && (() => {
+              const ag = Date.now(), base = Math.max(ag, +p.planoAte || 0);
+              const somar = (d, rot) => gravar(p, { planoAte: fimDoDia(base + d * 864e5), planoEm: ag }, "📅 Plano de " + p.nome.split(" ")[0] + " até " + new Date(fimDoDia(base + d * 864e5)).toLocaleDateString("pt-BR") + " (" + rot + ").");
+              return (
+                <div style={{ marginTop: 6 }}>
+                  <div style={{ fontSize: 12.5, color: !(+p.planoAte > 0) ? "#FFB21A" : profComPlano(p, ag) ? "var(--cinza)" : "var(--perigo)", lineHeight: 1.45 }}>
+                    {!(+p.planoAte > 0) ? "📅 Sem data de fim: marque o período que ele pagou." : profComPlano(p, ag) ? "📅 Pago até " + new Date(+p.planoAte).toLocaleDateString("pt-BR") + "." : "⛔ Venceu em " + new Date(+p.planoAte).toLocaleDateString("pt-BR") + ": os alunos dele voltaram a precisar do próprio plano."}
+                  </div>
+                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                    <button onClick={() => somar(30, "mensal")} style={{ ...S.btnGhost, flex: 1, fontSize: 12.5, padding: "7px 4px" }}>+ 1 mês (pagou o mensal)</button>
+                    <button onClick={() => somar(365, "anual")} style={{ ...S.btnGhost, flex: 1, fontSize: 12.5, padding: "7px 4px" }}>+ 1 ano (pagou o anual)</button>
+                  </div>
+                </div>
+              );
+            })()}
             {(() => {
               const pm = permissoesDoProf(p, cfg);
               const linha = (rot, campo, valor, op1, op2, ehPadrao, explica) => (
@@ -59404,13 +59429,13 @@ function CartaoProfissionaisDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
             {escolha(cfg.jarvisProf === true, "#4DEBFF", "🤖 Liberado", "para todos os profissionais", () => salvarCfg({ jarvisProf: true }, true))}
           </div>
         </div>)}
-      {passoLinha(2, cfg.alunoViaProf !== undefined, "Padrão: o aluno do profissional paga o app?",
+      {passoLinha(2, true, "Padrão: o aluno do profissional paga o app?",
         <div>
           <div style={{ display: "flex", gap: 6 }}>
-            {escolha(!!cfg.alunoViaProf, "#4CD137", "Não paga", "o treinador já te paga (recomendado)", () => salvarCfg({ alunoViaProf: true }, true))}
-            {escolha(cfg.alunoViaProf === false, "#FFB21A", "Paga", "como qualquer pessoa", () => salvarCfg({ alunoViaProf: false }, true))}
+            {escolha(cfg.alunoViaProf2 !== false, "#4CD137", "Não paga", "o treinador já te paga (recomendado)", () => salvarCfg({ alunoViaProf2: true }, true))}
+            {escolha(cfg.alunoViaProf2 === false, "#FFB21A", "Paga", "como qualquer pessoa", () => salvarCfg({ alunoViaProf2: false }, true))}
           </div>
-          <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 5, lineHeight: 1.4 }}>Só faz diferença com a sua cobrança ligada.</div>
+          <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 5, lineHeight: 1.4 }}>Só faz diferença com a sua cobrança ligada. O aluno entra sem pagar enquanto o profissional estiver com o plano em dia (marcado por você e dentro do prazo).</div>
         </div>)}
       {passoLinha(3, true, "Padrão: o profissional pode pôr a marca e as cores dele?",
         <div style={{ display: "flex", gap: 6 }}>

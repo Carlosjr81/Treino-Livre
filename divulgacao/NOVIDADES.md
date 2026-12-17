@@ -16,6 +16,29 @@
 
 ---
 
+## 2026-12-17c — O aluno do profissional usa o app sem pagar
+
+**Em uma frase:** quem treina com um treinador, um nutricionista ou uma academia que usa o Treino Livre entra no app inteiro sem pagar nada, enquanto o profissional estiver com o plano em dia.
+
+**O que mudou**
+- Vale por padrão para todo profissional aprovado com o plano em dia.
+- O plano do profissional agora tem data de fim (mensal ou anual): o criador do app marca o período pago, e o profissional vê "Pago até…" e o lembrete de renovar.
+- Plano vencido: os alunos daquele profissional voltam a precisar do próprio plano até a renovação.
+
+**Por que importa para quem treina**
+- O aluno ganha o Jarvis, a câmera que conta as repetições, o Body Balance e o resumo animado sem pagar nada a mais: quem paga é o profissional, pelo plano dele.
+
+**Como usar**
+- Aluno: entre com o código do seu profissional (em Ajustes ou na tela de planos).
+
+**Ideias de vídeo**
+- "Seu aluno usa o app inteiro e não paga nada": o treinador mostra o convite e o aluno entrando.
+
+**Não prometer**
+- Não dizer que o app é "grátis": quem paga é o profissional. Diga "sem pagar nada a mais" ou "incluído no plano do seu profissional".
+
+---
+
 ## 2026-12-17b — O Duo (treinador e nutricionista) e 7 dias de teste
 
 **Em uma frase:** quem tem CREF e CRN manda o treino e as metas ao mesmo aluno numa conta só, e quem chega ao app tem 7 dias para testar antes de escolher o plano.

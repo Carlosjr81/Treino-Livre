@@ -104,16 +104,18 @@ teste("cada número bate com o filtro dele", true, ["ativos", "emDia", "vencido"
 
 console.log("--- o acesso do aluno pelo profissional ---");
 const vs = [{ prof: "p1", status: "ativo" }];
-teste("com a chave e o profissional aprovado: entra", true, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado" } }, { alunoViaProf: true }));
-teste("sem a chave do dono: não", false, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado" } }, {}));
+teste("com o profissional aprovado e com plano: o aluno entra sem pagar (o padrão)", true, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", plano: "start" } }, {}));
+teste("o dono desliga (alunoViaProf2 false): não", false, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", plano: "start" } }, { alunoViaProf2: false }));
+teste("o alunoViaProf antigo não vale mais", true, P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", plano: "start" } }, { alunoViaProf: false }));
+teste("sem plano marcado, ou com o plano vencido: o aluno paga", [false, false, true], [P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado" } }, {}), P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", plano: "pro", planoAte: Date.now() - 1000 } }, {}), P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", plano: "pro", planoAte: Date.now() + 864e5 } }, {})]);
 // o profissional aprovado entra sem passar pela tela de planos (2026-12-16a), só com a parte dele aberta
 teste("profissional aprovado com a parte aberta: entra", [true, true, true], [[{ status: "aprovado" }, { modoProf: true, profTreino: true }], [{ status: "aprovado", tipo: "nutri" }, { modoProf: true, profNutri: true }], [{ status: "aprovado", tipo: "academia" }, { modoProf: true, profAcad: true }]].map(([p, c]) => P.profissionalEntra(p, c)));
 teste("pendente, parte fechada ou porta fechada: não", [false, false, false, false], [[{ status: "pendente" }, { modoProf: true, profTreino: true }], [{ status: "aprovado" }, { modoProf: true, profNutri: true }], [{ status: "aprovado" }, { modoProf: false, profTreino: true }], [null, { modoProf: true, profTreino: true }]].map(([p, c]) => P.profissionalEntra(p, c)));
-teste("profissional pendente ou bloqueado: não", [false, false], ["pendente", "bloqueado"].map((s) => P.alunoLiberadoPorProf(vs, { p1: { status: s } }, { alunoViaProf: true })));
+teste("profissional pendente ou bloqueado: não", [false, false], ["pendente", "bloqueado"].map((s) => P.alunoLiberadoPorProf(vs, { p1: { status: s, plano: "start" } }, {})));
 teste("a ficha do profissional vence o padrão: alunos dele entram, os do outro pagam", [true, false],
-  [P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", alunoGratis: true } }, { alunoViaProf: false }), P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", alunoGratis: false } }, { alunoViaProf: true })]);
+  [P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", plano: "start", alunoGratis: true } }, { alunoViaProf2: false }), P.alunoLiberadoPorProf(vs, { p1: { status: "aprovado", plano: "start", alunoGratis: false } }, {})]);
 teste("sem ficha, segue o padrão do dono (o Jarvis nasce desligado)", [{ jarvis: true, gratis: true, marca: false }, { jarvis: false, gratis: false, marca: true }],
-  [P.permissoesDoProf({}, { jarvisProf: true, alunoViaProf: true, marcaProf: false }), P.permissoesDoProf({ tipo: "nutri" }, { quemTreino: "jarvis" })].map((x) => ({ jarvis: x.jarvis, gratis: x.gratis, marca: x.marca })));
+  [P.permissoesDoProf({}, { jarvisProf: true, marcaProf: false }), P.permissoesDoProf({ tipo: "nutri" }, { quemTreino: "jarvis", alunoViaProf2: false })].map((x) => ({ jarvis: x.jarvis, gratis: x.gratis, marca: x.marca })));
 teste("o dono libera o Jarvis para um e não para o outro", [true, false], [P.permissoesDoProf({ jarvis: true }, {}).jarvis, P.permissoesDoProf({ jarvis: false }, { jarvisProf: true }).jarvis]);
 teste("o monta jarvis antigo conta como liberado", true, P.permissoesDoProf({ monta: "jarvis" }, {}).jarvis);
 teste("quem monta é sempre o profissional", "prof", P.permissoesDoProf({ monta: "jarvis" }, {}).monta);

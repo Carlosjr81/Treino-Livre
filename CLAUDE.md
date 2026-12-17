@@ -983,6 +983,13 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   area duo), publicadas pelo Actions. Coberto em `teste-profissional.js` e
   `teste-uso.js`; no navegador, a Paula como Duo nos dois lados e a Ana com os
   quatro passos. **Não validado num celular.**
+- **O aluno do profissional entra sem pagar** (2026-12-17c, decisão do dono: "é
+  bom argumento de vendas"): o padrão de `permissoesDoProf(...).gratis` é ligado
+  (`config/acesso.alunoViaProf2`; o `alunoViaProf` antigo não vale mais), e só
+  com o profissional com o plano em dia (`profComPlano`: `plano` marcado e
+  `planoAte` no futuro; plano marcado antes, sem `planoAte`, vale). No painel,
+  "+ 1 mês" e "+ 1 ano" somam ao `planoAte` (só o dono grava). O limite de
+  alunos continua só no app (as regras não contam).
 - **7 dias de teste** (2026-12-17b, pedido do dono): `lerCobranca` lê
   `testeDias2`; sem ele, `TESTE_DIAS_PADRAO` (7). O zero que estava salvo em
   `testeDias` deixou de valer; o editor grava `testeDias2`.

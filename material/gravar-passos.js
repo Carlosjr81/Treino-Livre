@@ -22,12 +22,12 @@ const CACHE = path.join(os.tmpdir(), "treinolivre-vozes");
 fs.mkdirSync(CACHE, { recursive: true });
 async function voz(texto) {
   if (!texto) return null;
-  const arq = path.join(CACHE, crypto.createHash("sha1").update(texto).digest("hex").slice(0, 16) + ".mp3");
+  const arq = path.join(CACHE, crypto.createHash("sha1").update((process.env.VOZ_NEURAL || "") + texto).digest("hex").slice(0, 16) + ".mp3");
   if (!fs.existsSync(arq)) {
     // um pouco mais ligeira que a voz do tradutor: o vídeo fica mais animado
     const cru = arq.replace(/\.mp3$/, "-cru.mp3");
     await narrar(texto, cru);
-    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", cru, "-filter:a", "atempo=1.12", arq]);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", cru, "-filter:a", "atempo=" + (process.env.VOZ_NEURAL ? "1.04" : "1.12"), arq]);
   }
   return { arq, seg: duracao(arq) };
 }
@@ -110,10 +110,17 @@ async function main() {
   });
   const nf = falas.length;
   filtros.push(falas.map((s, i) => "[f" + i + "]").join("") + "amix=inputs=" + nf + ":normalize=0,apad,atrim=0:" + total.toFixed(2) + ",asplit=2[voz][chave]");
-  entradas.push("-stream_loop", "-1", "-i", path.join(RAIZ, "resumo-musica-v1.m4a"));
-  filtros.push("[" + nf + ":a]aresample=44100,volume=0.30,atrim=0:" + total.toFixed(2) + ",afade=t=in:d=1.2,afade=t=out:st=" + (total - 2.5).toFixed(2) + ":d=2.5[mus]");
-  filtros.push("[mus][chave]sidechaincompress=threshold=0.02:ratio=9:attack=20:release=450[musb]");
-  filtros.push("[voz][musb]amix=inputs=2:normalize=0,alimiter=limit=0.95[som]");
+  // --sem-musica: só a narração (os reels: a música entra no Instagram, pela
+  // biblioteca de músicas liberadas para contas comerciais)
+  if (process.argv.indexOf("--sem-musica") >= 0) {
+    filtros.push("[chave]anullsink");
+    filtros.push("[voz]alimiter=limit=0.95[som]");
+  } else {
+    entradas.push("-stream_loop", "-1", "-i", path.join(RAIZ, "resumo-musica-v1.m4a"));
+    filtros.push("[" + nf + ":a]aresample=44100,volume=0.30,atrim=0:" + total.toFixed(2) + ",afade=t=in:d=1.2,afade=t=out:st=" + (total - 2.5).toFixed(2) + ":d=2.5[mus]");
+    filtros.push("[mus][chave]sidechaincompress=threshold=0.02:ratio=9:attack=20:release=450[musb]");
+    filtros.push("[voz][musb]amix=inputs=2:normalize=0,alimiter=limit=0.95[som]");
+  }
   const som = path.join(os.tmpdir(), "tl-som-" + Date.now() + ".m4a");
   execFileSync("ffmpeg", ["-y", "-v", "error"].concat(entradas, ["-filter_complex", filtros.join(";"), "-map", "[som]", "-c:a", "aac", "-b:a", "96k", "-t", total.toFixed(2), som]));
   fs.mkdirSync(path.dirname(path.resolve(saida)), { recursive: true });

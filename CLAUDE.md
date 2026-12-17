@@ -1460,6 +1460,10 @@ Instagram e do WhatsApp Business) é o artifact "Plano de vendas".
   (decisão dele, 17/12/2026): nada de WhatsApp na atendente, na página de
   atendimento, nos carrosséis, nas legendas nem no guia do ChatGPT. A
   indicação usa o compartilhar do celular (17f).
+  **Entre eles continua o WhatsApp** (decisão dele, mesma data): o convite do
+  profissional aos alunos (`ConviteEmLote`, `wa.me/<fone do aluno>`) e as
+  mensagens entre aluno, treinador, nutricionista e academia ficam como eram.
+  A regra vale só para o contato com o dono/Treino Livre.
 - **A atendente** (bloco puro A ATENDENTE DE VENDAS, `ASSUNTOS_VENDAS`,
   `responderVendas`, `AtendenteVendas`): primeiro as perguntas frequentes, no
   aparelho, sem custo; o que não casar vai à IA do app (`pedidoAtendenteIA`,
@@ -1558,6 +1562,15 @@ do treinador, do aluno e do dono. **Telas de verdade, não slides**:
   o fecho com a recapitulação. `--previa` tira alguns quadros soltos.
 - **O vídeo do dono não vai para o repositório** (é o painel de controle): vai só
   para o Google Drive dele, como o manual do dono.
+- **A voz neural e a música** (2026-12-17, reels de divulgação): com
+  `VOZ_NEURAL=pt-BR-ThalitaMultilingualNeural` (e `VOZ_RITMO`, `VOZ_TOM`) o
+  `narrar.js` usa a voz neural da Microsoft (pip `edge-tts`, pelo proxy, com
+  `SSL_CERT_FILE=/root/.ccr/ca-bundle.crt`; precisa do host
+  `speech.platform.bing.com`, liberado no ambiente "Treino-Livre"); sem ela, a
+  do tradutor do Google. `--sem-musica` tira a música do resumo: **nos reels a
+  música entra no Instagram, da biblioteca liberada para uso comercial** (música
+  comercial de rádio silencia ou derruba o vídeo de conta comercial). Os
+  roteiros dos reels são `reel-atendente.js`, `reel-treino.js` e `reel-indique.js`.
 - **Mudou a tela, refaça o vídeo**: os dois comandos acima, e o roteiro só muda
   se o texto dos botões mudou.
 - **Os cinco públicos** (2026-12-16b): `treinador.js`, `aluno.js`, `sozinho.js`

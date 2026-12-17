@@ -77,9 +77,35 @@ function baixar(texto, destino) {
   return n;
 }
 
+// A voz neural (2026-12-17, pedido do dono: "nos reels, uma voz que conquiste
+// clientes"): com VOZ_NEURAL=pt-BR-ThalitaMultilingualNeural (ou Antonio,
+// Francisca), a fala sai pela voz neural de leitura em voz alta da Microsoft
+// (biblioteca Python edge-tts: pip install edge-tts), pelo proxy da sessão.
+// Precisa do endereço speech.platform.bing.com liberado na rede (o ambiente
+// "Treino-Livre" libera). Sem a variável, continua a voz do tradutor.
+const SCRIPT_NEURAL = `
+import asyncio, os, sys, edge_tts
+async def m():
+    c = edge_tts.Communicate(sys.argv[1], sys.argv[3], rate=sys.argv[4], pitch=sys.argv[5], proxy=os.environ.get("HTTPS_PROXY"))
+    await c.save(sys.argv[2])
+asyncio.run(m())
+`;
+function narrarNeural(texto, saida, voz) {
+  const env = Object.assign({}, process.env);
+  if (fs.existsSync("/root/.ccr/ca-bundle.crt")) env.SSL_CERT_FILE = "/root/.ccr/ca-bundle.crt";
+  let ultimo = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      execFileSync("python3", ["-c", SCRIPT_NEURAL, paraFala(texto), saida, voz, process.env.VOZ_RITMO || "+6%", process.env.VOZ_TOM || "+0Hz"], { env: env, timeout: 120000 });
+      if (fs.statSync(saida).size > 500) return { partes: 1, segundos: duracao(saida) };
+    } catch (e) { ultimo = e; }
+  }
+  throw ultimo || new Error("a voz neural não respondeu");
+}
 // Gera o MP3 de um trecho inteiro (vários pedaços colados, com um respiro
 // entre eles para a fala não sair atropelada).
 function narrar(texto, saida, pasta) {
+  if (process.env.VOZ_NEURAL) return narrarNeural(texto, saida, process.env.VOZ_NEURAL);
   const tmp = pasta || fs.mkdtempSync("/tmp/narra-");
   const partes = pedacos(paraFala(texto));
   const arquivos = partes.map((p, i) => {

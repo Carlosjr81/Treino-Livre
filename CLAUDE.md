@@ -970,6 +970,22 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   sem limite** (alunos ≥ 1). E **não existe vitalício à venda** (regra do dono,
   17/12/2026): `lerCobranca` força `ativo: false`, o editor não mostra a linha;
   quem já tem vitalício continua entrando.
+- **O Duo** (2026-12-17b, pedido do dono: "crie o duo no app"): `tipo: "duo"`
+  em `profissionais/` com o CREF em `cref` e o CRN em `crn` (`CONDICOES_DUO`,
+  `CONSENTIMENTO_DUO`, `AREAS_PROF.duo`), e o vínculo com `area: "duo"`, que
+  vale pelo treino e pela nutrição (`areaTem`). Só com as duas partes abertas
+  (`parteProfLigada("duo")`, `profissionalEntra`). Na `TelaProfissional`, o
+  seletor 🏋️ Treino / 🥗 Nutrição (`ladoDuo`, `treinolivre:ladoDuo`) troca o
+  `nutri` da tela inteira com a mesma carteira; as entregas são filtradas pela
+  área (sem área = treino) e o progresso do Duo leva o resumo da comida em
+  `dados.nutri` (`publicarProgressoAluno`). Preço: `lerPlanosProf(cfg, "duo")`,
+  a escada a 1,5× terminando em ,90, anual 9×. **Regras v15** (tipo duo, crn,
+  area duo), publicadas pelo Actions. Coberto em `teste-profissional.js` e
+  `teste-uso.js`; no navegador, a Paula como Duo nos dois lados e a Ana com os
+  quatro passos. **Não validado num celular.**
+- **7 dias de teste** (2026-12-17b, pedido do dono): `lerCobranca` lê
+  `testeDias2`; sem ele, `TESTE_DIAS_PADRAO` (7). O zero que estava salvo em
+  `testeDias` deixou de valer; o editor grava `testeDias2`.
 - **Recados, retorno do treino, atenção e lote** (2026-11-28zc, pedido do dono
   com o "prompt" de app para profissionais; a matriz do que existe, do que foi
   feito agora e do que depende de servidor está em **`profissional/MATRIZ.md`**):

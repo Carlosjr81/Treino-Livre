@@ -28,6 +28,9 @@ rules_version = '2';
 //   medidasProf, que o profissional grava), o modelo de contrato do
 //   profissional (contrato, contratoEm) e o aceite do aluno (contratoV,
 //   contratoEm, contratoNome). A v14 leva todas as anteriores.
+// Versão 15 (2026-12-17): o Duo, treinador e nutricionista na mesma conta
+//   (tipo 'duo', com o CRN em 'crn', e o vínculo com area 'duo').
+//   A v15 leva todas as anteriores.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -169,7 +172,8 @@ service cloud.firestore {
     function profValido(d) {
       return txt(d, 'nome', 120) && txt(d, 'email', 200) && txt(d, 'cref', 20) && txt(d, 'uf', 2)
         && txt(d, 'whats', 30) && txt(d, 'status', 20) && num(d, 'em') && txt(d, 'condicoes', 30)
-        && (!('tipo' in d) || d.tipo in ['treino', 'nutri', 'academia'])
+        && (!('tipo' in d) || d.tipo in ['treino', 'nutri', 'academia', 'duo'])
+        && txt(d, 'crn', 30)
         && txt(d, 'marca', 40) && num(d, 'marcaEm')
         && txt(d, 'resp', 120) && txt(d, 'grade', 20000) && txt(d, 'mural', 1000) && num(d, 'muralEm')
         && txt(d, 'endereco', 200) && txt(d, 'horario', 200) && txt(d, 'contrato', 12000) && num(d, 'contratoEm')
@@ -187,10 +191,10 @@ service cloud.firestore {
       allow create: if dono() || (eu(uid)
         && request.resource.data.status == 'pendente'
         && request.resource.data.email == request.auth.token.email
-        && request.resource.data.keys().hasOnly(['nome', 'email', 'cref', 'uf', 'whats', 'status', 'em', 'condicoes', 'tipo', 'resp'])
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'cref', 'uf', 'whats', 'status', 'em', 'condicoes', 'tipo', 'resp', 'crn'])
         && profValido(request.resource.data));
       allow update: if dono() || (eu(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores', 'resp', 'grade', 'mural', 'muralEm', 'endereco', 'horario', 'contrato', 'contratoEm'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'crn', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores', 'resp', 'grade', 'mural', 'muralEm', 'endereco', 'horario', 'contrato', 'contratoEm'])
         && profValido(request.resource.data));
       allow delete: if dono() || eu(uid);
     }
@@ -223,7 +227,7 @@ service cloud.firestore {
         && get(/databases/$(banco)/documents/convites/$(request.resource.data.codigo)).data.prof == request.resource.data.prof
         && profAprovado(request.resource.data.prof)
         && request.resource.data.keys().hasOnly(['prof', 'aluno', 'codigo', 'alunoNome', 'alunoEmail', 'profNome', 'status', 'em', 'consente', 'consenteEm', 'area'])
-        && (!('area' in request.resource.data) || request.resource.data.area in ['treino', 'nutri', 'academia'])
+        && (!('area' in request.resource.data) || request.resource.data.area in ['treino', 'nutri', 'academia', 'duo'])
         && txt(request.resource.data, 'alunoNome', 120) && txt(request.resource.data, 'alunoEmail', 200) && txt(request.resource.data, 'profNome', 120)
         && num(request.resource.data, 'em') && num(request.resource.data, 'consenteEm')
         && (!('consente' in request.resource.data) || request.resource.data.consente is bool);

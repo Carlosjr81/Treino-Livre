@@ -16,6 +16,33 @@
 
 ---
 
+## 2026-12-17b — O Duo (treinador e nutricionista) e 7 dias de teste
+
+**Em uma frase:** quem tem CREF e CRN manda o treino e as metas ao mesmo aluno numa conta só, e quem chega ao app tem 7 dias para testar antes de escolher o plano.
+
+**O que mudou**
+- O Duo: no pedido de acesso de profissional, a opção "🏋️🥗 Treinador e nutricionista", com o CREF e o CRN. Aprovado, a área tem dois lados no topo, 🏋️ Treino e 🥗 Nutrição, com a mesma carteira de alunos.
+- O aluno do Duo entra com um código só, recebe o treino e as metas da mesma pessoa e decide se compartilha os treinos e o que anota no Body Balance.
+- Os planos do Duo são a mesma escada dos profissionais a uma vez e meia: de Start Duo (5 alunos, R$ 29,90/mês) a Lenda Duo (1.000 alunos, R$ 854,90/mês). O anual vale 9 mensalidades.
+- Quem cria a conta tem 7 dias de teste antes da tela de planos. Os preços de quem treina sozinho não mudaram.
+
+**Por que importa para quem treina**
+- Quem é acompanhado no treino e na alimentação pela mesma pessoa tem tudo num lugar só: as fichas, as metas e os recados.
+
+**Como usar**
+- Profissional: Ajustes › Treinador, nutricionista, academia ou aluno › 🎓 Pedir o acesso de profissional › 🏋️🥗 Treinador e nutricionista.
+- Aluno: o mesmo código de convite de sempre.
+
+**Ideias de vídeo**
+- "Treino e dieta com a mesma pessoa": o Duo trocando de lado na área, do treino para as metas, e o aluno recebendo os dois.
+- "Teste por 7 dias": criar a conta e já treinar.
+
+**Não prometer**
+- Não chamar o Duo de "personal" nem dizer que o app orienta treino ou dieta: quem monta é o profissional, com os registros dele.
+- Não dizer que o teste é "grátis": diga "7 dias de teste".
+
+---
+
 ## 2026-12-17a — Os planos do profissional de 5 a 1.000 alunos
 
 **Em uma frase:** treinador, nutricionista e academia escolhem o plano pelo tamanho da carteira, de 5 a 1.000 alunos, e quanto maior o plano, menos se paga por aluno.

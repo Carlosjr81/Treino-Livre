@@ -25,7 +25,11 @@ const ids = (p) => perfisDeUso(p).map((x) => x.id).join(",");
 confere(ids({}) === "sozinho", "porta fechada: só treino sozinho");
 confere(ids({ treino: true }) === "sozinho,aluno,treinador", "só treino: aluno e treinador");
 confere(ids({ nutri: true }) === "sozinho,aluno,nutri", "só nutri");
-confere(ids({ treino: true, nutri: true, academia: true }) === "sozinho,aluno,treinador,nutri,academia", "tudo aberto");
+confere(ids({ treino: true, nutri: true, academia: true }) === "sozinho,aluno,treinador,nutri,academia,duo", "tudo aberto (com o Duo)");
+confere(ids({ treino: true }).indexOf("duo") < 0, "o Duo só com treino e nutrição abertos");
+confere(perfilDeUso("", { souProf: "pendente", souProfTipo: "duo" }, { treino: true, nutri: true }) === "duo", "pediu como Duo");
+confere(passosDoPerfil("aluno", { treinos: 0, vinculos: [{ status: "ativo", area: "duo" }] }).passos.some((p) => p.id === "comida") && passosDoPerfil("aluno", { treinos: 0, vinculos: [{ status: "ativo", area: "duo" }] }).passos.some((p) => p.id === "treinar"), "aluno do Duo: treino e comida");
+confere(passosDoPerfil("duo", { souProf: "aprovado" }).passos.some((p) => p.id === "enviar" && /metas/.test(p.t)), "o Duo manda treino ou metas");
 
 // 2. o que aconteceu vence a escolha
 const tudo = { treino: true, nutri: true, academia: true };

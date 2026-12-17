@@ -12,7 +12,7 @@
     contas: { "carlos.jr.81@hotmail.com": { uid: "udono", email: "carlos.jr.81@hotmail.com", senha: "123456", verificado: true } },
     docs: { udono: { email: "carlos.jr.81@hotmail.com", nome: "Carlos", status: "liberado", criadoEm: agora - 300 * DIA } },
     col: {},
-    config: { auto: false, cobranca: true, cobrancaDesde: agora - 90 * DIA, testeDias: 0, planos: planos, pixChave: "carlos@exemplo.com", pixNome: "Carlos Jr", pixCidade: "Sao Paulo",
+    config: { auto: false, cobranca: true, cobrancaDesde: agora - 90 * DIA, testeDias2: 0, planos: planos, pixChave: "carlos@exemplo.com", pixNome: "Carlos Jr", pixCidade: "Sao Paulo",
       modoProf: true, profTreino: true, profNutri: true, profAcad: true, alunoViaProf: true, limiteAlunos: 0 },
   }));
 })();

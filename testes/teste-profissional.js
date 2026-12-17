@@ -137,7 +137,7 @@ teste("a planilha com ponto e vírgula e o BOM", true, csv.charCodeAt(0) === 0xF
 console.log("--- as regras e o texto ---");
 const regras = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
 teste("regras v8: as cinco coleções", true, ["profissionais", "convites", "vinculos", "entregas", "progresso"].every((c) => regras.indexOf("match /" + c + "/") >= 0));
-teste("o status do profissional só o dono muda", true, /match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\['nome', 'cref', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores'[^\]]*\]\)/.test(regras) && !/match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\[[^\]]*'status'/.test(regras.slice(regras.indexOf("match /profissionais"), regras.indexOf("match /convites"))));
+teste("o status do profissional só o dono muda", true, /match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\['nome', 'cref', 'crn', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores'[^\]]*\]\)/.test(regras) && !/match \/profissionais[\s\S]*?affectedKeys\(\)\.hasOnly\(\[[^\]]*'status'/.test(regras.slice(regras.indexOf("match /profissionais"), regras.indexOf("match /convites"))));
 teste("o progresso exige o consentimento", true, /match \/progresso[\s\S]*?consente == true/.test(regras));
 teste("o profissional não reativa quem saiu", true, /resource\.data\.status != 'saiu'/.test(regras));
 const textos = JSON.stringify(P.CONDICOES_PROFISSIONAL) + JSON.stringify(P.CONSENTIMENTO_ALUNO) + pedaco("// ================= O PROFISSIONAL E OS ALUNOS: AS TELAS", "function TelaPainelUsuarios(");
@@ -216,7 +216,7 @@ teste("as condições do nutricionista citam a lei dele", true, /8\.234/.test(JS
 teste("nada de \"personal\" nem de \"prescrição\" na nutrição", false, /personal|prescri/i.test(JSON.stringify(P.CONDICOES_NUTRI) + JSON.stringify(P.CONSENTIMENTO_NUTRI) + JSON.stringify(P.AREAS_PROF)));
 const r10 = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
 teste("regras v10: o tipo do profissional e a área do vínculo e da entrega", [true, true, true],
-  [r10.indexOf("d.tipo in ['treino', 'nutri', 'academia']") > 0, r10.indexOf("'consente', 'consenteEm', 'area'") > 0, r10.indexOf("'recado', 'fichas', 'area'") > 0]);
+  [r10.indexOf("d.tipo in ['treino', 'nutri', 'academia', 'duo']") > 0, r10.indexOf("'consente', 'consenteEm', 'area'") > 0, r10.indexOf("'recado', 'fichas', 'area'") > 0]);
 teste("quem monta: Jarvis ou o profissional, uma chave por parte", [true, true, true, true],
   [/function quemMonta\(area\)/.test(html), /quemTreino/.test(html) && /quemNutri/.test(html), /quemMontaProf\("nutri", m\.prof\) === "jarvis"\) return null/.test(html), /quemMontaProf\(e\.area === "nutri" \? "nutri" : "treino", e\.prof\) === "prof"/.test(html)]);
 globalThis.quemMonta = (a) => (a === "nutri" ? "jarvis" : "prof");
@@ -302,6 +302,16 @@ teste("os Ajustes só mostram a área com a chave ligada", true, /\{algumaParteP
 teste("a tela inicial só mostra o aviso do aluno com a chave ligada", true, /algumaParteProf\(\) && <AvisosAluno/.test(app));
 teste("o app só vai ao servidor com a chave ligada", true, /if \(!carregado \|\| !areaProfLigada\(\)\) return undefined;/.test(app));
 teste("a entrada pelo aluno no porteiro exige a chave geral (e a ficha de cada um decide)", true, /cfg && cfg\.modoProf && \(sit0 === "pagar" \|\| sit0 === "pendente"\)/.test(app));
+
+console.log("--- o Duo, treinador e nutricionista (2026-12-17b) ---");
+teste("o tipo duo", "duo", P.areaDoProf({ tipo: "duo" }));
+const duoPl = P.lerPlanosProf({}, "duo");
+teste("o Duo paga a escada a uma vez e meia, terminando em ,90", [29.9, 59.9, "Start Duo", 9], [duoPl[0].mes, duoPl[1].mes, duoPl[0].nome, duoPl.length]);
+teste("o anual do Duo é 9 mensalidades", 269.9, duoPl[0].ano);
+teste("o plano marcado no Duo sai com o preço do Duo", 59.9, P.planoProfDoProf({ tipo: "duo", plano: "pro" }, {}).mes);
+teste("o Duo entra só com treino e nutrição abertos", [false, true], [P.profissionalEntra({ status: "aprovado", tipo: "duo" }, { modoProf: true, profTreino: true }), P.profissionalEntra({ status: "aprovado", tipo: "duo" }, { modoProf: true, profTreino: true, profNutri: true })]);
+teste("regras v15: o CRN do Duo e o vínculo duo", [true, true], [/'resp', 'crn'\]\)/.test(regras), /request\.resource\.data\.area in \['treino', 'nutri', 'academia', 'duo'\]/.test(regras)]);
+teste("as condições do Duo citam as duas leis", true, /9\.696/.test(html) && /CONDICOES_DUO[\s\S]{0,800}8\.234/.test(html));
 
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

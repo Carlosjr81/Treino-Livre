@@ -17,7 +17,7 @@ por("velho", "velho@x.com", "Gui", { pagoAte: ag - 10 * dia, plano: "mensal" });
 por("esp", "esp@x.com", "Hugo", { status: "pendente" });
 por("blo", "blo@x.com", "Ivo", { status: "bloqueado", motivo: "spam" });
 por("venc", "venc@x.com", "Joca", { ate: ag - dia });
-const config = { auto: false, cobranca: true, cobrancaDesde: ag - 90 * dia, testeDias: 7,
+const config = { auto: false, cobranca: true, cobrancaDesde: ag - 90 * dia, testeDias2: 7,
   planos: JSON.stringify([{ id: "mensal", nome: "Mensal", dias: 30, preco: 29.9, ativo: true }]) };
 window.__fbInicial = { contas: contas, docs: docs, config: config };
 localStorage.setItem("fb-falso", JSON.stringify(window.__fbInicial));

@@ -208,8 +208,9 @@ console.log("\n--- a cobrança (o app pago) ---");
   // Zero dias de teste (2026-11-26d, o dono: "não quero que ninguém acesse
   // sem plano pago ou com minha cortesia concedida"). O zero tem de
   // atravessar inteiro: lerCobranca não pode trocá-lo pelo padrão de 7.
-  const zero = A.lerCobranca({ cobranca: true, cobrancaDesde: ag, testeDias: 0 });
+  const zero = A.lerCobranca({ cobranca: true, cobrancaDesde: ag, testeDias2: 0 });
   teste("zero dias de teste fica zero (não vira o padrão de 7)", [true, 0], [zero.ligada, zero.testeDias]);
+  teste("o zero salvo antes (testeDias) não vale mais: 7 dias de teste", 7, A.lerCobranca({ cobranca: true, testeDias: 0 }).testeDias);
   teste("sem teste: quem já usava é barrado na hora", "pagar", A.situacaoConta(conta, ag, zero));
   teste("sem teste: cadastro novo nasce barrado", "pagar", A.situacaoConta(Object.assign({}, conta, { criadoEm: ag }), ag + 60000, zero));
   teste("sem teste: a aprovação automática não abre a porta", "pagar", A.situacaoConta(Object.assign({}, conta, { criadoEm: ag, decididoEm: 0 }), ag + 60000, zero));
@@ -370,7 +371,7 @@ console.log("\n--- a cobrança (o app pago) ---");
 {
   const dia = 864e5;
   const ag = Date.UTC(2026, 10, 26, 15, 0, 0);
-  const lig = A.lerCobranca({ cobranca: true, cobrancaDesde: ag - 90 * dia, testeDias: 7, planos: "[]" });
+  const lig = A.lerCobranca({ cobranca: true, cobrancaDesde: ag - 90 * dia, testeDias2: 7, planos: "[]" });
   const desl = A.lerCobranca({});
   const base = (x) => Object.assign({ uid: "u", email: "a@x.com", status: "liberado", criadoEm: ag - 90 * dia }, x);
   const lista = [
@@ -398,12 +399,12 @@ console.log("\n--- a cobrança (o app pago) ---");
 
   teste("o tipo do dono vence tudo", "dono", A.tipoDaConta(lista[0], ag, lig));
   // pagar antes de pedir (2026-12-14b)
-  const zero = A.lerCobranca({ cobranca: true, cobrancaDesde: ag - 30 * dia, testeDias: 0 });
+  const zero = A.lerCobranca({ cobranca: true, cobrancaDesde: ag - 30 * dia, testeDias2: 0 });
   const novo = base({ uid: "nv", status: "pendente", criadoEm: ag - dia });
   teste("pendente sem plano, cobranca ligada: paga antes", true, A.pendenteSemPagar(novo, ag, zero));
   teste("pendente com cortesia nao precisa pagar", false, A.pendenteSemPagar(Object.assign({}, novo, { cortesia: true }), ag, zero));
   teste("pendente que ja pagou espera a liberacao", false, A.pendenteSemPagar(Object.assign({}, novo, { pagoAte: ag + 30 * dia }), ag, zero));
-  teste("pendente dentro do teste espera a liberacao", false, A.pendenteSemPagar(novo, ag, A.lerCobranca({ cobranca: true, cobrancaDesde: ag - dia, testeDias: 7 })));
+  teste("pendente dentro do teste espera a liberacao", false, A.pendenteSemPagar(novo, ag, A.lerCobranca({ cobranca: true, cobrancaDesde: ag - dia, testeDias2: 7 })));
   teste("cobranca desligada: espera como sempre", false, A.pendenteSemPagar(novo, ag, desl));
   teste("o dono so e avisado de quem nao precisa pagar antes", ["cp"],
     A.pendentesParaAvisar([novo, Object.assign({}, novo, { uid: "cp", cortesia: true }), base({ uid: "lib", status: "liberado" })], ag, zero).map((c) => c.uid));

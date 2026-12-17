@@ -34,11 +34,11 @@
 - Aluno: o mesmo código de convite de sempre.
 
 **Ideias de vídeo**
-- "Treino e dieta com a mesma pessoa": o Duo trocando de lado na área, do treino para as metas, e o aluno recebendo os dois.
+- "Treino e alimentação com a mesma pessoa": o Duo trocando de lado na área, do treino para as metas, e o aluno recebendo os dois.
 - "Teste por 7 dias": criar a conta e já treinar.
 
 **Não prometer**
-- Não chamar o Duo de "personal" nem dizer que o app orienta treino ou dieta: quem monta é o profissional, com os registros dele.
+- Não chamar o Duo de "personal" nem dizer que o app orienta treino ou a alimentação: quem monta é o profissional, com os registros dele.
 - Não dizer que o teste é "grátis": diga "7 dias de teste".
 
 ---

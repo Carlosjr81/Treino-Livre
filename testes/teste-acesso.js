@@ -185,6 +185,7 @@ console.log("\n--- a cobrança (o app pago) ---");
   const desl = A.lerCobranca({ planos: "lixo" });
   teste("sem configuração: cobrança desligada, 4 planos, 7 dias de teste", [false, 4, 7], [desl.ligada, desl.planos.length, desl.testeDias]);
   teste("planos guardados como texto voltam (preço e dias)", [9.9, 30], (() => { const c = A.lerCobranca({ planos: JSON.stringify([{ id: "mensal", preco: 9.9, dias: 30, ativo: true }]) }); return [c.planos[0].preco, c.planos[0].dias]; })());
+  teste("regra do dono: o vitalício nunca é oferecido, nem ligado na config", [false, false], [A.lerCobranca({}).planos[3].ativo, A.lerCobranca({ planos: JSON.stringify([{ id: "vitalicio", ativo: true }]) }).planos[3].ativo]);
   teste("o vitalício nunca tem dias", 0, A.lerCobranca({ planos: JSON.stringify([{ id: "vitalicio", dias: 99 }]) }).planos[3].dias);
   teste("link de pagamento só https", ["", "https://mpago.la/x"], (() => { const c = A.lerCobranca({ planos: JSON.stringify([{ id: "mensal", link: "javascript:alert(1)" }, { id: "anual", link: "https://mpago.la/x" }]) }); return [c.planos[0].link, c.planos[1].link]; })());
   const conta = { status: "liberado", email: "ana@x.com", criadoEm: ag - 400 * dia };
@@ -229,7 +230,7 @@ console.log("\n--- a cobrança (o app pago) ---");
   teste("renovar antes de vencer soma os dias que faltavam", A.fimDoDia(p1.pagoAte + 30 * dia), A.acessoPago(p1, mensal, ag + 20 * dia).pagoAte);
   teste("renovar depois de vencido conta de hoje", A.fimDoDia(ag + 60 * dia + 30 * dia), A.acessoPago(p1, mensal, ag + 60 * dia).pagoAte);
   teste("vitalício grava vitalicio, não data", { vitalicio: true, plano: "vitalicio" }, A.acessoPago({}, A.planoPorId(desl, "vitalicio"), ag));
-  teste("plano desativado e de preço zero saem da tela", ["unico", "vitalicio"], A.planosAtivos(A.lerCobranca({ planos: JSON.stringify([{ id: "mensal", ativo: false }, { id: "anual", preco: 0 }]) })).map((p) => p.id));
+  teste("plano desativado e de preço zero saem da tela", ["unico"], A.planosAtivos(A.lerCobranca({ planos: JSON.stringify([{ id: "mensal", ativo: false }, { id: "anual", preco: 0 }]) })).map((p) => p.id));
   // o Pix copia e cola (o exemplo do manual do Banco Central)
   teste("CRC do Pix bate com o exemplo do Banco Central", "1D3D", A.crc16Pix("00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***6304"));
   const pix = A.pixCopiaECola({ chave: "carlos@exemplo.com", nome: "Carlos Jr Ávila", cidade: "São Paulo", valor: 19.9, txid: "TLABC123" });

@@ -44,7 +44,7 @@ module.exports = {
     P("A lista", "Um aluno por linha, com o nome e o telefone, ou uma planilha.", { preencher: "Ana Souza", valor: c.listaAlunos.split("\n").slice(0, 3).join("\n") }),
     P("Um convite para cada um", "Sai um convite para cada aluno. Toque em WhatsApp em cada nome: a mensagem vai pronta, com o link e o código da academia.", { clicar: "WhatsApp", pausa: 400 }, { depois: [c.alunosEntram("revolution@exemplo.com", 3, "academia")] }),
     P("O plano da academia", "Falta o plano. Os alunos da academia usam o app pelo plano dela. Toque em Ver os planos e os preços.", { clicar: "Ver os planos e os preços", pausa: 1000 }),
-    P("Escolha pelo número de alunos", "Escolha pelo número de alunos: Start, Pro, Equipe ou Sem limite. Uma academia costuma ir de Equipe ou Sem limite. Toque em Quero este plano.", { clicar: "Quero este plano", n: 2, pausa: 900 }),
+    P("Escolha pelo número de alunos", "Escolha pelo número de alunos: de 5 a mil alunos, do Start ao Lenda. O preço por aluno cai conforme a academia cresce. Toque em Quero este plano.", { clicar: "Quero este plano", n: 2, pausa: 900 }),
     P("Pague pelo Pix", "Mensal ou anual, e Copiar o código Pix. Pague no app do banco.", { clicar: "Copiar o código Pix", pausa: 900 }),
     ok(P("Avise que pagou", "Pagou? Toque em Já paguei, e mande junto o comprovante. O plano aparece na área quando o pagamento for conferido.", { clicar: "Já paguei: avisar o criador do app", pausa: 1500 })),
     P("", "", { conta: "ana@exemplo.com", espera: 5000 }, { oculto: true }),

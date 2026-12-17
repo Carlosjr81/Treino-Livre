@@ -1,4 +1,29 @@
-# Preços sugeridos para o profissional de Educação Física (28/11/2026)
+# Preços do profissional
+
+## A escada de 17/12/2026 (a que vale hoje)
+
+Pedido do dono: "sem limite não existe"; faixas até 1.000, com nomes e com os
+preços desta sugestão (não os que ele tinha posto no painel). Vale igual para
+treinador, nutricionista e academia. O anual é 9 mensalidades.
+
+| Plano | Alunos | Por mês | Por ano | Por aluno/mês |
+|---|---|---|---|---|
+| Start | 5 | R$ 19,90 | R$ 179,90 | R$ 3,98 |
+| Pro | 20 | R$ 39,90 | R$ 359,90 | R$ 2,00 |
+| Equipe | 50 | R$ 69,90 | R$ 629,90 | R$ 1,40 |
+| Sucesso | 100 | R$ 109,90 | R$ 989,90 | R$ 1,10 |
+| Elite | 200 | R$ 179,90 | R$ 1.619,90 | R$ 0,90 |
+| Arena | 400 | R$ 299,90 | R$ 2.699,90 | R$ 0,75 |
+| Titã | 600 | R$ 399,90 | R$ 3.599,90 | R$ 0,67 |
+| Olimpo | 800 | R$ 489,90 | R$ 4.409,90 | R$ 0,61 |
+| Lenda | 1.000 | R$ 569,90 | R$ 5.129,90 | R$ 0,57 |
+
+O id "livre" (o antigo Sem limite) virou o Sucesso. A chave do painel passou a
+`planosProf2`: os preços salvos antes não valem mais.
+
+---
+
+# O estudo de 28/11/2026 (histórico)
 
 Estudo pedido pelo dono para pôr os planos do profissional no app. **É uma
 sugestão**: os valores ficam editáveis no painel do dono (Painel de usuários ›

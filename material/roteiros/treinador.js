@@ -37,7 +37,7 @@ module.exports = {
     P("Qual treino e por quanto tempo", "Escolha o treino das suas fichas, por quanto tempo ele vale, e se quiser, um recado. Os cinco já vêm marcados. Toque em Revisar o envio.", { clicar: "Revisar o envio", pausa: 800 }),
     P("Confira e envie", "Confira cada aluno e toque em Enviar para cinco.", { clicar: "Enviar para 5", pausa: 2500 }),
     P("O seu plano de profissional", "Enviado! Falta o seu plano. Os seus alunos usam o app pelo seu plano, sem pagar nada a mais. Desça até Seu plano de profissional e toque em Ver os planos e os preços.", { clicar: "Ver os planos e os preços", pausa: 1000 }, { antes: [{ clicar: "OK", pausa: 800 }] }),
-    P("Escolha pelo número de alunos", "Cada plano tem um número de alunos: Start até cinco, Pro até vinte, Equipe até cinquenta, e Sem limite. Para os seus cinco alunos, o Start basta. Toque em Quero este plano.", { clicar: "Quero este plano", n: 0, pausa: 900 }),
+    P("Escolha pelo número de alunos", "Cada plano tem um número de alunos: do Start, até cinco, ao Lenda, até mil. Para os seus cinco alunos, o Start basta. Toque em Quero este plano.", { clicar: "Quero este plano", n: 0, pausa: 900 }),
     P("Mensal ou anual", "Escolha mensal ou anual: o anual sai mais em conta. Depois, toque em Copiar o código Pix e pague no app do seu banco.", { clicar: "Copiar o código Pix", pausa: 900 }),
     P("Avise que pagou", "Pagou? Toque em Já paguei. A mensagem vai pronta para o criador do app, com o código do pagamento: mande junto o comprovante.", { clicar: "Já paguei: avisar o criador do app", pausa: 1500 }, { antes: [{ clicar: "OK", pausa: 600 }] }),
     // o dono confere e marca o plano (o vídeo dele mostra o painel)

@@ -16,6 +16,31 @@
 
 ---
 
+## 2026-12-17a — Os planos do profissional de 5 a 1.000 alunos
+
+**Em uma frase:** treinador, nutricionista e academia escolhem o plano pelo tamanho da carteira, de 5 a 1.000 alunos, e quanto maior o plano, menos se paga por aluno.
+
+**O que mudou**
+- Nove planos: Start (até 5 alunos, R$ 19,90/mês), Pro (20, R$ 39,90), Equipe (50, R$ 69,90), Sucesso (100, R$ 109,90), Elite (200, R$ 179,90), Arena (400, R$ 299,90), Titã (600, R$ 399,90), Olimpo (800, R$ 489,90) e Lenda (1.000, R$ 569,90).
+- O anual de cada um vale 9 mensalidades (25% a menos).
+- O plano "sem limite" saiu: agora o maior é o Lenda, com 1.000 alunos.
+- O plano vitalício não é mais oferecido a quem treina sozinho (os planos são mensal, 3 meses e anual).
+
+**Por que importa para quem treina**
+- A academia grande e a assessoria com muitos alunos têm um plano do tamanho delas, e o preço por aluno cai para menos de 60 centavos no Lenda.
+
+**Como usar**
+- Na área do profissional, em "💳 Seu plano de profissional", escolha o plano, mensal ou anual, e pague pelo Pix.
+
+**Ideias de vídeo**
+- "Quanto custa o app por aluno?": a escada dos planos, do Start ao Lenda, mostrando o preço por aluno caindo.
+
+**Não prometer**
+- Não falar em plano vitalício nem em plano sem limite: não existem.
+- Não dizer que o aluno do profissional nunca paga: isso depende da configuração do criador do app.
+
+---
+
 ## 2026-12-16b — Nutricionista, academia e o plano do profissional pelo Pix
 
 **Em uma frase:** a nutricionista fala com "pacientes", a academia guia o aluno até a reserva e o check-in, e o treinador, a nutricionista e a academia pagam o plano pelo Pix, como quem treina sozinho.

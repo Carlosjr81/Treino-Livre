@@ -960,6 +960,16 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   `profissionais/`), que dá o limite de alunos (o posto à mão vence). O
   profissional pede pela DM com a mensagem pronta (`textoPedidoPlanoProf`):
   não há cobrança automática do profissional.
+- **A escada de 17/12/2026** (pedido do dono: "sem limite não existe"; faixas de
+  200 a 1.000, com nomes e com os preços da sugestão): Start 5, Pro 20, Equipe 50,
+  Sucesso 100 (id "livre", o antigo Sem limite), Elite 200, Arena 400, Titã 600,
+  Olimpo 800 e Lenda 1.000, de R$ 19,90 a R$ 569,90 por mês, o preço por aluno
+  caindo em toda a escada e o anual valendo 9 mensalidades
+  (`loja/PRECOS-PROFISSIONAL.md`). A config mudou para `planosProf2`: os preços
+  que o dono tinha salvo em `planosProf` deixaram de valer. **Não existe plano
+  sem limite** (alunos ≥ 1). E **não existe vitalício à venda** (regra do dono,
+  17/12/2026): `lerCobranca` força `ativo: false`, o editor não mostra a linha;
+  quem já tem vitalício continua entrando.
 - **Recados, retorno do treino, atenção e lote** (2026-11-28zc, pedido do dono
   com o "prompt" de app para profissionais; a matriz do que existe, do que foi
   feito agora e do que depende de servidor está em **`profissional/MATRIZ.md`**):

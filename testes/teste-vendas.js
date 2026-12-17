@@ -71,8 +71,9 @@ teste("resposta com 'grátis' é descartada", null, V.lerRespostaAtendente('{"re
 teste("resposta com 'personal' é descartada", null, V.lerRespostaAtendente('{"resposta":"Ótimo para personal.","humano":false}'));
 teste("resposta torta: null", null, V.lerRespostaAtendente("não é json"));
 teste("ação estranha vira vazio", "", V.lerRespostaAtendente('{"resposta":"Ok.","humano":true,"acao":"comprar"}').acao);
-teste("a mensagem do WhatsApp leva a dúvida e o nome", true, /Minha dúvida: dá para parcelar\?/.test(V.textoWhatsVendas("dá para parcelar?", { nome: "Ana Souza", email: "ana@x.com" })) && /Ana Souza/.test(V.textoWhatsVendas("x", { nome: "Ana Souza" })));
-teste("o número do WhatsApp no app", true, /WHATSAPP_DONO = "55XXXXXXXXXXX"/.test(html));
+teste("a mensagem para o dono leva a dúvida e o nome", true, /Minha dúvida: dá para parcelar\?/.test(V.textoWhatsVendas("dá para parcelar?", { nome: "Ana Souza", email: "ana@x.com" })) && /Ana Souza/.test(V.textoWhatsVendas("x", { nome: "Ana Souza" })));
+teste("o número pessoal do dono nunca aparece no app (decisão dele)", false, /wa\.me\/\d|WHATSAPP_DONO/.test(html));
+teste("falar com o dono é pelo direct do Instagram", true, /function falarComDono/.test(html) && /ig\.me\/m\//.test(html));
 
 console.log("--- a indicação ---");
 const uidA = "AbCdEfGhIjKlMnOpQrSt12", uidB = "ZyXwVuTsRqPoNmLkJiHg98";

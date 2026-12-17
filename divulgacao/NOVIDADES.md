@@ -16,17 +16,37 @@
 
 ---
 
+## 2026-12-17e — Falar com o Carlos é pelo direct do Instagram
+
+**Em uma frase:** a atendente, a página de atendimento e a tela de planos levam ao direct do Instagram do Carlos (com a dúvida copiada para colar), e não a um número de telefone.
+
+**O que mudou**
+- Os botões "Falar com o Carlos" abrem o direct do Instagram @carlos.jr.81; a pergunta vai copiada.
+
+**Por que importa para quem treina**
+- Um canal só, o mesmo de sempre: o Instagram.
+
+**Como usar**
+- Na tela de planos ou na página de atendimento: "💬 Falar com o Carlos no direct".
+
+**Ideias de vídeo**
+- Nenhuma nova (é um ajuste).
+
+**Não prometer**
+- **Nunca divulgar telefone ou WhatsApp do Carlos.** O contato é o direct do Instagram.
+
+---
+
 ## 2026-12-17d — Tire suas dúvidas na hora, indique e ganhe 1 mês
 
-**Em uma frase:** a tela de planos ganhou uma atendente que responde na hora sobre o app, os planos e os preços (e chama o Carlos no WhatsApp quando não souber), e quem indica o Treino Livre ganha 1 mês de acesso.
+**Em uma frase:** a tela de planos ganhou uma atendente que responde na hora sobre o app, os planos e os preços (e leva até o Carlos, no direct do Instagram, quando não souber), e quem indica o Treino Livre ganha 1 mês de acesso.
 
 **O que mudou**
 - **A atendente** na tela de planos: perguntas prontas ("Quanto custa?", "Sou treinador", "Como eu pago?") e um campo para escrever. Ela responde com os planos e preços de verdade e leva até os planos ou até o código do treinador.
-- **Falar com uma pessoa:** em qualquer momento, um toque abre o WhatsApp do Carlos ((número removido)) já com a dúvida escrita.
-- **A página de atendimento** para o link da bio: carlosjr81.github.io/Treino-Livre/?atendimento=treinador (ou =sozinho, =nutri, =duo, =academia). Mostra o que cada público ganha, a tabela de preços, a atendente e o botão do WhatsApp.
+- **Falar com uma pessoa:** em qualquer momento, um toque abre o direct do Instagram do Carlos, com a dúvida copiada para colar.
+- **A página de atendimento** para o link da bio: carlosjr81.github.io/Treino-Livre/?atendimento=treinador (ou =sozinho, =nutri, =duo, =academia). Mostra o que cada público ganha, a tabela de preços, a atendente e o botão para falar com o Carlos.
 - **Indique e ganhe 1 mês** (Ajustes): o seu link para mandar no WhatsApp. Quem criar a conta por ele e assinar um plano dá a você 30 dias de acesso, somados ao seu plano.
 - **O teste vale uma vez por pessoa:** o teste de 7 dias começa depois de confirmar o e-mail, e vale uma vez por e-mail e por aparelho. E-mail de caixa temporária não cria conta.
-- O comprovante do Pix também pode ir pelo WhatsApp.
 
 **Por que importa para quem treina**
 - Quem chega tira a dúvida na hora, sem esperar resposta no direct.
@@ -34,7 +54,7 @@
 
 **Como usar**
 - Dúvida antes de assinar: na tela de planos, "💬 Dúvidas? Pergunte aqui".
-- Indicar: Ajustes › 🎁 Indique e ganhe 1 mês › Mandar no WhatsApp.
+- Indicar: Ajustes › 🎁 Indique e ganhe 1 mês › Mandar no WhatsApp (abre o WhatsApp de quem indica, para escolher o amigo).
 
 **Ideias de vídeo**
 - "Pergunte qualquer coisa": a tela de planos, a pergunta "quanto custa para treinador?" e a resposta na hora.

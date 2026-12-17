@@ -6,7 +6,8 @@
   const agora = Date.now(), DIA = 864e5;
   const planos = JSON.stringify([
     { id: "mensal", nome: "Mensal", preco: 19.9, dias: 30, ativo: true },
-    { id: "anual", nome: "Anual", preco: 179.9, dias: 365, ativo: true },
+    { id: "anual", nome: "Anual", preco: 149.9, dias: 365, ativo: true },
+    { id: "unico", nome: "Pagamento único (3 meses)", preco: 49.9, dias: 90, ativo: true },
   ]);
   localStorage.setItem("fb-falso", JSON.stringify({
     contas: { "carlos.jr.81@hotmail.com": { uid: "udono", email: "carlos.jr.81@hotmail.com", senha: "123456", verificado: true } },

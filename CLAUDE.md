@@ -1442,7 +1442,7 @@ possa liberar".
   dos 395 dias não foi achada no código (um plano anual somado, ou o Mensal com
   dias errados em "⚙ Planos").
 
-## Vendas: a atendente, a indicação e as travas do teste (2026-12-17d)
+## Vendas: a atendente, a indicação e as travas do teste (2026-12-17d e 17e)
 
 Pedido do dono: "o gargalo é vendas, não tenho equipe; bots que passem as
 primeiras informações, captem e fechem vendas com os planos existentes, e me
@@ -1452,14 +1452,19 @@ Ele escolheu **sem custo adicional** e **sem anúncio pago**. O plano de vendas
 inteiro (diagnóstico, metodologias, roteiros, calendário, textos dos robôs do
 Instagram e do WhatsApp Business) é o artifact "Plano de vendas".
 
-- **O WhatsApp do atendimento** é `WHATSAPP_DONO` ("55XXXXXXXXXXX", número
-  dado pelo dono para isto) e `linkWhatsApp(texto)`. Troca num lugar só.
+- **O número do dono NUNCA aparece** (decisão dele, 17/12/2026: "senão perco
+  minha paz, é o meu número pessoal"). Foi posto na 17d e tirado na 17e; o
+  `teste-vendas.js` reprova se voltar. Quem fala com o dono fala pelo direct do
+  Instagram (`falarComDono(texto)`: copia a mensagem e abre `ig.me/m/`), e
+  `linkWhatsApp(texto)` é só o wa.me SEM número (a indicação, para quem usa
+  escolher o contato). Se um dia houver um número comercial separado, ele entra
+  com a decisão dele.
 - **A atendente** (bloco puro A ATENDENTE DE VENDAS, `ASSUNTOS_VENDAS`,
   `responderVendas`, `AtendenteVendas`): primeiro as perguntas frequentes, no
   aparelho, sem custo; o que não casar vai à IA do app (`pedidoAtendenteIA`,
   com os preços de agora no pedido, e `lerRespostaAtendente` descarta resposta
   com "grátis", "personal", prescrição ou promessa); sem IA ou sem resposta,
-  "chamar o Carlos" abre o WhatsApp com a dúvida escrita (`textoWhatsVendas`).
+  "chamar o Carlos" abre o direct do Instagram com a dúvida copiada (`textoWhatsVendas`, `falarComDono`).
   Saúde, dor e remédio vão sempre para "procure o médico" + o Carlos. Fica na
   tela de planos (`TelaAssinatura`) e na página de atendimento. **Assunto ou
   preço novo entra em `ASSUNTOS_VENDAS`**; os preços saem de `ctxVendas`
@@ -1899,7 +1904,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v422) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v423) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

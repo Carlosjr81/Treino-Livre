@@ -15,7 +15,7 @@ module.exports = {
     P("O aviso de saúde", "E a do aviso de saúde.", { marcar: "Entendo que o app é uma ferramenta" }),
     P("Criar minha conta", "Toque em Criar minha conta.", { clicar: "Criar minha conta", pausa: 2500 }),
     P("A tela de planos", "Conta criada! Agora vem a escolha do plano. Esta tela mostra tudo o que o app faz. Toque em Ver os planos.", { clicar: "Ver os planos ↓", pausa: 1500 }),
-    P("Escolha o plano", "São quatro: mensal, anual, pagamento único de três meses e vitalício. O anual sai mais em conta por mês. Neste exemplo, escolha o Mensal.", { clicar: "○ Mensal", pausa: 800 }),
+    P("Escolha o plano", "São três: mensal, anual e pagamento único de três meses. O anual sai mais em conta por mês. Neste exemplo, escolha o Mensal.", { clicar: "○ Mensal", pausa: 800 }),
     P("Pague pelo Pix", "O código Pix já vem pronto, com o valor e o código do pagamento. Toque em Copiar o código Pix e pague no app do seu banco, em Pix copia e cola.", { clicar: "Copiar o código Pix", pausa: 800 }),
     P("As condições", "Se quiser, anexe o comprovante: libera mais rápido. Marque a caixa das condições da assinatura.", { marcar: "Li e aceito as condições da assinatura" }),
     P("Já paguei", "E toque em Já paguei. O criador do app recebe o aviso.", { clicar: "Já paguei", pausa: 2500 }),

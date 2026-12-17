@@ -3268,11 +3268,17 @@ const LINK_APP = "https://carlosjr81.github.io/Treino-Livre/";
 // num story já publicado não tem como ser corrigido.
 const INSTAGRAM = "carlos.jr.81";
 const LINK_INSTAGRAM = "https://instagram.com/" + INSTAGRAM;
-// O WhatsApp do atendimento (pedido do dono, 2026-12-17d): a atendente do app,
-// a página de atendimento e o comprovante chamam o dono por aqui. Número com o
-// país e o DDD, só os dígitos (é o formato do wa.me).
-const WHATSAPP_DONO = "55XXXXXXXXXXX";
-function linkWhatsApp(texto, numero) { return "https://wa.me/" + (numero === undefined ? WHATSAPP_DONO : numero) + (texto ? "?text=" + encodeURIComponent(texto) : ""); }
+// Mandar um texto pelo WhatsApp de quem usa (a indicação): o wa.me sem número
+// abre a escolha do contato. NUNCA ponha aqui o número do dono (decisão dele,
+// 2026-12-17d: o número dele é pessoal e não aparece no app nem na divulgação;
+// quem fala com o dono fala pelo direct do Instagram, falarComDono).
+function linkWhatsApp(texto) { return "https://wa.me/" + (texto ? "?text=" + encodeURIComponent(texto) : ""); }
+// Falar com o dono: o direct do Instagram não aceita texto pronto no link,
+// então a mensagem vai copiada e o direct abre
+function falarComDono(texto) {
+  try { if (texto && navigator.clipboard) navigator.clipboard.writeText(texto).catch(() => {}); } catch (e) {}
+  try { window.open("https://ig.me/m/" + INSTAGRAM, "_blank", "noopener"); } catch (e) { window.location.href = "https://ig.me/m/" + INSTAGRAM; }
+}
 // Apoiar o Treino Livre (pedido do dono, 2026-11-16a): a doação pelo Pix (a
 // chave é a do método de pagamento, em config/acesso) e os links de afiliado
 // que estão nos destaques do Instagram dele. Link novo ou trocado: só aqui.
@@ -3298,7 +3304,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-17d";
+const VERSAO_APP = "2026-12-17e";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -21122,7 +21128,7 @@ function CartaoIndique() {
       <div style={S.label}>🎁 Indique e ganhe 1 mês</div>
       <div style={{ fontSize: 14, lineHeight: 1.55 }}>Mande o seu link para quem treina. Quem criar a conta por ele e assinar um plano dá a você <b>{BONUS_INDICACAO_DIAS} dias de acesso</b>, somados ao seu plano. Vale uma vez por pessoa indicada, sem limite de pessoas.</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-        <a href={linkWhatsApp(t, "")} target="_blank" rel="noreferrer" style={{ ...S.btn, flex: "1 1 150px", textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>💬 Mandar no WhatsApp</a>
+        <a href={linkWhatsApp(t)} target="_blank" rel="noreferrer" style={{ ...S.btn, flex: "1 1 150px", textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>💬 Mandar no WhatsApp</a>
         <button onClick={compartilhar} style={{ ...S.btnGhost, flex: "1 1 120px" }}>📤 Compartilhar</button>
         <button onClick={copiar} style={{ ...S.btnGhost, flex: "1 1 120px" }}>{copiado ? "✓ Copiado" : "📋 Copiar o link"}</button>
       </div>
@@ -55354,8 +55360,8 @@ function textoTeste(ctx) {
 const ASSUNTOS_VENDAS = [
   { id: "saude", re: /\b(dor|doi|lesao|lesionad|machuc|remedio|medicament|doenc|gravid|gestant|diabet|pressao alta|hipertens|cirurgi|hormoni|anabol|bomba|ciclo de|tendinit|hernia)/,
     r: () => ({ texto: "Sobre saúde, dor, lesão ou remédio eu não oriento por aqui: o app não substitui o médico nem o profissional de Educação Física. Procure um médico antes de treinar. Se a dúvida for sobre o app, chamo o Carlos para você.", humano: true }) },
-  { id: "humano", re: /(falar com|atendente|humano|uma pessoa|o carlos|whats|zap|contato|suporte|reclama|nao funciona|nao abre|deu erro|problema|bug)/,
-    r: () => ({ texto: "Claro! Toque no botão abaixo e a conversa abre no WhatsApp do Carlos, o criador do app, já com a sua mensagem.", humano: true }) },
+  { id: "humano", re: /(falar com|atendente|humano|uma pessoa|o carlos|whats|zap|direct|contato|suporte|reclama|nao funciona|nao abre|deu erro|problema|bug)/,
+    r: () => ({ texto: "Claro! Toque no botão abaixo: a conversa abre no direct do Instagram do Carlos, o criador do app, e a sua mensagem vai copiada para colar.", humano: true }) },
   { id: "duo", re: /(\bduo\b|os dois|treinador e nutri|nutricionista e treinador|nutri e personal|personal e nutri|cref e crn|crn e cref)/,
     r: (c) => ({ texto: "Para quem é treinador e nutricionista ao mesmo tempo existe o Duo: os alunos recebem o treino e as metas de alimentação na mesma conta. Os planos vão " + faixaEscada(c.duo, "alunos") + ", e os seus alunos não pagam nada pelo app enquanto o seu plano estiver em dia. Para começar: crie a conta e peça o acesso em \"Sou treinador, nutricionista ou academia\" (pede o CREF e o CRN).", acao: "profissional" }) },
   { id: "academia", re: /(academia|\bbox\b|estudio|studio|grade de aula|aulas coletivas|check.?in|catraca|reserva de aula)/,
@@ -55403,7 +55409,7 @@ function pedidoAtendenteIA(pergunta, historico, ctx) {
     "(diga que dá para testar por alguns dias). Nunca use a palavra personal: diga treinador. Não oriente treino, dieta, remédio, dor ou lesão: " +
     "nesses casos diga que o app não substitui o médico nem o profissional de Educação Física, e marque humano. Se a resposta não estiver nas " +
     "informações, ou o cliente pedir para falar com alguém, ou for reclamação ou problema técnico, marque humano (o Carlos, criador do app, responde " +
-    "no WhatsApp). Escolha a ação: planos (ver os planos e pagar), teste (criar a conta e testar), profissional (pedir o acesso de profissional ou " +
+    "pelo direct do Instagram). Escolha a ação: planos (ver os planos e pagar), teste (criar a conta e testar), profissional (pedir o acesso de profissional ou " +
     "usar o código do treinador) ou vazio.\n\nINFORMAÇÕES:\n" + base + "\n\n" + (conversa ? "CONVERSA ATÉ AGORA:\n" + conversa + "\n\n" : "") +
     "PERGUNTA DO CLIENTE: " + String(pergunta || "").slice(0, 600);
   return { texto: texto, config: { responseMimeType: "application/json", temperature: 0.3, maxOutputTokens: 600,
@@ -55420,7 +55426,7 @@ function lerRespostaAtendente(txt) {
   if (PROIBIDAS_VENDAS.test(normalizarVendas(r))) return null;
   return { texto: r, humano: j.humano === true, acao: ["planos", "teste", "profissional"].includes(j.acao) ? j.acao : "" };
 }
-// A mensagem que abre no WhatsApp do dono
+// A mensagem para o dono (vai copiada para o direct do Instagram dele)
 function textoWhatsVendas(pergunta, quem) {
   const q = String(pergunta || "").trim().slice(0, 500);
   return "Olá, Carlos! Vim pelo Treino Livre" + (quem && quem.nome ? " (sou " + String(quem.nome).slice(0, 60) + (quem.email ? ", " + String(quem.email).slice(0, 80) : "") + ")" : "") + "." + (q ? " Minha dúvida: " + q : " Quero saber mais sobre os planos.");
@@ -55458,7 +55464,7 @@ function ctxVendas(cob) {
 const PERGUNTAS_VENDAS = ["Quanto custa?", "Como funciona o teste?", "Sou treinador", "Sou nutricionista", "Tenho academia", "Como eu pago?", "Funciona no iPhone?", "O que o app faz?"];
 function AtendenteVendas({ cob, onAcao, inicial, titulo }) {
   const ctx = ctxVendas(cob);
-  const [msgs, setMsgs] = useState(() => [{ de: "bot", t: inicial || "Oi! Sou a atendente do Treino Livre. Pergunte o que quiser sobre o app, os planos e os preços: respondo na hora. Se eu não souber, chamo o Carlos, o criador do app." }]);
+  const [msgs, setMsgs] = useState(() => [{ de: "bot", t: inicial || "Oi! Sou a atendente do Treino Livre. Pergunte o que quiser sobre o app, os planos e os preços: respondo na hora. Se eu não souber, levo você até o Carlos, o criador do app." }]);
   const [txt, setTxt] = useState("");
   const [pensando, setPensando] = useState(false);
   const fim = React.useRef(null);
@@ -55477,7 +55483,7 @@ function AtendenteVendas({ cob, onAcao, inicial, titulo }) {
       try { const ped = pedidoAtendenteIA(q, msgs, ctx); r = lerRespostaAtendente(await chamarIA([{ text: ped.texto }], ped.config)); } catch (e) { r = null; }
       setPensando(false);
     }
-    if (!r) r = { texto: "Essa eu prefiro que o Carlos, o criador do app, responda. Toque no botão abaixo: a conversa abre no WhatsApp dele já com a sua pergunta.", humano: true };
+    if (!r) r = { texto: "Essa eu prefiro que o Carlos, o criador do app, responda. Toque no botão abaixo: abre o direct do Instagram dele, com a sua pergunta copiada para colar.", humano: true };
     setMsgs(hist.concat([{ de: "bot", t: r.texto, humano: r.humano, acao: r.acao, q: q }]));
   };
   const ultimaPergunta = (msgs.filter((m) => m.de === "eu").slice(-1)[0] || {}).t || "";
@@ -55494,7 +55500,7 @@ function AtendenteVendas({ cob, onAcao, inicial, titulo }) {
             {m.de === "bot" && (m.acao || m.humano) && (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
                 {m.acao && onAcao && <button onClick={() => onAcao(m.acao)} style={{ ...S.btnGhost, padding: "6px 12px", fontSize: 13 }}>{ROTULO_ACAO[m.acao]}</button>}
-                {m.humano && <a href={linkWhatsApp(textoWhatsVendas(m.q, quem))} target="_blank" rel="noreferrer" style={{ ...S.btnGhost, padding: "6px 12px", fontSize: 13, textDecoration: "none", color: "var(--ok)", borderColor: "var(--ok)" }}>💬 Falar com o Carlos no WhatsApp</a>}
+                {m.humano && <button onClick={() => falarComDono(textoWhatsVendas(m.q, quem))} style={{ ...S.btnGhost, padding: "6px 12px", fontSize: 13, color: "var(--ok)", borderColor: "var(--ok)" }}>💬 Falar com o Carlos no direct</button>}
               </div>
             )}
           </div>
@@ -55511,7 +55517,8 @@ function AtendenteVendas({ cob, onAcao, inicial, titulo }) {
         <input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Escreva a sua pergunta" aria-label="Sua pergunta" maxLength={600} style={{ ...S.input, flex: 1, minWidth: 0, width: "auto" }} />
         <button type="submit" disabled={!txt.trim() || pensando} style={{ ...S.btn, width: "auto", flex: "none", padding: "0 16px" }}>Enviar</button>
       </form>
-      <a href={linkWhatsApp(textoWhatsVendas(ultimaPergunta, quem))} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", fontSize: 13, color: "var(--ok)", fontWeight: 700, marginTop: 10, textDecoration: "none" }}>💬 Prefere falar com uma pessoa? Chame o Carlos no WhatsApp</a>
+      <button onClick={() => falarComDono(textoWhatsVendas(ultimaPergunta, quem))} style={{ display: "block", width: "100%", background: "none", border: "none", textAlign: "center", fontSize: 13, color: "var(--ok)", fontWeight: 700, marginTop: 10, cursor: "pointer", fontFamily: "inherit" }}>💬 Prefere falar com uma pessoa? Chame o Carlos no direct do Instagram</button>
+      <div style={{ fontSize: 11.5, color: "var(--cinza)", textAlign: "center", marginTop: 2 }}>A sua pergunta vai copiada: é só colar na conversa.</div>
     </div>
   );
 }
@@ -55559,7 +55566,7 @@ function PaginaAtendimento() {
           <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 8, lineHeight: 1.5 }}>{o.prof ? "No anual, você paga 9 mensalidades pelo ano. " : ""}Pagamento pelo Pix, sem renovação automática e sem fidelidade.</div>
         </div>
         <AtendenteVendas onAcao={ir} titulo="💬 Pergunte o que quiser" inicial={"Oi! Sou a atendente do Treino Livre. Pergunte sobre o app, os planos e os preços" + (o.prof ? " para " + o.nome.replace(/^(Sou|Tenho) /i, "").toLowerCase() : "") + ": respondo na hora. Se eu não souber, chamo o Carlos, o criador do app."} key={pub} />
-        <a href={linkWhatsApp(textoWhatsVendas("", null))} target="_blank" rel="noreferrer" style={{ ...S.btnGhost, display: "block", textAlign: "center", textDecoration: "none", boxSizing: "border-box", color: "var(--ok)", borderColor: "var(--ok)" }}>💬 Falar com o Carlos no WhatsApp</a>
+        <button onClick={() => falarComDono(textoWhatsVendas("", null))} style={{ ...S.btnGhost, width: "100%", color: "var(--ok)", borderColor: "var(--ok)" }}>💬 Falar com o Carlos no direct do Instagram</button>
         <a href={LINK_INSTAGRAM} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", color: "var(--marca)", fontWeight: 700, fontSize: 13.5, marginTop: 12, textDecoration: "none" }}>Instagram @{INSTAGRAM}</a>
         <div style={{ marginTop: 14 }}><AvisoSaude mini /></div>
       </div>
@@ -55697,7 +55704,7 @@ function AvisoSemTeste({ motivo, sessao, onConferir }) {
     <div style={{ ...S.card, borderColor: "var(--obs)" }}>
       <div style={{ fontWeight: 800, fontSize: 15.5 }}>ℹ O período de teste já foi usado</div>
       <div style={{ fontSize: 13.5, color: "var(--cinza)", lineHeight: 1.55, marginTop: 6 }}>O teste de {dias} dias vale uma vez por pessoa, e este aparelho ou este e-mail já o usou. Escolha um plano abaixo para continuar: os seus treinos continuam no celular.</div>
-      <a href={linkWhatsApp(textoWhatsVendas("Acho que o meu teste foi marcado como usado por engano.", sessao))} target="_blank" rel="noreferrer" style={{ display: "block", color: "var(--ok)", fontWeight: 700, fontSize: 13, marginTop: 8, textDecoration: "none" }}>💬 Acha que é engano? Fale com o Carlos no WhatsApp</a>
+      <button onClick={() => falarComDono(textoWhatsVendas("Acho que o meu teste foi marcado como usado por engano.", sessao))} style={{ background: "none", border: "none", padding: 0, display: "block", color: "var(--ok)", fontWeight: 700, fontSize: 13, marginTop: 8, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>💬 Acha que é engano? Fale com o Carlos no direct do Instagram</button>
     </div>
   );
 }
@@ -55823,8 +55830,7 @@ function TelaAssinatura({ sessao, cob, barrado, onSair, onFechar, onConferir }) 
             {barrado ? " Esta tela confere sozinha a cada 30 segundos." : ""}
           </div>
           {barrado && onConferir && <button onClick={() => { onConferir(); carregarMeus(); }} style={{ ...S.btnGhost, width: "100%", marginTop: 10 }}>🔄 Conferir agora</button>}
-          {!dm && <a href={linkWhatsApp(textoDmComprovante(pendente, precoTexto(pendente.valor)))} target="_blank" rel="noreferrer" style={{ display: "block", color: "var(--ok)", fontWeight: 700, fontSize: 13, padding: "8px 0 0", textDecoration: "none" }}>💬 Não anexou o comprovante? Mande pelo WhatsApp</a>}
-          {!dm && <button onClick={() => abrirDm(pendente)} style={{ background: "none", border: "none", color: "var(--marca)", fontWeight: 700, cursor: "pointer", fontSize: 13, padding: "8px 0 0", textAlign: "left" }}>📩 Ou pela DM do Instagram</button>}
+          {!dm && <button onClick={() => abrirDm(pendente)} style={{ background: "none", border: "none", color: "var(--marca)", fontWeight: 700, cursor: "pointer", fontSize: 13, padding: "8px 0 0", textAlign: "left" }}>📩 Não anexou o comprovante? Mande pela DM do Instagram</button>}
         </div>
       )}
       {!planos.length && <div style={{ ...S.card, fontSize: 14, color: "var(--cinza)" }}>Nenhum plano disponível agora. Fale com o criador do app: Instagram @{INSTAGRAM}.</div>}

@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-17d**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-17e**.
 
 ---
 
@@ -704,8 +704,8 @@ qualquer peça (e sem falar da formação de ninguém, nem para dizer que tem ne
 - "Manda para aquele amigo que anota treino no papel."
 
 ### O link da bio e o atendimento (2026-12-17d)
-- **Link da bio:** `carlosjr81.github.io/Treino-Livre/?atendimento=sozinho` (troque o fim por `treinador`, `nutri`, `duo` ou `academia` para cada público). A página mostra o que aquele público ganha, os preços, a atendente que responde na hora e o botão do WhatsApp.
-- **WhatsApp do atendimento:** (número removido) (o Carlos responde o que a atendente não souber).
+- **Link da bio:** `carlosjr81.github.io/Treino-Livre/?atendimento=sozinho` (troque o fim por `treinador`, `nutri`, `duo` ou `academia` para cada público). A página mostra o que aquele público ganha, os preços, a atendente que responde na hora e o botão para chamar o Carlos no direct.
+- **Falar com o Carlos:** pelo direct do Instagram @carlos.jr.81. **Nunca divulgue telefone ou WhatsApp do Carlos** (decisão dele: o número é pessoal).
 - **Indique e ganhe 1 mês:** quem usa o app manda o próprio link (Ajustes); quem assinar pelo link dá 30 dias de acesso a quem indicou. É tempo de acesso, não dinheiro.
 - **O teste de 7 dias** começa depois de confirmar o e-mail e vale uma vez por pessoa.
 

@@ -1311,6 +1311,15 @@ usuários". **A chave nasceu desligada**: ninguém foi afetado.
   o dono vê o aviso, confirma, e a conta ganha `pagoAte`; ligar a chave;
   cortesia; registrar vitalício à mão; o aviso de vencimento.
 
+### O preço de quem treina sozinho (2026-12-18a)
+
+Pedido do dono: o mensal a **R$ 29,99**, com os outros na mesma proporção:
+3 meses R$ 74,99 e anual R$ 224,99 (`PLANOS_PADRAO`). Os preços que ele tinha
+salvo no painel ficavam em `config/acesso.planos`; a escolha nova mora em
+`planos2` (o `EditorCobranca` grava ali). Do `planos` antigo continuam valendo
+nome, dias, ligado e link; o preço não. Mesma solução do `planosProf2` e do
+`testeDias2`: **preço padrão novo, chave nova**, senão o salvo vence calado.
+
 ## O acesso por plano e a vitrine de quem está de fora (`VITRINE_APP`, `VitrineApp`, 2026-11-26d)
 
 Pedido do dono: "vou ligar o sistema de cobrança e não quero que ninguém tenha
@@ -1925,7 +1934,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v425) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v426) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

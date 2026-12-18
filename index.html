@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-17g";
+const VERSAO_APP = "2026-12-18a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -54056,9 +54056,9 @@ function csvAceites(lista) {
 // o app sozinho: a pessoa paga, avisa no app, e o dono confirma no painel. São
 // as regras do Firestore que garantem que só o dono libera acesso pago.
 const PLANOS_PADRAO = [
-  { id: "mensal", nome: "Mensal", preco: 19.9, dias: 30, ativo: true, link: "" },
-  { id: "anual", nome: "Anual", preco: 149.9, dias: 365, ativo: true, link: "" },
-  { id: "unico", nome: "Pagamento único (3 meses)", preco: 49.9, dias: 90, ativo: true, link: "" },
+  { id: "mensal", nome: "Mensal", preco: 29.99, dias: 30, ativo: true, link: "" },
+  { id: "anual", nome: "Anual", preco: 224.99, dias: 365, ativo: true, link: "" },
+  { id: "unico", nome: "Pagamento único (3 meses)", preco: 74.99, dias: 90, ativo: true, link: "" },
   { id: "vitalicio", nome: "Vitalício", preco: 399.9, dias: 0, ativo: false, link: "" },
 ];
 const TESTE_DIAS_PADRAO = 7;
@@ -54067,7 +54067,13 @@ const TESTE_DIAS_PADRAO = 7;
 function lerCobranca(cfg) {
   const c = cfg || {};
   let planos = PLANOS_PADRAO;
-  try { const p = JSON.parse(c.planos || "null"); if (Array.isArray(p) && p.length) planos = p; } catch (e) {}
+  // 2026-12-18a, pedido do dono: o plano de quem treina sozinho foi a R$ 29,99
+  // por mês (3 meses e anual na mesma proporção). Os preços que ele tinha salvo
+  // ficavam em `planos`; a escolha nova mora em `planos2`. Do `planos` antigo
+  // continuam valendo o nome, os dias, o ligado e o link; o preço, não.
+  let novos = false;
+  try { const p = JSON.parse(c.planos2 || "null"); if (Array.isArray(p) && p.length) { planos = p; novos = true; } } catch (e) {}
+  if (!novos) try { const p = JSON.parse(c.planos || "null"); if (Array.isArray(p) && p.length) planos = p.map((x) => x && typeof x === "object" ? Object.assign({}, x, { preco: undefined }) : x); } catch (e) {}
   planos = PLANOS_PADRAO.map((base) => {
     const p = planos.find((x) => x && x.id === base.id) || {};
     const preco = Math.round((+p.preco >= 0 ? +p.preco : base.preco) * 100) / 100;
@@ -56972,7 +56978,7 @@ function EditorCobranca({ cob, salvarCfg }) {
     setSalvando(true);
     const limpos = planos.map((p) => ({ id: p.id, nome: String(p.nome || "").trim() || p.id, preco: num(p.precoTxt), dias: p.id === "vitalicio" ? 0 : Math.max(1, Math.round(+p.dias || 1)),
       ativo: !!p.ativo, link: /^https:\/\//.test(String(p.link || "").trim()) ? String(p.link).trim() : "" }));
-    await salvarCfg({ planos: JSON.stringify(limpos), testeDias2: Math.max(0, Math.min(60, Math.round(+teste || 0))),
+    await salvarCfg({ planos2: JSON.stringify(limpos), testeDias2: Math.max(0, Math.min(60, Math.round(+teste || 0))),
       pixChave: String(pix.chave || "").trim(), pixNome: String(pix.nome || "").trim(), pixCidade: String(pix.cidade || "").trim() });
     setSalvando(false);
   };

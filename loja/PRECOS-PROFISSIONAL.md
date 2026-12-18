@@ -68,10 +68,11 @@ nas faixas maiores**, sem brigar com o grátis da Tecnofit no plano pequeno.
 | Equipe | até 50 | R$ 69,90 | R$ 629,90 | R$ 1,05 |
 | Sem limite | sem limite | R$ 99,90 | R$ 899,90 | — |
 
-- O anual é 9 mensalidades (25% a menos): o mesmo desconto do plano
-  individual do app (R$ 19,90/mês, R$ 149,90/ano).
-- O Start custa o mesmo que o plano individual: o profissional paga o que já
-  pagaria por ele e leva 5 alunos.
+- O anual é 9 mensalidades (25% a menos). O plano individual do app tem
+  desconto próprio (R$ 29,99/mês, R$ 224,99/ano desde 2026-12-18a): os
+  descontos não são iguais, por decisão do dono.
+- O Start (R$ 19,90) custa menos que o plano individual (R$ 29,99): o
+  profissional paga menos do que pagaria sozinho e leva 5 alunos.
 - Com a chave "Aluno de profissional aprovado entra sem pagar" ligada, o plano
   do profissional cobre o acesso dos alunos. Para o dono, um aluno pelo
   profissional rende menos que um assinante individual (R$ 1 a 3 contra R$

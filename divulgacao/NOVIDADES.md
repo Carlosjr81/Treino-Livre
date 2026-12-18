@@ -16,6 +16,24 @@
 
 ---
 
+## 2026-12-18a — O plano de quem treina sozinho: novos preços
+
+**Em uma frase:** o plano de quem treina sem treinador passou a R$ 29,99 por mês, com os 3 meses e o anual na mesma proporção.
+
+**O que mudou:**
+- Mensal: R$ 29,99.
+- 3 meses (pagamento único): R$ 74,99, que sai a R$ 25,00 por mês.
+- Anual: R$ 224,99, que sai a R$ 18,75 por mês (37% a menos que 12 mensalidades).
+- Os 7 dias de teste continuam. Os planos de treinador, nutricionista, academia e Duo não mudaram.
+
+**Por que importa para quem treina:** o anual continua sendo o jeito de pagar menos por mês, e o aluno de um treinador continua sem pagar nada pelo app.
+
+**Como usar:** na tela de planos, depois dos 7 dias de teste, ou pela página do link da bio.
+
+**Ideias de vídeo:** a tela de planos com o anual em destaque ("R$ 18,75 por mês"); a atendente respondendo "Quanto custa?".
+
+**Não prometer:** nada de "grátis" (diga "7 dias de teste"), nenhum desconto que não existe, nenhuma pressa inventada ("últimos dias", "só hoje").
+
 ## 2026-12-17g — Indique e ganhe 1 mês: a regra ficou clara
 
 **Em uma frase:** o mês de presente pela indicação vale para quem está com o plano pago ativo, quando a pessoa indicada fecha um plano.

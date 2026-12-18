@@ -27,12 +27,12 @@ function teste(nome, esperado, obtido) {
   else { mal++; console.log("  X    " + nome.padEnd(66) + String(JSON.stringify(obtido)) + ", esperava " + JSON.stringify(esperado)); }
 }
 const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const ctx = { sozinho: [{ nome: "Mensal", preco: 19.9, dias: 30 }, { nome: "Anual", preco: 149.9, dias: 365 }, { nome: "Pagamento único (3 meses)", preco: 49.9, dias: 90 }],
+const ctx = { sozinho: [{ nome: "Mensal", preco: 29.99, dias: 30 }, { nome: "Anual", preco: 224.99, dias: 365 }, { nome: "Pagamento único (3 meses)", preco: 74.99, dias: 90 }],
   teste: 7, prof: V.lerPlanosProf(null), duo: V.lerPlanosProf(null, "duo") };
 
 console.log("--- a atendente responde com os preços de verdade ---");
 const r = (q) => V.responderVendas(q, ctx);
-teste("quanto custa? fala dos planos de quem treina sozinho", true, /R\$ 19,90 por mês/.test(r("Quanto custa?").texto) && /R\$ 149,90 por ano/.test(r("Quanto custa?").texto));
+teste("quanto custa? fala dos planos de quem treina sozinho", true, /R\$ 29,99 por mês/.test(r("Quanto custa?").texto) && /R\$ 224,99 por ano/.test(r("Quanto custa?").texto));
 teste("quanto custa? leva aos planos", "planos", r("qual o valor do plano").acao);
 teste("teste: 7 dias", true, /7 dias/.test(r("tem período de teste?").texto));
 teste("é grátis? responde pelo teste, sem dizer grátis", "teste", r("é grátis?").id);

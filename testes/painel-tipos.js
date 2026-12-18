@@ -18,7 +18,7 @@ por("esp", "esp@x.com", "Hugo", { status: "pendente" });
 por("blo", "blo@x.com", "Ivo", { status: "bloqueado", motivo: "spam" });
 por("venc", "venc@x.com", "Joca", { ate: ag - dia });
 const config = { auto: false, cobranca: true, cobrancaDesde: ag - 90 * dia, testeDias2: 7,
-  planos: JSON.stringify([{ id: "mensal", nome: "Mensal", dias: 30, preco: 29.9, ativo: true }]) };
+  planos2: JSON.stringify([{ id: "mensal", nome: "Mensal", dias: 30, preco: 29.99, ativo: true }]) };
 window.__fbInicial = { contas: contas, docs: docs, config: config };
 localStorage.setItem("fb-falso", JSON.stringify(window.__fbInicial));
 localStorage.setItem("treinolivre:conta", JSON.stringify({

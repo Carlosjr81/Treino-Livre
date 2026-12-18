@@ -47,6 +47,8 @@ module.exports = {
     P("Escolha pelo número de alunos", "Escolha pelo número de alunos: de 5 a mil alunos, do Start ao Lenda. O preço por aluno cai conforme a academia cresce. Toque em Quero este plano.", { clicar: "Quero este plano", n: 2, pausa: 900 }),
     P("Pague pelo Pix", "Mensal ou anual, e Copiar o código Pix. Pague no app do banco.", { clicar: "Copiar o código Pix", pausa: 900 }),
     ok(P("Avise que pagou", "Pagou? Toque em Já paguei, e mande junto o comprovante. O plano aparece na área quando o pagamento for conferido.", { clicar: "Já paguei: avisar o criador do app", pausa: 1500 })),
+    // o dono confere o pagamento e marca o plano (sem ele os alunos não entram)
+    P("", "", { js: `(() => { const e = JSON.parse(localStorage.getItem("fb-falso")); const uid = e.contas["revolution@exemplo.com"].uid; e.col.profissionais[uid].plano = "equipe"; e.col.profissionais[uid].planoEm = Date.now(); e.col.profissionais[uid].planoAte = Date.now() + 30 * 864e5; localStorage.setItem("fb-falso", JSON.stringify(e)); })()` }, { oculto: true }),
     P("", "", { conta: "ana@exemplo.com", espera: 5000 }, { oculto: true }),
     P("No celular do aluno", "Agora no celular de um aluno, que entrou pelo convite. No topo do Início: Você está em Revolution CT, com as aulas de hoje e o recado novo. Ele toca para abrir.", { clicar: "Revolution CT", pausa: 1200 }),
     P("Reservar a aula", "Ele vê o mural, as aulas de hoje e a grade da semana. Para garantir a vaga no Spinning, toca em Quero ir.", { clicar: "Quero ir", pausa: 1500 }),

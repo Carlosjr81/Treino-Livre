@@ -4,7 +4,10 @@ const treinador = require("./treinador.js").passos;
 const oc = (l) => l.map((x) => Object.assign({}, x, { oculto: true, fala: "", titulo: "" }));
 const P = (titulo, fala, toque, extra) => Object.assign({ titulo, fala, toque }, extra || {});
 // o treinador se cadastra, é aprovado e abre a área dele (cria o código)
-const preparo = oc(treinador.slice(0, 19));
+// e o dono marca o plano dele (desde 2026-12-17c o aluno só entra sem pagar
+// com o plano do treinador em dia)
+const preparo = oc(treinador.slice(0, 19)).concat([
+  P("", "", { js: `(() => { const e = JSON.parse(localStorage.getItem("fb-falso")); const uid = e.contas["marcos@exemplo.com"].uid; e.col.profissionais[uid].plano = "start"; e.col.profissionais[uid].planoEm = Date.now(); e.col.profissionais[uid].planoAte = Date.now() + 30 * 864e5; localStorage.setItem("fb-falso", JSON.stringify(e)); })()` }, { oculto: true })]);
 module.exports = {
   cenario: c.cenario,
   titulo: "Aluno do treinador",
@@ -19,7 +22,7 @@ module.exports = {
     P("O aviso de saúde", "E a do aviso de saúde.", { marcar: "Entendo que o app é uma ferramenta" }),
     P("Criar minha conta", "Toque em Criar minha conta.", { clicar: "Criar minha conta", pausa: 2500 }),
     P("A tela dos planos", "Conta criada! Esta é a tela dos planos: quem treina sozinho escolhe e paga aqui. Toque em Ver os planos.", { clicar: "Ver os planos ↓", pausa: 1500 }),
-    P("Você não precisa de plano", "Mensal, anual, três meses ou vitalício. Mas você veio pelo convite do seu treinador: o seu acesso vem pelo plano dele, e você não precisa escolher nenhum.", null, { ver: "○ Mensal" }),
+    P("Você não precisa de plano", "Mensal, três meses ou anual. Mas você veio pelo convite do seu treinador: o seu acesso vem pelo plano dele, e você não precisa escolher nenhum.", null, { ver: "○ Mensal" }),
     P("Entre com o código", "Lá em cima, o código do treinador já está preenchido. Toque em Entrar com o código.", { clicar: "Entrar com o código", pausa: 4000 }),
     P("Perguntas de saúde", "Antes do primeiro treino, sete perguntas rápidas de saúde. Responda com sinceridade.", { clicar: "Não", pausa: 400 }),
   ], [2, 3, 4, 5, 6].map((n) => P("", "", { clicar: "Não", pausa: 400 }, { oculto: true })), [

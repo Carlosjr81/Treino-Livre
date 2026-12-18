@@ -1320,6 +1320,16 @@ salvo no painel ficavam em `config/acesso.planos`; a escolha nova mora em
 nome, dias, ligado e link; o preço não. Mesma solução do `planosProf2` e do
 `testeDias2`: **preço padrão novo, chave nova**, senão o salvo vence calado.
 
+**O menor preço é R$ 29,99, em qualquer modalidade** (regra do dono, 2026-12-18b;
+`PRECO_MINIMO`, `comMinimo`): `lerCobranca`, `lerPlanosProf` e o plano sob
+medida sobem para 29,99 qualquer preço maior que zero abaixo disso. A escada do
+profissional subiu na mesma proporção: Start 5 R$ 29,99, Pro 20 R$ 59,99, Equipe
+50 R$ 104,99, Sucesso 100 R$ 164,99, Elite 200 R$ 269,99, Arena 400 R$ 449,99,
+Titã 600 R$ 599,99, Olimpo 800 R$ 739,99, Lenda 1.000 R$ 859,99 (anual 9×,
+terminando em ,99); o Duo a 1,5× termina em ,99 (R$ 44,99 a R$ 1.289,99). A
+config passou a `planosProf3`. **Os números citados na escada de 17/12, abaixo,
+são o histórico**: o que vale é o `loja/PRECOS-PROFISSIONAL.md`.
+
 ## O acesso por plano e a vitrine de quem está de fora (`VITRINE_APP`, `VitrineApp`, 2026-11-26d)
 
 Pedido do dono: "vou ligar o sistema de cobrança e não quero que ninguém tenha
@@ -1934,7 +1944,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v426) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v427) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

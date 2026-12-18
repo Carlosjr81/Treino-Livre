@@ -151,17 +151,18 @@ teste("o Firebase de mentira conhece as cinco coleções", true, /"profissionais
 console.log("--- os planos do profissional ---");
 teste("a sugestão: nove planos, de 5 a 1.000 alunos, sem plano sem limite", [5, 20, 50, 100, 200, 400, 600, 800, 1000], P.lerPlanosProf({}).map((p) => p.alunos));
 teste("o preço por aluno cai em toda a escada", true, P.PLANOS_PROF_PADRAO.every((p, i, a) => !i || p.mes / p.alunos < a[i - 1].mes / a[i - 1].alunos));
-teste("os preços antigos salvos (planosProf) não valem mais", 19.9, P.lerPlanosProf({ planosProf: JSON.stringify([{ id: "start", mes: 39.9 }]) })[0].mes);
+teste("os preços salvos antes (planosProf2) não valem mais", 29.99, P.lerPlanosProf({ planosProf2: JSON.stringify([{ id: "start", mes: 19.9 }]) })[0].mes);
+teste("regra do dono: nenhum preço abaixo de R$ 29,99, nem o Duo", true, P.lerPlanosProf({}).concat(P.lerPlanosProf({}, "duo")).every((p) => p.mes >= 29.99 && p.ano >= 29.99) && P.lerPlanosProf({ planosProf3: JSON.stringify([{ id: "start", mes: 9.9 }]) })[0].mes === 29.99);
 teste("o anual sai mais barato que 12 mensalidades", true, P.PLANOS_PROF_PADRAO.every((p) => p.ano < p.mes * 12));
 teste("o preço por aluno cai com o plano maior", true, P.PLANOS_PROF_PADRAO[0].mes / 5 > P.PLANOS_PROF_PADRAO[1].mes / 20 && P.PLANOS_PROF_PADRAO[1].mes / 20 > P.PLANOS_PROF_PADRAO[2].mes / 50);
-const cfgP = { planosProf2: JSON.stringify([{ id: "pro", mes: 44.9, alunos: 25 }, { id: "start", mes: -3 }, { id: "x", mes: 1 }]) };
-teste("o dono muda o preço; valor torto volta à sugestão; plano que não existe não entra", [44.9, 25, 19.9, 9], [P.lerPlanosProf(cfgP)[1].mes, P.lerPlanosProf(cfgP)[1].alunos, P.lerPlanosProf(cfgP)[0].mes, P.lerPlanosProf(cfgP).length]);
-teste("texto torto na config: vale a sugestão", 39.9, P.lerPlanosProf({ planosProf2: "{" })[1].mes);
+const cfgP = { planosProf3: JSON.stringify([{ id: "pro", mes: 44.9, alunos: 25 }, { id: "start", mes: -3 }, { id: "x", mes: 1 }]) };
+teste("o dono muda o preço; valor torto volta à sugestão; plano que não existe não entra", [44.9, 25, 29.99, 9], [P.lerPlanosProf(cfgP)[1].mes, P.lerPlanosProf(cfgP)[1].alunos, P.lerPlanosProf(cfgP)[0].mes, P.lerPlanosProf(cfgP).length]);
+teste("texto torto na config: vale a sugestão", 59.99, P.lerPlanosProf({ planosProf3: "{" })[1].mes);
 teste("o limite sai do plano; o posto à mão vence; o antigo sem limite virou o Sucesso (100)", [20, 12, 100], [P.limiteAlunosDoProf({ plano: "pro" }, {}), P.limiteAlunosDoProf({ plano: "pro", limite: 12 }, {}), P.limiteAlunosDoProf({ plano: "livre" }, { limiteAlunos: 30 })]);
 teste("o plano negociado: nome, alunos e preços do profissional", ["Academia X", 35, 149, 1200], (() => { const p = P.planoProfDoProf({ plano: "pers", planoNome: "Academia X", limite: 35, precoMes: 149, precoAno: 1200 }, {}); return [p.nome, p.alunos, p.mes, p.ano]; })());
 teste("e o limite dele vale", 35, P.limiteAlunosDoProf({ plano: "pers", limite: 35 }, { limiteAlunos: 10 }));
 const ped = P.textoPedidoPlanoProf(P.lerPlanosProf({})[1], { nome: "Paula", cref: "012345-G/SP", email: "p@x.com" });
-teste("o pedido pela DM leva o plano, o preço e o CREF", true, /plano Pro/.test(ped) && /R\$ 39,90/.test(ped) && /012345-G\/SP/.test(ped));
+teste("o pedido pela DM leva o plano, o preço e o CREF", true, /plano Pro/.test(ped) && /R\$ 59,99/.test(ped) && /012345-G\/SP/.test(ped));
 teste("nada de grátis nem gratuito nos planos", false, /gr[áa]tis|gratuit|de gra[çc]a/i.test(JSON.stringify(P.PLANOS_PROF_PADRAO) + ped));
 
 console.log("--- o retorno do treino, a atenção de hoje e os recados (2026-11-28zc) ---");
@@ -308,9 +309,9 @@ teste("a entrada pelo aluno no porteiro exige a chave geral (e a ficha de cada u
 console.log("--- o Duo, treinador e nutricionista (2026-12-17b) ---");
 teste("o tipo duo", "duo", P.areaDoProf({ tipo: "duo" }));
 const duoPl = P.lerPlanosProf({}, "duo");
-teste("o Duo paga a escada a uma vez e meia, terminando em ,90", [29.9, 59.9, "Start Duo", 9], [duoPl[0].mes, duoPl[1].mes, duoPl[0].nome, duoPl.length]);
-teste("o anual do Duo é 9 mensalidades", 269.9, duoPl[0].ano);
-teste("o plano marcado no Duo sai com o preço do Duo", 59.9, P.planoProfDoProf({ tipo: "duo", plano: "pro" }, {}).mes);
+teste("o Duo paga a escada a uma vez e meia, terminando em ,99", [44.99, 89.99, "Start Duo", 9], [duoPl[0].mes, duoPl[1].mes, duoPl[0].nome, duoPl.length]);
+teste("o anual do Duo é 9 mensalidades", 404.99, duoPl[0].ano);
+teste("o plano marcado no Duo sai com o preço do Duo", 89.99, P.planoProfDoProf({ tipo: "duo", plano: "pro" }, {}).mes);
 teste("o Duo entra só com treino e nutrição abertos", [false, true], [P.profissionalEntra({ status: "aprovado", tipo: "duo" }, { modoProf: true, profTreino: true }), P.profissionalEntra({ status: "aprovado", tipo: "duo" }, { modoProf: true, profTreino: true, profNutri: true })]);
 teste("regras v15: o CRN do Duo e o vínculo duo", [true, true], [/'resp', 'crn'\]\)/.test(regras), /request\.resource\.data\.area in \['treino', 'nutri', 'academia', 'duo'\]/.test(regras)]);
 teste("as condições do Duo citam as duas leis", true, /9\.696/.test(html) && /CONDICOES_DUO[\s\S]{0,800}8\.234/.test(html));

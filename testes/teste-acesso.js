@@ -9,6 +9,7 @@ function pedaco(de, ate) {
 }
 const plural = (n, s, p) => (n === 1 ? s : p);
 eval(pedaco("const semAcento = (s) =>", ";\n") + ";\nglobalThis.semAcento = semAcento;");
+eval(pedaco("const PRECO_MINIMO", "// O plano negociado") + "\nglobalThis.comMinimo = comMinimo; globalThis.PRECO_MINIMO = PRECO_MINIMO;");
 eval(pedaco("// ---------------- ACESSO: AS CONTAS", "// ---------------- FIM DAS CONTAS") +
   "\nglobalThis.A = { paraFirestore, deFirestore, aparelhoDe, liberadoSemRede, ordenarContas, resumoContas, filtrarContas, erroDeConta, ehEmailDono, sugerirEmail, FIREBASE_ACESSO, EMAIL_DONO, situacaoConta, prazoAte, recadoNovo, csvContas, filtroConta, entrouAutomatico, autoNovos, csvAceites, ordenarAceites, lerCobranca, planoDaConta, acessoPago, pixCopiaECola, crc16Pix, txidPagamento, planosAtivos, planoPorId, resumoPagamentos, csvPagamentos, ordenarPagamentos, fimDoDia, textoPlanoConta, precoTexto, tempoDePlano, avisoDeVencimento, DIAS_AVISO_VENCE, tipoDaConta, resumoPlanos, TIPOS_PLANO, filtroConta, conferirComprovante, dadosComprovanteValidos, linkDmInstagram, textoDmComprovante, COMPROVANTE_MAX_CHARS, origemOficial, esperaLogin, falhaLogin, LOGIN_LIVRES, textoEspera, pendenteSemPagar, pendentesParaAvisar, liberaAoPagar, cadastrosNovosSemPagar, pagoValendo, diasForaDoComum, fimDoDiaDeTexto, textoDeData };");
 
@@ -186,7 +187,7 @@ console.log("\n--- a cobrança (o app pago) ---");
   teste("sem configuração: cobrança desligada, 4 planos, 7 dias de teste", [false, 4, 7], [desl.ligada, desl.planos.length, desl.testeDias]);
   teste("preços de quem treina sozinho: 29,99 o mensal, 74,99 os 3 meses, 224,99 o anual", [29.99, 224.99, 74.99], A.lerCobranca({}).planos.slice(0, 3).map((p) => p.preco));
   teste("o preço salvo antes (planos) não vale mais; o nome, os dias e o link continuam", [29.99, "Mês", 31, "https://mpago.la/x"], (() => { const p = A.lerCobranca({ planos: JSON.stringify([{ id: "mensal", nome: "Mês", preco: 19.9, dias: 31, link: "https://mpago.la/x" }]) }).planos[0]; return [p.preco, p.nome, p.dias, p.link]; })());
-  teste("planos guardados como texto voltam (preço e dias)", [9.9, 30], (() => { const c = A.lerCobranca({ planos2: JSON.stringify([{ id: "mensal", preco: 9.9, dias: 30, ativo: true }]) }); return [c.planos[0].preco, c.planos[0].dias]; })());
+  teste("planos guardados como texto voltam (preço e dias)", [39.9, 30], (() => { const c = A.lerCobranca({ planos2: JSON.stringify([{ id: "mensal", preco: 39.9, dias: 30, ativo: true }]) }); return [c.planos[0].preco, c.planos[0].dias]; })());
   teste("regra do dono: o vitalício nunca é oferecido, nem ligado na config", [false, false], [A.lerCobranca({}).planos[3].ativo, A.lerCobranca({ planos: JSON.stringify([{ id: "vitalicio", ativo: true }]) }).planos[3].ativo]);
   teste("o vitalício nunca tem dias", 0, A.lerCobranca({ planos: JSON.stringify([{ id: "vitalicio", dias: 99 }]) }).planos[3].dias);
   teste("link de pagamento só https", ["", "https://mpago.la/x"], (() => { const c = A.lerCobranca({ planos: JSON.stringify([{ id: "mensal", link: "javascript:alert(1)" }, { id: "anual", link: "https://mpago.la/x" }]) }); return [c.planos[0].link, c.planos[1].link]; })());

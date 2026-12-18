@@ -16,6 +16,24 @@
 
 ---
 
+## 2026-12-18b — Preços novos: o menor é R$ 29,99
+
+**Em uma frase:** nenhum plano do Treino Livre custa menos de R$ 29,99 por mês; os planos de treinador, nutricionista, academia e Duo subiram na mesma proporção.
+
+**O que mudou:**
+- Treinador, nutricionista e academia (por número de alunos ou pacientes): Start 5 R$ 29,99 · Pro 20 R$ 59,99 · Equipe 50 R$ 104,99 · Sucesso 100 R$ 164,99 · Elite 200 R$ 269,99 · Arena 400 R$ 449,99 · Titã 600 R$ 599,99 · Olimpo 800 R$ 739,99 · Lenda 1.000 R$ 859,99. O anual vale 9 mensalidades.
+- Duo (treinador e nutricionista): Start Duo R$ 44,99 a Lenda Duo R$ 1.289,99 por mês.
+- Quem treina sozinho: Mensal R$ 29,99, 3 meses R$ 74,99, Anual R$ 224,99 (veja a 2026-12-18a).
+- Os alunos do profissional continuam sem pagar nada pelo app, e os 7 dias de teste continuam.
+
+**Por que importa para quem treina:** quanto maior o plano do profissional, menor o preço por aluno (de R$ 6,00 no Start a R$ 0,86 no Lenda).
+
+**Como usar:** na área do profissional, "Ver os planos e os preços", ou pelo link da bio com `?atendimento=treinador`.
+
+**Ideias de vídeo:** o preço por aluno caindo na escada; "R$ 3,00 por aluno no Pro, e o aluno não paga nada".
+
+**Não prometer:** "grátis", desconto que não existe, pressa inventada.
+
 ## 2026-12-18a — O plano de quem treina sozinho: novos preços
 
 **Em uma frase:** o plano de quem treina sem treinador passou a R$ 29,99 por mês, com os 3 meses e o anual na mesma proporção.

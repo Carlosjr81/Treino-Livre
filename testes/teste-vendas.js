@@ -36,10 +36,10 @@ teste("quanto custa? fala dos planos de quem treina sozinho", true, /R\$ 29,99 p
 teste("quanto custa? leva aos planos", "planos", r("qual o valor do plano").acao);
 teste("teste: 7 dias", true, /7 dias/.test(r("tem período de teste?").texto));
 teste("é grátis? responde pelo teste, sem dizer grátis", "teste", r("é grátis?").id);
-teste("treinador: a escada de 19,90 a 569,90 e os alunos sem pagar", true, /R\$ 19,90/.test(r("Sou personal").texto) && /R\$ 569,90/.test(r("Sou personal").texto) && /não pagam nada/.test(r("Sou personal").texto));
+teste("treinador: a escada de 29,99 a 859,99 e os alunos sem pagar", true, /R\$ 29,99/.test(r("Sou personal").texto) && /R\$ 859,99/.test(r("Sou personal").texto) && /não pagam nada/.test(r("Sou personal").texto));
 teste("nutricionista fala de pacientes", true, /pacientes/.test(r("sou nutricionista").texto));
 teste("duo antes de treinador", "duo", r("sou treinador e nutricionista").id);
-teste("duo a 1,5x: o Start Duo a R$ 29,90", true, /R\$ 29,90/.test(r("plano duo").texto));
+teste("duo a 1,5x: o Start Duo a R$ 44,99", true, /R\$ 44,99/.test(r("plano duo").texto));
 teste("academia", "academia", r("tenho uma academia com 300 alunos").id);
 teste("pix", "pagamento", r("aceita pix?").id);
 teste("cancelar: não há renovação automática", true, /Não há renovação automática/.test(r("como cancelo?").texto));
@@ -62,7 +62,7 @@ teste("sem teste ligado, não promete dias de teste", false, /dias antes/.test(V
 
 console.log("--- a IA ---");
 const ped = V.pedidoAtendenteIA("dá para parcelar?", [{ de: "eu", t: "oi" }, { de: "bot", t: "Oi!" }], ctx);
-teste("o pedido leva os preços", true, /R\$ 569,90/.test(ped.texto) && /R\$ 19,90/.test(ped.texto));
+teste("o pedido leva os preços", true, /R\$ 859,99/.test(ped.texto) && /R\$ 29,99/.test(ped.texto));
 teste("o pedido manda nunca dizer grátis nem personal", true, /Nunca diga que o app é grátis/.test(ped.texto) && /Nunca use a palavra personal/.test(ped.texto));
 teste("o pedido leva a conversa", true, /Cliente: oi/.test(ped.texto));
 teste("a resposta pede JSON com esquema", "application/json", ped.config.responseMimeType);

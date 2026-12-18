@@ -1,25 +1,28 @@
 # Preços do profissional
 
-## A escada de 17/12/2026 (a que vale hoje)
+## A escada de 18/12/2026 (a que vale hoje)
 
-Pedido do dono: "sem limite não existe"; faixas até 1.000, com nomes e com os
-preços desta sugestão (não os que ele tinha posto no painel). Vale igual para
-treinador, nutricionista e academia. O anual é 9 mensalidades.
+Regra do dono (2026-12-18a): **o menor preço do Treino Livre, em qualquer
+modalidade, é R$ 29,99.** A escada de 17/12 subiu na mesma proporção (×1,507,
+terminando em ,99). Vale igual para treinador, nutricionista e academia. O
+anual é 9 mensalidades. O Duo paga 1,5× (Start Duo R$ 44,99 a Lenda Duo
+R$ 1.289,99). O plano de quem treina sozinho: R$ 29,99/mês, R$ 74,99 por 3
+meses e R$ 224,99/ano. O app não aceita preço abaixo de R$ 29,99 (`comMinimo`).
 
 | Plano | Alunos | Por mês | Por ano | Por aluno/mês |
 |---|---|---|---|---|
-| Start | 5 | R$ 19,90 | R$ 179,90 | R$ 3,98 |
-| Pro | 20 | R$ 39,90 | R$ 359,90 | R$ 2,00 |
-| Equipe | 50 | R$ 69,90 | R$ 629,90 | R$ 1,40 |
-| Sucesso | 100 | R$ 109,90 | R$ 989,90 | R$ 1,10 |
-| Elite | 200 | R$ 179,90 | R$ 1.619,90 | R$ 0,90 |
-| Arena | 400 | R$ 299,90 | R$ 2.699,90 | R$ 0,75 |
-| Titã | 600 | R$ 399,90 | R$ 3.599,90 | R$ 0,67 |
-| Olimpo | 800 | R$ 489,90 | R$ 4.409,90 | R$ 0,61 |
-| Lenda | 1.000 | R$ 569,90 | R$ 5.129,90 | R$ 0,57 |
+| Start | 5 | R$ 29,99 | R$ 269,99 | R$ 6,00 |
+| Pro | 20 | R$ 59,99 | R$ 539,99 | R$ 3,00 |
+| Equipe | 50 | R$ 104,99 | R$ 944,99 | R$ 2,10 |
+| Sucesso | 100 | R$ 164,99 | R$ 1.484,99 | R$ 1,65 |
+| Elite | 200 | R$ 269,99 | R$ 2.429,99 | R$ 1,35 |
+| Arena | 400 | R$ 449,99 | R$ 4.049,99 | R$ 1,12 |
+| Titã | 600 | R$ 599,99 | R$ 5.399,99 | R$ 1,00 |
+| Olimpo | 800 | R$ 739,99 | R$ 6.659,99 | R$ 0,92 |
+| Lenda | 1.000 | R$ 859,99 | R$ 7.739,99 | R$ 0,86 |
 
-O id "livre" (o antigo Sem limite) virou o Sucesso. A chave do painel passou a
-`planosProf2`: os preços salvos antes não valem mais.
+A chave do painel passou a `planosProf3`: os preços salvos antes não valem
+mais. A escada de 17/12 (R$ 19,90 a R$ 569,90) fica só como histórico.
 
 ---
 
@@ -71,8 +74,9 @@ nas faixas maiores**, sem brigar com o grátis da Tecnofit no plano pequeno.
 - O anual é 9 mensalidades (25% a menos). O plano individual do app tem
   desconto próprio (R$ 29,99/mês, R$ 224,99/ano desde 2026-12-18a): os
   descontos não são iguais, por decisão do dono.
-- O Start (R$ 19,90) custa menos que o plano individual (R$ 29,99): o
-  profissional paga menos do que pagaria sozinho e leva 5 alunos.
+- Desde 18/12/2026 o Start custa o mesmo que o plano individual (R$ 29,99,
+  o menor preço do app): o profissional paga o que pagaria sozinho e leva 5
+  alunos.
 - Com a chave "Aluno de profissional aprovado entra sem pagar" ligada, o plano
   do profissional cobre o acesso dos alunos. Para o dono, um aluno pelo
   profissional rende menos que um assinante individual (R$ 1 a 3 contra R$

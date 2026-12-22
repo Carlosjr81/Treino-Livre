@@ -16,6 +16,26 @@
 
 ---
 
+## 2026-12-22a — A conta da caminhada ficou mais precisa
+
+**Em uma frase:** o gasto da caminhada (na esteira e na rua) passou a sair da equação mais nova e validada para caminhar, e a caminhada rápida deixou de ser subestimada.
+
+**O que mudou:**
+- A caminhada usa a equação LCDA (Looney e colegas, 2019), feita a partir de dezenas de estudos de caminhada com e sem inclinação. A corrida continua com a equação do ACSM.
+- A 6 km/h no plano, 30 minutos com 75 kg passaram de cerca de 152 para cerca de 184 kcal. A 7 km/h, a caminhada passou de 4,3 para uns 6 MET, que é o que se mede em laboratório.
+- Conferida contra um estudo de 2025 do treino 12-3-30 (4,8 km/h a 12% de inclinação): a conta do app ficou a menos de 5% do gasto medido.
+- A dica da caminhada inclinada explica a gordura como combustível: ela usa uma parte maior de gordura que a corrida, mas quem tira gordura do corpo é o saldo do dia.
+
+**Por que importa para quem treina:** quem caminha rápido via um gasto menor do que o real, e o Body Balance dava menos espaço na meta do dia. Agora o número fica perto do medido.
+
+**Como usar:** nada muda: anote a caminhada como sempre (velocidade e inclinação, ou a distância na rua).
+
+**Ideias de vídeo:** "Caminhar ou correr: qual queima mais gordura?" — a caminhada usa uma fatia maior de gordura, a corrida gasta mais por minuto, e o que decide é o saldo da semana. Mostrar o painel da esteira com o gasto.
+
+**Não prometer:** que caminhar emagrece mais que correr, que existe uma velocidade de "queima de gordura" igual para todos, ou quantos quilos alguém vai perder.
+
+---
+
 ## 2026-12-18b — Preços novos: o menor é R$ 29,99
 
 **Em uma frase:** nenhum plano do Treino Livre custa menos de R$ 29,99 por mês; os planos de treinador, nutricionista, academia e Duo subiram na mesma proporção.

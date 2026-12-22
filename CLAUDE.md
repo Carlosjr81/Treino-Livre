@@ -1944,7 +1944,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v427) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v428) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |
@@ -3113,9 +3113,17 @@ todo treino de esteira no histórico.
   o painel da esteira já diz a velocidade, e é ela que se ajusta durante o treino.
   Pela voz dá para ditar distância ("andei 3 km em 30 minutos") e a velocidade sai
   da conta.
-- **Gasto pela equação do ACSM** (`medirCardio`), a referência dos
-  fisiologistas: caminhando, VO2 = 0,1·v + 1,8·v·i + 3,5; correndo, 0,2·v +
-  0,9·v·i + 3,5. Correr gasta o dobro por metro na horizontal, então errar o tipo
+- **O gasto** (`medirCardio`): **correndo, a equação do ACSM** (VO2 = 0,2·v +
+  0,9·v·i + 3,5); **caminhando, a LCDA** (Looney e colegas 2019, `custoCaminhada`,
+  2026-12-22): W/kg = 1,44 + 1,94·S^0,43 + 0,24·S^4 + 0,34·S·G·(1 − 1,05^(1 − 1,1^(G+32))),
+  ÷ 1,2208 (`W_POR_MET`) para MET. A reta do ACSM da caminhada (0,1·v + 1,8·v·i
+  + 3,5) subestimava a caminhada rápida (4,3 MET a 7 km/h, contra ~6,4 medidos;
+  Ludlow e Weyand 2016). Conferida contra o 12-3-30 de Wong 2025 (4,83 km/h a 12%:
+  ~10 kcal/min, medido 10,23). **"Gordura queimada no treino" o app não conta, de
+  propósito**: a fração de gordura muda com a intensidade (Crossover, Brooks e
+  Mercier 1994; FATmax, Achten 2002), mas em 24 h a gordura oxidada sai igual no
+  mesmo gasto (Melanson 2002), e a perda de gordura acompanha o volume e o saldo
+  (STRRIDE 2004, Jayedi 2024). A dica da caminhada inclinada diz isso. Correr gasta o dobro por metro na horizontal, então errar o tipo
   dobra o número: acima de 7 km/h é corrida sempre; entre 6 e 7, vale o exercício
   escolhido. O peso é o da última pesagem (`pesoCorporal`), ou 75 kg com o aviso
   dizendo isso.

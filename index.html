@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-18b";
+const VERSAO_APP = "2026-12-22a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4170,6 +4170,15 @@ function interpola(x, pts) {
 //   e natação pelo ritmo: faixas do Compendium de Atividades Físicas.
 // Sem o número do painel, vale a média do Compendium para o aparelho, e
 // "estimado" avisa a tela disso.
+// LCDA (Looney e colegas, 2019): custo da caminhada em W/kg, S em m/s, G em %
+// (a parte da subida vale também para descida, com o sinal).
+function custoCaminhada(S, G) {
+  const g = G || 0;
+  return 1.44 + 1.94 * Math.pow(S, 0.43) + 0.24 * Math.pow(S, 4) +
+    0.34 * S * g * (1 - Math.pow(1.05, 1 - Math.pow(1.1, g + 32)));
+}
+// 1 MET = 3,5 ml O2/kg/min = 0,0175 kcal/kg/min (a régua do resto do app) = 1,2208 W/kg
+const W_POR_MET = 0.0175 * 4184 / 60;
 function medirCardio(s, pesoKg, perfil) {
   const p = perfilDe(s, perfil);
   const min = segundosDe(s) / 60;
@@ -4181,7 +4190,15 @@ function medirCardio(s, pesoKg, perfil) {
     if (!km) km = (vel * min) / 60;
     const v = (vel * 1000) / 60, i = incl / 100;
     corre = vel >= 7 || ((p === "corrida" || p === "rua-corrida") && vel >= 6);
-    if (vel > 0) met = (corre ? 0.2 * v + 0.9 * v * i + 3.5 : 0.1 * v + 1.8 * v * i + 3.5) / 3.5;
+    // A corrida segue a equação do ACSM. A CAMINHADA saiu dela (2026-12-22):
+    // a do ACSM é uma reta, e o custo de andar sobe em curva com a velocidade
+    // (Ludlow e Weyand, 2016). Ela dava 3,4 MET a 5 km/h e 4,3 a 7 km/h, contra
+    // os 3,8 e 6,4 medidos em laboratório. Vale a LCDA (Looney e colegas, 2019,
+    // Med Sci Sports Exerc), validada em 97 estudos de caminhada com e sem
+    // inclinação: W/kg = 1,44 + 1,94·S^0,43 + 0,24·S^4 + a parte da subida.
+    // Conferida contra o 12-3-30 (Wong e colegas, 2025): 4,83 km/h a 12% deu
+    // 9,7 kcal/min com 70 kg; o estudo mediu 10,2.
+    if (vel > 0) met = corre ? (0.2 * v + 0.9 * v * i + 3.5) / 3.5 : custoCaminhada(vel / 3.6, incl) / W_POR_MET;
     // Sem velocidade e sem distância, vale a média do Compendium, como em todo
     // o resto (bicicleta, remo, escada...). A esteira era a ÚNICA que caía em
     // MET 1 — gente parada — e aí meia hora de caminhada ou o ▶ de uma série
@@ -39959,7 +39976,13 @@ function PainelCardio({ it, ex, historico, exPorId, pesoCorporal, vozCfg, onCorr
     const medias = it.series.filter((s) => (prevista || s.feito) && ehCardio(s));
     const inclMedia = medias.length ? medias.reduce((a, s) => a + numDe(s.incl), 0) / medias.length : 0;
     if (perfil === "corrida" && inclMedia < 1) dica = "Deixe 1% de inclinação: compensa a falta de vento e deixa o esforço igual ao da rua.";
-    else if (perfil === "caminhada" && inclMedia >= 8) dica = "Caminhada inclinada gasta perto de uma corrida leve, com bem menos impacto nos joelhos.";
+    // A gordura como combustível (2026-12-22): o 12-3-30 tirou 41% da energia
+    // da gordura, a corrida 33% (Wong 2025), e a curva de cada intensidade é
+    // a do Crossover (Brooks e Mercier 1994) e do FATmax (Achten 2002). Mas em
+    // 24 h a gordura oxidada sai igual com intensidade alta ou baixa no mesmo
+    // gasto (Melanson 2002): quem emagrece é o saldo. Por isso o app não conta
+    // "gordura queimada no treino" — conta as kcal, que é o que entra no saldo.
+    else if (perfil === "caminhada" && inclMedia >= 8) dica = "Caminhada inclinada gasta perto de uma corrida leve, com bem menos impacto nos joelhos. Ela usa uma parte maior de gordura como combustível, mas quem tira gordura do corpo é o saldo do dia: o gasto total pesa mais que o combustível do treino.";
     else if (perfil === "caminhada" && r.vel >= 6.5) dica = "Acima de 6,5 km/h, trotar costuma ser mais natural que caminhar.";
   } else if (DICA_CARDIO[perfil]) dica = DICA_CARDIO[perfil](r);
   const destaques = destaquesCardio(perfil, r);

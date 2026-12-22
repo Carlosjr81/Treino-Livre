@@ -26,21 +26,24 @@ function teste(nome, esperado, obtido) {
 const r1 = (n) => Math.round(n * 10) / 10;
 
 console.log("--- a conta de uma serie ---");
-// 6 km/h plano, caminhando: v = 100 m/min, VO2 = 10 + 3,5 = 13,5 -> 3,9 MET
+// 6 km/h plano, caminhando, pela LCDA (Looney 2019): S = 1,667 m/s ->
+// 1,44 + 1,94 x 1,246 + 0,24 x 7,716 = 5,71 W/kg / 1,2208 = 4,68 MET
+// (o ACSM dava 3,9: a reta dele subestima a caminhada rapida)
 const cam = A.medirCardio({ segundos: "1800", vel: "6", incl: "0" }, 75, false);
 teste("caminhada 30 min a 6 km/h: distancia", 3, r1(cam.km));
-teste("caminhada: MET", 3.9, r1(cam.met));
-teste("caminhada: kcal com 75 kg", 152, Math.round(cam.kcal));
+teste("caminhada: MET", 4.7, r1(cam.met));
+teste("caminhada: kcal com 75 kg", 184, Math.round(cam.kcal));
 teste("caminhada: ritmo", "10:00 /km", A.fmtRitmo(cam.ritmo));
 // 10 km/h com 1%: v = 166,7, VO2 = 33,3 + 1,5 + 3,5 = 38,3 -> 10,95 MET
 const cor = A.medirCardio({ segundos: "1200", vel: "10", incl: "1" }, 80, true);
 teste("corrida 20 min a 10 km/h, 1%: MET", 11, r1(cor.met));
 teste("corrida: distancia", 3.3, r1(cor.km));
 teste("corrida: ritmo", "6:00 /km", A.fmtRitmo(cor.ritmo));
-// 5 km/h com 10%: v = 83,3, VO2 = 8,3 + 15 + 3,5 = 26,8 -> 7,7 MET: a inclinacao
+// 5 km/h com 10%, LCDA: 1,44 + 2,235 + 0,893 + 0,34 x 1,389 x 10 x 0,927 =
+// 8,95 W/kg -> 7,3 MET (o ACSM dava 7,7): a inclinacao
 // faz da caminhada um treino vigoroso
 const inc = A.medirCardio({ segundos: "1200", vel: "5", incl: "10" }, 75, false);
-teste("caminhada inclinada 10%: MET", 7.7, r1(inc.met));
+teste("caminhada inclinada 10%: MET", 7.3, r1(inc.met));
 // acima de 7 km/h e corrida, mesmo no exercicio de caminhada
 teste("8 km/h na caminhada conta como corrida", true, A.medirCardio({ segundos: "60", vel: "8" }, 75, false).corre);
 teste("6,5 km/h na corrida conta como corrida", true, A.medirCardio({ segundos: "60", vel: "6.5" }, 75, true).corre);
@@ -74,7 +77,8 @@ const iv = A.resumoCardio([
 teste("intervalado: aquecimento fica de fora", 15, Math.round(iv.min));
 teste("intervalado: distancia", 1.7, r1(iv.km));
 teste("intervalado: velocidade media", 6.7, r1(iv.vel));
-teste("intervalado: intensidade", "moderada", iv.intensidade);
+// (3,9 x 10 + 10,95 x 5) / 15 = 6,25 MET: vigoroso pela OMS
+teste("intervalado: intensidade", "vigorosa", iv.intensidade);
 teste("3 km/h e leve", "leve", A.resumoCardio([{ segundos: "1200", vel: "3", incl: "0" }], 75).intensidade);
 teste("caminhada inclinada e vigorosa", "vigorosa", A.resumoCardio([{ segundos: "1200", vel: "5", incl: "10" }], 75).intensidade);
 
@@ -146,7 +150,7 @@ console.log("--- o que a voz diz no fim da serie ---");
 teste("ritmo falado", "10 minutos e 30 por quilômetro", A.falaRitmo(10.5));
 teste("ritmo redondo", "6 minutos por quilômetro", A.falaRitmo(6));
 teste("esteira 30 min a 6 km/h",
-  "3 quilômetros em 30 minutos, ritmo de 10 minutos por quilômetro, cerca de 152 calorias, intensidade moderada",
+  "3 quilômetros em 30 minutos, ritmo de 10 minutos por quilômetro, cerca de 184 calorias, intensidade moderada",
   A.relatoCardio({ segundos: "1800", vel: "6", incl: "0", mod: "caminhada" }, 75, "caminhada"));
 teste("bike na rua fala a media, nao o ritmo", true,
   /media de 25 por hora|média de 25 por hora/.test(A.relatoCardio({ segundos: "3600", km: "25", mod: "bike-rua" }, 75, "bike-rua")));
@@ -224,5 +228,21 @@ teste("o item do historico fica com uma serie so", [1, "1080"], [itemH.series.le
 const comForca = A.itemComCardioJunto({ exercicioId: "supino", series: [{ peso: "80", reps: "10" }, { peso: "80", reps: "8" }] }, true);
 teste("serie de forca nao e juntada", 2, comForca.series.length);
 
+console.log("--- a caminhada pela LCDA (Looney 2019) contra o medido ---");
+// Compendium 2011 e Ludlow e Weyand 2016: 3,2 km/h ~2,8 MET, 5 km/h ~3,6-3,8,
+// 7,2 km/h ~6-7. A reta do ACSM dava 2,4, 3,4 e 4,4.
+teste("3,2 km/h: perto de 2,8 MET", true, Math.abs(A.medirCardio({ segundos: "60", vel: "3.2" }, 75, false).met - 2.8) < 0.3);
+teste("5 km/h: entre 3,5 e 4,1 MET", true, ((m) => m > 3.5 && m < 4.1)(A.medirCardio({ segundos: "60", vel: "5" }, 75, false).met));
+teste("6,9 km/h: acima de 5,5 MET", true, A.medirCardio({ segundos: "60", vel: "6.9" }, 75, false).met > 5.5);
+// o 12-3-30 de Wong e colegas (2025): 4,83 km/h a 12% mediu 10,23 kcal/min
+const w = A.medirCardio({ segundos: "60", vel: "4.83", incl: "12" }, 72, false);
+teste("12-3-30 com 72 kg: a 5% do medido (10,23 kcal/min)", true, Math.abs(w.kcal - 10.23) / 10.23 < 0.05);
+// a caminhada nunca gasta mais quando anda mais devagar
+let ant = 0, cresce = true;
+for (let v = 2; v <= 6.9; v += 0.1) { const m = A.medirCardio({ segundos: "60", vel: String(v) }, 75, false).met; if (m < ant) cresce = false; ant = m; }
+teste("o custo da caminhada sobe com a velocidade", true, cresce);
+teste("a passagem para a corrida nao despenca (6,9 andando x 7 correndo)", true,
+  A.medirCardio({ segundos: "60", vel: "7" }, 75, false).met >= A.medirCardio({ segundos: "60", vel: "6.9" }, 75, false).met);
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);
+

@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-22a";
+const VERSAO_APP = "2026-12-22b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -8247,6 +8247,92 @@ function quemMaisPesou(m, itens, max) {
   return l.sort((x, y) => y.v[m] - x.v[m]).slice(0, max || 4)
     .map((x) => ({ n: x.it.n, g: Math.round(x.v[m]), parte: total > 0 ? Math.round((x.v[m] / total) * 100) : 0, k: x.v.k }));
 }
+// ---------------- O QUE COMPÕE CADA COR DO CORPO ----------------
+// Pedido do dono (2026-12-22b), com print dos dois corpos do Balance: "ao clicar
+// nas cores, detalhe todos os alimentos que compõem aquele grupo; um dashboard
+// de tudo o que compõe esse resultado". m é "p", "c", "g", "alc" (álcool e o que
+// foi anotado só em kcal, que enche o corpo na mesma cor) ou "agua" (o corpo dos
+// líquidos). Tudo sai do valorItem e do totaisDoDia: os números batem com o corpo.
+// A água do copo de um shake (o item guarda `ag`; os antigos, a da receita de mesmo nome)
+function aguaDoItem(item, receitas) {
+  if (item && typeof item.ag === "number") return item.ag;
+  if (!item || !Array.isArray(item.rc)) return 0;
+  const r = receitasDisponiveis(receitas || []).concat(RECEITAS_SUGERIDAS).find((x) => x.n === item.n);
+  return r ? Math.round(numB(r.agua) * Math.max(1, Math.round(numB(item.vz)) || 1)) : 0;
+}
+const COMPOSICAO_CORPO = {
+  p: { n: "Proteína", kcal: 4 }, c: { n: "Carboidrato", kcal: 4 }, g: { n: "Gordura", kcal: 9 },
+  alc: { n: "Álcool e outros", kcal: 7 }, agua: { n: "Líquidos", kcal: 0 },
+};
+function composicaoDoCorpo(m, dia, receitas, meta) {
+  const itens = ((dia && dia.itens) || []).filter(Boolean);
+  const refDe = (it) => (it.r && REFEICOES_BALANCE.some((r) => r.id === it.r)) ? it.r : it.t ? refeicaoDaHora(it.t) : "lanche";
+  const linhas = [];
+  if (m === "agua") {
+    let doCopo = 0;
+    itens.forEach((it) => {
+      const v = valorItem(it);
+      if (v.liq > 0) linhas.push({ n: it.n, v: v.liq, k: v.k, t: it.t || 0, r: refDe(it), id: it.id, it: it, tipo: "bebida" });
+      const ag = aguaDoItem(it, receitas);
+      if (ag > 0) { doCopo += ag; linhas.push({ n: "Água do copo · " + it.n, v: ag, k: 0, t: it.t || 0, r: refDe(it), id: (it.id || "") + "-copo", it: it, tipo: "copo" }); }
+    });
+    const noite = Math.max(0, Math.round(numB(dia && dia.aguaNoite)));
+    const pura = Math.max(0, Math.round(numB(dia && dia.agua)) - noite - doCopo);
+    if (pura > 0) linhas.push({ n: "Água", ic: "💧", v: pura, k: 0, t: 0, r: null, id: "agua-pura", tipo: "agua" });
+    if (noite > 0) linhas.push({ n: "Água de madrugada", ic: "🌙", v: noite, k: 0, t: 0, r: null, id: "agua-noite", tipo: "agua" });
+  } else {
+    itens.forEach((it) => {
+      const v = valorItem(it);
+      let g = m === "alc" ? v.alc : v[m];
+      let kc = g * COMPOSICAO_CORPO[m].kcal;
+      if (m === "alc") {
+        // o que foi anotado só em kcal (sem macros) também enche o corpo nesta cor
+        const resto = Math.max(0, v.k - (v.p * 4 + v.c * 4 + v.g * 9 + v.alc * 7));
+        if (resto >= 5) kc += resto;
+      }
+      if (g >= 0.5 || (m === "alc" && kc >= 5)) linhas.push({ n: it.n, v: Math.round(g * 10) / 10, kcal: Math.round(kc), k: v.k, t: it.t || 0, r: refDe(it), id: it.id, it: it });
+    });
+  }
+  // o mesmo alimento anotado mais de uma vez vira uma linha só, com quantas vezes
+  const porNome = {};
+  linhas.forEach((l) => {
+    const ch = l.tipo === "agua" ? l.id : l.n;
+    const x = porNome[ch] || (porNome[ch] = { n: l.n, ic: l.ic, v: 0, kcal: 0, k: 0, vezes: 0, refs: [], tipo: l.tipo, itens: [] });
+    x.v += l.v; x.kcal += l.kcal || 0; x.k += l.k || 0; x.vezes += 1;
+    if (l.r && x.refs.indexOf(l.r) < 0) x.refs.push(l.r);
+    if (l.it) x.itens.push(l.it);
+  });
+  const total = linhas.reduce((a, l) => a + l.v, 0);
+  const lista = Object.keys(porNome).map((k) => porNome[k]).map((x) => Object.assign(x, {
+    v: Math.round(x.v * 10) / 10, parte: total > 0 ? Math.round((x.v / total) * 100) : 0,
+  })).sort((a, b) => b.v - a.v);
+  const porRef = REFEICOES_BALANCE.map((r) => {
+    const v = linhas.filter((l) => l.r === r.id).reduce((a, l) => a + l.v, 0);
+    return { id: r.id, n: r.nome, ic: r.ic, v: Math.round(v * 10) / 10, parte: total > 0 ? Math.round((v / total) * 100) : 0 };
+  }).filter((r) => r.v > 0);
+  const semRef = linhas.filter((l) => !l.r).reduce((a, l) => a + l.v, 0);
+  if (semRef > 0) porRef.push({ id: "dia", n: "Ao longo do dia", ic: "💧", v: Math.round(semRef), parte: total > 0 ? Math.round((semRef / total) * 100) : 0 });
+  // a meta daquele macro (ou dos líquidos), e o que falta ou passou
+  const alvo = meta ? (m === "agua" ? numB(meta.agua) : m === "alc" ? 0 : numB(meta[m])) : 0;
+  const tot = Math.round(total * 10) / 10;
+  const kcalTot = m === "agua" ? 0 : lista.reduce((a, x) => a + x.kcal, 0);
+  const kDia = itens.reduce((a, it) => a + valorItem(it).k, 0);
+  // a fonte mais "concentrada": a que mais dá daquele macro por 100 kcal do item
+  let densa = null;
+  if (m === "p" || m === "c" || m === "g") {
+    lista.filter((x) => x.k >= 30 && x.v >= 3).forEach((x) => {
+      const d = Math.round((x.v / x.k) * 1000) / 10;
+      if (!densa || d > densa.d) densa = { n: x.n, d: d };
+    });
+  }
+  return {
+    m: m, n: COMPOSICAO_CORPO[m].n, un: m === "agua" ? "ml" : "g", total: tot, kcal: Math.round(kcalTot),
+    pctKcal: m !== "agua" && kDia > 0 ? Math.round((kcalTot / kDia) * 100) : null,
+    alvo: alvo, falta: alvo > 0 ? Math.round((alvo - tot) * 10) / 10 : null,
+    lista: lista, porRef: porRef, densa: densa, vezes: linhas.length,
+  };
+}
+// ---------------- FIM DO QUE COMPÕE CADA COR DO CORPO ----------------
 // As trocas: o mesmo peso de um parecido (mesma família ou grupo) com menos daquele macro,
 // sem subir as calorias e, fora a proteína, sem perder a proteína do prato.
 function trocasParaMacro(m, itens, max) {
@@ -44972,22 +45058,36 @@ function FormaCorpo(props) {
     ? <circle key={i} cx={p.cx} cy={p.cy} r={p.r} {...props} />
     : <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.rx} {...props} />);
 }
-function CorpoBalance({ id, camadas, cheio, passou, titulo, valor, sub, corBorda }) {
+function CorpoBalance({ id, camadas, cheio, passou, titulo, valor, sub, corBorda, onToque, ativo }) {
   const alt = CORPO_BASE - CORPO_TOPO;
   const nivel = Math.max(0, Math.min(1, cheio));
   let y = CORPO_BASE;
   const total = camadas.reduce((a, c) => a + c.v, 0) || 1;
+  const pos = [];
   const faixas = camadas.filter((c) => c.v > 0).map((c, i) => {
     const h = (c.v / total) * nivel * alt;
     y -= h;
-    return <rect key={i} x="0" y={y} width="120" height={h + 0.6} fill={c.cor} />;
+    pos.push({ m: c.m, de: y, ate: y + h });
+    const apagada = ativo && c.m && ativo !== c.m;
+    return <rect key={i} x="0" y={y} width="120" height={h + 0.6} fill={c.cor} opacity={apagada ? 0.32 : 1} style={{ transition: "opacity .25s" }} />;
   });
+  // o toque cai numa faixa pela altura; acima do que encheu, vale a faixa de cima
+  const tocar = (e) => {
+    if (!onToque) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const yv = ((e.clientY - r.top) / r.height) * 260;
+    if (!pos.length) { onToque(camadas[0] && camadas[0].m); return; }
+    const dentro = pos.find((p) => yv >= p.de && yv <= p.ate);
+    const perto = dentro || pos.slice().sort((a, b) => Math.min(Math.abs(yv - a.de), Math.abs(yv - a.ate)) - Math.min(Math.abs(yv - b.de), Math.abs(yv - b.ate)))[0];
+    onToque(perto.m);
+  };
   const topo = CORPO_BASE - nivel * alt;
   const borda = passou ? "#FF4D6D" : corBorda || "#E1306C";
   return (
     <div style={{ textAlign: "center", flex: 1, minWidth: 0 }}>
       <div className={passou ? "bb-passou" : ""} style={{ position: "relative", display: "inline-block" }}>
-        <svg viewBox="0 0 120 260" style={{ width: "100%", maxWidth: 150, height: "auto", display: "block", filter: "drop-shadow(0 0 14px " + borda + "66)" }} aria-hidden="true">
+        <svg viewBox="0 0 120 260" onClick={tocar} role={onToque ? "button" : undefined} aria-label={onToque ? "Ver o que compõe: " + titulo : undefined} aria-hidden={onToque ? undefined : "true"}
+          style={{ width: "100%", maxWidth: 150, height: "auto", display: "block", cursor: onToque ? "pointer" : undefined, filter: "drop-shadow(0 0 14px " + borda + "66)" }}>
           <defs>
             <clipPath id={"bb-" + id}><FormaCorpo /></clipPath>
             <linearGradient id={"bbv-" + id} x1="0" y1="0" x2="0" y2="1">
@@ -45080,6 +45180,97 @@ function BarraPartes({ partes, titulo }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+// O que compõe a cor tocada no corpo (ver O QUE COMPÕE CADA COR DO CORPO)
+function PainelComposicao({ c, cor, onTrocar, onEditar, onFechar }) {
+  if (!c) return null;
+  const fmt = (v) => c.un === "ml" ? (v >= 1000 ? fmtLitros(v) : fmtKcal(v) + " ml") : (Math.round(v * 10) / 10).toLocaleString("pt-BR") + " g";
+  const rotulo = (x) => <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--rotulo)", textTransform: "uppercase", letterSpacing: 1, margin: "12px 0 6px" }}>{x}</div>;
+  const max = c.lista.length ? c.lista[0].v : 1;
+  const nomeRef = (id) => { const r = REFEICOES_BALANCE.find((x) => x.id === id); return r ? r.ic + " " + r.nome : ""; };
+  const cores = { p: CORES_BALANCE.p, c: CORES_BALANCE.c, g: CORES_BALANCE.g, alc: CORES_BALANCE.alc, agua: CORES_BALANCE.agua };
+  const pctAlvo = c.alvo > 0 ? Math.min(1, c.total / c.alvo) : 0;
+  const ins = [];
+  if (c.lista.length) ins.push("🥇 " + c.lista[0].n + " é " + c.lista[0].parte + "% " + (c.m === "agua" ? "do que você bebeu" : ({ p: "da proteína", c: "do carboidrato", g: "da gordura", alc: "do álcool e outros" }[c.m] || "do total") + " do dia") + ".");
+  if (c.lista.length >= 3) { const tres = c.lista.slice(0, 3).reduce((a, x) => a + x.parte, 0); if (tres < 100) ins.push("Os 3 primeiros somam " + tres + "% do total."); }
+  if (c.densa) ins.push("🎯 A fonte mais concentrada: " + c.densa.n + " (" + c.densa.d.toLocaleString("pt-BR") + " g a cada 100 kcal).");
+  const refs = c.porRef.filter((r) => r.id !== "dia");
+  if (refs.length >= 2) { const mr = refs.slice().sort((a, b) => b.v - a.v)[0]; ins.push(mr.ic + " " + mr.n + " foi a refeição com mais: " + mr.parte + "%."); }
+  if (c.m === "alc" && c.lista.some((x) => x.kcal > 0 && !(x.v > 0))) ins.push("Aqui entra também o que foi anotado só em kcal, sem os macros: corrija o item para ele ir para a cor certa.");
+  return (
+    <div className="fade-in vivo" style={{ ...blocoRelevo(cor, true), transform: "none", padding: "12px 12px 10px", marginTop: 12, textAlign: "left" }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+        {Object.keys(COMPOSICAO_CORPO).map((k) => (
+          <button key={k} onClick={() => onTrocar(k)} style={{ ...blocoRelevo(k === c.m ? cores[k] : null, k === c.m), padding: "5px 9px", fontSize: 11.5, fontWeight: 800, color: k === c.m ? "#fff" : "var(--cinza)", cursor: "pointer", flex: "none" }}>
+            <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 3, background: cores[k], marginRight: 5 }} />{COMPOSICAO_CORPO[k].n}
+          </button>
+        ))}
+        <button onClick={onFechar} aria-label="Fechar o detalhe" style={{ marginLeft: "auto", background: "none", border: "none", color: "var(--cinza)", fontSize: 18, cursor: "pointer" }}>✕</button>
+      </div>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 auto" }}>
+          <div style={{ fontSize: 11, fontWeight: 800, color: cor, textTransform: "uppercase", letterSpacing: 1 }}>{c.n} do dia</div>
+          <div style={{ fontFamily: FONTE_JOGO, fontSize: 26, lineHeight: 1.1 }}>{fmt(c.total)}</div>
+          <div style={{ fontSize: 12, color: "var(--cinza)" }}>
+            {c.m !== "agua" && c.kcal > 0 ? fmtKcal(c.kcal) + " kcal" + (c.pctKcal != null ? " · " + c.pctKcal + "% das calorias" : "") + " · " : ""}
+            {c.vezes} {c.vezes === 1 ? "registro" : "registros"}
+          </div>
+        </div>
+        {c.alvo > 0 && (
+          <div style={{ flex: "1 1 120px", minWidth: 120 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 800, color: c.falta > 0 ? "var(--cinza)" : c.falta === 0 || c.m === "p" || c.m === "agua" ? "#4CD137" : "#FFB21A", textAlign: "right" }}>
+              {c.falta > 0 ? "faltam " + fmt(c.falta) : c.falta < 0 ? "passou " + fmt(-c.falta) : "na meta"} · meta {fmt(c.alvo)}
+            </div>
+            <div style={{ height: 10, borderRadius: 6, background: "var(--input)", boxShadow: "var(--afundado)", overflow: "hidden", marginTop: 4 }}>
+              <div style={{ width: Math.round(pctAlvo * 100) + "%", height: "100%", background: "linear-gradient(90deg," + cor + "AA," + cor + ")", boxShadow: "0 0 8px " + cor }} />
+            </div>
+          </div>
+        )}
+      </div>
+      {!c.lista.length ? (
+        <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 12 }}>{c.m === "agua" ? "Nenhum líquido anotado neste dia." : "Nada com " + c.n.toLowerCase() + " anotado neste dia."}</div>
+      ) : (
+        <div>
+          {rotulo("O que compõe · do maior para o menor")}
+          {c.lista.map((x, i) => {
+            const ed = x.itens.length ? x.itens[x.itens.length - 1] : null;
+            return (
+              <button key={x.n + i} onClick={ed && onEditar ? () => onEditar(ed) : undefined} disabled={!ed}
+                style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", color: "var(--texto)", padding: "5px 0", cursor: ed ? "pointer" : "default" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 6, fontSize: 13 }}>
+                  <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {x.ic ? x.ic + " " : ""}<b>{x.n}</b>{x.vezes > 1 ? <span style={{ color: "var(--cinza)" }}> · {x.vezes}×</span> : null}
+                  </span>
+                  <span style={{ fontWeight: 800, whiteSpace: "nowrap" }}>{fmt(x.v)}</span>
+                  <span style={{ color: "var(--cinza)", fontSize: 11.5, width: 34, textAlign: "right" }}>{x.parte}%</span>
+                </div>
+                <div style={{ height: 6, borderRadius: 4, background: "var(--input)", marginTop: 3, overflow: "hidden" }}>
+                  <div style={{ width: Math.max(3, Math.round((x.v / max) * 100)) + "%", height: "100%", borderRadius: 4, background: cor, opacity: 0.55 + 0.45 * (x.v / max) }} />
+                </div>
+                <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 2 }}>
+                  {[x.refs.map(nomeRef).filter(Boolean).join(" · "), c.m !== "agua" && x.kcal > 0 ? fmtKcal(x.kcal) + " kcal daqui" : "", x.k > 0 ? "o item tem " + fmtKcal(x.k) + " kcal" : ""].filter(Boolean).join(" · ")}
+                </div>
+              </button>
+            );
+          })}
+          {c.porRef.length > 0 && rotulo("Por refeição")}
+          {c.porRef.length > 0 && (
+            <div style={{ display: "flex", height: 14, borderRadius: 7, overflow: "hidden", boxShadow: "var(--afundado)", background: "var(--input)" }}>
+              {c.porRef.map((r, i) => <div key={r.id} title={r.n} style={{ width: r.parte + "%", background: cor, opacity: 1 - i * 0.15, boxShadow: "inset -1px 0 0 rgba(0,0,0,.4)" }} />)}
+            </div>
+          )}
+          {c.porRef.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", marginTop: 6, fontSize: 12 }}>
+              {c.porRef.map((r) => <span key={r.id}>{r.ic} {r.n}: <b>{fmt(r.v)}</b> <span style={{ color: "var(--cinza)" }}>({r.parte}%)</span></span>)}
+            </div>
+          )}
+          {ins.length > 0 && rotulo("Leituras")}
+          {ins.map((x, i) => <div key={i} style={{ fontSize: 12.5, lineHeight: 1.45, padding: "2px 0" }}>{x}</div>)}
+          {onEditar && <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 8 }}>💡 Toque num alimento para corrigir a quantidade.</div>}
+        </div>
+      )}
     </div>
   );
 }
@@ -45349,12 +45540,6 @@ const fmtLitros = (ml) => (ml / 1000).toFixed(1).replace(".", ",") + " L";
 // A janela de anotar: buscar, foto do prato, manual e água
 // A água do copo de um shake anotado antes de 2026-11-27v (sem "ag"): a da
 // receita de mesmo nome, vezes as vezes. É a que entrou na água do dia ao anotar.
-function aguaDoItem(item, receitas) {
-  if (item && typeof item.ag === "number") return item.ag;
-  if (!item || !Array.isArray(item.rc)) return 0;
-  const r = receitasDisponiveis(receitas || []).concat(RECEITAS_SUGERIDAS).find((x) => x.n === item.n);
-  return r ? Math.round(numB(r.agua) * Math.max(1, Math.round(numB(item.vz)) || 1)) : 0;
-}
 // A quantidade de um ingrediente da combinação: em unidades (− e +) quando o
 // alimento se conta, ou em gramas; o botão do lado troca (pedido do dono,
 // 2026-11-27w: "se necessário, deixe as duas opções"). Os gramas continuam
@@ -48166,6 +48351,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
   const [macroPainel, setMacroPainel] = useState(null);
   const [balancoPainel, setBalancoPainel] = useState(null);
   const [verExcesso, setVerExcesso] = useState(false);
+  const [corPainel, setCorPainel] = useState(null);
   const [toast, setToast] = useState("");
   const toastT = useRef(null);
   const mostrar = (m) => { setToast(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(""), 2200); };
@@ -48449,15 +48635,24 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                 <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
                   <CorpoBalance id="comida" cheio={pct} passou={passou} titulo="Comida" valor={fmtKcal(t.k) + " kcal"}
                     sub={meta ? (passou ? "meta " + fmtKcal(meta.k) : "faltam " + fmtKcal(meta.k - t.k)) : ""}
-                    camadas={[{ v: macros.p, cor: CORES_BALANCE.p }, { v: macros.c, cor: CORES_BALANCE.c }, { v: macros.g, cor: CORES_BALANCE.g }, { v: macros.alc, cor: CORES_BALANCE.alc }]} />
+                    onToque={(m) => setCorPainel(corPainel === m ? null : m)} ativo={corPainel && corPainel !== "agua" ? corPainel : null}
+                    camadas={[{ m: "p", v: macros.p, cor: CORES_BALANCE.p }, { m: "c", v: macros.c, cor: CORES_BALANCE.c }, { m: "g", v: macros.g, cor: CORES_BALANCE.g }, { m: "alc", v: macros.alc, cor: CORES_BALANCE.alc }]} />
                   <CorpoBalance id="agua" cheio={meta ? t.agua / meta.agua : 0} passou={false} corBorda="#35E0F0" titulo="Líquidos" valor={fmtLitros(t.agua)}
-                    sub={meta ? "meta " + fmtLitros(meta.agua) : ""} camadas={[{ v: 1, cor: CORES_BALANCE.agua }]} />
+                    onToque={() => setCorPainel(corPainel === "agua" ? null : "agua")}
+                    sub={meta ? "meta " + fmtLitros(meta.agua) : ""} camadas={[{ m: "agua", v: 1, cor: CORES_BALANCE.agua }]} />
                 </div>
-                <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", fontSize: 11, fontWeight: 700, color: "var(--cinza)", marginTop: 10 }}>
-                  {[["Proteína", CORES_BALANCE.p], ["Carboidrato", CORES_BALANCE.c], ["Gordura", CORES_BALANCE.g], ["Álcool e outros", CORES_BALANCE.alc], ["Água", CORES_BALANCE.agua]].map(([n, c]) => (
-                    <span key={n}><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 3, background: c, marginRight: 4 }} />{n}</span>
+                <div className="vivo" style={{ display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap", fontSize: 11, fontWeight: 700, color: "var(--cinza)", marginTop: 10 }}>
+                  {[["p", "Proteína", CORES_BALANCE.p], ["c", "Carboidrato", CORES_BALANCE.c], ["g", "Gordura", CORES_BALANCE.g], ["alc", "Álcool e outros", CORES_BALANCE.alc], ["agua", "Água", CORES_BALANCE.agua]].map(([m, n, c]) => (
+                    <button key={n} onClick={() => setCorPainel(corPainel === m ? null : m)} aria-pressed={corPainel === m}
+                      style={{ background: corPainel === m ? c + "33" : "none", border: "1px solid " + (corPainel === m ? c : "transparent"), borderRadius: 10, padding: "3px 7px", color: corPainel === m ? "var(--texto)" : "var(--cinza)", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+                      <span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 3, background: c, marginRight: 4 }} />{n}
+                    </button>
                   ))}
                 </div>
+                {!corPainel && t.itens > 0 && <div style={{ textAlign: "center", fontSize: 11, color: "var(--cinza2)", marginTop: 4 }}>💡 Toque numa cor do corpo para ver os alimentos que a compõem</div>}
+                {corPainel && <PainelComposicao c={composicaoDoCorpo(corPainel, atual.dia, nutricao.receitas || [], meta)}
+                  cor={{ p: CORES_BALANCE.p, c: CORES_BALANCE.c, g: CORES_BALANCE.g, alc: CORES_BALANCE.alc, agua: CORES_BALANCE.agua }[corPainel]}
+                  onTrocar={setCorPainel} onFechar={() => setCorPainel(null)} onEditar={(it) => setEditando(it)} />}
               </div>
 
               {prepOk && diaVer === hoje && <FaixaInsulina preparo={perfil.preparo || {}} hoje={hoje} diaHoje={(nutricao.dias || {})[hoje]}

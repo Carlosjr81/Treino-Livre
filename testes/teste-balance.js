@@ -30,7 +30,7 @@ eval(pedaco("function intervaloDoRegistro(", "\n// A distância (km)") + "\n" + 
   "const ROTA_PRECISAO_MAX = 35; const NO_APP_ANDROID = false, GPS_APP = 0, PACOTE_ANDROID = 'br.com.treinolivre.app', LINK_APK = 'x';\n" + pedaco("const GPS_TOPICO", "function TelaPercurso(") +
   "\nglobalThis.B = { ALIMENTOS_BR, RAPIDOS_RELOGIO, OBJETIVOS_BALANCE, FONTES_BALANCE, tmbMifflin, kcalPorPasso, metMusculacao, valorItem, totaisDoDia, kcalMacros, kcalTreinosDoDia, gastoDoDia, metaDoDia, statusDoDia," +
   " minutosParaGastar, compensacaoDeHoje, planoCompensacao, tendenciaPeso, gastoPeloCorpo, faseReal, sonoDoDia, conselhoSono, resumoDias, itensDoPrato, itemDeAlimento, quantidadeComida, itemEditado, plUnidade, abreEmUnidades, contasDoBalance, resumoBalanceDia, SUBSTANCIAS_PREPARO, prontidaoCorpo," +
-  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, textoDiagGps, GPS_PONTE, receberGpsApp, linkGpsApp, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso, ativasDoDia, atividadesDoRelogio, statusDoDia, resumoDias };");
+  " lerPacoteComida, aplicarComidaDoRelogio, vigiarGps, textoErroGps, textoDiagGps, GPS_PONTE, receberGpsApp, linkGpsApp, RECEITAS_SUGERIDAS, FONTES_DIA_SEM_TREINO, lerReceitas, somaReceita, textoReceita, itemDeReceita, receitasDisponiveis, atalhosReceitas, porCemAlimento, alimentoEm, buscarAlimentos, faltaDoDia, encaixeAlimento, ORDENS_CATALOGO, ordenarCatalogo, compararAlimentos, sobraDepois, distanciaDaMeta, vereditoComparacao, GRUPOS_ALIMENTO, lerMacro, leituraMacros, PAPEL_MACRO, MISSOES_BALANCE, XP_DIA_BALANCE, espacoDoTreino, comidaNoEspaco, ESPACO_MINIMO, JANELAS_NUTRIENTE, MITOS_TIMING, FORCA_JANELA, horaDoTreino, itensComHora, faixaDaJanela, acertoDaJanela, janelasDoDia, HORA_SONO_PADRAO, avisosDoDia, avisoDeAgora, hhmmDoDia, missoesDoDia, xpDoDia, NIVEIS_BALANCE, nivelBalance, pontosBalance, sequenciaBalance, maiorSeqMissao, CONQUISTAS_BALANCE, conquistasBalance, treinoPlanejado, tipoReceita, TIPOS_RECEITA, avisosAdiante, leituraAgua, FAIXAS_AGUA, avisosInsulina, insulinaAdiante, juntarAdiante, insulinasAtivas, prazoInsulina, acompanhamentoInsulina, PRAZOS_INSULINA, FOTO_IA, pedidoPratoIA, lerRespostaPratoIA, itensDaLeituraIA, jsonDaIA, pedidoComidaEscritaIA, pedidoRotuloIA, lerRespostaRotuloIA, pedidoFichaIA, lerRespostaFichaIA, CATEGORIAS_BALANCE, categoriasDoObjetivo, categoriaDoPerfil, formaDaCategoria, ritmoDaCategoria, bfDaCategoria, corpoPelaGordura, opcoesParaMacro, quemMaisPesou, trocasParaMacro, painelDoMacro, planoDoMacroNoDia, refeicoesQueRestam, trocasPorTextura, texturaAlimento, painelDoBalanco, painelDoExcesso, composicaoDoCorpo, aguaDoItem, ativasDoDia, atividadesDoRelogio, statusDoDia, resumoDias };");
 const B = globalThis.B;
 B.semAcentoT = (t) => semAcento(t);
 
@@ -1544,6 +1544,46 @@ console.log("--- o que passou da meta (2026-11-29f) ---");
   const semHora = itens.map((x) => Object.assign({}, x, { t: 0 }));
   teste("sem a hora dos itens, não inventa o depois", null, B.painelDoExcesso(tot, meta, semHora, "manter", 2300, 80).depois);
   teste("nada manda comer nem prescreve", false, /\bcoma\b|\bdeve\b|dieta|prescri/i.test(px.ins.concat(pg.ins).map((y) => y.t).join(" ")));
+}
+// 2026-12-22b: tocar numa cor do corpo mostra os alimentos que a compõem
+{
+  const h = new Date(); h.setHours(8, 0, 0, 0); const h8 = h.getTime(); h.setHours(13); const h13 = h.getTime();
+  const it = [
+    { id: "a1", n: "Ovo mexido", k: 80, p: 6, c: 1, g: 6, q: 2, t: h8 },
+    { id: "a2", n: "Frango grelhado", k: 160, p: 32, c: 0, g: 3, q: 1, t: h13, r: "almoco" },
+    { id: "a3", n: "Arroz branco", k: 200, p: 4, c: 44, g: 0.5, q: 1, t: h13, r: "almoco" },
+    { id: "a4", n: "Ovo mexido", k: 80, p: 6, c: 1, g: 6, q: 1, t: h13, r: "almoco" },
+    { id: "a5", n: "Suco de laranja", k: 110, p: 1, c: 26, g: 0, liq: 250, q: 1, t: h8 },
+    { id: "a6", n: "Shake de whey", k: 120, p: 24, c: 3, g: 1.5, q: 1, ag: 300, rc: [{ a: "whey", g: 30 }], t: h13 },
+    { id: "a7", n: "Lanche sem macros", k: 300, q: 1, t: h13 },
+    { id: "a8", n: "Cerveja", k: 150, p: 1, c: 12, g: 0, alc: 13, liq: 350, q: 1, t: h13 },
+  ];
+  const dia = { itens: it, agua: 1800, aguaNoite: 200 };
+  const meta = { p: 180, c: 250, g: 70, agua: 3500 };
+  const tot = B.totaisDoDia(dia);
+  const cp = B.composicaoDoCorpo("p", dia, [], meta);
+  teste("proteína: a soma dos alimentos é a do corpo", tot.p, Math.round(cp.total));
+  teste("o mesmo alimento anotado duas vezes vira uma linha com 2×", 2, cp.lista.find((x) => x.n === "Ovo mexido").vezes);
+  teste("o ovo soma as duas anotações (12 + 6 g)", 18, cp.lista.find((x) => x.n === "Ovo mexido").v);
+  teste("do maior para o menor: o frango vem primeiro", "Frango grelhado", cp.lista[0].n);
+  teste("a falta da meta de proteína", Math.round((180 - tot.p) * 10) / 10, cp.falta);
+  teste("as partes somam ~100%", true, Math.abs(cp.lista.reduce((a, x) => a + x.parte, 0) - 100) <= 3);
+  teste("por refeição: o café (08h) e o almoço", true, cp.porRef.some((r) => r.id === "cafe") && cp.porRef.some((r) => r.id === "almoco"));
+  teste("a fonte mais concentrada é a do whey ou do frango", true, ["Frango grelhado", "Shake de whey"].indexOf(cp.densa && cp.densa.n) >= 0);
+  const cc = B.composicaoDoCorpo("c", dia, [], meta);
+  teste("carboidrato: a soma bate com o corpo", tot.c, Math.round(cc.total));
+  teste("o frango (0 g de carbo) não entra no carbo", false, cc.lista.some((x) => x.n === "Frango grelhado"));
+  const ca = B.composicaoDoCorpo("alc", dia, [], meta);
+  teste("álcool e outros: a cerveja entra", true, ca.lista.some((x) => x.n === "Cerveja"));
+  teste("álcool e outros: o anotado só em kcal entra", true, ca.lista.some((x) => x.n === "Lanche sem macros" && x.kcal === 300));
+  teste("álcool e outros: as kcal batem com a cor do corpo (arredondamento)", true, Math.abs(B.kcalMacros(tot).alc - ca.kcal) <= 10);
+  const cw = B.composicaoDoCorpo("agua", dia, [], meta);
+  teste("líquidos: a soma é a do corpo azul", tot.agua, Math.round(cw.total));
+  teste("líquidos: a água do copo do shake aparece", true, cw.lista.some((x) => /copo/.test(x.n) && x.v === 300));
+  teste("líquidos: a água pura sem o copo nem a madrugada", 1800 - 200 - 300, cw.lista.find((x) => x.n === "Água").v);
+  teste("líquidos: a madrugada à parte", 200, cw.lista.find((x) => /madrugada/.test(x.n)).v);
+  teste("líquidos: o suco e a cerveja entram pelo que têm de líquido", true, cw.lista.some((x) => x.n === "Suco de laranja" && x.v === 250) && cw.lista.some((x) => x.n === "Cerveja" && x.v === 350));
+  teste("dia vazio não quebra", 0, B.composicaoDoCorpo("g", {}, [], null).lista.length);
 }
 // 2026-12-07a: o cartão do histórico mostrava só o aeróbico (154 kcal num treino
 // de 170 min de pernas e costas). O gasto do treino inteiro, pela conta do Balance:

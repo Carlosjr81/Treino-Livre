@@ -1944,7 +1944,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v428) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v429) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |
@@ -8956,6 +8956,27 @@ escolheu passa por tudo de uma vez". Fiz os dois.
 - Coberto por `teste-balance.js` (485; 538 em 2026-11-29f). No navegador: a escolha com um perfil
   antigo, a categoria abrindo o Hoje, e o Perfil com a silhueta e o aviso do
   palco. **Não validado num celular.**
+
+### O que compõe cada cor do corpo (`composicaoDoCorpo`, `PainelComposicao`, 2026-12-22b)
+
+Pedido do dono, com print dos dois corpos do Balance: "ao clicar nas cores, detalhe
+todos os alimentos que compõem aquele grupo; um dashboard de tudo o que compõe esse
+resultado". Bloco puro **O QUE COMPÕE CADA COR DO CORPO** (o `aguaDoItem` foi para
+dentro dele), coberto por `teste-balance.js`.
+
+- **O toque**: o `CorpoBalance` ganhou `onToque` e `ativo`; o toque cai na faixa
+  pela altura (acima do que encheu, a faixa mais perto), e as outras faixas ficam
+  apagadas enquanto o painel está aberto. A legenda virou botões. O corpo azul abre
+  os líquidos. `corPainel` na tela.
+- **A conta** (`composicaoDoCorpo(m, dia, receitas, meta)`, m = p, c, g, alc ou
+  agua): sai do `valorItem`, então a soma bate com o corpo. "Álcool e outros" leva
+  também o anotado só em kcal (o mesmo resto do `kcalMacros`). Os líquidos: as
+  bebidas (`liq`), a água do copo de cada shake (`aguaDoItem`), a água pura
+  (`dia.agua` menos a madrugada e os copos) e a madrugada. O mesmo alimento vira uma
+  linha só (`vezes`); a refeição é o `r` do item ou a da hora.
+- **O painel**: o total, a meta daquele macro (passou: verde só na proteína e nos
+  líquidos, âmbar no carbo e na gordura), a lista do maior para o menor (tocar abre
+  a correção do item), a divisão por refeição e as leituras.
 
 ### O painel dos macros (`painelDoMacro`, `PainelMacro`, 2026-11-28v)
 

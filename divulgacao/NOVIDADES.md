@@ -16,6 +16,29 @@
 
 ---
 
+## 2026-12-22b — Toque numa cor do corpo e veja do que ela é feita
+
+**Em uma frase:** no Balance, tocar numa cor do boneco da comida (ou do boneco dos líquidos) abre um painel com todos os alimentos que formam aquela cor.
+
+**O que mudou:**
+- As cores do boneco da comida (proteína, carboidrato, gordura, álcool e outros) e o boneco dos líquidos viraram botões. A legenda embaixo também.
+- O painel mostra o total do dia, quanto falta ou passou da meta, e cada alimento com quantos gramas (ou ml) ele deu, a fatia do total e a refeição. O mesmo alimento anotado duas vezes aparece numa linha só, com "2×".
+- Embaixo: a divisão por refeição e as leituras (o que mais pesou, quanto os 3 primeiros somam, a fonte mais concentrada daquele macro).
+- Nos líquidos: a água, a água do copo dos shakes, as bebidas e a água de madrugada, cada uma separada.
+- Tocar num alimento da lista abre a correção da quantidade.
+
+**Por que importa para quem treina:** em vez de só ver que o carboidrato encheu, a pessoa vê de onde ele veio (o pão do café, o arroz do almoço) e decide o que mudar no dia seguinte, sem fazer conta.
+
+**Como usar:** Balance › Hoje › toque numa cor do boneco, ou no nome dela na legenda. Toque em outra cor no topo do painel para trocar, e no ✕ para fechar.
+
+**Ideias de vídeo:**
+- "De onde veio o meu carboidrato?": tocar na faixa amarela e mostrar a lista.
+- O boneco azul: quanto foi água e quanto foi suco, café e shake.
+
+**Não prometer:** que o app diz o que comer ou monta o cardápio (ele mostra o que já foi anotado), nem que os números são exatos (são da tabela de alimentos e do que a pessoa anotou).
+
+---
+
 ## 2026-12-22a — A conta da caminhada ficou mais precisa
 
 **Em uma frase:** o gasto da caminhada (na esteira e na rua) passou a sair da equação mais nova e validada para caminhar, e a caminhada rápida deixou de ser subestimada.

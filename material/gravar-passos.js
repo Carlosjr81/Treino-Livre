@@ -116,7 +116,10 @@ async function main() {
     filtros.push("[chave]anullsink");
     filtros.push("[voz]alimiter=limit=0.95[som]");
   } else {
-    entradas.push("-stream_loop", "-1", "-i", path.join(RAIZ, "resumo-musica-v1.m4a"));
+    // --musica arquivo: outra trilha (a batida própria dos reels, sem direito de terceiros)
+    const im = process.argv.indexOf("--musica");
+    const trilha = im >= 0 && process.argv[im + 1] ? path.resolve(process.argv[im + 1]) : path.join(RAIZ, "resumo-musica-v1.m4a");
+    entradas.push("-stream_loop", "-1", "-i", trilha);
     filtros.push("[" + nf + ":a]aresample=44100,volume=0.30,atrim=0:" + total.toFixed(2) + ",afade=t=in:d=1.2,afade=t=out:st=" + (total - 2.5).toFixed(2) + ":d=2.5[mus]");
     filtros.push("[mus][chave]sidechaincompress=threshold=0.02:ratio=9:attack=20:release=450[musb]");
     filtros.push("[voz][musb]amix=inputs=2:normalize=0,alimiter=limit=0.95[som]");

@@ -9,8 +9,8 @@ module.exports = {
   fecho: ["Ache um treinador ou nutricionista no app", "Peça em um toque, comece no mesmo dia", "12 temas de cores para o seu app", "Teste 7 dias · link na bio"],
   passos: [
     oc({ toque: { conta: "bia@exemplo.com" } }),
-    P("Treinando sem direção?", "Treina, treina, e o resultado não aparece? Às vezes falta alguém olhando o seu treino. No Treino Livre, esse alguém está a um toque.", null, { ver: "Contratar um profissional" }),
-    P("Contratar um profissional", "Na tela inicial, toque em Contratar um profissional.", { clicar: "Contratar um profissional", pausa: 1800 }),
+    P("Treinando sem direção?", "Treina, treina, e o resultado não aparece? Às vezes falta alguém olhando o seu treino. No Treino Livre, esse alguém está a um toque.", null, { ver: "Vitrine" }),
+    P("A aba Vitrine", "Toque na aba Vitrine, aqui embaixo.", { clicar: "Vitrine", pausa: 1800 }),
     P("A vitrine", "Treinadores e nutricionistas que atendem pelo app, com o preço de cada serviço, online ou perto de você.", null, { ver: "Rafael Costa" }),
     P("Nutricionistas", "Quer ajustar a alimentação? Filtre por nutricionista.", { clicar: "Nutricionistas", pausa: 900 }),
     P("Treinadores", "Ou por treinador.", { clicar: "Treinadores", pausa: 900 }),

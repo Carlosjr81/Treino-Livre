@@ -16,6 +16,38 @@
 
 ---
 
+## 2026-12-23b — A vitrine dos profissionais e as cores do app
+
+**Em uma frase:** quem quer um treinador ou um nutricionista agora encontra e
+contrata pelo próprio app, e todo mundo pode escolher as cores do Treino Livre.
+
+**O que mudou:**
+- **🛍 Contratar um profissional** (na tela inicial): a vitrine com treinadores,
+  nutricionistas e academias que atendem pelo app, com filtros (tipo, online ou
+  presencial) e busca por cidade e serviço. Cada anúncio mostra os serviços e
+  os preços. A pessoa toca em "Quero este", escreve o objetivo, e o pedido vai
+  ao profissional. Aceito, ela toca em "Começar" e já recebe os treinos ou as
+  metas pelo app.
+- **Para o profissional**: na área dele, "Monte o seu anúncio" (o que oferece,
+  cidade, serviços e preços) e os pedidos que chegam, para aceitar ou recusar.
+- **🎨 Cores do app** (Ajustes › Preferências): oito temas (Treino Livre, Neon
+  azul, Esmeralda, Fogo, Galáxia, Ouro, Oceano e Pôr do sol), com o mesmo
+  visual escuro e as mesmas letras.
+
+**Por que importa para quem treina:** achar um profissional de confiança sem
+sair do app, e deixar o app com a sua cara.
+
+**Como usar:** na tela inicial, "Contratar um profissional". As cores ficam em
+Ajustes › Preferências › Cores do app.
+
+**Ideias de vídeo:** "procurando um treinador? ele está dentro do app"; o
+profissional mostrando o anúncio dele e o pedido chegando; o app trocando de
+cor em cada tema.
+
+**Não prometer:** que o app indica ou garante o profissional (quem responde
+pelo serviço é ele, com o registro no CREF ou no CRN), nem resultado. Não
+chamar de "personal": é treinador ou profissional de Educação Física.
+
 ## 2026-12-23a — A caminhada na esteira guarda tudo o que você variou
 
 **Em uma frase:** com a esteira conectada, o app agora guarda cada trecho da

@@ -113,11 +113,11 @@
         return resp(200, { writeResults: feitos.map(() => ({})) });
       }
       // ---- Versão 8: o profissional e os alunos (as regras de firebase/firestore.rules) ----
-      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso", "recados", "reservas", "checkins", "testes"];
+      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso", "recados", "reservas", "checkins", "testes", "anuncios", "pedidos"];
       e.col = e.col || {};
       NOVAS.forEach((c) => { e.col[c] = e.col[c] || {}; });
       const profOk = (uid) => !!(e.col.profissionais[uid] && e.col.profissionais[uid].status === "aprovado");
-      const lePode = (col, d) => dono || col === "testes" || col === "profissionais" || col === "convites" || d.prof === eu.uid || d.aluno === eu.uid || d.acad === eu.uid;
+      const lePode = (col, d) => dono || col === "testes" || col === "profissionais" || col === "convites" || col === "anuncios" || d.prof === eu.uid || d.aluno === eu.uid || d.acad === eu.uid;
       const gravaPode = (col, id, novo, antigo) => {
         if (col === "testes") return dono || (!antigo && novo.conta === eu.uid);
         if (dono) return true;
@@ -138,6 +138,14 @@
         }
         if (col === "recados") { if (antigo) return false; const v = e.col.vinculos[novo.v]; return novo.de === eu.uid && (eu.uid === novo.prof || eu.uid === novo.aluno) && novo.v === novo.prof + "_" + novo.aluno && id.indexOf(novo.v + "_") === 0 && !!v && v.status === "ativo" && typeof novo.txt === "string" && novo.txt.length <= 1000; }
         if (col === "reservas" || col === "checkins") { if (antigo) return false; const v = e.col.vinculos[novo.acad + "_" + eu.uid]; return novo.aluno === eu.uid && !!v && v.status === "ativo"; }
+        // ---- Versão 17: a vitrine ----
+        if (col === "anuncios") return id === eu.uid && profOk(eu.uid) && so(["nome", "tipo", "titulo", "descricao", "cidade", "uf", "modo", "registro", "servicos", "logo", "ativo", "em", "condicoes"]);
+        if (col === "pedidos") {
+          if (!antigo) { const a = e.col.anuncios[novo.prof]; return novo.aluno === eu.uid && novo.prof !== eu.uid && novo.status === "pedido" && !!a && a.ativo === true && a.suspenso !== true && profOk(novo.prof) && id.indexOf(eu.uid + "_" + novo.prof + "_") === 0; }
+          if (antigo.prof === eu.uid) return so(["status", "codigo", "resposta", "respEm", "valorPago", "pagoEm", "comissaoInformada", "comissaoInfEm"]) && ["pedido", "aceito", "pago"].indexOf(antigo.status) >= 0 && ["pedido", "aceito", "recusado", "pago"].indexOf(fim.status) >= 0;
+          if (antigo.aluno === eu.uid) return so(["status", "alunoPagou", "alunoValor", "alunoPagouEm"]) && (fim.status === antigo.status || (antigo.status === "pedido" && fim.status === "cancelado"));
+          return false;
+        }
         if (col === "progresso") { const v = e.col.vinculos[id]; return !!v && v.aluno === eu.uid && v.consente === true && fim.aluno === eu.uid && id === fim.prof + "_" + eu.uid; }
         return false;
       };
@@ -153,13 +161,13 @@
         if (NOVAS.indexOf(colN) >= 0) {
           const met = (init && init.method) || "GET", loja = e.col[colN];
           if (!idN) {
-            if (!dono) return erro(403, "PERMISSION_DENIED");
+            if (!dono && colN !== "anuncios") return erro(403, "PERMISSION_DENIED");
             return resp(200, { documents: Object.keys(loja).map((id) => ({ name: "x/documents/" + colN + "/" + id, fields: daDoc(loja[id]) })) });
           }
           const ant = loja[idN];
           if (met === "GET") { if (!ant) return erro(404, "NOT_FOUND"); if (!lePode(colN, ant)) return erro(403, "PERMISSION_DENIED"); return resp(200, { name: "x/documents/" + camN, fields: daDoc(ant) }); }
           if (met === "DELETE") {
-            const pode = dono || (ant && ((colN === "profissionais" && idN === eu.uid) || (colN === "convites" && ant.prof === eu.uid) || (colN === "entregas" && ant.prof === eu.uid) || (colN === "progresso" && ant.aluno === eu.uid) || (colN === "recados" && ant.de === eu.uid) || (colN === "reservas" && (ant.aluno === eu.uid || ant.acad === eu.uid))));
+            const pode = dono || (ant && ((colN === "profissionais" && idN === eu.uid) || (colN === "convites" && ant.prof === eu.uid) || (colN === "entregas" && ant.prof === eu.uid) || (colN === "progresso" && ant.aluno === eu.uid) || (colN === "recados" && ant.de === eu.uid) || (colN === "reservas" && (ant.aluno === eu.uid || ant.acad === eu.uid)) || (colN === "anuncios" && idN === eu.uid)));
             if (!pode) return erro(403, "PERMISSION_DENIED");
             delete loja[idN]; gravar(e); return resp(200, {});
           }

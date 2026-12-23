@@ -1220,6 +1220,58 @@ o que o mercado chama de personal trainer, sem chamar o app assim.
   recusados, config só leitura). O fluxo com um profissional aprovado de verdade
   **não foi validado**, **nem num celular.**
 
+## A vitrine dos profissionais e a comissão do dono (`TelaVitrine`, `CartaoVitrineProf`, `CartaoVitrineDono`, 2026-12-23b)
+
+Pedido do dono: "um mural de anúncio dos treinadores e nutricionistas para os
+alunos verem os serviços e contratarem pelo app; eu preciso monitorar isso e
+ganhar percentual disso". Bloco puro "A VITRINE DOS PROFISSIONAIS" (antes do
+`logoQuadrado`) e as telas logo depois. Coberto por `teste-vitrine.js`.
+
+- **A chave do dono**: `config/acesso.vitrine` (o Porteiro guarda em
+  `treinolivre:vitrine`, `vitrineLigada()`; o dono vê sempre) e a comissão
+  `config/acesso.comissao` (`lerComissao`: padrão 10%, de 0 a 50).
+- **O anúncio** (`anuncios/{uid}`): o profissional aprovado monta na área dele
+  (título, sobre, cidade, UF, online ou presencial, até 6 serviços com preço e
+  período em texto JSON, `lerServicos`), com o aceite das condições
+  (`textoCondicoesVitrine`, `CONDICOES_VITRINE`). Nome, tipo, registro (CREF ou
+  CRN) e logo saem da ficha dele (`profissionais/`). O dono suspende com motivo.
+- **O pedido** (`pedidos/<aluno>_<prof>_<em>`): o aluno pede um serviço
+  (só a anúncio no ar, não suspenso, de profissional aprovado); o profissional
+  aceita (manda o código do convite, `codigo`), recusa, e marca quanto recebeu
+  (`valorPago`, que **soma** a cada pagamento do aluno). O aluno toca em
+  "Começar com X": o código vai para `CHAVE_CONVITE_PROF` e o app abre Ajustes ›
+  Meu treinador, que confere sozinho e pede o "Treinar com X" de sempre. "Já
+  paguei" grava `alunoPagou` e `alunoValor` (para cruzar).
+- **A comissão, sem gateway** (dito ao dono): o dinheiro do aluno vai ao
+  profissional; a comissão (`comissaoDoPedido`, `devidaDoPedido` = o total
+  menos o `comissaoValor` já confirmado) aparece na área dele com o Pix do dono
+  (`pixCopiaECola`, txid VITRINE) e "Já paguei a comissão"
+  (`comissaoInformada`); **só o dono confirma** (`comissaoPaga`,
+  `comissaoValor`). O painel (`resumoPedidos`) soma o que passou pela vitrine,
+  a receber, o recebido, por profissional, e os alertas para conferir: aceito
+  há mais de 7 dias sem pagamento, o aluno diz que pagou e não está pago, o
+  aluno diz mais do que o marcado, e quem já virou aluno pelo vínculo com o
+  pedido sem pagamento. Divisão automática do dinheiro exigiria servidor (ex.:
+  split do Mercado Pago).
+- **Entradas**: o azulejo "Contratar um profissional" (ícone `sacola`) em
+  `jeitos`, só com a vitrine ligada; a aba `vitrine`; o cartão na área do
+  profissional (`#prof-vitrine`); o cartão no painel (`#painel-vitrine`).
+- No navegador, com `testes/cenario-vitrine.js` (depois do
+  `cenario-profissional.js`; `window.__pedidos`, `window.__semAnuncio`): a Bia
+  pede, a Paula monta o anúncio, aceita, marca R$ 150 e vê a comissão de R$ 15
+  com o Pix, o dono vê os números e os alertas e confirma. **Não validado num
+  celular nem no Firebase de verdade.** Ainda sem tradução para o inglês.
+
+### Os temas de cores (`PALETAS_APP`, `EscolhaPaleta`, 2026-12-23b)
+
+Oito paletas (Treino Livre, Neon azul, Esmeralda, Fogo, Galáxia, Ouro, Oceano,
+Pôr do sol) em Ajustes › Preferências › Cores do app, guardadas em
+`treinolivre:paleta`. Entram pelo caminho das cores da marca
+(`reaplicarCoresMarca`: `CORES_PREVIA || marca do profissional || paleta`), então o
+fundo, as letras e o relevo continuam os do app, e a marca do profissional vence
+o tema. O componente fica FORA do bloco `CHAVE_MARCA ... FIM DA MARCA` (o
+`teste-profissional.js` lê o bloco como código puro).
+
 ## O app pago (`lerCobranca`, `TelaAssinatura`, `CartaoCobranca`, `pagamentos/`)
 
 Pedido do dono (2026-10-30a): "transformar o sistema em pago, com pagamentos
@@ -1956,7 +2008,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v430) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v431) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

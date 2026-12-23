@@ -240,8 +240,6 @@ service cloud.firestore {
         && (!('logo' in d) || (d.logo is string && d.logo.size() <= 200000
           && (d.logo == '' || d.logo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))));
     }
-    // O anúncio: quem tem conta vê (é a vitrine); só o profissional aprovado
-    // cria e muda o dele; suspender e o motivo, só o dono.
     match /convites/{codigo} {
       allow get: if request.auth != null;
       allow list: if dono() || (request.auth != null && resource.data.prof == request.auth.uid);
@@ -372,6 +370,8 @@ service cloud.firestore {
     }
 
     // qualquer outra coisa: ninguém
+    // O anúncio: quem tem conta vê (é a vitrine); só o profissional aprovado
+    // cria e muda o dele; suspender e o motivo, só o dono.
     match /anuncios/{uid} {
       allow get, list: if request.auth != null;
       allow create: if eu(uid) && profAprovado(uid)

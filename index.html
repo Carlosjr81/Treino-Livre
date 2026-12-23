@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23a";
+const VERSAO_APP = "2026-12-23b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -16362,6 +16362,8 @@ const TRACOS_ICONE = {
   play: ["M7.6 4.8v14.4L19 12z"],
   calendario: ["M4.4 6.2h15.2v13.4H4.4z", "M4.4 10.2h15.2", "M8.4 3.8v4", "M15.6 3.8v4", "M8.8 14.8l2 2 4.4-4.4"],
   trofeu: ["M7.4 4.2h9.2v4.6a4.6 4.6 0 0 1-9.2 0z", "M7.4 6H4.6v1.2a3 3 0 0 0 3 3", "M16.6 6h2.8v1.2a3 3 0 0 1-3 3", "M12 13.4v3.6", "M8.6 20.4h6.8", "M9.6 17h4.8v3.4H9.6z"],
+  // a vitrine: uma sacola de compras
+  sacola: ["M5.6 8.2h12.8l-1 11.4a1.2 1.2 0 0 1-1.2 1.1H7.8a1.2 1.2 0 0 1-1.2-1.1z", "M9 10.4V6.8a3 3 0 0 1 6 0v3.6"],
   mais: ["M12 5v14", "M5 12h14"],
   lista: ["M9 6.4h11", "M9 12h11", "M9 17.6h11"],
   grafico: ["M4 20h16", "M7.4 16.4v-5", "M12 16.4V6.8", "M16.6 16.4V8.6"],
@@ -20916,7 +20918,7 @@ function CartaoAppAndroid({ onDepois }) {
 
 function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo, onAbrirProgresso,
   avisoBackup, onBaixarBackup, onTreinar, onCriarPrograma, onAssistente, onTreinoLivre, onFuncional,
-  convite, onSeguir, onDispensarConvite, onCopiarLink, onInstalar, instalado, onEscolaVoz, onPercurso, onZumbi, onIntervalado, onHibrido, onDesafio, onEsteira, desafio21, onDesafio21, onAjustarTempo, onJuntar,
+  convite, onSeguir, onDispensarConvite, onCopiarLink, onInstalar, instalado, onEscolaVoz, onPercurso, onZumbi, onIntervalado, onHibrido, onVitrine, onDesafio, onEsteira, desafio21, onDesafio21, onAjustarTempo, onJuntar,
   saude, onRetrospectiva, retroDepois, onRetroDepois, onExtra, semTreinoHoje, treinouHoje, onSemTreino, onVerDia, pesoCorporal }) {
   const ultima = historico[0];
   const est = useMemo(() => calcularEstatisticas(historico), [historico]);
@@ -20932,6 +20934,7 @@ function TelaInicio({ programas, treinos, historico, meta, exPorId, onAbrirGrupo
   // uma parede — ninguém sabia qual tocar.
   const jeitos = [
     { icone: "bussola", nome: "Montar pra mim", diz: "responda 3 perguntas", onClick: onAssistente },
+    { icone: "sacola", nome: "Contratar um profissional", diz: "treinador ou nutricionista", onClick: onVitrine, se: !!onVitrine && vitrineLigada() },
     { icone: "haltere", nome: "Treino livre", diz: "escolha na hora", onClick: onTreinoLivre, se: temFichas },
     { icone: "calendario", nome: "Desafios de 21 dias", diz: "programa pronto, dia a dia", onClick: onDesafio21 },
     { icone: "raio", nome: "Funcional", diz: "em casa, a câmera conta", onClick: onFuncional },
@@ -21912,6 +21915,11 @@ function TelaAjustes({ tema, onTema, som, setSom, descanso, setDescanso, descans
           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>🌐 Idioma <span translate="no" style={{ color: "var(--cinza)", fontWeight: 400 }}>/ Language</span></div>
           <EscolhaIdioma />
           {IDIOMA === "en" && <div translate="no" style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 6, lineHeight: 1.5 }}>The Jarvis voice assistant still speaks and listens in Portuguese, and a few long help texts are not translated yet.</div>}
+        </div>
+
+        <div style={{ marginBottom: 18 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>🎨 Cores do app</div>
+          <EscolhaPaleta />
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 18 }}>
@@ -53226,6 +53234,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
             onZumbi={() => setAbrindoZumbi(true)}
             onIntervalado={() => setAba("intervalado")}
             onHibrido={() => setAba("hibrido")}
+            onVitrine={() => setAba("vitrine")}
             onDesafio={() => setAba("desafio")}
             desafio21={desafio21} onDesafio21={() => setAba("desafio21")}
             onEsteira={iniciarEsteira}
@@ -53265,6 +53274,12 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
             onVerComece={() => { try { localStorage.removeItem(CHAVE_COMECE_ESCONDIDO); } catch (e) {} setComeceEsc(""); setAba("inicio"); try { window.scrollTo(0, 0); } catch (e) {} }}
             onSincronizarAluno={async () => { try { const d = await sincronizarAluno(); if (d) setAlunoProf(d); } catch (e) {} }}
             onVoltar={() => setAba("inicio")} />
+        )}
+        {aba === "vitrine" && (
+          <div style={{ padding: "0 18px" }}>
+            <TelaVitrine avisar={avisar} pedirConfirmacao={pedirConfirmacao} onVoltar={() => setAba("inicio")}
+              onComecar={() => { try { localStorage.setItem("treinolivre:perfilUso", "aluno"); } catch (e) {} irParaSecaoProf("codigo", setAba); }} />
+          </div>
         )}
         {aba === "profissional" && (
           <div style={{ padding: "0 18px" }}>
@@ -55220,6 +55235,8 @@ function Porteiro({ children }) {
           // o padrão do dono para a marca dos profissionais (2026-11-29j)
           localStorage.setItem("treinolivre:marcaProf", cfg && cfg.marcaProf === false ? "0" : "1");
           localStorage.setItem("treinolivre:jarvisProf", cfg && cfg.jarvisProf === true ? "1" : "0");
+          // a vitrine dos profissionais (2026-12-23b)
+          localStorage.setItem("treinolivre:vitrine", cfg && cfg.vitrine === true ? "1" : "0");
         } catch (x) {}
         if (antes !== m) { try { window.dispatchEvent(new Event("treinolivre:modoProf")); } catch (x) {} }
       }
@@ -57612,13 +57629,58 @@ function marcaAtiva() {
 // As cores valem desde a abertura, e mudam quando a marca ou a área mudam.
 // A prévia do profissional (CORES_PREVIA) vence enquanto ele edita.
 let CORES_PREVIA = null;
+// Os temas de cores (2026-12-23b, pedido do dono: "crie alguns tipos de temas
+// mantendo a identidade visual"). São paletas que entram no mesmo caminho das
+// cores da marca do profissional (aplicarCoresMarca): o fundo escuro, a letra de
+// letreiro, o relevo e o resto continuam os do app. A marca do profissional
+// vence a paleta: o aluno dele vê as cores dele.
+const PALETAS_APP = [
+  { id: "padrao", nome: "Treino Livre", cores: null, amostra: ["#F58529", "#DD2A7B", "#8134AF"] },
+  { id: "neon", nome: "Neon azul", cores: ["#00C2FF", "#3D5AFE", "#8E2DE2"] },
+  { id: "esmeralda", nome: "Esmeralda", cores: ["#00C853", "#00BFA5", "#00838F"] },
+  { id: "fogo", nome: "Fogo", cores: ["#FF3D00", "#FF9100", "#FFC400"] },
+  { id: "galaxia", nome: "Galáxia", cores: ["#7C4DFF", "#B388FF", "#E040FB"] },
+  { id: "ouro", nome: "Ouro", cores: ["#C9A227", "#FFB300", "#8D6E00"] },
+  { id: "oceano", nome: "Oceano", cores: ["#0091EA", "#00B8D4", "#1DE9B6"] },
+  { id: "coral", nome: "Pôr do sol", cores: ["#FF5F6D", "#FF8E53", "#FFC371"] },
+];
+const CHAVE_PALETA = "treinolivre:paleta";
+function paletaEscolhida() {
+  try { const id = localStorage.getItem(CHAVE_PALETA); return PALETAS_APP.find((p) => p.id === id) || PALETAS_APP[0]; } catch (e) { return PALETAS_APP[0]; }
+}
+function mudarPaleta(id) {
+  try { if (id === "padrao") localStorage.removeItem(CHAVE_PALETA); else localStorage.setItem(CHAVE_PALETA, id); } catch (e) {}
+  reaplicarCoresMarca();
+}
 function reaplicarCoresMarca() {
-  try { const m = marcaAtiva(); aplicarCoresMarca(CORES_PREVIA || (m && m.cores) || null); } catch (e) {}
+  try { const m = marcaAtiva(); aplicarCoresMarca(CORES_PREVIA || (m && m.cores) || paletaEscolhida().cores || null); } catch (e) {}
 }
 if (typeof window !== "undefined") {
   try { window.addEventListener("treinolivre:marca", reaplicarCoresMarca); window.addEventListener("treinolivre:modoProf", reaplicarCoresMarca); setTimeout(reaplicarCoresMarca, 0); } catch (e) {}
 }
 // ---------------- FIM DA MARCA DO PROFISSIONAL ----------------
+// O seletor dos temas de cores (Ajustes › Preferências)
+function EscolhaPaleta() {
+  const [atual, setAtual] = useState(() => paletaEscolhida().id);
+  const temMarca = (() => { try { const m = marcaAtiva(); return !!(m && m.cores); } catch (e) { return false; } })();
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 8 }}>
+        {PALETAS_APP.map((p) => {
+          const c = p.cores || p.amostra, on = atual === p.id;
+          return (
+            <button key={p.id} onClick={() => { mudarPaleta(p.id); setAtual(p.id); }} aria-pressed={on}
+              style={{ ...S.btnGhost, padding: 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, borderColor: on ? "var(--marca)" : undefined, boxShadow: on ? "0 0 0 2px var(--marca)" : undefined }}>
+              <span style={{ width: "100%", height: 26, borderRadius: 8, background: "linear-gradient(90deg, " + c.join(", ") + ")" }} />
+              <span style={{ fontSize: 12, fontWeight: on ? 800 : 600 }}>{on ? "✓ " : ""}{p.nome}</span>
+            </button>
+          );
+        })}
+      </div>
+      {temMarca && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>Você está com as cores do seu profissional: elas valem por cima do tema.</div>}
+    </div>
+  );
+}
 function usaAreaProf() {
   if (!areaProfLigada()) return false;
   if (lerJsonLocal(CHAVE_VINCULOS_ALUNO, []).length) return true;
@@ -59070,6 +59132,549 @@ function CartaoMeuTreinador({ dados, onSincronizar, historico, medidas, avisar }
 // A área do profissional: a carteira, os convites, o envio de treinos e o acompanhamento
 // O logo do profissional vira um quadrado de 256 px (PNG, com o fundo
 // transparente que a imagem tiver): pequeno para ir no documento dele.
+// ---------------- A VITRINE DOS PROFISSIONAIS ----------------
+// Pedido do dono (2026-12-23a): "um mural de anúncio dos treinadores e
+// nutricionistas para os alunos verem os serviços e contratarem pelo app; eu
+// preciso monitorar isso e ganhar percentual disso". Sem servidor nem gateway
+// de pagamento, o app não recebe o dinheiro: quem recebe é o profissional, e a
+// comissão é conferida por três lados (o que ele marca como recebido, o que o
+// aluno diz que pagou e o vínculo que nasceu do pedido) e só o dono confirma.
+const COMISSAO_PADRAO = 10;
+const CONDICOES_VITRINE = "2026-12-23";
+const TIPOS_VITRINE = [
+  { id: "todos", nome: "Todos", ic: "\u2728" },
+  { id: "treino", nome: "Treinadores", ic: "\u{1F3CB}\uFE0F" },
+  { id: "nutri", nome: "Nutricionistas", ic: "\u{1F957}" },
+  { id: "duo", nome: "Treino e nutrição", ic: "\u{1F3CB}\uFE0F\u{1F957}" },
+  { id: "academia", nome: "Academias", ic: "\u{1F3DF}\uFE0F" },
+];
+const MODOS_VITRINE = [{ id: "todos", nome: "Online ou presencial" }, { id: "online", nome: "Online" }, { id: "presencial", nome: "Presencial" }];
+const PERIODOS_SERVICO = ["mês", "aula", "consulta", "trimestre", "ano", "pacote"];
+function textoCondicoesVitrine(pct) {
+  return "Ao anunciar na vitrine do Treino Livre, você concorda em: (1) pagar ao Treino Livre " + pct + "% do valor que receber de cada aluno que chegar pela vitrine, enquanto ele for seu aluno, até o dia 10 do mês seguinte, pelo Pix mostrado na sua área; " +
+    "(2) marcar no app o que recebeu de cada pedido; (3) ser o único responsável pelo serviço que presta, com o seu registro (CREF ou CRN) em dia, pelo preço e pelo que combinar com o aluno. " +
+    "O Treino Livre só mostra o anúncio e registra o pedido: não recebe o pagamento do aluno e não presta o serviço. O dono do app pode suspender o anúncio que não cumprir estas condições.";
+}
+function lerComissao(cfg) {
+  const v = cfg && cfg.comissao != null ? Number(cfg.comissao) : COMISSAO_PADRAO;
+  return isFinite(v) ? Math.max(0, Math.min(50, Math.round(v * 10) / 10)) : COMISSAO_PADRAO;
+}
+// Os serviços do anúncio são texto (o Firestore daqui guarda texto, número e
+// sim/não): até 6, cada um com nome, preço e o período.
+function lerServicos(t) {
+  let l = [];
+  try { l = JSON.parse(t || "[]"); } catch (e) { l = []; }
+  return (Array.isArray(l) ? l : []).map((x) => ({
+    n: String((x && x.n) || "").replace(/[<>]/g, "").trim().slice(0, 80),
+    p: Math.max(0, Math.min(100000, Math.round(Number(x && x.p) * 100) / 100 || 0)),
+    per: PERIODOS_SERVICO.indexOf(x && x.per) >= 0 ? x.per : "mês",
+    d: String((x && x.d) || "").replace(/[<>]/g, "").trim().slice(0, 160),
+  })).filter((x) => x.n).slice(0, 6);
+}
+function servicosParaTexto(l) { return JSON.stringify(lerServicos(JSON.stringify(l || []))); }
+function anuncioVisivel(a) { return !!(a && a.ativo === true && a.suspenso !== true && lerServicos(a.servicos).length); }
+function filtrarAnuncios(lista, f) {
+  const q = String((f && f.busca) || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  return (lista || []).filter(anuncioVisivel).filter((a) => {
+    if (f && f.tipo && f.tipo !== "todos" && (a.tipo || "treino") !== f.tipo) return false;
+    if (f && f.modo && f.modo !== "todos" && a.modo !== "ambos" && a.modo !== f.modo) return false;
+    if (!q) return true;
+    const txt = [a.nome, a.titulo, a.descricao, a.cidade, a.uf, lerServicos(a.servicos).map((s) => s.n + " " + s.d).join(" ")].join(" ")
+      .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return q.split(/\s+/).every((p) => txt.indexOf(p) >= 0);
+  }).sort((a, b) => (b.em || 0) - (a.em || 0));
+}
+function precoMinimoAnuncio(a) {
+  const l = lerServicos(a && a.servicos).filter((s) => s.p > 0);
+  if (!l.length) return null;
+  return l.reduce((m, s) => (s.p < m.p ? s : m), l[0]);
+}
+const NOMES_STATUS_PEDIDO = {
+  pedido: { n: "Esperando o profissional", cor: "#FFB21A" },
+  aceito: { n: "Aceito", cor: "#4DEBFF" },
+  recusado: { n: "Recusado", cor: "var(--cinza)" },
+  pago: { n: "Pago", cor: "#4CD137" },
+  cancelado: { n: "Cancelado", cor: "var(--cinza)" },
+};
+function comissaoDoPedido(p, pct) {
+  if (!p || p.status !== "pago") return 0;
+  return Math.round(Math.max(0, Number(p.valorPago) || 0) * (pct / 100) * 100) / 100;
+}
+// o que falta pagar do pedido: o aluno pode pagar de novo todo mês (o valor
+// recebido soma), e o que o dono já confirmou fica em comissaoValor
+function devidaDoPedido(p, pct) {
+  return Math.max(0, Math.round((comissaoDoPedido(p, pct) - (Number(p && p.comissaoValor) || 0)) * 100) / 100);
+}
+// O que o dono precisa ver: quanto passou pela vitrine, quanto é devido, o que
+// já entrou e o que não bate. "Não bate" é o que se confere à mão.
+function resumoPedidos(pedidos, pct, agora, vinculosAtivos) {
+  const t = agora || Date.now();
+  const r = { total: 0, esperando: 0, aceitos: 0, pagos: 0, recusados: 0, cancelados: 0, volume: 0, devido: 0, recebido: 0, informado: 0, alertas: [], porProf: {} };
+  (pedidos || []).forEach((p) => {
+    r.total += 1;
+    const st = p.status;
+    if (st === "pedido") r.esperando += 1; else if (st === "aceito") r.aceitos += 1; else if (st === "pago") r.pagos += 1;
+    else if (st === "recusado") r.recusados += 1; else if (st === "cancelado") r.cancelados += 1;
+    const pp = r.porProf[p.prof] || (r.porProf[p.prof] = { prof: p.prof, nome: p.profNome || "", pedidos: 0, pagos: 0, volume: 0, devido: 0, recebido: 0, informado: 0 });
+    pp.pedidos += 1;
+    if (st === "pago") {
+      const v = Math.max(0, Number(p.valorPago) || 0), dv = devidaDoPedido(p, pct), cv = Number(p.comissaoValor) || 0;
+      r.volume += v; pp.volume += v; pp.pagos += 1;
+      r.recebido += cv; pp.recebido += cv;
+      r.devido += dv; pp.devido += dv;
+      if (dv > 0 && p.comissaoInformada) { r.informado += dv; pp.informado += dv; }
+    }
+    if ((st === "pedido" || st === "aceito") && vinculosAtivos && vinculosAtivos.has(p.prof + "_" + p.aluno) && t - (p.respEm || p.em || t) > 3 * 86400000)
+      r.alertas.push({ id: p.uid, tipo: "virouAluno", p: p, txt: (p.alunoNome || "O aluno") + " já é aluno de " + (p.profNome || "o profissional") + " pelo app, e o pedido da vitrine não está como pago." });
+    if (st === "aceito" && t - (p.respEm || p.em || t) > 7 * 86400000) r.alertas.push({ id: p.uid, tipo: "semPagar", p: p, txt: (p.profNome || "Profissional") + " aceitou " + (p.alunoNome || "um aluno") + " há mais de 7 dias e não marcou o pagamento." });
+    if (p.alunoPagou && st !== "pago") r.alertas.push({ id: p.uid, tipo: "alunoPagou", p: p, txt: (p.alunoNome || "O aluno") + " disse que pagou " + (p.alunoValor ? "R$ " + Number(p.alunoValor).toFixed(2).replace(".", ",") : "") + " a " + (p.profNome || "o profissional") + ", que não marcou como pago." });
+    if (st === "pago" && p.alunoPagou && Number(p.alunoValor) > (Number(p.valorPago) || 0) + 1) r.alertas.push({ id: p.uid, tipo: "divergente", p: p, txt: (p.alunoNome || "O aluno") + " disse que pagou R$ " + Number(p.alunoValor).toFixed(2).replace(".", ",") + ", e " + (p.profNome || "o profissional") + " marcou R$ " + (Number(p.valorPago) || 0).toFixed(2).replace(".", ",") + "." });
+  });
+  ["volume", "devido", "recebido", "informado"].forEach((k) => { r[k] = Math.round(r[k] * 100) / 100; });
+  r.lista = Object.keys(r.porProf).map((k) => r.porProf[k]).sort((a, b) => b.devido - a.devido || b.volume - a.volume);
+  return r;
+}
+// a comissão que o profissional deve agora: o que ele marcou como recebido e o dono ainda não confirmou
+function comissaoDoProf(pedidos, pct) {
+  const l = (pedidos || []).filter((p) => devidaDoPedido(p, pct) > 0);
+  return { pedidos: l, valor: Math.round(l.reduce((s, p) => s + devidaDoPedido(p, pct), 0) * 100) / 100 };
+}
+// ---------------- FIM DA VITRINE (contas) ----------------
+
+// ---------------- A VITRINE: AS TELAS ----------------
+// A chave do dono (config/acesso.vitrine), guardada pelo Porteiro. O dono vê sempre.
+function vitrineLigada() {
+  if (CONTA_ATUAL && CONTA_ATUAL.dono) return true;
+  try { return localStorage.getItem("treinolivre:vitrine") === "1"; } catch (e) { return false; }
+}
+const ICONE_TIPO_VITRINE = { treino: "\u{1F3CB}\uFE0F", nutri: "\u{1F957}", duo: "\u{1F3CB}\uFE0F\u{1F957}", academia: "\u{1F3DF}\uFE0F" };
+const NOME_TIPO_VITRINE = { treino: "Profissional de Educação Física", nutri: "Nutricionista", duo: "Educação Física e Nutrição", academia: "Academia" };
+function SeloPedido({ st }) {
+  const x = NOMES_STATUS_PEDIDO[st] || NOMES_STATUS_PEDIDO.pedido;
+  return <span style={{ fontSize: 11, fontWeight: 700, color: x.cor, border: "1px solid " + x.cor, borderRadius: 999, padding: "2px 8px", whiteSpace: "nowrap" }}>{x.n}</span>;
+}
+function CartaoAnuncio({ a, onAbrir }) {
+  const mn = precoMinimoAnuncio(a);
+  return (
+    <button onClick={onAbrir} style={{ ...S.card, width: "100%", textAlign: "left", cursor: "pointer", display: "flex", gap: 12, alignItems: "center", color: "var(--texto)", font: "inherit" }}>
+      <div style={{ width: 58, height: 58, borderRadius: 16, flexShrink: 0, overflow: "hidden", background: GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>
+        {a.logo ? <img src={a.logo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ICONE_TIPO_VITRINE[a.tipo] || "\u2728"}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 800, fontSize: 15 }}>{a.nome}</div>
+        <div style={{ fontSize: 13, color: "var(--texto)", marginTop: 2 }}>{a.titulo}</div>
+        <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 3 }}>
+          {[NOME_TIPO_VITRINE[a.tipo] || "", a.modo === "online" ? "online" : a.modo === "presencial" ? "presencial" : "online e presencial", a.cidade ? a.cidade + (a.uf ? "/" + a.uf : "") : ""].filter(Boolean).join(" · ")}
+        </div>
+      </div>
+      {mn && <div style={{ textAlign: "right", flexShrink: 0 }}><div style={{ fontSize: 11, color: "var(--cinza)" }}>a partir de</div><div style={{ fontWeight: 800, color: "var(--marca)" }}>{reais(mn.p)}</div><div style={{ fontSize: 11, color: "var(--cinza)" }}>/{mn.per}</div></div>}
+    </button>
+  );
+}
+// A tela de quem procura um profissional
+function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
+  const [lista, setLista] = useState(null);
+  const [pedidos, setPedidos] = useState([]);
+  const [erro, setErro] = useState("");
+  const [tipo, setTipo] = useState("todos");
+  const [modo, setModo] = useState("todos");
+  const [busca, setBusca] = useState("");
+  const [aberto, setAberto] = useState(null);
+  const [contratar, setContratar] = useState(null); // { servico, msg }
+  const [indo, setIndo] = useState(false);
+  const [uid, setUid] = useState("");
+  const carregar = async () => {
+    setErro("");
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      setUid(s.uid);
+      const [as, ps] = await Promise.all([contaApi.listarColecao("anuncios", s.idToken), contaApi.consultar("pedidos", "aluno", s.uid, s.idToken).catch(() => [])]);
+      setLista(as); setPedidos(ps.sort((a, b) => (b.em || 0) - (a.em || 0)));
+    } catch (x) { setLista([]); setErro(x.status === 403 ? "A vitrine ainda não está aberta." : erroDeConta(x.message)); }
+  };
+  useEffect(() => { carregar(); }, []);
+  const visiveis = filtrarAnuncios(lista || [], { tipo, modo, busca }).filter((a) => a.uid !== uid);
+  const enviar = async () => {
+    if (!contratar || !aberto) return;
+    const sv = lerServicos(aberto.servicos)[contratar.i];
+    if (!sv) return;
+    setIndo(true);
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const em = Date.now();
+      const p = { aluno: s.uid, prof: aberto.uid, alunoNome: ((CONTA_ATUAL && CONTA_ATUAL.nome) || s.nome || "").slice(0, 120), alunoEmail: String(s.email || "").slice(0, 200),
+        profNome: String(aberto.nome || "").slice(0, 120), servico: sv.n.slice(0, 120), valor: sv.p, periodo: sv.per, msg: String(contratar.msg || "").replace(/[<>]/g, "").slice(0, 500), status: "pedido", em: em };
+      await contaApi.gravarEm("pedidos/" + s.uid + "_" + aberto.uid + "_" + em, p, s.idToken, "&currentDocument.exists=false");
+      setPedidos((l) => [Object.assign({ uid: s.uid + "_" + aberto.uid + "_" + em }, p)].concat(l));
+      setContratar(null); setAberto(null);
+      avisar("✅ Pedido enviado a " + (p.profNome || "o profissional") + ". Quando ele aceitar, aparece aqui em Meus pedidos, com o código para começar.");
+    } catch (x) { avisar(x.status === 403 ? "Este anúncio não está disponível agora." : erroDeConta(x.message)); }
+    setIndo(false);
+  };
+  const atualizarPedido = async (p, campos, msg) => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      await contaApi.gravarEm("pedidos/" + p.uid, campos, s.idToken, "&currentDocument.exists=true");
+      setPedidos((l) => l.map((x) => (x.uid === p.uid ? Object.assign({}, x, campos) : x)));
+      if (msg) avisar(msg);
+    } catch (x) { avisar(erroDeConta(x.message)); }
+  };
+  const disseQuePagou = (p) => {
+    const v = window.prompt("Quanto você pagou a " + (p.profNome || "o profissional") + "? (só para o registro)", String(p.valor || ""));
+    if (v === null) return;
+    const n = Math.max(0, Math.min(100000, parseFloat(String(v).replace(",", ".")) || 0));
+    atualizarPedido(p, { alunoPagou: true, alunoValor: n, alunoPagouEm: Date.now() }, "Registrado. Obrigado!");
+  };
+  const comecar = (p) => {
+    try { localStorage.setItem(CHAVE_CONVITE_PROF, p.codigo); } catch (e) {}
+    if (onComecar) onComecar();
+  };
+  if (aberto) {
+    const sv = lerServicos(aberto.servicos);
+    return (
+      <div className="fade-in">
+        <button onClick={() => { setAberto(null); setContratar(null); }} style={{ ...S.btnGhost, marginBottom: 12 }}>← Voltar à vitrine</button>
+        <div style={{ ...S.card, textAlign: "center" }}>
+          <div style={{ width: 96, height: 96, borderRadius: 26, margin: "0 auto 10px", overflow: "hidden", background: GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44 }}>
+            {aberto.logo ? <img src={aberto.logo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ICONE_TIPO_VITRINE[aberto.tipo] || "\u2728"}
+          </div>
+          <div style={{ ...S.logo, fontSize: 22 }}>{aberto.nome}</div>
+          <div style={{ fontSize: 14, marginTop: 4 }}>{aberto.titulo}</div>
+          <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>{NOME_TIPO_VITRINE[aberto.tipo] || ""}{aberto.registro ? " · " + aberto.registro : ""}</div>
+          <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 2 }}>{aberto.modo === "online" ? "Atende online" : aberto.modo === "presencial" ? "Atende presencialmente" : "Atende online e presencialmente"}{aberto.cidade ? " · " + aberto.cidade + (aberto.uf ? "/" + aberto.uf : "") : ""}</div>
+        </div>
+        {aberto.descricao && <div style={{ ...S.card, whiteSpace: "pre-wrap", fontSize: 14, lineHeight: 1.5 }}>{aberto.descricao}</div>}
+        <div style={S.label}>Serviços</div>
+        {sv.map((x, i) => (
+          <div key={i} style={{ ...S.card, borderColor: contratar && contratar.i === i ? "var(--marca)" : undefined }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+              <div><div style={{ fontWeight: 800 }}>{x.n}</div>{x.d && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 3 }}>{x.d}</div>}</div>
+              <div style={{ textAlign: "right", flexShrink: 0 }}><div style={{ fontWeight: 800, color: "var(--marca)" }}>{x.p > 0 ? reais(x.p) : "a combinar"}</div><div style={{ fontSize: 11, color: "var(--cinza)" }}>por {x.per}</div></div>
+            </div>
+            {!(contratar && contratar.i === i) && <button onClick={() => setContratar({ i: i, msg: "" })} style={{ ...S.btnGhost, width: "100%", marginTop: 10 }}>Quero este</button>}
+            {contratar && contratar.i === i && (
+              <div style={{ marginTop: 10 }}>
+                <textarea value={contratar.msg} onChange={(e) => setContratar({ i: i, msg: e.target.value.slice(0, 500) })} rows={3}
+                  placeholder="Conte o seu objetivo e o melhor horário (opcional)" style={{ ...S.input, width: "100%", resize: "vertical" }} />
+                <button onClick={enviar} disabled={indo} style={{ ...S.btn, width: "100%", marginTop: 8 }}>{indo ? "Enviando…" : "📨 Pedir para contratar"}</button>
+                <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 8 }}>O profissional recebe o seu pedido no app. Aceitando, ele combina o pagamento com você, e o app liga vocês dois para ele mandar os treinos ou as metas.</div>
+              </div>
+            )}
+          </div>
+        ))}
+        <div style={{ fontSize: 12, color: "var(--cinza)", margin: "6px 2px 20px", lineHeight: 1.5 }}>
+          O serviço é prestado e cobrado pelo profissional, que responde por ele. O Treino Livre mostra o anúncio e registra o pedido: não recebe o seu pagamento. Confira o registro do profissional no CONFEF (CREF) ou no CFN (CRN).
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="fade-in">
+      <button onClick={onVoltar} style={{ ...S.btnGhost, marginBottom: 12 }}>← Voltar</button>
+      <div style={{ ...S.card, background: GRAD, color: "#fff", border: "none" }}>
+        <div style={{ ...S.logo, fontSize: 24, color: "#fff" }}>🛍 Vitrine dos profissionais</div>
+        <div style={{ fontSize: 14, marginTop: 6, opacity: 0.95 }}>Treinadores, nutricionistas e academias que atendem pelo Treino Livre. Escolha, peça pelo app e comece a receber treinos ou metas aqui mesmo.</div>
+      </div>
+      {pedidos.length > 0 && (
+        <div style={S.card}>
+          <div style={S.label}>Meus pedidos</div>
+          {pedidos.map((p) => (
+            <div key={p.uid} style={{ borderTop: "1px solid var(--borda)", padding: "10px 0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                <div><div style={{ fontWeight: 700 }}>{p.profNome}</div><div style={{ fontSize: 12, color: "var(--cinza)" }}>{p.servico}{p.valor > 0 ? " · " + reais(p.valor) + "/" + p.periodo : ""}</div></div>
+                <SeloPedido st={p.status} />
+              </div>
+              {p.resposta && <div style={{ fontSize: 13, marginTop: 6, whiteSpace: "pre-wrap" }}>💬 {p.resposta}</div>}
+              {(p.status === "aceito" || p.status === "pago") && p.codigo && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                  <button onClick={() => comecar(p)} style={{ ...S.btn, flex: "1 1 100%", fontSize: 14 }}>▶ Começar com {p.profNome || "o profissional"}</button>
+                  {!p.alunoPagou && <button onClick={() => disseQuePagou(p)} style={{ ...S.btnGhost, flex: 1, fontSize: 13 }}>💳 Já paguei</button>}
+                  {p.alunoPagou && <div style={{ fontSize: 12, color: "var(--ok)" }}>✓ Você registrou o pagamento</div>}
+                </div>
+              )}
+              {p.status === "pedido" && <button onClick={() => pedirConfirmacao({ msg: "Cancelar o pedido a " + (p.profNome || "o profissional") + "?", labelSim: "Cancelar o pedido" }, () => atualizarPedido(p, { status: "cancelado" }, "Pedido cancelado."))}
+                style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, textDecoration: "underline", cursor: "pointer", marginTop: 6, padding: 0 }}>Cancelar o pedido</button>}
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6, marginBottom: 8 }}>
+        {TIPOS_VITRINE.map((t) => (
+          <button key={t.id} onClick={() => setTipo(t.id)} style={{ ...S.btnGhost, width: "auto", flexShrink: 0, fontSize: 13, padding: "8px 12px", whiteSpace: "nowrap", borderColor: tipo === t.id ? "var(--marca)" : undefined, color: tipo === t.id ? "var(--marca)" : "var(--texto)" }}>{t.ic} {t.nome}</button>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar: cidade, objetivo, serviço…" style={{ ...S.input, flex: 1 }} />
+        <select value={modo} onChange={(e) => setModo(e.target.value)} style={{ ...S.input, width: 130 }}>{MODOS_VITRINE.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
+      </div>
+      {lista === null && <div style={{ color: "var(--cinza)", textAlign: "center", padding: 20 }}>Carregando a vitrine…</div>}
+      {erro && <div style={{ color: "var(--perigo)", fontSize: 13 }}>{erro}</div>}
+      {lista !== null && !visiveis.length && !erro && <div style={{ ...S.card, textAlign: "center", color: "var(--cinza)" }}>{(lista || []).some(anuncioVisivel) ? "Nada com esse filtro. Tente outra busca." : "Ainda não há profissionais na vitrine. Volte em breve."}</div>}
+      {visiveis.map((a) => <CartaoAnuncio key={a.uid} a={a} onAbrir={() => { setAberto(a); setContratar(null); try { window.scrollTo(0, 0); } catch (e) {} }} />)}
+    </div>
+  );
+}
+// Na área do profissional: o anúncio e os pedidos
+function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
+  const [anuncio, setAnuncio] = useState(undefined);
+  const [pedidos, setPedidos] = useState([]);
+  const [ed, setEd] = useState(null);
+  const [aceite, setAceite] = useState(false);
+  const [indo, setIndo] = useState(false);
+  const [resp, setResp] = useState({});
+  const pct = lerComissao(cfg);
+  const ligado = vitrineLigada();
+  const carregar = async () => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const [a, ps] = await Promise.all([contaApi.lerEm("anuncios/" + s.uid, s.idToken).catch(() => null), contaApi.consultar("pedidos", "prof", s.uid, s.idToken).catch(() => [])]);
+      setAnuncio(a || null); setPedidos(ps.sort((x, y) => (y.em || 0) - (x.em || 0)));
+    } catch (x) { setAnuncio(null); }
+  };
+  const aprovado = !!(eu && eu.status === "aprovado");
+  useEffect(() => { if (ligado && aprovado) carregar(); }, [ligado, aprovado]);
+  if (!ligado || !eu || eu.status !== "aprovado") return null;
+  const abrirEditor = () => {
+    const a = anuncio || {};
+    setEd({ titulo: a.titulo || "", descricao: a.descricao || "", cidade: a.cidade || "", uf: a.uf || eu.uf || "", modo: a.modo || "ambos",
+      servicos: lerServicos(a.servicos).length ? lerServicos(a.servicos) : [{ n: "", p: 0, per: areaDoProf(eu) === "nutri" ? "consulta" : "mês", d: "" }], ativo: a.ativo !== false });
+    setAceite(!!a.condicoes);
+  };
+  const salvar = async () => {
+    if (!ed.titulo.trim()) { avisar("Escreva uma frase que diga o que você oferece."); return; }
+    const sv = lerServicos(JSON.stringify(ed.servicos));
+    if (!sv.length) { avisar("Ponha pelo menos um serviço, com o nome."); return; }
+    if (!aceite) { avisar("Para anunciar, aceite as condições da vitrine."); return; }
+    setIndo(true);
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const registro = eu.tipo === "nutri" ? "CRN " + (eu.cref || "") : eu.tipo === "duo" ? "CREF " + (eu.cref || "") + " · CRN " + (eu.crn || "") : "CREF " + (eu.cref || "");
+      const d = { nome: String(eu.marca || eu.nome || "").slice(0, 120), tipo: areaDoProf(eu), titulo: ed.titulo.trim().replace(/[<>]/g, "").slice(0, 80),
+        descricao: ed.descricao.replace(/[<>]/g, "").slice(0, 1500), cidade: ed.cidade.trim().slice(0, 60), uf: ed.uf.trim().toUpperCase().slice(0, 2), modo: ed.modo,
+        registro: registro.slice(0, 40), servicos: servicosParaTexto(sv), ativo: !!ed.ativo, em: Date.now(), condicoes: CONDICOES_VITRINE };
+      if (eu.marcaLogo && eu.marcaLogo.length <= 200000) d.logo = eu.marcaLogo;
+      await contaApi.gravarEm("anuncios/" + s.uid, d, s.idToken, anuncio ? "&currentDocument.exists=true" : "&currentDocument.exists=false");
+      setAnuncio(Object.assign({}, anuncio, d)); setEd(null);
+      avisar(d.ativo ? "✅ Anúncio no ar. Os alunos já veem você na vitrine." : "Anúncio guardado, fora do ar.");
+    } catch (x) { avisar(x.status === 403 ? "Para anunciar, o dono do app precisa publicar as regras versão 17 do Firebase." : erroDeConta(x.message)); }
+    setIndo(false);
+  };
+  const mudar = async (p, campos, msg) => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      await contaApi.gravarEm("pedidos/" + p.uid, campos, s.idToken, "&currentDocument.exists=true");
+      setPedidos((l) => l.map((x) => (x.uid === p.uid ? Object.assign({}, x, campos) : x)));
+      if (msg) avisar(msg);
+    } catch (x) { avisar(erroDeConta(x.message)); }
+  };
+  const aceitar = (p) => {
+    if (!convite || !convite.uid) { avisar("O seu código de convite ainda não carregou. Feche e abra a sua área de novo."); return; }
+    mudar(p, { status: "aceito", codigo: convite.uid, resposta: String(resp[p.uid] || "").replace(/[<>]/g, "").slice(0, 500), respEm: Date.now() },
+      "Pedido aceito. " + (p.alunoNome || "O aluno") + " recebe o seu código no app. Combine o pagamento com ele.");
+  };
+  const marcarPago = (p) => {
+    const v = window.prompt("Quanto " + (p.alunoNome || "o aluno") + " pagou a você? (a comissão da vitrine é " + pct + "% deste valor)", String(p.valor || ""));
+    if (v === null) return;
+    const n = Math.max(0, Math.min(100000, parseFloat(String(v).replace(",", ".")) || 0));
+    if (!(n > 0)) { avisar("Escreva o valor recebido."); return; }
+    // o aluno pode pagar de novo todo mês: o recebido soma
+    const total = p.status === "pago" ? (Number(p.valorPago) || 0) + n : n;
+    mudar(p, { status: "pago", valorPago: Math.round(total * 100) / 100, pagoEm: Date.now(), comissaoInformada: false }, "Pagamento marcado. A comissão de " + reais(n * pct / 100) + " aparece logo abaixo.");
+  };
+  const devida = comissaoDoProf(pedidos, pct);
+  const pix = lerCobranca(cfg).pix || {};
+  const copiaPix = devida.valor > 0 && pix.chave ? pixCopiaECola({ chave: pix.chave, nome: pix.nome, cidade: pix.cidade, valor: devida.valor, txid: "VITRINE" }) : "";
+  const informar = async () => {
+    for (const p of devida.pedidos) if (!p.comissaoInformada) await mudar(p, { comissaoInformada: true, comissaoInfEm: Date.now() });
+    avisar("Avisamos o dono do app. Ele confere no extrato e confirma.");
+  };
+  const abertos = pedidos.filter((p) => p.status === "pedido");
+  return (
+    <div style={S.card} id="prof-vitrine">
+      <div style={S.label}>🛍 Vitrine: seja encontrado por novos alunos</div>
+      {anuncio === undefined && <div style={{ fontSize: 13, color: "var(--cinza)" }}>Carregando…</div>}
+      {anuncio === null && !ed && (
+        <div>
+          <div style={{ fontSize: 14, lineHeight: 1.5 }}>Monte o seu anúncio e apareça para quem procura um treinador ou nutricionista no Treino Livre. O aluno pede pelo app, você aceita, e ele já entra na sua carteira.</div>
+          <button onClick={abrirEditor} style={{ ...S.btn, width: "100%", marginTop: 10 }}>✨ Montar o meu anúncio</button>
+        </div>
+      )}
+      {anuncio && !ed && (
+        <div>
+          <div style={{ fontWeight: 800 }}>{anuncio.titulo}</div>
+          <div style={{ fontSize: 13, color: anuncio.suspenso ? "var(--perigo)" : anuncio.ativo ? "var(--ok)" : "var(--cinza)", marginTop: 4 }}>
+            {anuncio.suspenso ? "⛔ Suspenso pelo dono do app" + (anuncio.motivo ? ": " + anuncio.motivo : "") : anuncio.ativo ? "● No ar na vitrine" : "○ Fora do ar"}
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <button onClick={abrirEditor} style={{ ...S.btnGhost, flex: 1, fontSize: 13 }}>✎ Editar o anúncio</button>
+          </div>
+        </div>
+      )}
+      {ed && (
+        <div className="fade-in">
+          <label style={{ fontSize: 12, color: "var(--cinza)" }}>O que você oferece (aparece na vitrine)</label>
+          <input value={ed.titulo} onChange={(e) => setEd({ ...ed, titulo: e.target.value.slice(0, 80) })} placeholder="Ex.: Treino de força para iniciantes, online" style={{ ...S.input, width: "100%", marginBottom: 8 }} />
+          <label style={{ fontSize: 12, color: "var(--cinza)" }}>Sobre você e o seu jeito de trabalhar</label>
+          <textarea value={ed.descricao} onChange={(e) => setEd({ ...ed, descricao: e.target.value.slice(0, 1500) })} rows={4} style={{ ...S.input, width: "100%", marginBottom: 8, resize: "vertical" }} />
+          <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+            <input value={ed.cidade} onChange={(e) => setEd({ ...ed, cidade: e.target.value.slice(0, 60) })} placeholder="Cidade" style={{ ...S.input, flex: 1 }} />
+            <input value={ed.uf} onChange={(e) => setEd({ ...ed, uf: e.target.value.slice(0, 2) })} placeholder="UF" style={{ ...S.input, width: 64 }} />
+          </div>
+          <select value={ed.modo} onChange={(e) => setEd({ ...ed, modo: e.target.value })} style={{ ...S.input, width: "100%", marginBottom: 10 }}>
+            <option value="ambos">Atendo online e presencialmente</option><option value="online">Só online</option><option value="presencial">Só presencial</option>
+          </select>
+          <div style={{ fontSize: 12, color: "var(--cinza)", marginBottom: 6 }}>Serviços (até 6)</div>
+          {ed.servicos.map((x, i) => (
+            <div key={i} style={{ border: "1px solid var(--borda)", borderRadius: 12, padding: 10, marginBottom: 8 }}>
+              <input value={x.n} onChange={(e) => setEd({ ...ed, servicos: ed.servicos.map((y, j) => (j === i ? { ...y, n: e.target.value.slice(0, 80) } : y)) })} placeholder="Nome do serviço" style={{ ...S.input, width: "100%", marginBottom: 6 }} />
+              <div style={{ display: "flex", gap: 6 }}>
+                <input inputMode="decimal" value={x.p || ""} onChange={(e) => setEd({ ...ed, servicos: ed.servicos.map((y, j) => (j === i ? { ...y, p: e.target.value.replace(",", ".") } : y)) })} placeholder="Preço R$" style={{ ...S.input, flex: 1 }} />
+                <select value={x.per} onChange={(e) => setEd({ ...ed, servicos: ed.servicos.map((y, j) => (j === i ? { ...y, per: e.target.value } : y)) })} style={{ ...S.input, width: 120 }}>{PERIODOS_SERVICO.map((p) => <option key={p} value={p}>por {p}</option>)}</select>
+              </div>
+              <input value={x.d || ""} onChange={(e) => setEd({ ...ed, servicos: ed.servicos.map((y, j) => (j === i ? { ...y, d: e.target.value.slice(0, 160) } : y)) })} placeholder="O que está incluído (opcional)" style={{ ...S.input, width: "100%", marginTop: 6 }} />
+              {ed.servicos.length > 1 && <button onClick={() => setEd({ ...ed, servicos: ed.servicos.filter((_, j) => j !== i) })} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, textDecoration: "underline", cursor: "pointer", marginTop: 4, padding: 0 }}>Tirar este serviço</button>}
+            </div>
+          ))}
+          {ed.servicos.length < 6 && <button onClick={() => setEd({ ...ed, servicos: ed.servicos.concat([{ n: "", p: 0, per: "mês", d: "" }]) })} style={{ ...S.btnGhost, width: "100%", fontSize: 13, marginBottom: 8 }}>+ Outro serviço</button>}
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, marginBottom: 8 }}><input type="checkbox" checked={ed.ativo} onChange={(e) => setEd({ ...ed, ativo: e.target.checked })} /> Mostrar na vitrine agora</label>
+          <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.5, background: "var(--superficie)", borderRadius: 10, padding: 10, marginBottom: 8 }}>{textoCondicoesVitrine(pct)}</div>
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, marginBottom: 10 }}><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} style={{ marginTop: 3 }} /> Li e aceito as condições da vitrine</label>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => setEd(null)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
+            <button onClick={salvar} disabled={indo} style={{ ...S.btn, flex: 2 }}>{indo ? "Guardando…" : "Guardar o anúncio"}</button>
+          </div>
+        </div>
+      )}
+      {abertos.length > 0 && <div style={{ ...S.label, marginTop: 16 }}>📨 Pedidos novos ({abertos.length})</div>}
+      {pedidos.filter((p) => p.status !== "cancelado" && p.status !== "recusado").map((p) => (
+        <div key={p.uid} style={{ borderTop: "1px solid var(--borda)", padding: "10px 0" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+            <div><div style={{ fontWeight: 700 }}>{p.alunoNome || p.alunoEmail}</div><div style={{ fontSize: 12, color: "var(--cinza)" }}>{p.servico}{p.valor > 0 ? " · " + reais(p.valor) + "/" + p.periodo : ""}</div></div>
+            <SeloPedido st={p.status} />
+          </div>
+          {p.msg && <div style={{ fontSize: 13, marginTop: 6, whiteSpace: "pre-wrap" }}>“{p.msg}”</div>}
+          {p.status === "pedido" && (
+            <div style={{ marginTop: 8 }}>
+              <input value={resp[p.uid] || ""} onChange={(e) => setResp({ ...resp, [p.uid]: e.target.value.slice(0, 500) })} placeholder="Recado para o aluno (opcional): como pagar, horários…" style={{ ...S.input, width: "100%", marginBottom: 6 }} />
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => mudar(p, { status: "recusado", resposta: String(resp[p.uid] || "").slice(0, 500), respEm: Date.now() }, "Pedido recusado.")} style={{ ...S.btnGhost, flex: 1, fontSize: 13 }}>Recusar</button>
+                <button onClick={() => aceitar(p)} style={{ ...S.btn, flex: 2, fontSize: 14 }}>✅ Aceitar</button>
+              </div>
+            </div>
+          )}
+          {p.status === "aceito" && <button onClick={() => marcarPago(p)} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>💳 Recebi o pagamento</button>}
+          {p.status === "pago" && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>Recebido: {reais(p.valorPago)} · comissão {reais(comissaoDoPedido(p, pct))}{devidaDoPedido(p, pct) > 0 ? (p.comissaoInformada ? " · avisada" : " · a pagar " + reais(devidaDoPedido(p, pct))) : " ✓ paga"}<button onClick={() => marcarPago(p)} style={{ background: "none", border: "none", color: "var(--marca)", fontSize: 12, cursor: "pointer", marginLeft: 6 }}>+ recebi outro pagamento</button></div>}
+        </div>
+      ))}
+      {devida.valor > 0 && (
+        <div style={{ marginTop: 12, ...blocoRelevo("#FFB21A") , padding: 12, borderRadius: 14 }}>
+          <div style={{ fontWeight: 800 }}>Comissão da vitrine: {reais(devida.valor)}</div>
+          <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 4 }}>{pct}% do que você recebeu pela vitrine ({devida.pedidos.length} {plural(devida.pedidos.length, "pagamento", "pagamentos")}). Pague pelo Pix até o dia 10 do mês seguinte.</div>
+          {copiaPix ? <button onClick={() => { try { navigator.clipboard.writeText(copiaPix); avisar("Código Pix copiado. Cole no app do seu banco."); } catch (e) {} }} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>📋 Copiar o Pix ({reais(devida.valor)})</button>
+            : <div style={{ fontSize: 12, marginTop: 6 }}>O Pix aparece aqui quando o dono do app cadastrar a chave.</div>}
+          {devida.pedidos.some((p) => !p.comissaoInformada) && <button onClick={informar} style={{ ...S.btn, width: "100%", marginTop: 8, fontSize: 14 }}>✓ Já paguei a comissão</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+// No painel do dono: a chave, a comissão, os anúncios e o que entrou
+function CartaoVitrineDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
+  const [anuncios, setAnuncios] = useState(null);
+  const [pedidos, setPedidos] = useState([]);
+  const [vincs, setVincs] = useState([]);
+  const [erro, setErro] = useState("");
+  const [pctTxt, setPctTxt] = useState("");
+  const [ver, setVer] = useState("resumo");
+  const ligada = !!(cfgBruta && cfgBruta.vitrine);
+  const pct = lerComissao(cfgBruta);
+  const carregar = async () => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const [as, ps, vs] = await Promise.all([contaApi.listarColecao("anuncios", s.idToken), contaApi.listarColecao("pedidos", s.idToken), contaApi.listarColecao("vinculos", s.idToken).catch(() => [])]);
+      setAnuncios(as); setPedidos(ps.sort((a, b) => (b.em || 0) - (a.em || 0))); setVincs(vs); setErro("");
+    } catch (x) { setAnuncios([]); setErro(x.status === 403 ? "Publique as regras versão 17 do Firebase para ver a vitrine." : erroDeConta(x.message)); }
+  };
+  useEffect(() => { carregar(); }, []);
+  const ativos = new Set(vincs.filter((v) => v.status === "ativo").map((v) => v.prof + "_" + v.aluno));
+  const r = resumoPedidos(pedidos, pct, Date.now(), ativos);
+  const gravarPedido = async (p, campos) => {
+    const s = await tokenValido(lerSessaoConta());
+    await contaApi.gravarEm("pedidos/" + p.uid, campos, s.idToken, "&currentDocument.exists=true");
+    setPedidos((l) => l.map((x) => (x.uid === p.uid ? Object.assign({}, x, campos) : x)));
+  };
+  const confirmarComissao = (pp) => {
+    const l = pedidos.filter((p) => p.prof === pp.prof && devidaDoPedido(p, pct) > 0);
+    pedirConfirmacao({ msg: "Confirmar a comissão de " + (pp.nome || "o profissional") + "?\n\nConfira no extrato do banco: " + reais(pp.devido) + " (" + l.length + " " + plural(l.length, "pagamento", "pagamentos") + ").",
+      labelSim: "Recebi " + reais(pp.devido), positivo: true }, async () => { for (const p of l) await gravarPedido(p, { comissaoPaga: true, comissaoValor: comissaoDoPedido(p, pct), comissaoEm: Date.now(), comissaoInformada: false }); });
+  };
+  const suspender = (a, sim) => {
+    const motivo = sim ? window.prompt("Motivo da suspensão (o profissional vê):", "") : "";
+    if (sim && motivo === null) return;
+    (async () => {
+      try {
+        const s = await tokenValido(lerSessaoConta());
+        const c = sim ? { suspenso: true, motivo: String(motivo || "").slice(0, 200) } : { suspenso: false, motivo: "" };
+        await contaApi.gravarEm("anuncios/" + a.uid, c, s.idToken, "&currentDocument.exists=true");
+        setAnuncios((l) => l.map((x) => (x.uid === a.uid ? Object.assign({}, x, c) : x)));
+      } catch (x) { setErro(erroDeConta(x.message)); }
+    })();
+  };
+  const chave = (
+    <button onClick={() => pedirConfirmacao({ msg: ligada ? "Fechar a vitrine?\n\nEla some do app de todo mundo. Os anúncios e os pedidos ficam guardados." : "Abrir a vitrine?\n\nOs profissionais aprovados passam a poder anunciar, e todos com conta veem a vitrine. A comissão é de " + pct + "%.",
+      labelSim: ligada ? "Fechar" : "Abrir a vitrine", positivo: !ligada }, () => salvarCfg({ vitrine: !ligada }))}
+      style={{ ...(ligada ? S.btnGhost : S.btn), width: "100%" }}>{ligada ? "● Vitrine aberta · tocar para fechar" : "🛍 Abrir a vitrine dos profissionais"}</button>
+  );
+  return (
+    <div style={S.card} id="painel-vitrine">
+      <div style={S.label}>🛍 Vitrine dos profissionais e a sua comissão</div>
+      {chave}
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+        <span style={{ fontSize: 13 }}>Comissão:</span>
+        <input inputMode="decimal" value={pctTxt} onChange={(e) => setPctTxt(e.target.value)} placeholder={pct + "%"} style={{ ...S.input, width: 80 }} />
+        <button onClick={() => { const v = parseFloat(String(pctTxt).replace(",", ".")); if (isFinite(v)) { salvarCfg({ comissao: Math.max(0, Math.min(50, v)) }); setPctTxt(""); } }} style={{ ...S.btnGhost, fontSize: 13 }}>Guardar</button>
+      </div>
+      {erro && <div style={{ color: "var(--perigo)", fontSize: 13, marginTop: 8 }}>{erro}</div>}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
+        {[["Anúncios no ar", (anuncios || []).filter(anuncioVisivel).length], ["Pedidos", r.total], ["Viraram alunos pagos", r.pagos], ["Passou pela vitrine", reais(r.volume)], ["Comissão a receber", reais(r.devido)], ["Comissão recebida", reais(r.recebido)]].map(([n, v]) => (
+          <div key={n} style={{ ...blocoRelevo("#E1306C"), padding: 10, borderRadius: 14 }}><div style={{ fontWeight: 800, fontSize: 18 }}>{v}</div><div style={{ fontSize: 11, color: "var(--cinza)" }}>{n}</div></div>
+        ))}
+      </div>
+      {r.alertas.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ ...S.label, color: "#FFB21A" }}>⚠ Para conferir ({r.alertas.length})</div>
+          {r.alertas.slice(0, 12).map((a, i) => <div key={i} style={{ fontSize: 13, padding: "6px 0", borderTop: "1px solid var(--borda)" }}>{a.txt}</div>)}
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
+        {[["resumo", "Por profissional"], ["pedidos", "Pedidos"], ["anuncios", "Anúncios"]].map(([id, n]) => <button key={id} onClick={() => setVer(id)} style={{ ...S.btnGhost, flex: 1, fontSize: 12, borderColor: ver === id ? "var(--marca)" : undefined }}>{n}</button>)}
+      </div>
+      {ver === "resumo" && r.lista.map((pp) => (
+        <div key={pp.prof} style={{ borderTop: "1px solid var(--borda)", padding: "8px 0" }}>
+          <div style={{ fontWeight: 700 }}>{pp.nome || pp.prof}</div>
+          <div style={{ fontSize: 12, color: "var(--cinza)" }}>{pp.pedidos} {plural(pp.pedidos, "pedido", "pedidos")} · {pp.pagos} {plural(pp.pagos, "pago", "pagos")} · {reais(pp.volume)} · a receber {reais(pp.devido)}{pp.informado > 0 ? " (diz que pagou " + reais(pp.informado) + ")" : ""} · recebido {reais(pp.recebido)}</div>
+          {pp.devido > 0 && <button onClick={() => confirmarComissao(pp)} style={{ ...S.btnGhost, fontSize: 12, marginTop: 6 }}>✓ Recebi a comissão ({reais(pp.devido)})</button>}
+        </div>
+      ))}
+      {ver === "pedidos" && pedidos.slice(0, 60).map((p) => (
+        <div key={p.uid} style={{ borderTop: "1px solid var(--borda)", padding: "8px 0", display: "flex", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ fontSize: 13 }}><b>{p.alunoNome || p.alunoEmail}</b> → {p.profNome}<div style={{ fontSize: 12, color: "var(--cinza)" }}>{p.servico} · {new Date(p.em).toLocaleDateString("pt-BR")}{p.status === "pago" ? " · " + reais(p.valorPago) : ""}{p.alunoPagou ? " · aluno diz " + reais(p.alunoValor) : ""}</div></div>
+          <SeloPedido st={p.status} />
+        </div>
+      ))}
+      {ver === "anuncios" && (anuncios || []).map((a) => (
+        <div key={a.uid} style={{ borderTop: "1px solid var(--borda)", padding: "8px 0" }}>
+          <div style={{ fontWeight: 700 }}>{a.nome} <span style={{ fontSize: 12, color: "var(--cinza)" }}>· {a.registro}</span></div>
+          <div style={{ fontSize: 12, color: "var(--cinza)" }}>{a.titulo} · {a.suspenso ? "suspenso" : a.ativo ? "no ar" : "fora do ar"}</div>
+          <button onClick={() => suspender(a, !a.suspenso)} style={{ ...S.btnGhost, fontSize: 12, marginTop: 6 }}>{a.suspenso ? "Tirar a suspensão" : "⛔ Suspender"}</button>
+        </div>
+      ))}
+      <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 12, lineHeight: 1.5 }}>Sem servidor de pagamento, o dinheiro do aluno vai direto ao profissional, e a comissão é paga a você pelo Pix. O app cruza o que o profissional marca, o que o aluno diz que pagou e quem virou aluno: o que não bate aparece em "Para conferir".</div>
+    </div>
+  );
+}
+// ---------------- FIM DA VITRINE (telas) ----------------
+
 function logoQuadrado(arquivo) {
   return new Promise((ok, erro) => {
     const url = URL.createObjectURL(arquivo);
@@ -59684,6 +60289,7 @@ function TelaProfissional({ programas, treinos, customEx, exPorId, avisar, pedir
       {acad && <CartaoGradeAcademia eu={eu} salvar={salvarEu} />}
       {acad && <CartaoMuralAcademia eu={eu} salvar={salvarEu} />}
       <CartaoPlanoProf eu={eu} cfg={cfg} avisar={avisar} />
+      <CartaoVitrineProf eu={eu} cfg={cfg} convite={convite} avisar={avisar} pedirConfirmacao={pedirConfirmacao} />
       {!semAlunos && cartaoConvite}
       <CartaoMarcaProf eu={eu} avisar={avisar} onGravar={async (campos) => {
         const s = await sessao();
@@ -60519,6 +61125,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
         onVerPagamentos={() => setVerPagamentos({ busca: "" })} onConfirmar={confirmarPagamento} onRecusar={recusarPagamento} mexendo={mexendo} />
 
       <CartaoProfissionaisDono cfgBruta={cfgBruta} salvarCfg={salvarCfg} pedirConfirmacao={pedirConfirmacao} />
+      <CartaoVitrineDono cfgBruta={cfgBruta} salvarCfg={salvarCfg} pedirConfirmacao={pedirConfirmacao} />
 
       <div style={S.card}>
         <div style={S.label}>⚙ Como entram as contas novas</div>

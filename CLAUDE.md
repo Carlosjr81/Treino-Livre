@@ -1300,6 +1300,43 @@ ganhar percentual disso". Bloco puro "A VITRINE DOS PROFISSIONAIS" (antes do
   com o Pix, o dono vê os números e os alertas e confirma. **Não validado num
   celular nem no Firebase de verdade.** Ainda sem tradução para o inglês.
 
+## A Galera: o mural dos treinos (`TelaGalera`, `PostMural`, `CartaoMuralDono`, regras v19, 2026-12-23h)
+
+Pedido do dono: "deixe tudo voltado para uma rede social". Bloco puro "O MURAL DA
+GALERA" (depois de "FIM DA VITRINE (telas)") e as telas logo depois. Coberto por
+`teste-mural.js`; no navegador, com `testes/cenario-mural.js` (depois do
+`cenario-vitrine.js`; `window.__muralVazio`).
+
+- **A chave do dono**: `config/acesso.mural` (o Porteiro guarda em
+  `treinolivre:mural`, `muralLigado()`; o dono vê sempre). No painel,
+  `CartaoMuralDono` (`#painel-mural`): ligar/desligar e as denúncias, com
+  "Tirar do ar" (apaga o post e as denúncias) e "Ignorar".
+- **A navegação**: com o mural ligado, a aba **Galera** (ícone `galera`) toma o
+  lugar de "Exercícios" na barra de baixo, e o catálogo abre por **Fichas ›
+  Catálogo de exercícios** (`onCatalogo`). A Vitrine continua aba própria.
+- **O post** (`mural/<autor>_<em>`): autor, nome, `prof` (o selo 🎓, que as
+  regras só aceitam com o pedido de profissional aprovado; sem ele o app posta
+  sem o selo), texto (500), foto (`fotoMural`: até 720 px, JPEG ≤190 mil
+  letras), `resumo` (texto JSON de `resumoParaMural`: nome, minutos, volume,
+  séries, km, recordes; **nunca a localização**), `em`, `nc` (comentários).
+  Nada vai sem tocar em "Postar". No fim do treino, "📣 Postar no mural da
+  galera" (`POSTAR_NO_MURAL`, ponteiro de módulo) abre a Galera com o treino.
+- **Reações**: `r_<uid>` no próprio post (fogo, forca, palmas, amor;
+  `contarReacoes`); as regras só deixam cada um mudar o próprio campo.
+  **Comentários**: `comentarios/<post>__<autor>_<em>`, lidos ao abrir o 💬
+  (quem comentou, quem postou e o dono apagam). **Denúncias**:
+  `denuncias/<post>__<uid>`, uma por pessoa, só o dono lê. **Esconder**: "Não
+  ver mais posts de X" fica no aparelho (`treinolivre:muralOcultos`).
+- **Os anúncios da vitrine no meio** (`intercalarAnuncios`, um a cada 4 posts,
+  girando): "Ver ›" abre o anúncio na aba Vitrine (a comissão do dono).
+- **Quem lê e posta**: conta existente e não bloqueada (`contaAtiva()` nas
+  regras). **O limite, dito ao dono**: quem está "pendente" ou sem plano pode
+  postar se pular o app pelo REST (as regras não conhecem o plano pago).
+- `contaApi.recentes(colecao, campo, limite)`: o `runQuery` com `orderBy` e
+  `limit`. **Regras versão 19**, publicadas pelo Actions.
+- Ainda sem tradução para o inglês. **Não validado num celular nem no
+  Firebase de verdade.**
+
 ### Os temas de cores (`PALETAS_APP`, `EscolhaPaleta`, 2026-12-23b)
 
 Doze paletas (Treino Livre, Neon azul, Esmeralda, Fogo, Galáxia, Ouro, Oceano,
@@ -2047,7 +2084,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v436) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v437) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

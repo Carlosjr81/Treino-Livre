@@ -1,0 +1,84 @@
+// O mural da galera (2026-12-23h): as contas puras, as regras v19 e o que a
+// tela promete (nada sem tocar em Postar, sem localização, denunciar e esconder).
+const html = require("./app").lerApp();
+const fs = require("fs"), path = require("path");
+const regras = fs.readFileSync(path.join(__dirname, "..", "firebase", "firestore.rules"), "utf8");
+function pedaco(de, ate) {
+  const i = html.indexOf(de), f = html.indexOf(ate, i);
+  if (i < 0 || f < 0) { console.error("nao achei: " + de); process.exit(1); }
+  return html.slice(i, f);
+}
+// o que o bloco usa de fora
+globalThis.statsTreino = (h) => ({ volume: h.vol || 0, series: h.ser || 0, cardioKm: h.km || 0, cardioMin: h.cmin || 0, exercicios: (h.itens || []).length });
+globalThis.contarRecordesNovos = (hist, h) => h.rec || 0;
+eval(pedaco("// ---------------- O MURAL DA GALERA ----------------", "// ---------------- FIM DO MURAL (contas)") +
+  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural };");
+const M = globalThis.M;
+let ok = 0, mal = 0;
+function teste(nome, esperado, obtido) {
+  const a = JSON.stringify(esperado), b = JSON.stringify(obtido);
+  if (a === b) { ok++; console.log("  ok   " + nome.padEnd(58) + b); }
+  else { mal++; console.log("  X    " + nome.padEnd(58) + b + ", esperava " + a); }
+}
+console.log("--- o resumo do treino no post ---");
+const h = { id: "t1", nome: "Treino A", duracaoMin: 62, data: 1000, itens: [{}, {}], vol: 8420, ser: 18, rec: 2 };
+const r = M.resumoParaMural(h, []);
+teste("nome, tempo, volume, séries, recordes", ["Treino A", 62, 8420, 18, 2], [r.n, r.min, r.vol, r.ser, r.rec]);
+teste("as linhas", ["⏱ 1 h 02", "🏋 8,4 t", "18 séries", "🏆 2 recordes"], M.linhasResumoMural(r));
+teste("uma série no singular", true, M.linhasResumoMural({ ser: 1 }).indexOf("1 série") >= 0);
+teste("corrida mostra os km", ["⏱ 35 min", "1 série", "🏃 5,2 km"], M.linhasResumoMural({ min: 35, ser: 1, km: 5.2 }));
+teste("nada de localização no resumo", false, /lat|lng|rota|local/i.test(JSON.stringify(r)));
+console.log("--- o resumo lido de fora (pode vir adulterado) ---");
+teste("texto torto vira nada", null, M.lerResumoMural("{x"));
+teste("número negativo vira zero", 0, M.lerResumoMural({ min: -5 }).min);
+teste("número absurdo tem teto", 600, M.lerResumoMural({ min: 99999 }).min);
+teste("tira < e > do nome", "bx/b", M.lerResumoMural({ n: "<b>x</b>" }).n);
+console.log("--- as reações ---");
+const p = { r_a: "fogo", r_b: "fogo", r_c: "amor", r_d: "hack", r_e: "", texto: "x" };
+const c = M.contarReacoes(p, "c");
+teste("conta cada uma", [2, 1, 0], [c.fogo, c.amor, c.forca]);
+teste("ignora valor que não existe e o vazio", 3, c.total);
+teste("a minha", "amor", c.minha);
+teste("são as quatro do app (as regras aceitam as mesmas)", ["fogo", "forca", "palmas", "amor"], M.REACOES_MURAL.map((x) => x.id));
+console.log("--- o tempo ---");
+const ag = 1e12;
+teste("agora", "agora", M.textoTempoMural(ag - 20e3, ag));
+teste("minutos", "há 5 min", M.textoTempoMural(ag - 300e3, ag));
+teste("horas", "há 2 h", M.textoTempoMural(ag - 7200e3, ag));
+teste("ontem", "ontem", M.textoTempoMural(ag - 90000e3, ag));
+console.log("--- os anúncios no meio ---");
+const posts = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ({ uid: "p" + i }));
+const l = M.intercalarAnuncios(posts, [{ uid: "a1" }, { uid: "a2" }], 4);
+teste("um a cada 4 posts, girando", ["post", "post", "post", "post", "anuncio", "post", "post", "post", "post", "anuncio", "post"], l.map((x) => x.tipo));
+teste("girando os anúncios", ["a1", "a2"], l.filter((x) => x.tipo === "anuncio").map((x) => x.a.uid));
+teste("sem anúncio, só posts", 9, M.intercalarAnuncios(posts, [], 4).length);
+teste("mural curto ainda mostra um anúncio no fim", "anuncio", M.intercalarAnuncios(posts.slice(0, 2), [{ uid: "a1" }], 4).pop().tipo);
+console.log("--- esconder e filtrar ---");
+const pf = [{ uid: "1", autor: "x", em: 1 }, { uid: "2", autor: "y", em: 3, prof: true }, { uid: "3", autor: "z", em: 2 }];
+teste("esconde quem a pessoa escondeu, do mais novo ao mais velho", ["2", "1"], M.filtrarMural(pf, { ocultos: ["z"] }).map((x) => x.uid));
+teste("só profissionais", ["2"], M.filtrarMural(pf, { filtro: "prof" }).map((x) => x.uid));
+teste("texto do post com teto e sem < >", 500, M.limparTextoMural("a".repeat(900)).length);
+console.log("--- as regras v19 ---");
+const mural = regras.slice(regras.indexOf("match /mural/{id}"), regras.indexOf("match /comentarios/{id}"));
+teste("ler o mural exige conta não bloqueada", true, /allow get, list: if dono\(\) \|\| contaAtiva\(\)/.test(mural) && /data\.get\('status', ''\) != 'bloqueado'/.test(regras));
+teste("só posta em nome próprio", true, /request\.resource\.data\.autor == request\.auth\.uid/.test(mural) && /id\.matches\(request\.auth\.uid \+ '_\[0-9\]\+'\)/.test(mural));
+teste("o selo de profissional exige aprovação", true, /request\.resource\.data\.prof == true && profAprovado\(request\.auth\.uid\)/.test(mural));
+teste("cada um só mexe na própria reação", true, /affectedKeys\(\)\.hasOnly\(\['r_' \+ request\.auth\.uid\]\)/.test(mural) && /\['', 'fogo', 'forca', 'palmas', 'amor'\]/.test(mural));
+teste("comentários contam de 1 em 1", true, /nc == resource\.data\.nc \+ 1/.test(mural));
+teste("só quem postou e o dono apagam o post", true, /allow delete: if dono\(\) \|\| \(request\.auth != null && resource\.data\.autor == request\.auth\.uid\)/.test(mural));
+teste("ninguém altera o texto de outro (só reação e nc)", false, /affectedKeys\(\)\.hasOnly\(\[[^\]]*'texto'/.test(mural));
+const den = regras.slice(regras.indexOf("match /denuncias/{id}"), regras.indexOf("match /{tudo=**}"));
+teste("só o dono lê as denúncias", true, /allow get, list: if dono\(\);/.test(den));
+teste("cada um denuncia uma vez (o id é post + quem)", true, /id == request\.resource\.data\.post \+ '__' \+ request\.auth\.uid/.test(den));
+teste("as regras fecham os parênteses", true, regras.split("(").length === regras.split(")").length && regras.split("{").length === regras.split("}").length);
+console.log("--- a tela ---");
+const telas = pedaco("// ---------------- O MURAL: AS TELAS", "// ---------------- FIM DO MURAL (telas)");
+teste("nada vai sem tocar em Postar", true, /onClick=\{postar\}/.test(telas));
+teste("diz que a localização nunca vai", true, /A localização nunca vai/.test(telas));
+teste("denunciar e esconder no ⋯", true, /Denunciar este post/.test(telas) && /Não ver mais posts de/.test(telas));
+teste("a chave do dono, guardada pelo Porteiro", true, /localStorage\.setItem\("treinolivre:mural", cfg && cfg\.mural === true/.test(html));
+teste("a aba Galera só com o mural ligado", true, /muralLigado\(\) \? \[\{ id: "galera"/.test(html));
+teste("o catálogo de exercícios abre por Fichas", true, /onCatalogo=\{\(\) => setAba\("exercicios"\)\}/.test(html));
+teste("sem palavra proibida", false, /personal|grátis|gratuito|prescri/i.test(telas));
+console.log("\n" + ok + " passou / " + mal + " falhou");
+process.exit(mal ? 1 : 0);

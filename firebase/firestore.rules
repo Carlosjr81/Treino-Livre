@@ -37,6 +37,12 @@ rules_version = '2';
 //   agora (sem criadoEm no futuro para esticar o teste); e "testes/" guarda o
 //   aparelho e o e-mail que já usaram o teste: cada um cria uma vez, ninguém
 //   altera, só o dono apaga. A v16 leva todas as anteriores.
+// Versão 19 (2026-12-23h): o mural da galera. mural/<autor>_<em>: quem tem
+//   conta não bloqueada posta o seu treino (texto, foto e o resumo em texto) e
+//   lê o dos outros; a reação de cada um é um campo r_<uid> que só ele muda; o
+//   número de comentários (nc) anda de 1 em 1. comentarios/<post>__<autor>_<em>:
+//   quem comenta, quem postou e o dono apagam. denuncias/<post>__<uid>: cada um
+//   denuncia uma vez, só o dono lê e apaga. A v19 leva todas as anteriores.
 // Versão 18 (2026-12-23c): a foto do profissional no anúncio (foto). Versão 17 (2026-12-23): a brecha do bloqueio fechada (quem está bloqueado não
 //   apaga a própria conta nem o próprio pedido de profissional para se cadastrar
 //   de novo), e a vitrine dos profissionais: o anúncio (anuncios/, só o
@@ -417,6 +423,59 @@ service cloud.firestore {
           && (request.resource.data.status == resource.data.status || (resource.data.status == 'pedido' && request.resource.data.status == 'cancelado'))
           && num(request.resource.data, 'alunoValor') && num(request.resource.data, 'alunoPagouEm')
           && (!('alunoPagou' in request.resource.data) || request.resource.data.alunoPagou is bool));
+      allow delete: if dono();
+    }
+    // ---- Versão 19: o mural da galera ----
+    function contaAtiva() {
+      return request.auth != null
+        && exists(/databases/$(banco)/documents/usuarios/$(request.auth.uid))
+        && get(/databases/$(banco)/documents/usuarios/$(request.auth.uid)).data.get('status', '') != 'bloqueado';
+    }
+    function imagemOk(d, c) {
+      return !(c in d) || (d[c] is string && d[c].size() <= 200000
+        && (d[c] == '' || d[c].matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+')));
+    }
+    match /mural/{id} {
+      allow get, list: if dono() || contaAtiva();
+      allow create: if contaAtiva()
+        && request.resource.data.autor == request.auth.uid
+        && id.matches(request.auth.uid + '_[0-9]+')
+        && request.resource.data.keys().hasOnly(['autor', 'nome', 'prof', 'texto', 'foto', 'resumo', 'em', 'nc'])
+        && txt(request.resource.data, 'nome', 60) && txt(request.resource.data, 'texto', 500)
+        && txt(request.resource.data, 'resumo', 1500) && num(request.resource.data, 'em')
+        && request.resource.data.nc == 0 && imagemOk(request.resource.data, 'foto')
+        && (!('prof' in request.resource.data) || request.resource.data.prof == false
+          || (request.resource.data.prof == true && profAprovado(request.auth.uid)));
+      allow update: if contaAtiva() && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r_' + request.auth.uid])
+          && request.resource.data.get('r_' + request.auth.uid, '') in ['', 'fogo', 'forca', 'palmas', 'amor'])
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nc'])
+          && request.resource.data.nc is number
+          && (request.resource.data.nc == resource.data.nc + 1 || (request.resource.data.nc == resource.data.nc - 1 && resource.data.nc > 0))));
+      allow delete: if dono() || (request.auth != null && resource.data.autor == request.auth.uid);
+    }
+    match /comentarios/{id} {
+      allow get, list: if dono() || contaAtiva();
+      allow create: if contaAtiva()
+        && request.resource.data.autor == request.auth.uid
+        && exists(/databases/$(banco)/documents/mural/$(request.resource.data.post))
+        && id.matches(request.resource.data.post + '__' + request.auth.uid + '_[0-9]+')
+        && request.resource.data.keys().hasOnly(['post', 'autor', 'nome', 'texto', 'em'])
+        && txt(request.resource.data, 'post', 80) && txt(request.resource.data, 'nome', 60)
+        && txt(request.resource.data, 'texto', 300) && num(request.resource.data, 'em');
+      allow update: if false;
+      allow delete: if dono() || (request.auth != null && (resource.data.autor == request.auth.uid
+        || get(/databases/$(banco)/documents/mural/$(resource.data.post)).data.autor == request.auth.uid));
+    }
+    match /denuncias/{id} {
+      allow get, list: if dono();
+      allow create: if contaAtiva()
+        && request.resource.data.quem == request.auth.uid
+        && id == request.resource.data.post + '__' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['post', 'autor', 'quem', 'motivo', 'em'])
+        && txt(request.resource.data, 'post', 80) && txt(request.resource.data, 'autor', 80)
+        && txt(request.resource.data, 'motivo', 200) && num(request.resource.data, 'em');
+      allow update: if false;
       allow delete: if dono();
     }
     // O código de convite: o profissional aprovado cria o seu; quem tem o

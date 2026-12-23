@@ -1922,6 +1922,15 @@ const AJUDA_APP = [
       "Os valores mudam com a marca e com o preparo. É informação geral para comparar — montar a sua dieta é com o nutricionista.",
     ],
     ir: { destino: "balance", rotulo: "Abrir o Body Balance" } },
+  { id: "galera", cat: "progresso", icone: "\u{1F4E3}", titulo: "A Galera: o mural dos treinos",
+    resumo: "Poste o seu treino, reaja e comente o da galera.",
+    passos: [
+      "Toque na aba **Galera** (na barra de baixo) e em **📣 Postar o meu treino**: escolha o treino, escreva algo e, se quiser, ponha uma foto.",
+      "No fim do treino, **📣 Postar no mural da galera** já abre com aquele treino escolhido.",
+      "Reaja com 🔥 💪 👏 ❤️ e toque em 💬 para comentar. No **⋯** de cada post: apagar o seu, denunciar ou não ver mais posts de alguém.",
+    ],
+    dicas: ["Só vai o que você escolher: o resumo do treino, o texto e a foto. A localização nunca vai.", "O catálogo de exercícios fica em Fichas › Catálogo de exercícios."],
+    ir: { rotulo: "Abrir a Galera", destino: "galera" } },
   { id: "desafio", cat: "cardio", icone: "\u{1F3C1}", titulo: "Desafiar amigos",
     resumo: "Corrida ao vivo, ou um ranking da semana com a galera.",
     passos: [
@@ -3387,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23g";
+const VERSAO_APP = "2026-12-23h";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -16463,6 +16472,7 @@ const TRACOS_ICONE = {
   calendario: ["M4.4 6.2h15.2v13.4H4.4z", "M4.4 10.2h15.2", "M8.4 3.8v4", "M15.6 3.8v4", "M8.8 14.8l2 2 4.4-4.4"],
   trofeu: ["M7.4 4.2h9.2v4.6a4.6 4.6 0 0 1-9.2 0z", "M7.4 6H4.6v1.2a3 3 0 0 0 3 3", "M16.6 6h2.8v1.2a3 3 0 0 1-3 3", "M12 13.4v3.6", "M8.6 20.4h6.8", "M9.6 17h4.8v3.4H9.6z"],
   // a vitrine: uma sacola de compras
+  galera: ["M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z", "M3.2 19.6c.5-3.2 2.9-5.2 5.8-5.2s5.3 2 5.8 5.2", "M16 11a2.6 2.6 0 1 0 0-5.2", "M17.4 14.6c1.9.5 3.1 2.2 3.4 4.6"],
   sacola: ["M5.6 8.2h12.8l-1 11.4a1.2 1.2 0 0 1-1.2 1.1H7.8a1.2 1.2 0 0 1-1.2-1.1z", "M9 10.4V6.8a3 3 0 0 1 6 0v3.6"],
   mais: ["M12 5v14", "M5 12h14"],
   lista: ["M9 6.4h11", "M9 12h11", "M9 17.6h11"],
@@ -24195,7 +24205,7 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
   onEditar, onExcluirFicha, onCompartilharFicha, onNovoPrograma, onRenomearPrograma, onExcluirPrograma,
   onCompartilharPrograma, onDuplicarFicha, onDuplicarPrograma, onLevarFicha, onMoverFicha, onAssistente, onTreinoLivre, pedirConfirmacao, historico, onAdaptado, nAdaptado,
   onAutoAjuste, onReanalisar, onDesfazerAjuste, onAjustarTempo, onJuntar, onExtra, onFichaPorFoto,
-  onEnfase, onManterEnfase, onEquilibrio, medidas, vezesDe, pesoCorporal }) {
+  onEnfase, onManterEnfase, onEquilibrio, medidas, vezesDe, pesoCorporal, onCatalogo }) {
   // Dentro de um treino: lista de fichas. Se o programa aberto foi excluído,
   // cai de volta na lista em vez de alterar estado durante o render.
   const prog = progAberto ? programas.find((p) => p.id === progAberto) : null;
@@ -24304,6 +24314,7 @@ function TelaTreinos({ programas, treinos, exPorId, progAberto, setProgAberto, o
       {/* 2026-12-05c: um botão à vista; as outras formas a um toque */}
       <div style={{ marginBottom: 14 }}>
         <button style={{ ...(programas.length ? S.btnGhost : S.btn), fontWeight: 800 }} onClick={onNovoPrograma}><ComIcone nome="mais">Novo treino</ComIcone></button>
+        {onCatalogo && <button style={{ ...S.btnGhost, fontWeight: 700, marginTop: 8, color: "var(--texto)" }} onClick={onCatalogo}><ComIcone nome="haltere">Catálogo de exercícios</ComIcone></button>}
         <Revelar rotulo="⋯ Outras formas de montar">
           <div style={{ display: "grid", gap: 6 }}>
             <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700 }} onClick={onAssistente}><ComIcone nome="bussola">Montar pra mim (3 perguntas)</ComIcone></button>
@@ -53160,14 +53171,17 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
 
   const abas = [
     { id: "inicio", nome: "Início", icone: "casa" },
-    { id: "exercicios", nome: "Exercícios", icone: "haltere" },
+    // com o mural ligado, a aba social (Galera) toma o lugar do catálogo de
+    // exercícios, que passa a abrir pelo botão dentro de Fichas (2026-12-23h)
+    muralLigado() ? null : { id: "exercicios", nome: "Exercícios", icone: "haltere" },
     { id: "treinos", nome: "Fichas", icone: "prancheta" },
     { id: "historico", nome: "Histórico", icone: "historico" },
     { id: "balance", nome: "Balance", icone: "balanca" },
     // a vitrine dos profissionais (2026-12-23e, pedido do dono: "uma aba para a
     // vitrine"), só com a vitrine aberta pelo dono
-  ].concat(vitrineLigada() ? [{ id: "vitrine", nome: "Vitrine", icone: "sacola" }] : []);
-  const titulos = { profissional: "Profissional", inicio: "Treino Livre", exercicios: "Exercícios", treinos: "Meus treinos", historico: "Histórico", balance: "Balance", vitrine: "Vitrine", editarTreino: "Editar ficha", sessao: "Treino", novoExercicio: "Novo exercício", assistente: "Assistente", editarHistorico: "Corrigir treino", ajustes: "Ajustes", escolaVoz: "Escola do Jarvis", funcional: "Treino funcional" };
+  ].concat(muralLigado() ? [{ id: "galera", nome: "Galera", icone: "galera" }] : [])
+    .concat(vitrineLigada() ? [{ id: "vitrine", nome: "Vitrine", icone: "sacola" }] : []).filter(Boolean);
+  const titulos = { profissional: "Profissional", inicio: "Treino Livre", exercicios: "Exercícios", treinos: "Meus treinos", historico: "Histórico", balance: "Balance", vitrine: "Vitrine", galera: "Galera", editarTreino: "Editar ficha", sessao: "Treino", novoExercicio: "Novo exercício", assistente: "Assistente", editarHistorico: "Corrigir treino", ajustes: "Ajustes", escolaVoz: "Escola do Jarvis", funcional: "Treino funcional" };
 
   // a janela para seguir no Instagram: uma vez por abertura do app (JanelaSeguir)
   useEffect(() => {
@@ -53381,6 +53395,12 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
             onSincronizarAluno={async () => { try { const d = await sincronizarAluno(); if (d) setAlunoProf(d); } catch (e) {} }}
             onVoltar={() => setAba("inicio")} />
         )}
+        {aba === "galera" && (
+          <div style={{ padding: "0 18px" }}>
+            <TelaGalera avisar={avisar} pedirConfirmacao={pedirConfirmacao} historico={historico} onDesafios={() => setAba("amigos")}
+              onAbrirAnuncio={(a) => { try { localStorage.setItem(CHAVE_ABRIR_ANUNCIO, a.uid); } catch (e) {} setAba("vitrine"); }} />
+          </div>
+        )}
         {aba === "vitrine" && (
           <div style={{ padding: "0 18px" }}>
             <TelaVitrine avisar={avisar} pedirConfirmacao={pedirConfirmacao} onVoltar={() => setAba("inicio")}
@@ -53540,7 +53560,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
             onCancelar={() => { setBaseNovoEx(null); setAba("exercicios"); }} />
         )}
         {aba === "treinos" && (
-          <TelaTreinos programas={programas} treinos={treinos} exPorId={exPorId} historico={historico} pesoCorporal={pesoCorporal}
+          <TelaTreinos programas={programas} treinos={treinos} exPorId={exPorId} historico={historico} pesoCorporal={pesoCorporal} onCatalogo={() => setAba("exercicios")}
             progAberto={progAberto} setProgAberto={setProgAberto}
             pedirConfirmacao={pedirConfirmacao}
             onTreinar={(t) => iniciarSessao(t)}
@@ -53741,6 +53761,13 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
                 setModal(null);
                 abrirFotoDoTreino(reg, exPorId, historico, pesoCorporal, avisar);
               }}>📷 Foto com os números (selfie no story)</button>
+            )}
+            {modal.resumoRegistro && muralLigado() && (
+              <button style={{ ...S.btnGhost, marginBottom: 10 }} onClick={() => {
+                POSTAR_NO_MURAL = modal.resumoRegistro.id;
+                setModal(null);
+                setAba("galera");
+              }}>📣 Postar no mural da galera</button>
             )}
             {modal.resumoRegistro && desafioDoTreino(modal.resumoRegistro, exPorId) && (
               <button style={{ ...S.btnGhost, marginBottom: 10 }} onClick={() => {
@@ -54923,6 +54950,13 @@ const contaApi = {
       return m ? decodeURIComponent(m[1]) : "";
     } catch (e) { if (e.semRede) throw e; return ""; }
   },
+  // os mais novos de uma coleção (o mural): ordenados pelo campo, do maior ao menor
+  async recentes(colecao, campo, limite, token) {
+    const corpo = { structuredQuery: { from: [{ collectionId: colecao }], orderBy: [{ field: { fieldPath: campo }, direction: "DESCENDING" }], limit: limite || 40 } };
+    const j = await chamarFirebase(this.doc("").replace(/\/$/, "") + ":runQuery",
+      { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    return (j || []).map((x) => x && x.document && deFirestore(x.document)).filter(Boolean);
+  },
   async listarColecao(colecao, token) {
     const out = [];
     let pagina = "";
@@ -55343,6 +55377,8 @@ function Porteiro({ children }) {
           localStorage.setItem("treinolivre:jarvisProf", cfg && cfg.jarvisProf === true ? "1" : "0");
           // a vitrine dos profissionais (2026-12-23b)
           localStorage.setItem("treinolivre:vitrine", cfg && cfg.vitrine === true ? "1" : "0");
+          // o mural da galera (2026-12-23h)
+          localStorage.setItem("treinolivre:mural", cfg && cfg.mural === true ? "1" : "0");
         } catch (x) {}
         if (antes !== m) { try { window.dispatchEvent(new Event("treinolivre:modoProf")); } catch (x) {} }
       }
@@ -59913,6 +59949,462 @@ function CartaoVitrineDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
 }
 // ---------------- FIM DA VITRINE (telas) ----------------
 
+// ---------------- O MURAL DA GALERA ----------------
+// Pedido do dono (2026-12-23h): "deixe tudo voltado para uma rede social".
+// Quem treina posta o próprio treino (o resumo que o app já conhece, um texto e,
+// se quiser, uma foto) no mural de todos; os outros reagem e comentam. Nada vai
+// sem a pessoa tocar em Postar, e a localização nunca vai. Os anúncios da
+// vitrine aparecem no meio do mural (o dono ganha a comissão de quem contratar).
+// Firestore: mural/, comentarios/, denuncias/ (regras v19).
+const REACOES_MURAL = [
+  { id: "fogo", ic: "\u{1F525}", nome: "Fogo" },
+  { id: "forca", ic: "\u{1F4AA}", nome: "Força" },
+  { id: "palmas", ic: "\u{1F44F}", nome: "Palmas" },
+  { id: "amor", ic: "\u2764\uFE0F", nome: "Amei" },
+];
+const MURAL_MAX_TEXTO = 500, MURAL_MAX_COMENTARIO = 300, MURAL_POR_PAGINA = 40, MURAL_ANUNCIO_CADA = 4;
+function limparTextoMural(t, max) { return String(t || "").replace(/[<>]/g, "").replace(/\s+\n/g, "\n").trim().slice(0, max || MURAL_MAX_TEXTO); }
+// O resumo do treino que vai no post: só números e o nome do treino.
+function resumoParaMural(h, historico) {
+  if (!h) return null;
+  const st = statsTreino(h);
+  let rec = 0;
+  try { rec = historico ? contarRecordesNovos(historico.filter((x) => x.id !== h.id && (x.data || 0) < (h.data || 0)), h) : 0; } catch (e) { rec = 0; }
+  return {
+    n: String(h.nome || "Treino").slice(0, 60),
+    min: Math.max(0, Math.round(h.duracaoMin || 0)),
+    vol: Math.max(0, Math.round(st.volume || 0)),
+    ser: st.series || 0,
+    km: Math.round((st.cardioKm || 0) * 100) / 100,
+    cmin: Math.round(st.cardioMin || 0),
+    ex: st.exercicios || 0,
+    rec: rec,
+    d: h.data || 0,
+  };
+}
+function lerResumoMural(txt) {
+  let o = null;
+  try { o = typeof txt === "string" ? JSON.parse(txt) : txt; } catch (e) { return null; }
+  if (!o || typeof o !== "object") return null;
+  const n = (v, max) => { const x = +v; return isFinite(x) && x >= 0 ? Math.min(x, max) : 0; };
+  return { n: limparTextoMural(o.n, 60) || "Treino", min: n(o.min, 600), vol: n(o.vol, 500000), ser: n(o.ser, 500), km: n(o.km, 500), cmin: n(o.cmin, 600), ex: n(o.ex, 100), rec: n(o.rec, 50), d: n(o.d, 4102444800000) };
+}
+// os números do resumo, como aparecem no post
+function linhasResumoMural(r) {
+  if (!r) return [];
+  const l = [];
+  if (r.min) l.push("\u23F1 " + (r.min >= 60 ? Math.floor(r.min / 60) + " h " + String(r.min % 60).padStart(2, "0") : r.min + " min"));
+  if (r.vol) l.push("\u{1F3CB} " + (r.vol >= 1000 ? (r.vol / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " t" : r.vol + " kg"));
+  if (r.ser) l.push(r.ser + (r.ser === 1 ? " série" : " séries"));
+  if (r.km) l.push("\u{1F3C3} " + r.km.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " km");
+  else if (r.cmin) l.push("\u{1F3C3} " + r.cmin + " min de aeróbico");
+  if (r.rec) l.push("\u{1F3C6} " + r.rec + (r.rec === 1 ? " recorde" : " recordes"));
+  return l;
+}
+// as reações de um post: os campos r_<uid>
+function contarReacoes(post, meuUid) {
+  const c = { total: 0, minha: "" };
+  REACOES_MURAL.forEach((r) => { c[r.id] = 0; });
+  Object.keys(post || {}).forEach((k) => {
+    if (k.indexOf("r_") !== 0) return;
+    const v = post[k];
+    if (c[v] === undefined || typeof v !== "string") return;
+    c[v] += 1; c.total += 1;
+    if (meuUid && k === "r_" + meuUid) c.minha = v;
+  });
+  return c;
+}
+function textoTempoMural(em, agora) {
+  const s = Math.max(0, Math.round(((agora || Date.now()) - (em || 0)) / 1000));
+  if (s < 60) return "agora";
+  if (s < 3600) return "há " + Math.floor(s / 60) + " min";
+  if (s < 86400) return "há " + Math.floor(s / 3600) + " h";
+  const d = Math.floor(s / 86400);
+  if (d === 1) return "ontem";
+  if (d < 7) return "há " + d + " dias";
+  return new Date(em).toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
+}
+// o mural com os anúncios da vitrine no meio: um a cada N posts, girando
+function intercalarAnuncios(posts, anuncios, cada) {
+  const out = [], n = cada || MURAL_ANUNCIO_CADA, as = (anuncios || []).filter(Boolean);
+  let k = 0;
+  (posts || []).forEach((p, i) => {
+    out.push({ tipo: "post", p: p });
+    if (as.length && (i + 1) % n === 0) { out.push({ tipo: "anuncio", a: as[k % as.length] }); k++; }
+  });
+  if (as.length && (posts || []).length && (posts || []).length < n) out.push({ tipo: "anuncio", a: as[0] });
+  return out;
+}
+// o post que a pessoa vê: sem os de quem ela escondeu
+function filtrarMural(posts, f) {
+  const ocultos = (f && f.ocultos) || [];
+  return (posts || []).filter((p) => p && p.autor && ocultos.indexOf(p.autor) < 0 && (!f || f.filtro !== "prof" || p.prof === true))
+    .sort((a, b) => (b.em || 0) - (a.em || 0));
+}
+// ---------------- FIM DO MURAL (contas) ----------------
+
+// ---------------- O MURAL: AS TELAS ----------------
+function muralLigado() {
+  if (CONTA_ATUAL && CONTA_ATUAL.dono) return true;
+  try { return localStorage.getItem("treinolivre:mural") === "1"; } catch (e) { return false; }
+}
+const CHAVE_MURAL_OCULTOS = "treinolivre:muralOcultos";
+function lerOcultosMural() { try { const l = JSON.parse(localStorage.getItem(CHAVE_MURAL_OCULTOS) || "[]"); return Array.isArray(l) ? l.slice(0, 200) : []; } catch (e) { return []; } }
+// O treino que o resumo do fim pediu para postar (ponteiro, como o ABRIR_GUIA)
+let POSTAR_NO_MURAL = null;
+// A foto do post: 720 px de largura no máximo, JPEG até ~190 mil letras
+function fotoMural(arquivo) {
+  return new Promise((ok, falha) => {
+    const url = URL.createObjectURL(arquivo), img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const esc = Math.min(1, 720 / w, 900 / h);
+        w = Math.round(w * esc); h = Math.round(h * esc);
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        let q = 0.8, d = c.toDataURL("image/jpeg", q);
+        while (d.length > 190000 && q > 0.35) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }
+        URL.revokeObjectURL(url);
+        if (d.length > 195000) return falha(new Error("grande"));
+        ok(d);
+      } catch (e) { falha(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("imagem")); };
+    img.src = url;
+  });
+}
+function ChipMural({ ativo, onClick, children }) {
+  return <button onClick={onClick} style={{ border: "1px solid " + (ativo ? "var(--marca)" : "var(--borda)"), background: ativo ? "rgba(225,48,108,.14)" : "var(--superficie2)",
+    color: "var(--texto)", borderRadius: 999, padding: "7px 13px", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>{children}</button>;
+}
+function AvatarMural({ nome, id, tam }) {
+  const t = tam || 38;
+  const cor = typeof corDoParticipante === "function" ? corDoParticipante(id || nome || "x") : "#8134AF";
+  return <div style={{ width: t, height: t, borderRadius: "50%", background: cor, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center",
+    fontWeight: 800, fontSize: t * 0.38, flexShrink: 0 }}>{typeof iniciaisDe === "function" ? iniciaisDe(nome || "?") : String(nome || "?").slice(0, 1)}</div>;
+}
+function PostMural({ p, eu, agora, onReagir, onAbrirComentarios, comentarios, onComentar, onApagar, onApagarComentario, onDenunciar, onOcultar }) {
+  const r = lerResumoMural(p.resumo), linhas = linhasResumoMural(r), rc = contarReacoes(p, eu && eu.uid);
+  const meu = eu && p.autor === eu.uid, dono = CONTA_ATUAL && CONTA_ATUAL.dono;
+  const [txt, setTxt] = useState("");
+  return (
+    <div style={{ ...S.card, padding: 14 }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <AvatarMural nome={p.nome} id={p.autor} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 800, fontSize: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {p.nome || "Alguém"}{p.prof && <span style={{ marginLeft: 6, fontSize: 11, color: "var(--marca)" }}>🎓 Profissional</span>}
+          </div>
+          <div style={{ fontSize: 12, color: "var(--cinza)" }}>{textoTempoMural(p.em, agora)}{r && r.n ? " · " + r.n : ""}</div>
+        </div>
+      </div>
+      {p.texto && <div style={{ marginTop: 10, fontSize: 15, lineHeight: 1.45, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{p.texto}</div>}
+      {p.foto && <img src={p.foto} alt={"Foto do treino de " + (p.nome || "alguém")} loading="lazy" style={{ width: "100%", borderRadius: 14, marginTop: 10, display: "block" }} />}
+      {linhas.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+          {linhas.map((l) => <span key={l} style={{ fontSize: 12.5, fontWeight: 700, padding: "5px 9px", borderRadius: 999, background: "var(--superficie2)", border: "1px solid var(--borda)" }}>{l}</span>)}
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 6, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}>
+        {REACOES_MURAL.map((x) => (
+          <button key={x.id} onClick={() => onReagir(p, rc.minha === x.id ? "" : x.id)} aria-label={x.nome + (rc.minha === x.id ? " (tirar)" : "")}
+            style={{ border: "1px solid " + (rc.minha === x.id ? "var(--marca)" : "var(--borda)"), background: rc.minha === x.id ? "rgba(225,48,108,.14)" : "var(--superficie2)",
+              color: "var(--texto)", borderRadius: 999, padding: "6px 10px", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+            {x.ic}{rc[x.id] ? " " + rc[x.id] : ""}
+          </button>
+        ))}
+        <button onClick={() => onAbrirComentarios(p)} style={{ marginLeft: "auto", border: "none", background: "none", color: "var(--cinza)", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>
+          💬 {comentarios ? comentarios.length : (p.nc || 0)}
+        </button>
+      </div>
+      {comentarios && (
+        <div className="fade-in" style={{ marginTop: 10, borderTop: "1px solid var(--borda)", paddingTop: 10 }}>
+          {comentarios.length === 0 && <div style={{ fontSize: 13, color: "var(--cinza)", marginBottom: 8 }}>Seja o primeiro a comentar.</div>}
+          {comentarios.map((c) => (
+            <div key={c.uid} style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+              <AvatarMural nome={c.nome} id={c.autor} tam={26} />
+              <div style={{ flex: 1, fontSize: 13.5, lineHeight: 1.4 }}>
+                <b>{c.nome || "Alguém"}</b> <span style={{ wordBreak: "break-word" }}>{c.texto}</span>
+                <div style={{ fontSize: 11.5, color: "var(--cinza)" }}>{textoTempoMural(c.em, agora)}
+                  {(dono || meu || (eu && c.autor === eu.uid)) && <button onClick={() => onApagarComentario(p, c)} style={{ marginLeft: 8, border: "none", background: "none", color: "var(--cinza)", fontSize: 11.5, textDecoration: "underline", cursor: "pointer" }}>apagar</button>}
+                </div>
+              </div>
+            </div>
+          ))}
+          <div style={{ display: "flex", gap: 6 }}>
+            <input value={txt} onChange={(e) => setTxt(e.target.value.slice(0, MURAL_MAX_COMENTARIO))} placeholder="Escreva um comentário" aria-label="Comentário" style={{ ...S.input, flex: 1, marginBottom: 0 }}
+              onKeyDown={(e) => { if (e.key === "Enter" && txt.trim()) { onComentar(p, txt); setTxt(""); } }} />
+            <button disabled={!txt.trim()} onClick={() => { onComentar(p, txt); setTxt(""); }} style={{ ...S.btnGhost, width: "auto", color: "var(--texto)", padding: "0 14px", fontWeight: 800 }}>Enviar</button>
+          </div>
+        </div>
+      )}
+      <Revelar rotulo="⋯" rotuloAberto="Fechar">
+        <div style={{ display: "grid", gap: 6 }}>
+          {(meu || dono) && <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700, color: "var(--perigo)" }} onClick={() => onApagar(p)}>🗑 Apagar este post</button>}
+          {!meu && <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700, color: "var(--texto)" }} onClick={() => onDenunciar(p)}>🚩 Denunciar este post</button>}
+          {!meu && <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700, color: "var(--texto)" }} onClick={() => onOcultar(p)}>🙈 Não ver mais posts de {p.nome || "quem postou"}</button>}
+        </div>
+      </Revelar>
+    </div>
+  );
+}
+function AnuncioNoMural({ a, onAbrir }) {
+  const sv = lerServicos(a.servicos), menor = precoMinimoAnuncio(a);
+  return (
+    <button onClick={() => onAbrir(a)} style={{ ...S.card, padding: 14, width: "100%", textAlign: "left", cursor: "pointer", color: "var(--texto)", display: "block" }}>
+      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: "var(--rotulo)", marginBottom: 8 }}>ANÚNCIO · VITRINE</div>
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        {(a.foto || a.logo) ? <img src={a.foto || a.logo} alt="" style={{ width: 56, height: 56, borderRadius: 14, objectFit: "cover", flexShrink: 0 }} />
+          : <AvatarMural nome={a.nome} id={a.uid} tam={56} />}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 800, fontSize: 15 }}>{(ICONE_TIPO_VITRINE[a.tipo || "treino"] || "") + " " + (a.nome || "")}</div>
+          <div style={{ fontSize: 13.5, color: "var(--cinza)", marginTop: 2 }}>{a.titulo || (sv[0] && sv[0].n) || ""}</div>
+          {menor > 0 && <div style={{ fontSize: 13, fontWeight: 800, marginTop: 4 }}>a partir de {reais(menor)}</div>}
+        </div>
+        <span style={{ fontWeight: 800, color: "var(--marca)" }}>Ver ›</span>
+      </div>
+    </button>
+  );
+}
+function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAnuncio }) {
+  const [posts, setPosts] = useState(null);
+  const [erro, setErro] = useState("");
+  const [anuncios, setAnuncios] = useState([]);
+  const [filtro, setFiltro] = useState("todos");
+  const [ocultos, setOcultos] = useState(lerOcultosMural);
+  const [compondo, setCompondo] = useState(false);
+  const [regId, setRegId] = useState("");
+  const [texto, setTexto] = useState("");
+  const [foto, setFoto] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [coments, setComents] = useState({});
+  const [eu, setEu] = useState(null);
+  const agora = Date.now();
+  const recentes = useMemo(() => (historico || []).slice().sort((a, b) => (b.data || 0) - (a.data || 0)).slice(0, 8), [historico]);
+  const reg = recentes.find((h) => h.id === regId) || null;
+  const carregar = useCallback(async () => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      setEu({ uid: s.uid, nome: ((CONTA_ATUAL && CONTA_ATUAL.nome) || s.nome || "").slice(0, 60) });
+      const [ps, as] = await Promise.all([
+        contaApi.recentes("mural", "em", MURAL_POR_PAGINA, s.idToken),
+        vitrineLigada() ? contaApi.listarColecao("anuncios", s.idToken).catch(() => []) : Promise.resolve([]),
+      ]);
+      setPosts(ps); setAnuncios((as || []).filter(anuncioVisivel)); setErro("");
+    } catch (e) {
+      setPosts((v) => v || []);
+      setErro(e && e.semRede ? "Sem internet: o mural aparece quando a conexão voltar." : "Não consegui abrir o mural agora. Tente de novo em instantes.");
+    }
+  }, []);
+  useEffect(() => { carregar(); }, [carregar]);
+  // o treino que o resumo do fim mandou postar
+  useEffect(() => {
+    if (POSTAR_NO_MURAL) { setRegId(POSTAR_NO_MURAL); setCompondo(true); POSTAR_NO_MURAL = null; }
+    else if (recentes[0]) setRegId((v) => v || recentes[0].id);
+  }, [recentes]);
+  const postar = async () => {
+    if (enviando) return;
+    const t = limparTextoMural(texto);
+    if (!reg && !t && !foto) { avisar("Escolha um treino, escreva algo ou ponha uma foto."); return; }
+    setEnviando(true);
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const em = Date.now(), id = s.uid + "_" + em;
+      let souProf = false;
+      try { souProf = localStorage.getItem("treinolivre:souProf") === "1"; } catch (e) {}
+      const campos = { autor: s.uid, nome: ((CONTA_ATUAL && CONTA_ATUAL.nome) || s.nome || "Alguém").slice(0, 60), prof: souProf, texto: t, foto: foto || "",
+        resumo: reg ? JSON.stringify(resumoParaMural(reg, historico)) : "", em: em, nc: 0 };
+      try { await contaApi.gravarEm("mural/" + id, campos, s.idToken, "&currentDocument.exists=false"); }
+      catch (e) {
+        // o selo de profissional só vale com o pedido aprovado: sem ele, posta sem o selo
+        if (souProf && e && e.status === 403) { campos.prof = false; await contaApi.gravarEm("mural/" + id, campos, s.idToken, "&currentDocument.exists=false"); }
+        else throw e;
+      }
+      setPosts((v) => [Object.assign({ uid: id }, campos)].concat(v || []));
+      setTexto(""); setFoto(""); setCompondo(false);
+      avisar("📣 Postado no mural da galera!");
+    } catch (e) {
+      avisar(e && e.semRede ? "Sem internet agora: tente de novo quando a conexão voltar." : "Não consegui postar agora. Tente de novo em instantes.");
+    }
+    setEnviando(false);
+  };
+  const reagir = async (p, valor) => {
+    if (!eu) return;
+    const campo = "r_" + eu.uid;
+    setPosts((v) => (v || []).map((x) => (x.uid === p.uid ? Object.assign({}, x, { [campo]: valor }) : x)));
+    try { const s = await tokenValido(lerSessaoConta()); await contaApi.gravarEm("mural/" + p.uid, { [campo]: valor }, s.idToken, "&currentDocument.exists=true"); }
+    catch (e) { setPosts((v) => (v || []).map((x) => (x.uid === p.uid ? Object.assign({}, x, { [campo]: p[campo] || "" }) : x))); avisar("Não consegui reagir agora."); }
+  };
+  const abrirComentarios = async (p) => {
+    if (coments[p.uid]) { setComents((c) => { const n = Object.assign({}, c); delete n[p.uid]; return n; }); return; }
+    setComents((c) => Object.assign({}, c, { [p.uid]: [] }));
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const l = (await contaApi.consultar("comentarios", "post", p.uid, s.idToken)).filter((c) => ocultos.indexOf(c.autor) < 0).sort((a, b) => (a.em || 0) - (b.em || 0));
+      setComents((c) => (c[p.uid] ? Object.assign({}, c, { [p.uid]: l }) : c));
+    } catch (e) {}
+  };
+  const comentar = async (p, t) => {
+    const texto = limparTextoMural(t, MURAL_MAX_COMENTARIO);
+    if (!texto || !eu) return;
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const em = Date.now(), id = p.uid + "__" + s.uid + "_" + em;
+      const c = { post: p.uid, autor: s.uid, nome: eu.nome || "Alguém", texto: texto, em: em };
+      await contaApi.gravarEm("comentarios/" + id, c, s.idToken, "&currentDocument.exists=false");
+      setComents((m) => Object.assign({}, m, { [p.uid]: (m[p.uid] || []).concat([Object.assign({ uid: id }, c)]) }));
+      const nc = (p.nc || 0) + 1;
+      setPosts((v) => (v || []).map((x) => (x.uid === p.uid ? Object.assign({}, x, { nc: nc }) : x)));
+      contaApi.gravarEm("mural/" + p.uid, { nc: nc }, s.idToken, "&currentDocument.exists=true").catch(() => {});
+    } catch (e) { avisar("Não consegui comentar agora."); }
+  };
+  const apagarComentario = (p, c) => pedirConfirmacao({ msg: "Apagar este comentário?", labelSim: "Apagar" }, async () => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      await contaApi.apagarEm("comentarios/" + c.uid, s.idToken);
+      setComents((m) => Object.assign({}, m, { [p.uid]: (m[p.uid] || []).filter((x) => x.uid !== c.uid) }));
+      const nc = Math.max(0, (p.nc || 0) - 1);
+      setPosts((v) => (v || []).map((x) => (x.uid === p.uid ? Object.assign({}, x, { nc: nc }) : x)));
+      contaApi.gravarEm("mural/" + p.uid, { nc: nc }, s.idToken, "&currentDocument.exists=true").catch(() => {});
+    } catch (e) { avisar("Não consegui apagar agora."); }
+  });
+  const apagar = (p) => pedirConfirmacao({ msg: "Apagar este post do mural? Não tem volta.", labelSim: "Apagar" }, async () => {
+    try { const s = await tokenValido(lerSessaoConta()); await contaApi.apagarEm("mural/" + p.uid, s.idToken); setPosts((v) => (v || []).filter((x) => x.uid !== p.uid)); avisar("Post apagado."); }
+    catch (e) { avisar("Não consegui apagar agora."); }
+  });
+  const denunciar = (p) => pedirConfirmacao({ msg: "Denunciar este post? O criador do app confere e tira do ar o que não respeita as regras. Quem postou não fica sabendo que foi você.", labelSim: "Denunciar" }, async () => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      await contaApi.gravarEm("denuncias/" + p.uid + "__" + s.uid, { post: p.uid, autor: p.autor, quem: s.uid, motivo: "", em: Date.now() }, s.idToken, "&currentDocument.exists=false");
+      avisar("🚩 Obrigado: a denúncia foi enviada.");
+    } catch (e) { avisar(e && e.status === 409 ? "Você já denunciou este post." : "Não consegui enviar agora."); }
+  });
+  const ocultar = (p) => {
+    const l = ocultos.concat([p.autor]).slice(-200);
+    setOcultos(l);
+    try { localStorage.setItem(CHAVE_MURAL_OCULTOS, JSON.stringify(l)); } catch (e) {}
+    avisar("Pronto: os posts de " + (p.nome || "quem postou") + " não aparecem mais para você.");
+  };
+  const escolherFoto = async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    try { setFoto(await fotoMural(f)); } catch (e) { avisar("Não consegui usar esta foto. Tente outra."); }
+  };
+  const lista = intercalarAnuncios(filtrarMural(posts, { filtro, ocultos }), filtro === "todos" ? anuncios : []);
+  const resumoReg = reg ? linhasResumoMural(resumoParaMural(reg, historico)) : [];
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}>
+        <div style={{ flex: 1, fontSize: 14, color: "var(--cinza)" }}>Os treinos da galera do Treino Livre.</div>
+        <Info rotulo="O que vai no post">Só o que você escolher: o resumo do treino (tempo, volume, séries, km e recordes), o seu texto e, se quiser, uma foto. Quem tem conta no app vê. A localização nunca vai. Você apaga o seu post quando quiser, e pode denunciar ou esconder o post de alguém no "⋯".</Info>
+      </div>
+      {!compondo ? (
+        <button style={{ ...S.btn, marginBottom: 12 }} onClick={() => setCompondo(true)}>📣 Postar o meu treino</button>
+      ) : (
+        <div className="fade-in" style={{ ...S.card, padding: 14 }}>
+          <div style={S.label}>Qual treino?</div>
+          {recentes.length ? (
+            <select value={regId} onChange={(e) => setRegId(e.target.value)} style={{ ...S.input }} aria-label="Treino para postar">
+              <option value="">Sem treino (só texto ou foto)</option>
+              {recentes.map((h) => <option key={h.id} value={h.id}>{(h.nome || "Treino") + " · " + new Date(h.data).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}</option>)}
+            </select>
+          ) : <div style={{ fontSize: 13.5, color: "var(--cinza)", marginBottom: 8 }}>Você ainda não tem treino no histórico: dá para postar um texto ou uma foto.</div>}
+          {resumoReg.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>{resumoReg.map((l) => <span key={l} style={{ fontSize: 12.5, fontWeight: 700, padding: "5px 9px", borderRadius: 999, background: "var(--superficie2)" }}>{l}</span>)}</div>}
+          <textarea value={texto} onChange={(e) => setTexto(e.target.value.slice(0, MURAL_MAX_TEXTO))} placeholder="Como foi o treino? (opcional)" aria-label="Texto do post" rows={3} style={{ ...S.input, resize: "vertical" }} />
+          {foto && <div style={{ position: "relative", marginBottom: 10 }}><img src={foto} alt="Foto escolhida" style={{ width: "100%", borderRadius: 12, display: "block" }} />
+            <button onClick={() => setFoto("")} aria-label="Tirar a foto" style={{ position: "absolute", top: 6, right: 6, borderRadius: 999, border: "none", background: "rgba(0,0,0,.6)", color: "#fff", width: 30, height: 30, cursor: "pointer" }}>✕</button></div>}
+          <div style={{ display: "flex", gap: 8 }}>
+            <label style={{ ...S.btnGhost, width: "auto", flex: 1, color: "var(--texto)", textAlign: "center", fontWeight: 700, cursor: "pointer" }}>
+              📷 {foto ? "Trocar a foto" : "Pôr uma foto"}<input type="file" accept="image/*" onChange={escolherFoto} style={{ display: "none" }} />
+            </label>
+            <button style={{ ...S.btnGhost, width: "auto", color: "var(--texto)" }} onClick={() => { setCompondo(false); setFoto(""); }}>Cancelar</button>
+          </div>
+          <button style={{ ...S.btn, marginTop: 10, opacity: enviando ? 0.6 : 1 }} onClick={postar} disabled={enviando}>{enviando ? "Postando…" : "Postar no mural"}</button>
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <ChipMural ativo={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</ChipMural>
+        <ChipMural ativo={filtro === "prof"} onClick={() => setFiltro("prof")}>🎓 Profissionais</ChipMural>
+        <button onClick={onDesafios} style={{ marginLeft: "auto", border: "none", background: "none", color: "var(--marca)", fontWeight: 800, fontSize: 13.5, cursor: "pointer" }}>⚔️ Desafios ›</button>
+      </div>
+      {erro && <div style={{ ...S.card, padding: 12, fontSize: 14, color: "var(--cinza)" }}>{erro} <button onClick={carregar} style={{ border: "none", background: "none", color: "var(--marca)", fontWeight: 800, cursor: "pointer" }}>Tentar de novo</button></div>}
+      {posts === null && <div style={{ color: "var(--cinza)", textAlign: "center", padding: 24 }}>Carregando o mural…</div>}
+      {posts && lista.filter((x) => x.tipo === "post").length === 0 && !erro && (
+        <div style={{ ...S.card, textAlign: "center", padding: 20 }}>
+          <div style={{ fontSize: 32 }}>📣</div>
+          <div style={{ fontWeight: 800, marginTop: 6 }}>O mural está esperando o primeiro treino</div>
+          <div style={{ fontSize: 14, color: "var(--cinza)", marginTop: 4 }}>Poste o seu e puxe a galera.</div>
+        </div>
+      )}
+      {lista.map((x, i) => x.tipo === "post"
+        ? <PostMural key={x.p.uid} p={x.p} eu={eu} agora={agora} comentarios={coments[x.p.uid]} onReagir={reagir} onAbrirComentarios={abrirComentarios}
+            onComentar={comentar} onApagar={apagar} onApagarComentario={apagarComentario} onDenunciar={denunciar} onOcultar={ocultar} />
+        : <AnuncioNoMural key={"a" + i} a={x.a} onAbrir={onAbrirAnuncio} />)}
+    </div>
+  );
+}
+// O controle do dono: a chave do mural e as denúncias
+function CartaoMuralDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
+  const ligado = !!(cfgBruta && cfgBruta.mural === true);
+  const [den, setDen] = useState(null);
+  const [posts, setPosts] = useState({});
+  const carregar = useCallback(async () => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const l = await contaApi.listarColecao("denuncias", s.idToken);
+      setDen(l.sort((a, b) => (b.em || 0) - (a.em || 0)));
+      const ids = Array.from(new Set(l.map((d) => d.post))).slice(0, 30), m = {};
+      await Promise.all(ids.map(async (id) => { try { m[id] = await contaApi.lerEm("mural/" + id, s.idToken); } catch (e) {} }));
+      setPosts(m);
+    } catch (e) { setDen([]); }
+  }, []);
+  useEffect(() => { carregar(); }, [carregar]);
+  const porPost = {};
+  (den || []).forEach((d) => { (porPost[d.post] = porPost[d.post] || []).push(d); });
+  const apagarPost = (id) => pedirConfirmacao({ msg: "Tirar este post do mural?", labelSim: "Tirar do ar" }, async () => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      await contaApi.apagarEm("mural/" + id, s.idToken).catch(() => {});
+      await Promise.all((porPost[id] || []).map((d) => contaApi.apagarEm("denuncias/" + d.uid, s.idToken).catch(() => {})));
+      carregar();
+    } catch (e) {}
+  });
+  const ignorar = async (id) => {
+    try { const s = await tokenValido(lerSessaoConta()); await Promise.all((porPost[id] || []).map((d) => contaApi.apagarEm("denuncias/" + d.uid, s.idToken).catch(() => {}))); carregar(); } catch (e) {}
+  };
+  return (
+    <div id="painel-mural" style={S.card}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: 1, fontWeight: 800, fontSize: 17 }}>📣 Mural da galera</div>
+        <Info rotulo="Como funciona">Quem tem conta posta o próprio treino; os outros reagem e comentam. Os anúncios da vitrine aparecem no meio do mural. Quem é denunciado aparece aqui: você tira o post do ar ou ignora a denúncia. Você vê o mural sempre, mesmo desligado, para testar.</Info>
+      </div>
+      <button style={{ ...(ligado ? S.btnGhost : S.btn), marginTop: 10, color: ligado ? "var(--texto)" : undefined }} onClick={() => salvarCfg({ mural: !ligado })}>
+        {ligado ? "Mural ligado para todos · desligar" : "Ligar o mural para todos"}
+      </button>
+      <div style={{ ...S.label, marginTop: 14 }}>Denúncias {den && den.length ? "(" + Object.keys(porPost).length + ")" : ""}</div>
+      {den === null && <div style={{ fontSize: 13.5, color: "var(--cinza)" }}>Carregando…</div>}
+      {den && den.length === 0 && <div style={{ fontSize: 13.5, color: "var(--cinza)" }}>Nenhuma denúncia. 👍</div>}
+      {Object.keys(porPost).map((id) => {
+        const p = posts[id];
+        return (
+          <div key={id} style={{ border: "1px solid var(--borda)", borderRadius: 12, padding: 10, marginTop: 8 }}>
+            <div style={{ fontSize: 13.5 }}><b>{(p && p.nome) || "Post já apagado"}</b> · {porPost[id].length} {porPost[id].length === 1 ? "denúncia" : "denúncias"}</div>
+            {p && p.texto && <div style={{ fontSize: 13.5, marginTop: 4, whiteSpace: "pre-wrap" }}>{p.texto}</div>}
+            {p && p.foto && <img src={p.foto} alt="" style={{ width: "100%", borderRadius: 10, marginTop: 6 }} />}
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <button style={{ ...S.btnGhost, flex: 1, width: "auto", color: "var(--perigo)", fontWeight: 800 }} onClick={() => apagarPost(id)}>Tirar do ar</button>
+              <button style={{ ...S.btnGhost, flex: 1, width: "auto", color: "var(--texto)" }} onClick={() => ignorar(id)}>Ignorar</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+// ---------------- FIM DO MURAL (telas) ----------------
+
+
 function logoQuadrado(arquivo) {
   return new Promise((ok, erro) => {
     const url = URL.createObjectURL(arquivo);
@@ -61384,6 +61876,7 @@ function TelaPainelUsuarios({ onVoltar, pedirConfirmacao }) {
 
       <CartaoProfissionaisDono cfgBruta={cfgBruta} salvarCfg={salvarCfg} pedirConfirmacao={pedirConfirmacao} />
       <CartaoVitrineDono cfgBruta={cfgBruta} salvarCfg={salvarCfg} pedirConfirmacao={pedirConfirmacao} />
+      <CartaoMuralDono cfgBruta={cfgBruta} salvarCfg={salvarCfg} pedirConfirmacao={pedirConfirmacao} />
 
       <div style={S.card}>
         <div style={S.label}>⚙ Como entram as contas novas</div>

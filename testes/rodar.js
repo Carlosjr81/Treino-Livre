@@ -72,6 +72,7 @@ const SUITES = [
   ["teste-kcal-treino", "o gasto estimado da ficha, antes de começar"],
   ["teste-vendas", "a atendente de vendas, a indicação e as travas do teste"],
   ["teste-abertura", "a abertura rápida: o app compilado uma vez por versão"],
+  ["teste-mural", "o mural da galera: posts, reações, comentários, denúncias e as regras v19"],
   ["teste-vitrine", "a vitrine dos profissionais, a comissão do dono, os temas e as regras v17"],
 ];
 

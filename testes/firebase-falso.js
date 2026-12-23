@@ -113,11 +113,12 @@
         return resp(200, { writeResults: feitos.map(() => ({})) });
       }
       // ---- Versão 8: o profissional e os alunos (as regras de firebase/firestore.rules) ----
-      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso", "recados", "reservas", "checkins", "testes", "anuncios", "pedidos"];
+      const NOVAS = ["profissionais", "convites", "vinculos", "entregas", "progresso", "recados", "reservas", "checkins", "testes", "anuncios", "pedidos", "mural", "comentarios", "denuncias"];
       e.col = e.col || {};
       NOVAS.forEach((c) => { e.col[c] = e.col[c] || {}; });
       const profOk = (uid) => !!(e.col.profissionais[uid] && e.col.profissionais[uid].status === "aprovado");
-      const lePode = (col, d) => dono || col === "testes" || col === "profissionais" || col === "convites" || col === "anuncios" || d.prof === eu.uid || d.aluno === eu.uid || d.acad === eu.uid;
+      const ativo = () => !!(eu && e.docs && e.docs[eu.uid] && e.docs[eu.uid].status !== "bloqueado");
+      const lePode = (col, d) => (col === "denuncias" ? dono : (col === "mural" || col === "comentarios") ? (dono || ativo()) : false) || dono || col === "testes" || col === "profissionais" || col === "convites" || col === "anuncios" || d.prof === eu.uid || d.aluno === eu.uid || d.acad === eu.uid;
       const gravaPode = (col, id, novo, antigo) => {
         if (col === "testes") return dono || (!antigo && novo.conta === eu.uid);
         if (dono) return true;
@@ -146,11 +147,32 @@
           if (antigo.aluno === eu.uid) return so(["status", "alunoPagou", "alunoValor", "alunoPagouEm"]) && (fim.status === antigo.status || (antigo.status === "pedido" && fim.status === "cancelado"));
           return false;
         }
+        // ---- Versão 19: o mural ----
+        if (col === "mural") {
+          if (!ativo()) return false;
+          if (!antigo) return novo.autor === eu.uid && new RegExp("^" + eu.uid + "_[0-9]+$").test(id) && so(["autor", "nome", "prof", "texto", "foto", "resumo", "em", "nc"]) && novo.nc === 0 && (!novo.prof || profOk(eu.uid)) && String(novo.texto || "").length <= 500;
+          if (k.length === 1 && k[0] === "r_" + eu.uid) return ["", "fogo", "forca", "palmas", "amor"].indexOf(novo[k[0]]) >= 0;
+          if (k.length === 1 && k[0] === "nc") return novo.nc === (antigo.nc || 0) + 1 || (novo.nc === (antigo.nc || 0) - 1 && antigo.nc > 0);
+          return false;
+        }
+        if (col === "comentarios") return !antigo && ativo() && novo.autor === eu.uid && !!e.col.mural[novo.post] && id.indexOf(novo.post + "__" + eu.uid + "_") === 0 && String(novo.texto || "").length <= 300;
+        if (col === "denuncias") return !antigo && ativo() && novo.quem === eu.uid && id === novo.post + "__" + eu.uid;
         if (col === "progresso") { const v = e.col.vinculos[id]; return !!v && v.aluno === eu.uid && v.consente === true && fim.aluno === eu.uid && id === fim.prof + "_" + eu.uid; }
         return false;
       };
       if (/documents:runQuery/.test(u) && NOVAS.indexOf(corpo.structuredQuery.from[0].collectionId) >= 0) {
-        const col = corpo.structuredQuery.from[0].collectionId, f = corpo.structuredQuery.where.fieldFilter, valor = f.value.stringValue;
+        const col = corpo.structuredQuery.from[0].collectionId;
+        if (col === "mural" && corpo.structuredQuery.orderBy) {
+          if (!dono && !ativo()) return erro(403, "PERMISSION_DENIED");
+          const lim = corpo.structuredQuery.limit || 40;
+          return resp(200, Object.keys(e.col.mural).sort((a, b) => (e.col.mural[b].em || 0) - (e.col.mural[a].em || 0)).slice(0, lim)
+            .map((id) => ({ document: { name: "x/documents/mural/" + id, fields: daDoc(e.col.mural[id]) } })));
+        }
+        const f = corpo.structuredQuery.where.fieldFilter, valor = f.value.stringValue;
+        if (col === "comentarios" && f.field.fieldPath === "post") {
+          if (!dono && !ativo()) return erro(403, "PERMISSION_DENIED");
+          return resp(200, Object.keys(e.col.comentarios).filter((id) => e.col.comentarios[id].post === valor).map((id) => ({ document: { name: "x/documents/comentarios/" + id, fields: daDoc(e.col.comentarios[id]) } })));
+        }
         if (!dono && !((f.field.fieldPath === "prof" || f.field.fieldPath === "aluno" || f.field.fieldPath === "acad") && valor === eu.uid)) return erro(403, "PERMISSION_DENIED");
         return resp(200, Object.keys(e.col[col]).filter((id) => e.col[col][id][f.field.fieldPath] === valor)
           .map((id) => ({ document: { name: "x/documents/" + col + "/" + id, fields: daDoc(e.col[col][id]) } })));
@@ -167,7 +189,7 @@
           const ant = loja[idN];
           if (met === "GET") { if (!ant) return erro(404, "NOT_FOUND"); if (!lePode(colN, ant)) return erro(403, "PERMISSION_DENIED"); return resp(200, { name: "x/documents/" + camN, fields: daDoc(ant) }); }
           if (met === "DELETE") {
-            const pode = dono || (ant && ((colN === "profissionais" && idN === eu.uid) || (colN === "convites" && ant.prof === eu.uid) || (colN === "entregas" && ant.prof === eu.uid) || (colN === "progresso" && ant.aluno === eu.uid) || (colN === "recados" && ant.de === eu.uid) || (colN === "reservas" && (ant.aluno === eu.uid || ant.acad === eu.uid)) || (colN === "anuncios" && idN === eu.uid)));
+            const pode = dono || (ant && ((colN === "profissionais" && idN === eu.uid) || (colN === "convites" && ant.prof === eu.uid) || (colN === "entregas" && ant.prof === eu.uid) || (colN === "progresso" && ant.aluno === eu.uid) || (colN === "recados" && ant.de === eu.uid) || (colN === "reservas" && (ant.aluno === eu.uid || ant.acad === eu.uid)) || (colN === "anuncios" && idN === eu.uid) || (colN === "mural" && ant.autor === eu.uid) || (colN === "comentarios" && (ant.autor === eu.uid || (e.col.mural[ant.post] && e.col.mural[ant.post].autor === eu.uid)))));
             if (!pode) return erro(403, "PERMISSION_DENIED");
             delete loja[idN]; gravar(e); return resp(200, {});
           }

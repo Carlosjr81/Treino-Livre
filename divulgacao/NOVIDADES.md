@@ -16,6 +16,20 @@
 
 ---
 
+## 2026-12-23h — A Galera: o mural dos treinos
+
+**Em uma frase:** agora o Treino Livre tem um mural onde a galera posta o treino, reage e comenta.
+
+**O que mudou:** uma aba nova, a **Galera**. Cada um posta o próprio treino (o resumo que o app já tem: tempo, volume, séries, km e recordes), um texto e, se quiser, uma foto. Os outros reagem com 🔥 💪 👏 ❤️ e comentam. No meio do mural aparecem os treinadores e nutricionistas da Vitrine.
+
+**Por que importa para quem treina:** treinar junto, mesmo longe, segura a constância. Ver o treino da galera puxa o seu, e receber um 🔥 depois de um treino pesado dá vontade de voltar amanhã.
+
+**Como usar:** aba Galera › 📣 Postar o meu treino. Ou, no fim do treino, toque em "📣 Postar no mural da galera". Para comentar, toque em 💬. O catálogo de exercícios passou para Fichas › Catálogo de exercícios.
+
+**Ideias de vídeo:** "o seu treino merece plateia": terminar o treino, postar com a foto, e os 🔥 chegando. Para profissionais: postar uma dica no mural e aparecer para quem ainda não tem treinador.
+
+**Não prometer:** número de seguidores, curtidas ou alunos. Não dizer que é aberto ao público na internet: só quem tem conta no app vê. A localização nunca vai no post.
+
 ## 2026-12-23g — O app abre muito mais rápido
 
 **Em uma frase:** depois da primeira vez, o Treino Livre abre em menos de meio segundo.

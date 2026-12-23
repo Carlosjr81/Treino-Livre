@@ -1267,8 +1267,9 @@ ganhar percentual disso". Bloco puro "A VITRINE DOS PROFISSIONAIS" (antes do
 
 ### Os temas de cores (`PALETAS_APP`, `EscolhaPaleta`, 2026-12-23b)
 
-Oito paletas (Treino Livre, Neon azul, Esmeralda, Fogo, Galáxia, Ouro, Oceano,
-Pôr do sol) em Ajustes › Preferências › Cores do app, guardadas em
+Doze paletas (Treino Livre, Neon azul, Esmeralda, Fogo, Galáxia, Ouro, Oceano,
+Pôr do sol e, a pedido do dono em 2026-12-23d, Rosa chiclete, Rosé, Lavanda e
+Cerejeira) em Ajustes › Preferências › Cores do app, guardadas em
 `treinolivre:paleta`. Entram pelo caminho das cores da marca
 (`reaplicarCoresMarca`: `CORES_PREVIA || marca do profissional || paleta`), então o
 fundo, as letras e o relevo continuam os do app, e a marca do profissional vence
@@ -2011,7 +2012,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v432) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v433) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

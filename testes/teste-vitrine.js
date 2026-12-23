@@ -80,7 +80,7 @@ teste("nem 'prescrição', 'grátis' ou promessa", false, /prescri|gr[aá]tis|gr
 teste("o azulejo da tela inicial", true, /nome: "Contratar um profissional"/.test(html));
 teste("a chave do dono vai para o aparelho", true, /treinolivre:vitrine", cfg && cfg\.vitrine === true/.test(html));
 console.log("--- os temas ---");
-teste("oito temas, o padrão primeiro", ["padrao", 8], [(/const PALETAS_APP = \[\s*\{ id: "([a-z]+)"/.exec(html) || [])[1], (html.slice(html.indexOf("const PALETAS_APP"), html.indexOf("const CHAVE_PALETA")).match(/\{ id: "/g) || []).length]);
+teste("doze temas, o padrão primeiro", ["padrao", 12], [(/const PALETAS_APP = \[\s*\{ id: "([a-z]+)"/.exec(html) || [])[1], (html.slice(html.indexOf("const PALETAS_APP"), html.indexOf("const CHAVE_PALETA")).match(/\{ id: "/g) || []).length]);
 teste("a marca do profissional vence o tema", true, /CORES_PREVIA \|\| \(m && m\.cores\) \|\| paletaEscolhida\(\)\.cores/.test(html));
 teste("o seletor fica nas preferências", true, /<EscolhaPaleta \/>/.test(html));
 console.log("--- as regras versão 17 ---");

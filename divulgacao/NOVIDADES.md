@@ -16,6 +16,23 @@
 
 ---
 
+## 2026-12-23d — Quatro temas novos em rosa e lilás
+
+**Em uma frase:** as cores do app ganharam Rosa chiclete, Rosé, Lavanda e
+Cerejeira.
+
+**O que mudou:** agora são 12 temas em Ajustes › Preferências › Cores do app.
+Cada um troca a cor dos títulos, dos botões e dos destaques, com o mesmo fundo
+escuro e as mesmas letras.
+
+**Por que importa:** o app com a cara de quem treina.
+
+**Como usar:** Ajustes › Preferências › Cores do app, e toque no tema.
+
+**Ideias de vídeo:** o app passando pelos quatro tons de rosa e lilás.
+
+**Não prometer:** nada além das cores (o resto do app é o mesmo em todos).
+
 ## 2026-12-23c — A foto do profissional no anúncio
 
 **Em uma frase:** treinadores e nutricionistas agora põem a própria foto no

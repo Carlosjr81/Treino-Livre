@@ -13,7 +13,7 @@ globalThis.statsTreino = (h) => ({ volume: h.vol || 0, series: h.ser || 0, cardi
 globalThis.contarRecordesNovos = (hist, h) => h.rec || 0;
 globalThis.sequenciaComFolga = (hist, ag) => ({ dias: hist.length >= 3 ? hist.length : 0 });
 eval(pedaco("// ---------------- O MURAL DA GALERA ----------------", "// ---------------- FIM DO MURAL (contas)") +
-  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural };");
+  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural, perfilDoMural, novosDeQuemSigo, textoNovosDeQuemSigo };");
 const M = globalThis.M;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -116,5 +116,28 @@ teste("o catálogo de exercícios abre por Fichas", true, /onCatalogo=\{\(\) => 
 teste("o card do post para o Instagram leva o link do app", true, /function BotaoInstagramPost/.test(html) && /compartilharImagem\(blob, "Meu treino no Treino Livre", avisar, linkParaPublicar\(\)\)/.test(html));
 teste("o aviso das novidades não aparece no meio do treino", true, /if \(sessaoGrupoRef\.current \|\| abaGrupoRef\.current === "galera" \|\| document\.hidden\) return;/.test(html));
 teste("sem palavra proibida", false, /personal|grátis|gratuito|prescri/i.test(telas));
+console.log("--- seguir e o perfil (2026-12-23l) ---");
+{
+  const rs = (o) => JSON.stringify(Object.assign({ n: "T", min: 0, vol: 0, ser: 0, km: 0, cmin: 0, ex: 0, rec: 0, seq: 0, d: 0 }, o));
+  const ps = [
+    { uid: "a1", autor: "ana", nome: "Ana Lima", em: 500, resumo: rs({ min: 60, km: 3.2, seq: 4, rec: 1 }), r_bia: "fogo" },
+    { uid: "a2", autor: "ana", nome: "Ana Lima", em: 900, resumo: rs({ min: 45, seq: 6 }) },
+    { uid: "a3", autor: "ana", nome: "Ana Lima", em: 950, texto: "oi" },
+    { uid: "b1", autor: "bia", nome: "Bia", em: 1000, resumo: rs({ min: 30 }) },
+    { uid: "e1", autor: "eu", nome: "Eu", em: 1200, resumo: rs({ min: 30 }) },
+  ];
+  const pf = M.perfilDoMural(ps, "ana");
+  teste("perfil: posts, treinos, minutos, km, sequência, reações", [3, 2, 105, 3.2, 6, 1, 1, 950], [pf.posts, pf.treinos, pf.min, pf.km, pf.seq, pf.recordes, pf.reacoes, pf.ultimo]);
+  teste("filtro seguindo: só de quem sigo", ["b1"], M.filtrarMural(ps, { filtro: "seguindo", seguindo: ["bia"] }).map((p) => p.uid));
+  teste("filtro seguindo sem ninguém: vazio", [], M.filtrarMural(ps, { filtro: "seguindo", seguindo: [] }).map((p) => p.uid));
+  teste("escondido some também do seguindo", [], M.filtrarMural(ps, { filtro: "seguindo", seguindo: ["bia"], ocultos: ["bia"] }).map((p) => p.uid));
+  const nv = M.novosDeQuemSigo(ps, ["ana", "bia", "eu"], 800, "eu");
+  teste("novos de quem sigo depois da última olhada (sem os meus)", [3, ["Ana", "Bia"]], [nv.n, nv.nomes]);
+  teste("primeira vez (sem marca) não avisa", 0, M.novosDeQuemSigo(ps, ["ana"], 0, "eu").n);
+  teste("sem seguir ninguém, nada", 0, M.novosDeQuemSigo(ps, [], 100, "eu").n);
+  teste("o texto do aviso", "⭐ 3 posts novos de quem você segue (Ana, Bia)", M.textoNovosDeQuemSigo(nv));
+  teste("um só no singular", true, M.textoNovosDeQuemSigo({ n: 1, nomes: ["Ana"] }).indexOf("1 post novo") >= 0);
+}
+
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

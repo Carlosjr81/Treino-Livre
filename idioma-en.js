@@ -1546,6 +1546,8 @@ var TEXTOS_EN = {
   "O Pix aparece aqui quando o dono do app cadastrar a chave.": "The Pix key shows up here once the app owner adds it.",
   "Contratar um profissional": "Hire a professional",
   "🏆 Semana da galera": "🏆 Crew week", "Como conta": "How it counts",
+  "⭐ Seguindo": "⭐ Following", "⭐ Seguir": "⭐ Follow", "✓ Seguindo": "✓ Following", "maior sequência": "best streak", "de treino": "of training",
+  "Quem você segue ainda não postou nos últimos dias.": "The people you follow haven't posted lately.",
   "Os treinos postados no mural desde segunda-feira, por pessoa. Quem posta mais treinos fica na frente; no empate, mais minutos de treino. O placar zera toda segunda.": "Workouts posted on the wall since Monday, per person. Whoever posts more workouts leads; on a tie, more training minutes. The board resets every Monday.",
 };
 
@@ -1642,6 +1644,7 @@ var MOLDES_EN = [
   [/^(\d+)(\+?) treinos? postados? por (\d+) pessoas?$/, function (m) { return m[1] + m[2] + pl(m[1], " workout", " workouts") + " posted by " + m[3] + pl(m[3], " person", " people"); }],
   [/^(\d+) treinos?$/, function (m) { return m[1] + pl(m[1], " workout", " workouts"); }],
   [/^\u{1F525} (.+) no seu post$/u, function (m) { var t = m[1].replace(/(\d+) (?:reação nova|reações novas)/, function (x, n) { return n + pl(n, " new reaction", " new reactions"); }).replace(/(\d+) comentários? novos?/, function (x, n) { return n + pl(n, " new comment", " new comments"); }).replace(" e ", " and "); return /[áéíóúãõç]/.test(t) ? null : "\u{1F525} " + t + " on your post"; }],
+  [/^\u2B50 (\d+) posts? novos? de quem você segue(?: \((.+)\))?$/u, function (m) { return "\u2B50 " + m[1] + pl(m[1], " new post", " new posts") + " from people you follow" + (m[2] ? " (" + m[2] + ")" : ""); }],
   [/^\u{1F525} (.+) nos seus posts$/u, function (m) { var t = m[1].replace(/(\d+) (?:reação nova|reações novas)/, function (x, n) { return n + pl(n, " new reaction", " new reactions"); }).replace(/(\d+) comentários? novos?/, function (x, n) { return n + pl(n, " new comment", " new comments"); }).replace(" e ", " and "); return /[áéíóúãõç]/.test(t) ? null : "\u{1F525} " + t + " on your posts"; }],
   [/^(\d+) treinos?$/, function (m) { return m[1] + pl(m[1], " workout", " workouts"); }],
   [/^(\d+) repetições$|^(\d+) repetição$/, function (m) { var n = m[1] || m[2]; return n + pl(n, " rep", " reps"); }],

@@ -16,6 +16,20 @@
 
 ---
 
+## 2026-12-23l · Seguir a galera na Galera
+
+**Em uma frase:** agora dá para seguir quem posta treino na Galera e ver os números de cada um no perfil.
+
+**O que mudou:** tocando no nome de alguém, o perfil mostra quantos treinos a pessoa postou, as horas de treino, a maior sequência e as reações, com o botão "⭐ Seguir". Quem você segue aparece no filtro "⭐ Seguindo", e ao abrir o app chega o aviso dos posts novos dessas pessoas.
+
+**Por que importa para quem treina:** ver o treino de quem te inspira é o que puxa para a academia nos dias de preguiça.
+
+**Como usar:** Galera › toque no nome de alguém › ⭐ Seguir. Depois, o filtro ⭐ Seguindo.
+
+**Ideias de vídeo:** "Siga quem te inspira dentro do app"; o perfil de alguém com os números e o aviso de post novo.
+
+**Não prometer:** que a pessoa seguida fica sabendo (seguir é só no seu celular), nem números de seguidores.
+
 ## 2026-12-23k · O teste de 7 dias começa na hora
 
 **Em uma frase:** quem cria a conta já entra e usa o app nos 7 dias de teste, sem esperar ninguém liberar.

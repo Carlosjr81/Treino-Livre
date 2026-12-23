@@ -1348,6 +1348,13 @@ GALERA" (depois de "FIM DA VITRINE (telas)") e as telas logo depois. Coberto por
   desde segunda, por pessoa (mais posts, depois mais minutos), os 3 primeiros no
   topo da Galera. Conta só o que o app carregou (`MURAL_POR_PAGINA` 60): com a
   página inteira dentro da semana, o total sai com "+".
+- **Seguir e o perfil** (2026-12-23l): seguir é **só do aparelho**
+  (`treinolivre:muralSeguindo`, `lerSeguindoMural`; ninguém fica sabendo, sem
+  regra nova). O perfil (`perfilDoMural`: treinos, minutos, km, maior
+  sequência, reações, pelos posts carregados) com "⭐ Seguir"; o filtro
+  `seguindo`; e o aviso ao abrir o app junta os posts novos de quem sigo
+  (`novosDeQuemSigo`, marca em `treinolivre:muralSegVisto`; a primeira vez só
+  marca). Coberto em `teste-mural.js`.
 - Ainda sem tradução para o inglês. **Não validado num celular nem no
   Firebase de verdade.**
 
@@ -2110,7 +2117,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v440) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v441) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

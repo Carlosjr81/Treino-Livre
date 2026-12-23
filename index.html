@@ -3396,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23k";
+const VERSAO_APP = "2026-12-23l";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -51191,7 +51191,14 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
         const meus = await contaApi.consultar("mural", "autor", s.uid, s.idToken);
         const n = novidadesMeusPosts(meus, lerVistoMural(), s.uid);
         gravarVistoMural(Object.assign({}, lerVistoMural() || {}, n.visto));
-        const txt = textoNovidadesMural(n);
+        let txtSeg = "";
+        const seg = lerSeguindoMural();
+        if (seg.length) {
+          const recentes = await contaApi.recentes("mural", "em", MURAL_POR_PAGINA, s.idToken).catch(() => []);
+          txtSeg = textoNovosDeQuemSigo(novosDeQuemSigo(recentes, seg, lerSegVistoMural(), s.uid));
+          gravarSegVistoMural(Date.now());
+        }
+        const txt = [textoNovidadesMural(n), txtSeg].filter(Boolean).join("\n");
         if (txt && !sessaoGrupoRef.current && abaGrupoRef.current !== "galera") setModal((m) => (m ? m : { msg: "📣 Galera\n\n" + txt, labelSim: "Ver no mural", positivo: true, onSim: () => setAba("galera") }));
       } catch (e) {}
     };
@@ -60076,7 +60083,8 @@ function filtrarMural(posts, f) {
   const ocultos = (f && f.ocultos) || [];
   const fl = (f && f.filtro) || "todos";
   return (posts || []).filter((p) => p && p.autor && ocultos.indexOf(p.autor) < 0 && (fl !== "prof" || p.prof === true)
-    && (fl.indexOf("autor:") !== 0 || p.autor === fl.slice(6)))
+    && (fl.indexOf("autor:") !== 0 || p.autor === fl.slice(6))
+    && (fl !== "seguindo" || ((f && f.seguindo) || []).indexOf(p.autor) >= 0))
     .sort((a, b) => (b.em || 0) - (a.em || 0));
 }
 // O placar da semana (segunda a domingo): quem mais postou treino. Só conta post
@@ -60115,6 +60123,34 @@ function novidadesMeusPosts(posts, visto, meuUid) {
   });
   return { reacoes: reacoes, comentarios: comentarios, posts: mudados, visto: novo, primeira: !v };
 }
+// O perfil de quem postou, pelos posts que o app carregou: quantos treinos,
+// minutos, km, a maior sequência e o último post. Nada além do que está no mural.
+function perfilDoMural(posts, autor) {
+  const meus = (posts || []).filter((p) => p && p.autor === autor);
+  const o = { posts: meus.length, treinos: 0, min: 0, km: 0, seq: 0, recordes: 0, ultimo: 0, reacoes: 0 };
+  meus.forEach((p) => {
+    o.ultimo = Math.max(o.ultimo, p.em || 0);
+    o.reacoes += contarReacoes(p, null).total;
+    const r = p.resumo ? lerResumoMural(p.resumo) : null;
+    if (!r) return;
+    o.treinos++; o.min += r.min || 0; o.km += r.km || 0; o.recordes += r.rec || 0; o.seq = Math.max(o.seq, r.seq || 0);
+  });
+  o.km = Math.round(o.km * 10) / 10;
+  return o;
+}
+// Os posts novos de quem eu sigo desde a última olhada (a primeira vez só marca)
+function novosDeQuemSigo(posts, seguindo, vistoEm, meuUid) {
+  const seg = seguindo || [];
+  if (!seg.length || !(vistoEm > 0)) return { n: 0, nomes: [] };
+  const l = (posts || []).filter((p) => p && p.autor !== meuUid && seg.indexOf(p.autor) >= 0 && (p.em || 0) > vistoEm);
+  const nomes = [];
+  l.forEach((p) => { const nm = String(p.nome || "").split(" ")[0]; if (nm && nomes.indexOf(nm) < 0) nomes.push(nm); });
+  return { n: l.length, nomes: nomes.slice(0, 3) };
+}
+function textoNovosDeQuemSigo(x) {
+  if (!x || !x.n) return "";
+  return "\u2B50 " + x.n + (x.n === 1 ? " post novo" : " posts novos") + " de quem você segue" + (x.nomes.length ? " (" + x.nomes.join(", ") + ")" : "");
+}
 function textoNovidadesMural(n) {
   if (!n || (!n.reacoes && !n.comentarios)) return "";
   const p = [];
@@ -60131,6 +60167,12 @@ function muralLigado() {
 }
 const CHAVE_MURAL_OCULTOS = "treinolivre:muralOcultos";
 function lerOcultosMural() { try { const l = JSON.parse(localStorage.getItem(CHAVE_MURAL_OCULTOS) || "[]"); return Array.isArray(l) ? l.slice(0, 200) : []; } catch (e) { return []; } }
+// Seguir é do aparelho: ninguém fica sabendo, e não precisa de regra nova no servidor
+const CHAVE_MURAL_SEGUINDO = "treinolivre:muralSeguindo";
+function lerSeguindoMural() { try { const l = JSON.parse(localStorage.getItem(CHAVE_MURAL_SEGUINDO) || "[]"); return Array.isArray(l) ? l.filter((x) => typeof x === "string").slice(0, 300) : []; } catch (e) { return []; } }
+const CHAVE_MURAL_SEG_VISTO = "treinolivre:muralSegVisto";
+function lerSegVistoMural() { try { return +localStorage.getItem(CHAVE_MURAL_SEG_VISTO) || 0; } catch (e) { return 0; } }
+function gravarSegVistoMural(t) { try { localStorage.setItem(CHAVE_MURAL_SEG_VISTO, String(t || Date.now())); } catch (e) {} }
 const CHAVE_MURAL_VISTO = "treinolivre:muralVisto";
 function lerVistoMural() { try { const o = JSON.parse(localStorage.getItem(CHAVE_MURAL_VISTO) || "null"); return o && typeof o === "object" ? o : null; } catch (e) { return null; } }
 function gravarVistoMural(v) { try { localStorage.setItem(CHAVE_MURAL_VISTO, JSON.stringify(v || {})); } catch (e) {} }
@@ -60318,6 +60360,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
   const [anuncios, setAnuncios] = useState([]);
   const [filtro, setFiltro] = useState("todos");
   const [ocultos, setOcultos] = useState(lerOcultosMural);
+  const [seguindo, setSeguindo] = useState(lerSeguindoMural);
   const [compondo, setCompondo] = useState(false);
   const [regId, setRegId] = useState("");
   const [texto, setTexto] = useState("");
@@ -60337,6 +60380,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
         vitrineLigada() ? contaApi.listarColecao("anuncios", s.idToken).catch(() => []) : Promise.resolve([]),
       ]);
       setPosts(ps); setAnuncios((as || []).filter(anuncioVisivel)); setErro("");
+      gravarSegVistoMural(Date.now());
       // abrir a Galera é ver: o aviso das novidades zera
       const meus = ps.filter((p) => p.autor === s.uid);
       if (meus.length || !lerVistoMural()) gravarVistoMural(Object.assign({}, lerVistoMural() || {}, novidadesMeusPosts(meus, null, s.uid).visto));
@@ -60435,14 +60479,24 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
     try { localStorage.setItem(CHAVE_MURAL_OCULTOS, JSON.stringify(l)); } catch (e) {}
     avisar("Pronto: os posts de " + (p.nome || "quem postou") + " não aparecem mais para você.");
   };
+  const alternarSeguir = (autor, nome) => {
+    const ja = seguindo.indexOf(autor) >= 0;
+    const l = ja ? seguindo.filter((x) => x !== autor) : seguindo.concat([autor]).slice(-300);
+    setSeguindo(l);
+    try { localStorage.setItem(CHAVE_MURAL_SEGUINDO, JSON.stringify(l)); } catch (e) {}
+    if (!lerSegVistoMural()) gravarSegVistoMural(Date.now());
+    avisar(ja ? "Você deixou de seguir " + (nome || "essa pessoa") + "." : "\u2B50 Seguindo " + (nome || "essa pessoa") + ": os posts aparecem em Seguindo, e você é avisado quando sair um novo.");
+  };
   const escolherFoto = async (ev) => {
     const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
     if (!f) return;
     try { setFoto(await fotoMural(f)); } catch (e) { avisar("Não consegui usar esta foto. Tente outra."); }
   };
-  const lista = intercalarAnuncios(filtrarMural(posts, { filtro, ocultos }), filtro === "todos" ? anuncios : []);
+  const lista = intercalarAnuncios(filtrarMural(posts, { filtro, ocultos, seguindo }), filtro === "todos" ? anuncios : []);
   const perfilUid = filtro.indexOf("autor:") === 0 ? filtro.slice(6) : "";
   const perfilPost = perfilUid ? (posts || []).find((x) => x.autor === perfilUid) : null;
+  const perfil = perfilUid ? perfilDoMural(posts, perfilUid) : null;
+  const sigoPerfil = perfilUid && seguindo.indexOf(perfilUid) >= 0;
   const placar = placarSemanaMural(posts, agora, ocultos);
   const abrirPerfil = (p) => { setFiltro("autor:" + p.autor); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
   const resumoReg = reg ? linhasResumoMural(resumoParaMural(reg, historico)) : [];
@@ -60479,6 +60533,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
       <div style={{ display: "flex", gap: 8, marginBottom: 12, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 2 }}>
         <ChipMural ativo={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</ChipMural>
         <ChipMural ativo={filtro === "prof"} onClick={() => setFiltro("prof")}>🎓 Profissionais</ChipMural>
+        {seguindo.length > 0 && <ChipMural ativo={filtro === "seguindo"} onClick={() => setFiltro("seguindo")}>{"\u2B50 Seguindo"}</ChipMural>}
         {eu && <ChipMural ativo={perfilUid === eu.uid} onClick={() => setFiltro("autor:" + eu.uid)}>Meus posts</ChipMural>}
         <button onClick={onDesafios} style={{ marginLeft: "auto", border: "none", background: "none", color: "var(--marca)", fontWeight: 800, fontSize: 13.5, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>⚔️ Desafios ›</button>
       </div>
@@ -60501,14 +60556,37 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
         </div>
       )}
       {perfilUid && (
-        <div className="fade-in" style={{ ...S.card, padding: 14, display: "flex", gap: 12, alignItems: "center" }}>
-          <AvatarMural nome={perfilPost && perfilPost.nome} id={perfilUid} tam={52} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: 16 }}>{eu && perfilUid === eu.uid ? "Os seus posts" : (perfilPost && perfilPost.nome) || "Posts"}</div>
-            <div style={{ fontSize: 13, color: "var(--cinza)" }}>{lista.filter((x) => x.tipo === "post").length} no mural agora</div>
+        <div className="fade-in" style={{ ...S.card, padding: 14 }}>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <AvatarMural nome={perfilPost && perfilPost.nome} id={perfilUid} tam={52} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{eu && perfilUid === eu.uid ? "Os seus posts" : (perfilPost && perfilPost.nome) || "Posts"}</div>
+              <div style={{ fontSize: 13, color: "var(--cinza)" }}>{lista.filter((x) => x.tipo === "post").length} no mural agora</div>
+            </div>
+            <button onClick={() => setFiltro("todos")} style={{ border: "none", background: "none", color: "var(--marca)", fontWeight: 800, cursor: "pointer" }}>Ver todos</button>
           </div>
-          <button onClick={() => setFiltro("todos")} style={{ border: "none", background: "none", color: "var(--marca)", fontWeight: 800, cursor: "pointer" }}>Ver todos</button>
+          {perfil && perfil.treinos > 0 && (
+            <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+              {[[perfil.treinos, perfil.treinos === 1 ? "treino" : "treinos"],
+                [perfil.min >= 60 ? Math.round(perfil.min / 60) + " h" : perfil.min + " min", "de treino"],
+                [perfil.seq, "maior sequência"],
+                [perfil.reacoes, perfil.reacoes === 1 ? "reação" : "reações"]].map(([v, r]) => (
+                <div key={r} style={{ ...blocoRelevo("#5CE1FF", false), flex: 1, padding: "8px 4px", borderRadius: 12, textAlign: "center" }}>
+                  <div style={{ fontWeight: 800, fontSize: 16 }}>{v}</div>
+                  <div style={{ fontSize: 11, color: "var(--cinza)" }}>{r}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          {eu && perfilUid !== eu.uid && (
+            <button onClick={() => alternarSeguir(perfilUid, perfilPost && perfilPost.nome)} style={{ ...(sigoPerfil ? S.btnGhost : S.btn), marginTop: 10, color: sigoPerfil ? "var(--texto)" : undefined }}>
+              {sigoPerfil ? "\u2713 Seguindo" : "\u2B50 Seguir"}
+            </button>
+          )}
         </div>
+      )}
+      {filtro === "seguindo" && seguindo.length > 0 && posts && lista.filter((x) => x.tipo === "post").length === 0 && (
+        <div style={{ ...S.card, padding: 14, fontSize: 14, color: "var(--cinza)" }}>Quem você segue ainda não postou nos últimos dias.</div>
       )}
       {erro && <div style={{ ...S.card, padding: 12, fontSize: 14, color: "var(--cinza)" }}>{erro} <button onClick={carregar} style={{ border: "none", background: "none", color: "var(--marca)", fontWeight: 800, cursor: "pointer" }}>Tentar de novo</button></div>}
       {posts === null && <div style={{ color: "var(--cinza)", textAlign: "center", padding: 24 }}>Carregando o mural…</div>}

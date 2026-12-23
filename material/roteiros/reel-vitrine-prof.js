@@ -24,7 +24,7 @@ module.exports = {
   cenario: fs.readFileSync(__dirname + "/cenario-vitrine-video.js", "utf8"),
   titulo: "Mais alunos, sem pagar anúncio",
   subtitulo: "A vitrine do Treino Livre",
-  fecho: ["Seu anúncio na vitrine do app", "O aluno te acha e pede pelo app", "Seus alunos não pagam o app", "Teste 7 dias · link na bio"],
+  fecho: ["Seu anúncio na vitrine do app", "Divulgue no Instagram em um toque", "O aluno te acha e pede pelo app", "Seus alunos não pagam o app", "Teste 7 dias · link na bio"],
   passos: [
     oc({ toque: { conta: "paula@exemplo.com" } }),
     P("Agenda vazia?", "Treinador, nutricionista: a sua agenda podia estar cheia. Tem gente procurando um profissional agora, e o Treino Livre leva essas pessoas até você.", null, { ver: "Área do profissional" }),
@@ -37,6 +37,7 @@ module.exports = {
     P("O preço", "", { preencher: "Preço R$", valor: "149" }),
     P("Aceite", "", { marcar: "Li e aceito as condições da vitrine" }),
     P("No ar", "Guardou, está no ar.", { clicar: "Guardar o anúncio", pausa: 1500 }),
+    P("Divulgue no Instagram", "E um toque publica o seu anúncio no Instagram: o card fica pronto, com a sua foto e os seus preços, e o link abre o app direto no seu anúncio.", { esperar: 1500 }, { ver: "Publicar o meu anúncio no Instagram" }),
     oc({ toque: pedido }),
     oc({ toque: { recarregar: true, espera: 2500 } }),
     oc({ toque: { clicar: "Área do profissional", pausa: 2500 } }),

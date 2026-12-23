@@ -16,6 +16,24 @@
 
 ---
 
+## 2026-12-23f — A vitrine mais limpa
+
+**Em uma frase:** as telas da vitrine ficaram mais diretas: o que importa à
+vista, as explicações a um toque.
+
+**O que mudou:** os textos longos (as condições do anúncio, como funciona a
+contratação, como a comissão é conferida) foram para trás de um ⓘ ou de "Ler
+as condições".
+
+**Por que importa:** menos leitura, mais ação: achar o profissional, pedir,
+montar o anúncio.
+
+**Como usar:** toque no ⓘ quando quiser saber mais.
+
+**Ideias de vídeo:** nenhuma específica (é acabamento).
+
+**Não prometer:** nada novo.
+
 ## 2026-12-23e — A vitrine ganha aba, card para o Instagram e link
 
 **Em uma frase:** a vitrine virou uma aba na barra de baixo, o profissional

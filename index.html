@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23e";
+const VERSAO_APP = "2026-12-23f";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -59392,13 +59392,13 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
                 <textarea value={contratar.msg} onChange={(e) => setContratar({ i: i, msg: e.target.value.slice(0, 500) })} rows={3}
                   placeholder="Conte o seu objetivo e o melhor horário (opcional)" style={{ ...S.input, width: "100%", resize: "vertical" }} />
                 <button onClick={enviar} disabled={indo} style={{ ...S.btn, width: "100%", marginTop: 8 }}>{indo ? "Enviando…" : "📨 Pedir para contratar"}</button>
-                <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 8 }}>O profissional recebe o seu pedido no app. Aceitando, ele combina o pagamento com você, e o app liga vocês dois para ele mandar os treinos ou as metas.</div>
+                <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 8 }}>Aceitando, ele combina o pagamento com você e manda os treinos pelo app.</div>
               </div>
             )}
           </div>
         ))}
-        <div style={{ fontSize: 12, color: "var(--cinza)", margin: "6px 2px 20px", lineHeight: 1.5 }}>
-          O serviço é prestado e cobrado pelo profissional, que responde por ele. O Treino Livre mostra o anúncio e registra o pedido: não recebe o seu pagamento. Confira o registro do profissional no CONFEF (CREF) ou no CFN (CRN).
+        <div style={{ fontSize: 12, color: "var(--cinza)", margin: "6px 2px 20px" }}>
+          <Info rotulo="Como funciona a contratação">O serviço é prestado e cobrado pelo profissional, que responde por ele. O Treino Livre mostra o anúncio e registra o pedido: não recebe o seu pagamento. Confira o registro do profissional no CONFEF (CREF) ou no CFN (CRN).</Info>
         </div>
       </div>
     );
@@ -59407,7 +59407,7 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
     <div className="fade-in">
       <div style={{ ...S.card, background: GRAD, color: "#fff", border: "none" }}>
         <div style={{ ...S.logo, fontSize: 24, color: "#fff" }}>🛍 Vitrine dos profissionais</div>
-        <div style={{ fontSize: 14, marginTop: 6, opacity: 0.95 }}>Treinadores, nutricionistas e academias que atendem pelo Treino Livre. Escolha, peça pelo app e comece a receber treinos ou metas aqui mesmo.</div>
+        <div style={{ fontSize: 14, marginTop: 6, opacity: 0.95 }}>Escolha, peça pelo app e comece a treinar com quem entende.</div>
       </div>
       {pedidos.length > 0 && (
         <div style={S.card}>
@@ -59622,7 +59622,7 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
       {anuncio === undefined && <div style={{ fontSize: 13, color: "var(--cinza)" }}>Carregando…</div>}
       {anuncio === null && !ed && (
         <div>
-          <div style={{ fontSize: 14, lineHeight: 1.5 }}>Monte o seu anúncio e apareça para quem procura um treinador ou nutricionista no Treino Livre. O aluno pede pelo app, você aceita, e ele já entra na sua carteira.</div>
+          <div style={{ fontSize: 14, lineHeight: 1.5 }}>Apareça para quem procura um profissional e receba pedidos de novos alunos pelo app.</div>
           <button onClick={abrirEditor} style={{ ...S.btn, width: "100%", marginTop: 10 }}>✨ Montar o meu anúncio</button>
         </div>
       )}
@@ -59639,7 +59639,7 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
           {anuncio.ativo && !anuncio.suspenso && (
             <button onClick={publicarCard} disabled={!card} style={{ ...S.btn, width: "100%", marginTop: 10, fontSize: 14 }}>{card ? "📲 Publicar o meu anúncio no Instagram" : "Preparando o card…"}</button>
           )}
-          {card && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>Vai um card com a sua foto, os serviços e um QR, e o link que abre o seu anúncio no app vai copiado para o adesivo 🔗 Link do story.</div>}
+          {card && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}><Info rotulo="O que vai no post">Um card com a sua foto, os serviços e um QR. O link que abre o seu anúncio no app vai copiado: no story, use o adesivo 🔗 Link e cole.</Info></div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button onClick={abrirEditor} style={{ ...S.btnGhost, flex: 1, fontSize: 13 }}>✎ Editar o anúncio</button>
             {anuncio.ativo && !anuncio.suspenso && <button onClick={() => { try { navigator.clipboard.writeText(linkDoAnuncio(meuUid)); avisar("Link do anúncio copiado."); } catch (e) {} }} style={{ ...S.btnGhost, flex: 1, fontSize: 13 }}>🔗 Copiar o link</button>}
@@ -59690,8 +59690,8 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
           ))}
           {ed.servicos.length < 6 && <button onClick={() => setEd({ ...ed, servicos: ed.servicos.concat([{ n: "", p: 0, per: "mês", d: "" }]) })} style={{ ...S.btnGhost, width: "100%", fontSize: 13, marginBottom: 8 }}>+ Outro serviço</button>}
           <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, marginBottom: 8 }}><input type="checkbox" checked={ed.ativo} onChange={(e) => setEd({ ...ed, ativo: e.target.checked })} /> Mostrar na vitrine agora</label>
-          <div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.5, background: "var(--superficie)", borderRadius: 10, padding: 10, marginBottom: 8 }}>{textoCondicoesVitrine(pct)}</div>
-          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, marginBottom: 10 }}><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} style={{ marginTop: 3 }} /> Li e aceito as condições da vitrine</label>
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, marginBottom: 4 }}><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} style={{ marginTop: 3 }} /> Li e aceito as condições da vitrine ({pct}% do que receber pela vitrine)</label>
+          <div style={{ marginBottom: 10 }}><Revelar rotulo="Ler as condições" rotuloAberto="Fechar as condições"><div style={{ fontSize: 12, color: "var(--cinza)", lineHeight: 1.5, background: "var(--superficie)", borderRadius: 10, padding: 10, marginTop: 6 }}>{textoCondicoesVitrine(pct)}</div></Revelar></div>
           <div style={{ display: "flex", gap: 8 }}>
             <button onClick={() => setEd(null)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
             <button onClick={salvar} disabled={indo} style={{ ...S.btn, flex: 2 }}>{indo ? "Guardando…" : "Guardar o anúncio"}</button>
@@ -59722,7 +59722,7 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
       {devida.valor > 0 && (
         <div style={{ marginTop: 12, ...blocoRelevo("#FFB21A") , padding: 12, borderRadius: 14 }}>
           <div style={{ fontWeight: 800 }}>Comissão da vitrine: {reais(devida.valor)}</div>
-          <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 4 }}>{pct}% do que você recebeu pela vitrine ({devida.pedidos.length} {plural(devida.pedidos.length, "pagamento", "pagamentos")}). Pague pelo Pix até o dia 10 do mês seguinte.</div>
+          <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 4 }}>Pague pelo Pix até o dia 10 do mês seguinte.</div>
           {copiaPix ? <button onClick={() => { try { navigator.clipboard.writeText(copiaPix); avisar("Código Pix copiado. Cole no app do seu banco."); } catch (e) {} }} style={{ ...S.btnGhost, width: "100%", marginTop: 8, fontSize: 13 }}>📋 Copiar o Pix ({reais(devida.valor)})</button>
             : <div style={{ fontSize: 12, marginTop: 6 }}>O Pix aparece aqui quando o dono do app cadastrar a chave.</div>}
           {devida.pedidos.some((p) => !p.comissaoInformada) && <button onClick={informar} style={{ ...S.btn, width: "100%", marginTop: 8, fontSize: 14 }}>✓ Já paguei a comissão</button>}
@@ -59822,7 +59822,7 @@ function CartaoVitrineDono({ cfgBruta, salvarCfg, pedirConfirmacao }) {
           <button onClick={() => suspender(a, !a.suspenso)} style={{ ...S.btnGhost, fontSize: 12, marginTop: 6 }}>{a.suspenso ? "Tirar a suspensão" : "⛔ Suspender"}</button>
         </div>
       ))}
-      <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 12, lineHeight: 1.5 }}>Sem servidor de pagamento, o dinheiro do aluno vai direto ao profissional, e a comissão é paga a você pelo Pix. O app cruza o que o profissional marca, o que o aluno diz que pagou e quem virou aluno: o que não bate aparece em "Para conferir".</div>
+      <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 12 }}><Info rotulo="Como a comissão é conferida">Sem servidor de pagamento, o dinheiro do aluno vai direto ao profissional, e a comissão é paga a você pelo Pix. O app cruza o que o profissional marca, o que o aluno diz que pagou e quem virou aluno: o que não bate aparece em "Para conferir".</Info></div>
     </div>
   );
 }

@@ -71,6 +71,7 @@ const SUITES = [
   ["teste-exercicio-foto", "o aparelho pela foto: o que a IA diz e o que o app confere"],
   ["teste-kcal-treino", "o gasto estimado da ficha, antes de começar"],
   ["teste-vendas", "a atendente de vendas, a indicação e as travas do teste"],
+  ["teste-abertura", "a abertura rápida: o app compilado uma vez por versão"],
   ["teste-vitrine", "a vitrine dos profissionais, a comissão do dono, os temas e as regras v17"],
 ];
 

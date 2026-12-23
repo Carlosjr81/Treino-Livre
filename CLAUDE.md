@@ -49,6 +49,30 @@ Script clássico: o `const` do topo vira ligação global e o script seguinte
 enxerga igual. Continua tudo no mesmo arquivo e editável à mão.
 **Dados novos vão no primeiro bloco; código vai no segundo.**
 
+### O app compilado uma vez por versão (2026-12-23g)
+
+Mesmo sem os dados, o Babel compilava os 3,7 MB do app **a cada abertura**, com
+um mapa de depuração de 15 MB junto: uns 12 s num servidor, a maior espera do
+app. Hoje:
+
+- **O Babel não roda sozinho.** A tag dele fica dentro de
+  `<template id="babel-sob-demanda">` (script em template não executa). O
+  `verificar.js` continua achando o endereço e o SRI ali.
+- **O carregador** (o fim do primeiro bloco, `O APP COMPILADO UMA VEZ POR
+  VERSÃO`) lê o JSX de `<script type="text/babel" id="app-jsx">`, tira o
+  SHA-256 dele e procura no Cache Storage `treinolivre-compilado`. Achou: roda
+  (dezenas de ms) e **nem baixa o Babel**. Não achou: põe o Babel na página,
+  compila (mesmos plugins do Babel no navegador, sem o mapa), roda e guarda,
+  apagando o compilado anterior.
+- **A chave é o conteúdo**: mudou uma letra do app, compila de novo, mesmo sem
+  subir a versão. Não há como rodar código velho.
+- O `sw.js` preserva o `treinolivre-compilado` e guarda o Babel (a primeira
+  abertura de uma versão sem rede ainda compila).
+- `window.__appCompilado` diz de onde veio ("cache" ou "babel"); o
+  `navegador.js` ganhou `--recarregar` para conferir. Medido: a abertura com o
+  compilado guardado caiu de 5,6 s para 0,3 s no navegador de teste.
+- Coberto por `teste-abertura.js`.
+
 ## Restrições que moldam tudo
 
 Leia esta seção antes de propor qualquer mudança de arquitetura.
@@ -2023,7 +2047,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v435) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v436) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

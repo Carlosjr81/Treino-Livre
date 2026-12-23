@@ -38,6 +38,9 @@ const passos = [];
 args.forEach((a, i) => {
   if (a === "--clicar" && args[i + 1]) passos.push({ clicar: args[i + 1] });
   // --esperar ms: o que só acontece depois de um tempo (um relógio do app)
+  // --recarregar: abre a página de novo, no mesmo navegador (o que ficou guardado
+  // no aparelho continua: localStorage, Cache Storage, IndexedDB)
+  if (a === "--recarregar") passos.push({ recarregar: true });
   if (a === "--esperar" && args[i + 1]) passos.push({ esperar: parseInt(args[i + 1]) || 0 });
   if (a === "--preencher" && args[i + 1]) { const k = args[i + 1].indexOf("="); passos.push({ campo: args[i + 1].slice(0, k), valor: args[i + 1].slice(k + 1) }); }
 });
@@ -136,6 +139,12 @@ async function doNpm(lib) {
   await p.waitForTimeout(500);
   for (const ps of passos) {
     if (ps.esperar) { await p.waitForTimeout(ps.esperar); continue; }
+    if (ps.recarregar) {
+      await p.reload();
+      await p.waitForFunction(() => !document.getElementById("carregando"), null, { timeout: 60000 }).catch(() => {});
+      await p.waitForTimeout(800);
+      continue;
+    }
     if (ps.campo) {
       try { await p.getByLabel(ps.campo, { exact: true }).first().fill(ps.valor, { timeout: 5000 }); }
       catch (e) { erros.push("não achei o campo: " + ps.campo); }

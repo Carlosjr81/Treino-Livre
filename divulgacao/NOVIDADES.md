@@ -16,6 +16,20 @@
 
 ---
 
+## 2026-12-23g — O app abre muito mais rápido
+
+**Em uma frase:** depois da primeira vez, o Treino Livre abre em menos de meio segundo.
+
+**O que mudou:** o app deixou de se montar do zero a cada abertura. Ele se prepara uma vez a cada versão e guarda isso no celular; nas aberturas seguintes, só lê o que já está pronto.
+
+**Por que importa para quem treina:** na academia, entre uma série e outra, cada segundo de tela de carregamento é um segundo a menos de foco. Agora é abrir e anotar.
+
+**Como usar:** nada a fazer. A primeira abertura depois de uma atualização ainda leva uns segundos; as outras são quase na hora.
+
+**Ideias de vídeo:** cronômetro na tela: "quanto tempo o seu app de treino leva para abrir?", e o Treino Livre abrindo na hora, no meio do treino.
+
+**Não prometer:** um tempo exato em todo celular (depende do aparelho), nem que a primeira abertura depois de uma atualização é instantânea.
+
 ## 2026-12-23f — A vitrine mais limpa
 
 **Em uma frase:** as telas da vitrine ficaram mais diretas: o que importa à

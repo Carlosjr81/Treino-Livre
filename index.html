@@ -48,8 +48,11 @@
   integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js?v=3"
   integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js?v=3"
-  integrity="sha384-1qlE7MZPM2pHD/pBZCU/yB8UCP52RYL8bge/qNdfNBCWToySp8/M+JL2waXU4hjJ" crossorigin="anonymous"></script>
+<!-- O Babel só é baixado quando o app precisa ser compilado (a primeira abertura
+     de cada versão): dentro de um <template> o script não roda, e o carregador no
+     fim do primeiro bloco de script o põe na página só quando falta o compilado. -->
+<template id="babel-sob-demanda"><script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js?v=3"
+  integrity="sha384-1qlE7MZPM2pHD/pBZCU/yB8UCP52RYL8bge/qNdfNBCWToySp8/M+JL2waXU4hjJ" crossorigin="anonymous"></script></template>
 <link rel="preload" href="fonte-resumo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   /* A identidade do resumo animado no app inteiro (2026-11-22b, pedido do dono:
@@ -3242,8 +3245,90 @@ const FONTES_HIBRIDO = [
   "Princípio da especificidade: treinar o que a prova pede (correr cansado, as estações com o peso da categoria e as trocas) é o que mais transfere para ela.",
   "Distribuição de ritmo: sair rápido demais no primeiro quilômetro cobra caro no fim; um ritmo constante ou levemente crescente é o que os estudos de provas longas sustentam.",
 ];
+
+/* ---------------- O APP COMPILADO UMA VEZ POR VERSÃO (2026-12-23g) ----------------
+   O Babel compilava o app (3,7 MB de JSX) a cada abertura, com um mapa de 15 MB
+   junto: uns 12 s num servidor, bem mais num celular. Hoje o resultado fica no
+   Cache Storage com a chave do conteúdo (SHA-256 do JSX): a abertura seguinte só
+   lê e roda (dezenas de milissegundos), e o Babel nem é baixado. Mudou uma letra
+   do app, a chave muda e ele compila de novo. Sem Cache Storage (página sem
+   HTTPS), compila sempre, como antes. O "treinolivre-compilado" é preservado
+   pelo sw.js. */
+(function () {
+  if (typeof document === "undefined") return; // os testes rodam este bloco sem página
+  var CACHE_COMP = "treinolivre-compilado";
+  var PLUGINS = ["transform-class-properties", "transform-object-rest-spread", "transform-flow-strip-types"];
+  function rodar(codigo) {
+    var el = document.createElement("script");
+    el.textContent = codigo;
+    document.head.appendChild(el);
+  }
+  function carregarBabel() {
+    return new Promise(function (ok, falha) {
+      if (window.Babel) return ok();
+      var tpl = document.getElementById("babel-sob-demanda");
+      var orig = tpl && tpl.content && tpl.content.querySelector("script");
+      if (!orig) return falha(new Error("sem o Babel"));
+      var el = document.createElement("script");
+      el.src = orig.getAttribute("src");
+      el.integrity = orig.getAttribute("integrity");
+      el.crossOrigin = "anonymous";
+      el.onload = function () { try { if (window.Babel && Babel.disableScriptTags) Babel.disableScriptTags(); } catch (e) {} ok(); };
+      el.onerror = function () { falha(new Error("o Babel não carregou")); };
+      document.head.appendChild(el);
+    });
+  }
+  function chaveDe(src) {
+    try {
+      if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve(null);
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(src)).then(function (b) {
+        return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+      }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function compilar(src) {
+    return carregarBabel().then(function () {
+      return Babel.transform(src, { presets: ["react"], plugins: PLUGINS, filename: "app.jsx" }).code;
+    });
+  }
+  function iniciar() {
+    var el = document.getElementById("app-jsx");
+    if (!el) return;
+    var src = el.textContent;
+    var temCache = typeof caches !== "undefined" && window.isSecureContext !== false;
+    chaveDe(src).then(function (k) {
+      var url = k ? location.origin + "/__compilado/" + k + ".js" : null;
+      var lido = temCache && url ? caches.open(CACHE_COMP).then(function (c) {
+        return c.match(url).then(function (r) { return r ? r.text() : null; });
+      }).catch(function () { return null; }) : Promise.resolve(null);
+      return lido.then(function (pronto) {
+        if (pronto) { window.__appCompilado = "cache"; rodar(pronto); return; }
+        return compilar(src).then(function (codigo) {
+          window.__appCompilado = "babel";
+          rodar(codigo);
+          if (temCache && url) {
+            caches.open(CACHE_COMP).then(function (c) {
+              return c.keys().then(function (ks) {
+                return Promise.all(ks.filter(function (q) { return q.url !== url; }).map(function (q) { return c.delete(q); }));
+              }).then(function () {
+                return c.put(url, new Response(codigo, { headers: { "Content-Type": "text/javascript; charset=utf-8" } }));
+              });
+            }).catch(function () {});
+          }
+        });
+      });
+    }).catch(function (e) {
+      console.error("Não consegui abrir o app:", e);
+      var c = document.getElementById("carregando");
+      if (c) c.innerHTML = '<div style="color:#fff;font:15px sans-serif;padding:24px;text-align:center">Não consegui abrir o app. Confira a internet e toque para tentar de novo.</div>';
+      if (c) c.onclick = function () { location.reload(); };
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
 </script>
-<script type="text/babel" data-presets="react">
+<script type="text/babel" data-presets="react" id="app-jsx">
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 // ---------------- ARMAZENAMENTO ----------------
@@ -3302,7 +3387,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23f";
+const VERSAO_APP = "2026-12-23g";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".

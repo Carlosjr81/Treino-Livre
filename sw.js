@@ -1,5 +1,5 @@
 // Treino Livre - Service Worker (modo offline)
-const CACHE = "treinolivre-v435";
+const CACHE = "treinolivre-v436";
 const CACHE_VOZ = "treinolivre-voz";
 // As falas gravadas do Monster, Run! (vozes/*.mp3): baixadas quando a história
 // começa e guardadas fora do cache da versão, para não sumirem a cada atualização.
@@ -55,7 +55,7 @@ self.addEventListener("activate", (e) => {
       // a troca de versao, senao o aviso morre a cada atualizacao do app.
       // "treinolivre-voz" guarda a voz do narrador do story (uns 90 MB): apagá-la a
       // cada versão obrigaria a pessoa a baixar tudo de novo.
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== "treinolivre-config" && k !== CACHE_VOZ && k !== CACHE_FALAS && k !== CACHE_MIDIA).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== "treinolivre-config" && k !== CACHE_VOZ && k !== CACHE_FALAS && k !== CACHE_MIDIA && k !== "treinolivre-compilado").map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

@@ -3396,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23j";
+const VERSAO_APP = "2026-12-23k";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -54296,7 +54296,8 @@ function aparelhoDe(ua, noApp) {
 // Pode entrar sem conferir agora? Só quem estava liberado, conferido há menos
 // de 7 dias, e com a mesma conta.
 function liberadoSemRede(cache, agora) {
-  return !!(cache && cache.status === "liberado" && cache.conferidoEm > 0 && agora - cache.conferidoEm < ACESSO_OFFLINE_MS &&
+  const noTeste = cache && cache.status === "pendente" && cache.cob && cache.cob.ligada && cache.conta && planoDaConta(cache.conta, agora, cache.cob).tipo === "teste";
+  return !!(cache && (cache.status === "liberado" || noTeste) && cache.conferidoEm > 0 && agora - cache.conferidoEm < ACESSO_OFFLINE_MS &&
     !(cache.ate > 0 && agora >= cache.ate) &&
     // com a cobrança ligada, o plano que venceu sem rede também barra
     !(cache.cob && cache.cob.ligada && cache.conta && planoDaConta(cache.conta, agora, cache.cob).tipo === "pagar"));
@@ -54341,7 +54342,8 @@ function cadastrosNovosSemPagar(lista, visto, agora, cob) {
 }
 // O cadastro que espera e que vale o aviso ao dono: o que não precisa pagar antes
 function pendentesParaAvisar(lista, agora, cob) {
-  return (lista || []).filter((c) => c && c.status === "pendente" && !pendenteSemPagar(c, agora, cob));
+  // quem está no teste já entra sozinho: não é cadastro esperando por você
+  return (lista || []).filter((c) => c && c.status === "pendente" && situacaoConta(c, agora, cob) === "pendente" && !pendenteSemPagar(c, agora, cob));
 }
 // O pagamento confirmado também abre a porta de quem esperava ou venceu (o
 // bloqueado continua bloqueado)
@@ -54475,6 +54477,10 @@ function situacaoConta(d, agora, cob) {
   const s = d.status === "liberado" || d.status === "bloqueado" ? d.status : "pendente";
   // quem entra pelo profissional (o aprovado e os alunos dele) não espera a liberação
   if (s === "pendente" && d.viaProfAte > agora) return "liberado";
+  // Quem está no teste entra sem esperar a liberação (2026-12-23k, pedido do
+  // dono). Acabou o teste, volta a "pendente" e o porteiro manda à tela de
+  // planos (pendenteSemPagar): é o bloqueio depois dos dias de teste.
+  if (s === "pendente" && cob && cob.ligada && !ehEmailDono(d.email) && planoDaConta(d, agora, cob).tipo === "teste") return "liberado";
   if (s === "liberado" && cob && cob.ligada && planoDaConta(d, agora, cob).tipo === "pagar") return "pagar";
   return s;
 }
@@ -55505,6 +55511,9 @@ function Porteiro({ children }) {
       }
       if (status === "pendente" && !dono) { try { localStorage.setItem(CHAVE_ESPEROU, "1"); } catch (x) {} }
       if (status === "pendente" && !dono && pendenteSemPagar(d, agora, cob)) { setFase("pagar"); return; }
+      // liberado à mão com prazo e o teste vencidos: com a cobrança ligada, a tela
+      // é a dos planos, não a de "venceu" (2026-12-23k)
+      if (status === "vencido" && !dono && cob && cob.ligada && planoDaConta(d, agora, cob).tipo === "pagar") status = "pagar";
       setFase(status === "liberado" ? "dentro" : status === "bloqueado" ? "bloqueado" : status === "vencido" ? "vencido" : status === "pagar" ? "pagar" : "aguardando");
     } catch (e) {
       if (e.semRede) {

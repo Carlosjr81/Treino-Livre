@@ -16,6 +16,20 @@
 
 ---
 
+## 2026-12-23k · O teste de 7 dias começa na hora
+
+**Em uma frase:** quem cria a conta já entra e usa o app nos 7 dias de teste, sem esperar ninguém liberar.
+
+**O que mudou:** antes, a conta nova ficava "aguardando" até o criador liberar, mesmo dentro do teste. Agora o teste começa na hora. Acabou o teste sem plano, a pessoa vai para a tela de planos.
+
+**Por que importa para quem treina:** baixou, criou a conta, treinou. Nada de ficar esperando para conhecer o app.
+
+**Como usar:** criar a conta, confirmar o e-mail, e começar.
+
+**Ideias de vídeo:** "Do cadastro ao primeiro treino em 1 minuto"; a tela do primeiro treino logo depois de criar a conta.
+
+**Não prometer:** que o teste dura mais que 7 dias, nem que dá para usar sem plano depois dele.
+
 ## 2026-12-23j — O placar da semana na Galera
 
 **Em uma frase:** no topo da Galera, o placar da semana mostra quem mais postou treino desde segunda.

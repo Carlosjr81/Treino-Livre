@@ -429,5 +429,25 @@ console.log("\n--- a cobrança (o app pago) ---");
   teste("o filtro de quem nunca pagou", ["sem"], filtrar("nunca"));
   teste("o filtro antigo de pagantes continua igual", 3, filtrar("pagantes").length);
 }
+// 2026-12-23k: quem está no teste entra sem liberação, e é barrado no fim dele
+{
+  const dia = 864e5, agora = Date.UTC(2026, 11, 23, 15);
+  const cob = lerCobranca({ cobranca: true, cobrancaDesde: agora - 30 * dia, testeDias2: 7 });
+  const nova = { status: "pendente", email: "dani@x.com", criadoEm: agora - dia };
+  teste("pendente no teste entra (liberado)", true, situacaoConta(nova, agora, cob) === "liberado");
+  teste("pendente no teste não avisa o dono", true, pendentesParaAvisar([nova], agora, cob).length === 0);
+  const depois = agora + 8 * dia;
+  teste("acabou o teste: volta a pendente", true, situacaoConta(nova, depois, cob) === "pendente");
+  teste("acabou o teste: vai aos planos", true, pendenteSemPagar(nova, depois, cob));
+  teste("sem teste (e-mail repetido) não entra", true, situacaoConta({ ...nova, semTeste: "repetido" }, agora, cob) === "pendente");
+  teste("bloqueado continua bloqueado", true, situacaoConta({ ...nova, status: "bloqueado" }, agora, cob) === "bloqueado");
+  teste("cobrança desligada: nada muda", true, situacaoConta(nova, agora, lerCobranca({})) === "pendente");
+  const mao = { ...nova, status: "liberado", ate: agora + 7 * dia };
+  teste("liberado à mão no teste: entra", true, situacaoConta(mao, agora, cob) === "liberado");
+  teste("liberado à mão, prazo e teste vencidos: vencido, plano a pagar", true, situacaoConta(mao, depois, cob) === "vencido" && planoDaConta(mao, depois, cob).tipo === "pagar");
+  teste("sem cobrança, prazo vencido: vencido", true, situacaoConta(mao, depois, null) === "vencido");
+  teste("sem rede, no teste: entra", true, liberadoSemRede({ status: "pendente", conferidoEm: agora - 1000, cob, conta: nova }, agora));
+}
+
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

@@ -1549,6 +1549,18 @@ usuários: os pagos, os que não estão pagos, os cortesia".
   contagem). No navegador, com o Firebase de mentira e onze contas de todos os
   tipos: o quadro inteiro e o filtro de cada linha.
 
+## Quem está no teste entra sem liberação (2026-12-23k)
+
+Pedido do dono: "quem está no teste entra direto sem liberação; bloqueie após os 7
+dias". Com a cobrança ligada, `situacaoConta` dá "liberado" à conta "pendente"
+cujo `planoDaConta` é "teste" (o porteiro entra, o painel mostra Liberado, e o
+aviso de "cadastros esperando" não conta). Acabou o teste, volta a "pendente" e o
+`pendenteSemPagar` manda à tela de planos. As travas do teste continuam: com
+`semTeste` (e-mail não confirmado ou repetido) não há teste e não entra. Sem
+rede, `liberadoSemRede` aceita a sessão "pendente" ainda no teste. Quem foi
+liberado à mão com prazo e venceu junto com o teste vai à tela de planos (não à
+de "venceu"), no porteiro. Coberto em `teste-acesso.js`.
+
 ## Pagar antes de pedir (`pendenteSemPagar`, `pendentesParaAvisar`, `liberaAoPagar`, 2026-12-14b)
 
 Relato do dono, com print do Balance: "toda hora aparece alguém aguardando
@@ -2098,7 +2110,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v439) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v440) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

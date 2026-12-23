@@ -1235,6 +1235,9 @@ ganhar percentual disso". Bloco puro "A VITRINE DOS PROFISSIONAIS" (antes do
   período em texto JSON, `lerServicos`), com o aceite das condições
   (`textoCondicoesVitrine`, `CONDICOES_VITRINE`). Nome, tipo, registro (CREF ou
   CRN) e logo saem da ficha dele (`profissionais/`). O dono suspende com motivo.
+- **A foto do profissional** (`foto` no anúncio, `fotoAnuncio`, 2026-12-23c,
+  pedido do dono; regras **v18**): recortada no meio, quadrada, 360 px, JPEG
+  até 190 mil caracteres. Vem antes do logo no cartão e no detalhe.
 - **O pedido** (`pedidos/<aluno>_<prof>_<em>`): o aluno pede um serviço
   (só a anúncio no ar, não suspenso, de profissional aprovado); o profissional
   aceita (manda o código do convite, `codigo`), recusa, e marca quanto recebeu
@@ -2008,7 +2011,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v431) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v432) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23b";
+const VERSAO_APP = "2026-12-23c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -59257,8 +59257,8 @@ function CartaoAnuncio({ a, onAbrir }) {
   const mn = precoMinimoAnuncio(a);
   return (
     <button onClick={onAbrir} style={{ ...S.card, width: "100%", textAlign: "left", cursor: "pointer", display: "flex", gap: 12, alignItems: "center", color: "var(--texto)", font: "inherit" }}>
-      <div style={{ width: 58, height: 58, borderRadius: 16, flexShrink: 0, overflow: "hidden", background: GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>
-        {a.logo ? <img src={a.logo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ICONE_TIPO_VITRINE[a.tipo] || "\u2728"}
+      <div style={{ width: 64, height: 64, borderRadius: "50%", flexShrink: 0, overflow: "hidden", background: GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>
+        {a.foto || a.logo ? <img src={a.foto || a.logo} alt={"Foto de " + (a.nome || "")} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ICONE_TIPO_VITRINE[a.tipo] || "\u2728"}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 800, fontSize: 15 }}>{a.nome}</div>
@@ -59335,8 +59335,8 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
       <div className="fade-in">
         <button onClick={() => { setAberto(null); setContratar(null); }} style={{ ...S.btnGhost, marginBottom: 12 }}>← Voltar à vitrine</button>
         <div style={{ ...S.card, textAlign: "center" }}>
-          <div style={{ width: 96, height: 96, borderRadius: 26, margin: "0 auto 10px", overflow: "hidden", background: GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44 }}>
-            {aberto.logo ? <img src={aberto.logo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ICONE_TIPO_VITRINE[aberto.tipo] || "\u2728"}
+          <div style={{ width: 112, height: 112, borderRadius: "50%", margin: "0 auto 10px", boxShadow: "0 0 0 3px var(--marca)", overflow: "hidden", background: GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44 }}>
+            {aberto.foto || aberto.logo ? <img src={aberto.foto || aberto.logo} alt={"Foto de " + (aberto.nome || "")} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ICONE_TIPO_VITRINE[aberto.tipo] || "\u2728"}
           </div>
           <div style={{ ...S.logo, fontSize: 22 }}>{aberto.nome}</div>
           <div style={{ fontSize: 14, marginTop: 4 }}>{aberto.titulo}</div>
@@ -59436,7 +59436,7 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
   if (!ligado || !eu || eu.status !== "aprovado") return null;
   const abrirEditor = () => {
     const a = anuncio || {};
-    setEd({ titulo: a.titulo || "", descricao: a.descricao || "", cidade: a.cidade || "", uf: a.uf || eu.uf || "", modo: a.modo || "ambos",
+    setEd({ foto: a.foto || "", titulo: a.titulo || "", descricao: a.descricao || "", cidade: a.cidade || "", uf: a.uf || eu.uf || "", modo: a.modo || "ambos",
       servicos: lerServicos(a.servicos).length ? lerServicos(a.servicos) : [{ n: "", p: 0, per: areaDoProf(eu) === "nutri" ? "consulta" : "mês", d: "" }], ativo: a.ativo !== false });
     setAceite(!!a.condicoes);
   };
@@ -59453,6 +59453,7 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
         descricao: ed.descricao.replace(/[<>]/g, "").slice(0, 1500), cidade: ed.cidade.trim().slice(0, 60), uf: ed.uf.trim().toUpperCase().slice(0, 2), modo: ed.modo,
         registro: registro.slice(0, 40), servicos: servicosParaTexto(sv), ativo: !!ed.ativo, em: Date.now(), condicoes: CONDICOES_VITRINE };
       if (eu.marcaLogo && eu.marcaLogo.length <= 200000) d.logo = eu.marcaLogo;
+      d.foto = ed.foto && ed.foto.length <= 200000 ? ed.foto : "";
       await contaApi.gravarEm("anuncios/" + s.uid, d, s.idToken, anuncio ? "&currentDocument.exists=true" : "&currentDocument.exists=false");
       setAnuncio(Object.assign({}, anuncio, d)); setEd(null);
       avisar(d.ativo ? "✅ Anúncio no ar. Os alunos já veem você na vitrine." : "Anúncio guardado, fora do ar.");
@@ -59501,7 +59502,11 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
       )}
       {anuncio && !ed && (
         <div>
-          <div style={{ fontWeight: 800 }}>{anuncio.titulo}</div>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            {(anuncio.foto || anuncio.logo) && <img src={anuncio.foto || anuncio.logo} alt="" style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover" }} />}
+            <div style={{ fontWeight: 800 }}>{anuncio.titulo}</div>
+          </div>
+          {!anuncio.foto && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 4 }}>💡 Ponha a sua foto: anúncio com rosto chama mais atenção.</div>}
           <div style={{ fontSize: 13, color: anuncio.suspenso ? "var(--perigo)" : anuncio.ativo ? "var(--ok)" : "var(--cinza)", marginTop: 4 }}>
             {anuncio.suspenso ? "⛔ Suspenso pelo dono do app" + (anuncio.motivo ? ": " + anuncio.motivo : "") : anuncio.ativo ? "● No ar na vitrine" : "○ Fora do ar"}
           </div>
@@ -59512,6 +59517,23 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
       )}
       {ed && (
         <div className="fade-in">
+          <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
+            <div style={{ width: 84, height: 84, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: "var(--superficie)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, boxShadow: "0 0 0 2px var(--marca)" }}>
+              {ed.foto ? <img src={ed.foto} alt="A sua foto" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : "\u{1F464}"}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>A sua foto no anúncio</div>
+              <label style={{ ...S.btnGhost, display: "inline-block", fontSize: 13, cursor: "pointer", width: "auto" }}>📷 {ed.foto ? "Trocar a foto" : "Pôr a minha foto"}
+                <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => {
+                  const f = e.target.files && e.target.files[0]; e.target.value = "";
+                  if (!f) return;
+                  try { const d = await fotoAnuncio(f); setEd((x) => ({ ...x, foto: d })); } catch (x) { avisar(x.message); }
+                }} />
+              </label>
+              {ed.foto && <button onClick={() => setEd({ ...ed, foto: "" })} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, textDecoration: "underline", cursor: "pointer", marginLeft: 8 }}>Tirar</button>}
+              <div style={{ fontSize: 11, color: "var(--cinza)", marginTop: 4 }}>Uma foto sua, de rosto, com boa luz. Quem procura confia mais em quem mostra o rosto.</div>
+            </div>
+          </div>
           <label style={{ fontSize: 12, color: "var(--cinza)" }}>O que você oferece (aparece na vitrine)</label>
           <input value={ed.titulo} onChange={(e) => setEd({ ...ed, titulo: e.target.value.slice(0, 80) })} placeholder="Ex.: Treino de força para iniciantes, online" style={{ ...S.input, width: "100%", marginBottom: 8 }} />
           <label style={{ fontSize: 12, color: "var(--cinza)" }}>Sobre você e o seu jeito de trabalhar</label>
@@ -59688,6 +59710,26 @@ function logoQuadrado(arquivo) {
       let d = c.toDataURL("image/png");
       if (d.length > 190000) d = c.toDataURL("image/webp", 0.85);
       if (d.length > 190000 || !/^data:image\/(png|webp)/.test(d)) d = c.toDataURL("image/jpeg", 0.85);
+      ok(d);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Não deu para ler essa imagem.")); };
+    im.src = url;
+  });
+}
+// A foto do profissional no anúncio da vitrine (2026-12-23c): recortada no
+// meio, quadrada, 360 px, em JPEG (cabe nos 200 mil caracteres das regras)
+function fotoAnuncio(arquivo) {
+  return new Promise((ok, erro) => {
+    const url = URL.createObjectURL(arquivo);
+    const im = new Image();
+    im.onload = () => {
+      const L = 360, c = document.createElement("canvas"); c.width = L; c.height = L;
+      const x = c.getContext("2d"), lado = Math.min(im.naturalWidth, im.naturalHeight);
+      x.drawImage(im, (im.naturalWidth - lado) / 2, (im.naturalHeight - lado) / 2, lado, lado, 0, 0, L, L);
+      URL.revokeObjectURL(url);
+      let d = "";
+      for (const q of [0.82, 0.7, 0.55, 0.4]) { d = c.toDataURL("image/jpeg", q); if (d.length <= 190000) break; }
+      if (!/^data:image\/jpeg;base64,/.test(d) || d.length > 190000) { erro(new Error("Não deu para preparar essa foto.")); return; }
       ok(d);
     };
     im.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Não deu para ler essa imagem.")); };

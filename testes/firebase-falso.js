@@ -139,7 +139,7 @@
         if (col === "recados") { if (antigo) return false; const v = e.col.vinculos[novo.v]; return novo.de === eu.uid && (eu.uid === novo.prof || eu.uid === novo.aluno) && novo.v === novo.prof + "_" + novo.aluno && id.indexOf(novo.v + "_") === 0 && !!v && v.status === "ativo" && typeof novo.txt === "string" && novo.txt.length <= 1000; }
         if (col === "reservas" || col === "checkins") { if (antigo) return false; const v = e.col.vinculos[novo.acad + "_" + eu.uid]; return novo.aluno === eu.uid && !!v && v.status === "ativo"; }
         // ---- Versão 17: a vitrine ----
-        if (col === "anuncios") return id === eu.uid && profOk(eu.uid) && so(["nome", "tipo", "titulo", "descricao", "cidade", "uf", "modo", "registro", "servicos", "logo", "ativo", "em", "condicoes"]);
+        if (col === "anuncios") return id === eu.uid && profOk(eu.uid) && so(["nome", "tipo", "titulo", "descricao", "cidade", "uf", "modo", "registro", "servicos", "logo", "foto", "ativo", "em", "condicoes"]);
         if (col === "pedidos") {
           if (!antigo) { const a = e.col.anuncios[novo.prof]; return novo.aluno === eu.uid && novo.prof !== eu.uid && novo.status === "pedido" && !!a && a.ativo === true && a.suspenso !== true && profOk(novo.prof) && id.indexOf(eu.uid + "_" + novo.prof + "_") === 0; }
           if (antigo.prof === eu.uid) return so(["status", "codigo", "resposta", "respEm", "valorPago", "pagoEm", "comissaoInformada", "comissaoInfEm"]) && ["pedido", "aceito", "pago"].indexOf(antigo.status) >= 0 && ["pedido", "aceito", "recusado", "pago"].indexOf(fim.status) >= 0;

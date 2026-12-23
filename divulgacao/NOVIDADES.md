@@ -16,6 +16,26 @@
 
 ---
 
+## 2026-12-23c — A foto do profissional no anúncio
+
+**Em uma frase:** treinadores e nutricionistas agora põem a própria foto no
+anúncio da vitrine.
+
+**O que mudou:** no editor do anúncio, "📷 Pôr a minha foto". Ela aparece
+redonda no cartão da vitrine e grande no topo do anúncio. Sem foto, fica o
+logo (ou o ícone).
+
+**Por que importa:** quem procura um profissional confia mais em quem mostra o
+rosto, e o anúncio chama mais atenção.
+
+**Como usar:** na área do profissional, "Vitrine" › Editar o anúncio › Pôr a
+minha foto.
+
+**Ideias de vídeo:** o profissional escolhendo a foto e o anúncio pronto na
+vitrine.
+
+**Não prometer:** número de alunos nem de pedidos.
+
 ## 2026-12-23b — A vitrine dos profissionais e as cores do app
 
 **Em uma frase:** quem quer um treinador ou um nutricionista agora encontra e

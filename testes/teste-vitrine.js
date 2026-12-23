@@ -95,5 +95,7 @@ teste("pedido: a comissão confirmada só o dono grava", false, /comissaoPaga|co
 teste("pedido: o aluno só cancela o que espera", true, /resource\.data\.status == 'pedido' && request\.resource\.data\.status == 'cancelado'/.test(peR));
 teste("pedido: ninguém apaga, só o dono", true, /allow delete: if dono\(\);/.test(peR));
 teste("o bloqueado não apaga a própria conta", true, /eu\(uid\) && resource\.data\.get\('status', ''\) != 'bloqueado'/.test(regras));
+teste("v18: a foto do profissional no anúncio (só imagem, até 200 mil)", true, /'foto', 'ativo'/.test(anR) && /d\.foto\.matches\('data:image\/\(png\|jpeg\|webp\)/.test(regras));
+teste("a foto vem antes do logo na vitrine", true, /a\.foto \|\| a\.logo/.test(html) && /function fotoAnuncio\(arquivo\)/.test(html));
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

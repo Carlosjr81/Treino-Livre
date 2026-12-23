@@ -37,7 +37,7 @@ rules_version = '2';
 //   agora (sem criadoEm no futuro para esticar o teste); e "testes/" guarda o
 //   aparelho e o e-mail que já usaram o teste: cada um cria uma vez, ninguém
 //   altera, só o dono apaga. A v16 leva todas as anteriores.
-// Versão 17 (2026-12-23): a brecha do bloqueio fechada (quem está bloqueado não
+// Versão 18 (2026-12-23c): a foto do profissional no anúncio (foto). Versão 17 (2026-12-23): a brecha do bloqueio fechada (quem está bloqueado não
 //   apaga a própria conta nem o próprio pedido de profissional para se cadastrar
 //   de novo), e a vitrine dos profissionais: o anúncio (anuncios/, só o
 //   profissional aprovado cria o seu; suspender, só o dono) e os pedidos de
@@ -238,7 +238,9 @@ service cloud.firestore {
         && (!('modo' in d) || d.modo in ['online', 'presencial', 'ambos'])
         && (!('ativo' in d) || d.ativo is bool) && txt(d, 'condicoes', 30)
         && (!('logo' in d) || (d.logo is string && d.logo.size() <= 200000
-          && (d.logo == '' || d.logo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))));
+          && (d.logo == '' || d.logo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+')))
+        && (!('foto' in d) || (d.foto is string && d.foto.size() <= 200000
+          && (d.foto == '' || d.foto.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))));
     }
     match /convites/{codigo} {
       allow get: if request.auth != null;
@@ -375,10 +377,10 @@ service cloud.firestore {
     match /anuncios/{uid} {
       allow get, list: if request.auth != null;
       allow create: if eu(uid) && profAprovado(uid)
-        && request.resource.data.keys().hasOnly(['nome', 'tipo', 'titulo', 'descricao', 'cidade', 'uf', 'modo', 'registro', 'servicos', 'logo', 'ativo', 'em', 'condicoes'])
+        && request.resource.data.keys().hasOnly(['nome', 'tipo', 'titulo', 'descricao', 'cidade', 'uf', 'modo', 'registro', 'servicos', 'logo', 'foto', 'ativo', 'em', 'condicoes'])
         && anuncioValido(request.resource.data);
       allow update: if dono() || (eu(uid) && profAprovado(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'tipo', 'titulo', 'descricao', 'cidade', 'uf', 'modo', 'registro', 'servicos', 'logo', 'ativo', 'em', 'condicoes'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'tipo', 'titulo', 'descricao', 'cidade', 'uf', 'modo', 'registro', 'servicos', 'logo', 'foto', 'ativo', 'em', 'condicoes'])
         && anuncioValido(request.resource.data));
       allow delete: if dono() || eu(uid);
     }

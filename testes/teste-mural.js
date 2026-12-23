@@ -13,7 +13,7 @@ globalThis.statsTreino = (h) => ({ volume: h.vol || 0, series: h.ser || 0, cardi
 globalThis.contarRecordesNovos = (hist, h) => h.rec || 0;
 globalThis.sequenciaComFolga = (hist, ag) => ({ dias: hist.length >= 3 ? hist.length : 0 });
 eval(pedaco("// ---------------- O MURAL DA GALERA ----------------", "// ---------------- FIM DO MURAL (contas)") +
-  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural, perfilDoMural, novosDeQuemSigo, textoNovosDeQuemSigo, compactarFichaMural, lerFichaMural, pacoteFichaMural, sugestoesParaSeguir, resumoSemanaPessoal };");
+  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural, perfilDoMural, novosDeQuemSigo, textoNovosDeQuemSigo, compactarFichaMural, lerFichaMural, pacoteFichaMural, sugestoesParaSeguir, resumoSemanaPessoal, desafioSemanaMural, MURAL_META_SEMANA };");
 const M = globalThis.M;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -181,6 +181,28 @@ console.log("--- quem seguir e a minha semana (23n) ---");
   teste("a semana conta de segunda até agora", [2, 80, 5000, 15, 3.2], [w.treinos, w.min, w.vol, w.ser, w.km]);
   teste("os dias treinados acesos", [true, false, true, false, false, false, false], w.dias);
   teste("sem treino na semana, zero", 0, M.resumoSemanaPessoal([hist[2]], AG).treinos);
+}
+
+console.log("--- o desafio da semana (23o) ---");
+{
+  const AG = new Date(2026, 11, 23, 12).getTime(), D = 864e5, tr = JSON.stringify({ n: "T" });
+  const seg = new Date(2026, 11, 21, 9).getTime();
+  const ps = [
+    { autor: "eu", em: seg, resumo: tr }, { autor: "eu", em: seg + D, resumo: tr },
+    { autor: "ana", em: seg, resumo: tr }, { autor: "ana", em: seg + D, resumo: tr }, { autor: "ana", em: seg + 2 * D, resumo: tr },
+    { autor: "bia", em: seg - D, resumo: tr }, { autor: "bia", em: seg - 2 * D, resumo: tr }, { autor: "bia", em: seg - 3 * D, resumo: tr },
+    { autor: "oc", em: seg, resumo: tr }, { autor: "oc", em: seg + D, resumo: tr }, { autor: "oc", em: seg + D, resumo: tr },
+    { autor: "txt", em: seg, resumo: "" },
+  ];
+  const d = M.desafioSemanaMural(ps, AG, "eu", ["oc"]);
+  teste("a meta é 3", 3, M.MURAL_META_SEMANA);
+  teste("meu progresso conta só a semana", [2, false], [d.eu, d.feito]);
+  teste("quem cumpriu (sem a semana passada nem o escondido)", ["ana"], d.cumpriu);
+  teste("participando: eu e a Ana", 2, d.participando);
+  teste("faltam dias até domingo", 5, d.diasRestam);
+  const d2 = M.desafioSemanaMural(ps.concat([{ autor: "eu", em: seg + 2 * D, resumo: tr }, { autor: "eu", em: seg + 2 * D, resumo: tr }]), AG, "eu", []);
+  teste("cumprido não passa da meta na barra", [3, 4, true], [d2.eu, d2.euTotal, d2.feito]);
+  teste("sem posts, zero", [0, 0], [M.desafioSemanaMural(null, AG, "eu").eu, M.desafioSemanaMural([], AG, "eu").cumpriram]);
 }
 
 console.log("\n" + ok + " passou / " + mal + " falhou");

@@ -16,6 +16,23 @@
 
 ---
 
+## 2026-12-23o · O desafio da semana da galera
+
+**Em uma frase:** toda semana a Galera tem um desafio: postar 3 treinos de segunda a domingo.
+
+**O que mudou:**
+- No quadro "🏆 Semana da galera" aparece "🎯 Desafio da semana: postar 3 treinos", com a barra do seu progresso, quantas pessoas já cumpriram e quantos dias faltam.
+- Cumpriu, vira "🏅 Desafio da semana cumprido!", e no placar quem cumpriu ganha a 🏅 ao lado do nome.
+- O desafio recomeça toda segunda.
+
+**Por que importa para quem treina:** é a constância virando jogo com a galera: três treinos na semana, todo mundo vendo.
+
+**Como usar:** treine, poste o treino na Galera, e acompanhe a barra no quadro da semana.
+
+**Ideias de vídeo:** "o desafio desta semana: 3 treinos, quem topa?"; mostrar a barra enchendo e a medalha no fim.
+
+**Não prometer:** prêmio, brinde ou resultado de corpo por cumprir o desafio; os números são só dos posts da Galera.
+
 ## 2026-12-23n · Quem seguir e a minha semana no story
 
 **Em uma frase:** a Galera sugere quem seguir, e a sua semana de treinos vira um card pronto para o story.

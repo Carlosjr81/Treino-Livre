@@ -3396,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23n";
+const VERSAO_APP = "2026-12-23o";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -60174,6 +60174,25 @@ function novosDeQuemSigo(posts, seguindo, vistoEm, meuUid) {
   l.forEach((p) => { const nm = String(p.nome || "").split(" ")[0]; if (nm && nomes.indexOf(nm) < 0) nomes.push(nm); });
   return { n: l.length, nomes: nomes.slice(0, 3) };
 }
+// O desafio da semana da galera (2026-12-23o): postar MURAL_META_SEMANA treinos
+// de segunda a domingo. Os números saem dos posts carregados, nunca inventados:
+// o meu progresso, quantos já cumpriram e quantos estão no caminho.
+const MURAL_META_SEMANA = 3;
+function desafioSemanaMural(posts, agora, meuUid, ocultos) {
+  const d = new Date(agora || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const ini = d.getTime(), oc = ocultos || [], por = {};
+  (posts || []).forEach((p) => {
+    if (!p || !p.autor || (p.em || 0) < ini || !p.resumo || !lerResumoMural(p.resumo)) return;
+    if (p.autor !== meuUid && oc.indexOf(p.autor) >= 0) return;
+    por[p.autor] = (por[p.autor] || 0) + 1;
+  });
+  const autores = Object.keys(por);
+  const cumpriram = autores.filter((a) => por[a] >= MURAL_META_SEMANA);
+  const eu = meuUid ? (por[meuUid] || 0) : 0;
+  const fim = ini + 7 * 864e5, dias = Math.max(0, Math.ceil((fim - (agora || Date.now())) / 864e5));
+  return { meta: MURAL_META_SEMANA, eu: Math.min(eu, MURAL_META_SEMANA), euTotal: eu, feito: eu >= MURAL_META_SEMANA,
+    cumpriram: cumpriram.length, participando: autores.length, cumpriu: cumpriram, diasRestam: dias };
+}
 // Quem seguir (2026-12-23n): quem postou treino nos últimos 14 dias e ainda não
 // é seguido, pela constância (treinos valem 3), as reações (até 30) e o selo de
 // profissional (4). Só pelo que o mural carregou; eu e os escondidos ficam fora.
@@ -60626,6 +60645,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
   const perfil = perfilUid ? perfilDoMural(posts, perfilUid) : null;
   const sigoPerfil = perfilUid && seguindo.indexOf(perfilUid) >= 0;
   const placar = placarSemanaMural(posts, agora, ocultos);
+  const desafio = desafioSemanaMural(posts, agora, eu && eu.uid, ocultos);
   const minhaSemana = useMemo(() => resumoSemanaPessoal(historico, Date.now()), [historico]);
   const sugestoes = posts && eu ? sugestoesParaSeguir(posts, seguindo, eu.uid, ocultos, agora) : [];
   const abrirPerfil = (p) => { setFiltro("autor:" + p.autor); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
@@ -60706,9 +60726,24 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
               <button key={x.autor} onClick={() => abrirPerfil(x)} style={{ ...blocoRelevo(i === 0 ? "#FFD23F" : i === 1 ? "#C0C7D1" : "#E09A5B", false), flex: "1 1 30%", minWidth: 90, padding: "8px 6px", borderRadius: 14, cursor: "pointer", color: "var(--texto)", textAlign: "center" }}>
                 <div style={{ fontSize: 18 }}>{["🥇", "🥈", "🥉"][i]}</div>
                 <div style={{ fontWeight: 800, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(x.nome || "").split(" ")[0]}</div>
-                <div style={{ fontSize: 12, color: "var(--cinza)" }}>{x.n} {x.n === 1 ? "treino" : "treinos"}</div>
+                <div style={{ fontSize: 12, color: "var(--cinza)" }}>{x.n} {x.n === 1 ? "treino" : "treinos"}{desafio.cumpriu.indexOf(x.autor) >= 0 ? " \u{1F3C5}" : ""}</div>
               </button>
             ))}
+          </div>
+          <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 14, background: "var(--superficie2)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ flex: 1, fontWeight: 800, fontSize: 14 }}>{desafio.feito ? "\u{1F3C5} Desafio da semana cumprido!" : "\u{1F3AF} Desafio da semana: postar " + desafio.meta + " treinos"}</div>
+              <Info rotulo="Como funciona">Poste {desafio.meta} treinos no mural de segunda a domingo. O desafio recomeça toda segunda. Os números são dos posts que aparecem aqui agora.</Info>
+            </div>
+            <div style={{ height: 8, borderRadius: 999, background: "rgba(127,127,127,.25)", marginTop: 8, overflow: "hidden" }}>
+              <div style={{ width: (desafio.eu / desafio.meta * 100) + "%", height: "100%", background: desafio.feito ? "var(--ok)" : GRAD, transition: "width .6s" }} />
+            </div>
+            <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 6 }}>
+              {"Você: " + desafio.eu + " de " + desafio.meta
+                + (desafio.cumpriram > 0 ? " · " + desafio.cumpriram + (desafio.cumpriram === 1 ? " pessoa já cumpriu" : " pessoas já cumpriram") : "")
+                + (!desafio.feito && desafio.diasRestam > 0 ? " · " + (desafio.diasRestam === 1 ? "último dia" : "faltam " + desafio.diasRestam + " dias") : "")}
+            </div>
+            {!desafio.feito && !compondo && <button onClick={() => setCompondo(true)} style={{ border: "none", background: "none", color: "var(--marca)", fontWeight: 800, fontSize: 13, padding: 0, marginTop: 6, cursor: "pointer" }}>{"\u{1F4E3} Postar um treino ›"}</button>}
           </div>
           {minhaSemana.treinos > 0 && <BotaoCardSemana w={minhaSemana} avisar={avisar} />}
         </div>

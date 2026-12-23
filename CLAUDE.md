@@ -1367,6 +1367,10 @@ GALERA" (depois de "FIM DA VITRINE (telas)") e as telas logo depois. Coberto por
   filtro Todos; `resumoSemanaPessoal` (do histórico do aparelho, segunda até
   agora) e `desenharCardSemana`/`BotaoCardSemana` ("📲 A minha semana no
   story", dentro do quadro da semana, com `linkParaPublicar()`).
+- **O desafio da semana** (2026-12-23o, `desafioSemanaMural`,
+  `MURAL_META_SEMANA` 3): postar 3 treinos de segunda a domingo; o meu progresso,
+  quantos cumpriram e os dias que faltam, pelos posts carregados (nunca número
+  inventado), dentro do quadro da semana; a 🏅 no placar para quem cumpriu.
 - Ainda sem tradução para o inglês. **Não validado num celular nem no
   Firebase de verdade.**
 
@@ -2129,7 +2133,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v443) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v444) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

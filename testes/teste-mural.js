@@ -11,8 +11,9 @@ function pedaco(de, ate) {
 // o que o bloco usa de fora
 globalThis.statsTreino = (h) => ({ volume: h.vol || 0, series: h.ser || 0, cardioKm: h.km || 0, cardioMin: h.cmin || 0, exercicios: (h.itens || []).length });
 globalThis.contarRecordesNovos = (hist, h) => h.rec || 0;
+globalThis.sequenciaComFolga = (hist, ag) => ({ dias: hist.length >= 3 ? hist.length : 0 });
 eval(pedaco("// ---------------- O MURAL DA GALERA ----------------", "// ---------------- FIM DO MURAL (contas)") +
-  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural };");
+  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural };");
 const M = globalThis.M;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -28,6 +29,12 @@ teste("as linhas", ["⏱ 1 h 02", "🏋 8,4 t", "18 séries", "🏆 2 recordes"]
 teste("uma série no singular", true, M.linhasResumoMural({ ser: 1 }).indexOf("1 série") >= 0);
 teste("corrida mostra os km", ["⏱ 35 min", "1 série", "🏃 5,2 km"], M.linhasResumoMural({ min: 35, ser: 1, km: 5.2 }));
 teste("nada de localização no resumo", false, /lat|lng|rota|local/i.test(JSON.stringify(r)));
+console.log("--- a sequência no post ---");
+const hs = [{ id: "a", data: 10 }, { id: "b", data: 20 }, { id: "c", data: 30 }, { id: "d", data: 40 }];
+teste("a sequência até o dia do treino", 3, M.resumoParaMural(hs[2], hs).seq);
+teste("sequência aparece de 2 dias para cima", ["🔥 5 dias de sequência"], M.linhasResumoMural({ seq: 5 }));
+teste("1 dia não vira sequência", [], M.linhasResumoMural({ seq: 1 }));
+teste("sequência absurda tem teto", 3650, M.lerResumoMural({ seq: 99999 }).seq);
 console.log("--- o resumo lido de fora (pode vir adulterado) ---");
 teste("texto torto vira nada", null, M.lerResumoMural("{x"));
 teste("número negativo vira zero", 0, M.lerResumoMural({ min: -5 }).min);
@@ -58,6 +65,22 @@ const pf = [{ uid: "1", autor: "x", em: 1 }, { uid: "2", autor: "y", em: 3, prof
 teste("esconde quem a pessoa escondeu, do mais novo ao mais velho", ["2", "1"], M.filtrarMural(pf, { ocultos: ["z"] }).map((x) => x.uid));
 teste("só profissionais", ["2"], M.filtrarMural(pf, { filtro: "prof" }).map((x) => x.uid));
 teste("texto do post com teto e sem < >", 500, M.limparTextoMural("a".repeat(900)).length);
+console.log("--- as novidades nos meus posts ---");
+const meusPosts = [{ uid: "p1", autor: "eu", r_eu: "fogo", r_x: "amor", nc: 1 }, { uid: "p2", autor: "eu", nc: 0 }, { uid: "p3", autor: "outro", r_y: "fogo", nc: 9 }];
+const n1 = M.novidadesMeusPosts(meusPosts, null, "eu");
+teste("na primeira vez só guarda, sem avisar", [true, 0, 0], [n1.primeira, n1.reacoes, n1.comentarios]);
+teste("a minha reação no meu post não conta", 1, n1.visto.p1.r);
+teste("post de outra pessoa fica de fora", false, "p3" in n1.visto);
+const mais = [{ uid: "p1", autor: "eu", r_eu: "fogo", r_x: "amor", r_z: "forca", r_w: "palmas", nc: 3 }, { uid: "p2", autor: "eu", nc: 0 }];
+const n2 = M.novidadesMeusPosts(mais, n1.visto, "eu");
+teste("conta as reações e os comentários novos", [2, 2, 1], [n2.reacoes, n2.comentarios, n2.posts]);
+teste("o texto do aviso", "🔥 2 reações novas e 2 comentários novos no seu post", M.textoNovidadesMural(n2));
+teste("sem novidade, sem aviso", "", M.textoNovidadesMural(M.novidadesMeusPosts(mais, n2.visto, "eu")));
+teste("reação tirada não vira número negativo", 0, M.novidadesMeusPosts([{ uid: "p1", autor: "eu", nc: 3 }], n2.visto, "eu").reacoes);
+teste("singular", "🔥 1 reação nova no seu post", M.textoNovidadesMural({ reacoes: 1, comentarios: 0, posts: 1 }));
+console.log("--- o perfil: os posts de uma pessoa ---");
+const fp = M.filtrarMural([{ autor: "a", em: 1 }, { autor: "b", em: 2 }, { autor: "a", em: 3 }], { filtro: "autor:a", ocultos: [] });
+teste("só os da pessoa, do mais novo", [3, 1], fp.map((x) => x.em));
 console.log("--- as regras v19 ---");
 const mural = regras.slice(regras.indexOf("match /mural/{id}"), regras.indexOf("match /comentarios/{id}"));
 teste("ler o mural exige conta não bloqueada", true, /allow get, list: if dono\(\) \|\| contaAtiva\(\)/.test(mural) && /data\.get\('status', ''\) != 'bloqueado'/.test(regras));
@@ -79,6 +102,8 @@ teste("denunciar e esconder no ⋯", true, /Denunciar este post/.test(telas) && 
 teste("a chave do dono, guardada pelo Porteiro", true, /localStorage\.setItem\("treinolivre:mural", cfg && cfg\.mural === true/.test(html));
 teste("a aba Galera só com o mural ligado", true, /muralLigado\(\) \? \[\{ id: "galera"/.test(html));
 teste("o catálogo de exercícios abre por Fichas", true, /onCatalogo=\{\(\) => setAba\("exercicios"\)\}/.test(html));
+teste("o card do post para o Instagram leva o link do app", true, /function BotaoInstagramPost/.test(html) && /compartilharImagem\(blob, "Meu treino no Treino Livre", avisar, linkParaPublicar\(\)\)/.test(html));
+teste("o aviso das novidades não aparece no meio do treino", true, /if \(sessaoGrupoRef\.current \|\| abaGrupoRef\.current === "galera" \|\| document\.hidden\) return;/.test(html));
 teste("sem palavra proibida", false, /personal|grátis|gratuito|prescri/i.test(telas));
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

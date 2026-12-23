@@ -1334,6 +1334,16 @@ GALERA" (depois de "FIM DA VITRINE (telas)") e as telas logo depois. Coberto por
   postar se pular o app pelo REST (as regras não conhecem o plano pago).
 - `contaApi.recentes(colecao, campo, limite)`: o `runQuery` com `orderBy` e
   `limit`. **Regras versão 19**, publicadas pelo Actions.
+- **O aviso, a sequência, o perfil e o story** (2026-12-23i):
+  `novidadesMeusPosts(posts, visto, uid)` compara as reações (sem a minha) e o
+  `nc` dos meus posts com `treinolivre:muralVisto` (a primeira vez só guarda); o
+  raiz confere ao abrir e na volta ao app (no máximo a cada 10 min, nunca no
+  treino nem com a Galera aberta), e abrir a Galera zera. A sequência vai **dentro
+  do `resumo`** (`seq`, de `sequenciaComFolga`): campo novo no post exigiria
+  regra nova. O filtro `autor:<uid>` é o perfil (tocar no nome; "Meus posts").
+  `desenharCardPost` + `BotaoInstagramPost` (no "⋯" do próprio post): o card fica
+  pronto antes do toque e sai com `linkParaPublicar()`. A Galera e a Vitrine
+  ganharam `TEXTOS_EN` e moldes.
 - Ainda sem tradução para o inglês. **Não validado num celular nem no
   Firebase de verdade.**
 
@@ -2084,7 +2094,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v437) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v438) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

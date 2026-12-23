@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-23h**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-23i**.
 
 ---
 
@@ -471,6 +471,8 @@ liga nem desliga a esteira; botão grande ⏹ PARAR A ESTEIRA. Métodos que só 
 ### 3.9a 📣 A Galera — o mural dos treinos (novo em 2026-12-23h)
 
 Uma aba na barra de baixo onde quem treina posta o próprio treino (o resumo com tempo, volume, séries, km e recordes, um texto e, se quiser, uma foto), e a galera reage com 🔥 💪 👏 ❤️ e comenta. Treinadores e nutricionistas aprovados aparecem com o selo 🎓 e podem postar dicas; os anúncios da Vitrine aparecem no meio do mural. Só quem tem conta no app vê, a localização nunca vai, e cada post tem "denunciar" e "não ver mais posts de". No fim do treino, o botão "📣 Postar no mural da galera" já abre com aquele treino.
+
+- **Desde a 2026-12-23i:** o app avisa as reações e os comentários novos nos seus posts ao abrir; o post mostra "🔥 N dias de sequência"; tocar no nome abre os posts daquela pessoa ("Meus posts" para os seus); e o seu post vira um card de story pelo "⋯" ("📲 Postar no Instagram"), com o link do app copiado para o adesivo de link.
 
 ### 3.9b 🏁 Desafio — corra contra os amigos (juntos ou cada um na sua cidade)
 - **Com o celular travado no bolso (app Android):** toque em Largar, trave a tela e corra: o app segue com o GPS, a

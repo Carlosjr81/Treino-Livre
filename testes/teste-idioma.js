@@ -64,5 +64,13 @@ teste("o sw.js guarda o dicionário (offline)", true, /"\.\/idioma-en\.js"/.test
 teste("o texto jurídico dos termos não é traduzido", true, /TERMOS_USO\.secoes\.map\(\(s\) => \(\s*<div key=\{s\[0\]\} translate="no"/.test(html));
 teste("o dicionário não tem código", false, /\b(eval|Function|import)\s*\(/.test(fonte.replace(/new Function/g, "")));
 
+// a Galera (2026-12-23i)
+teste("a aba da Galera", "Crew", tr("Galera"));
+teste("recordes no post", "🏆 2 records", tr("🏆 2 recordes"));
+teste("um recorde", "🏆 1 record", tr("🏆 1 recorde"));
+teste("a sequência no post", "🔥 6-day streak", tr("🔥 6 dias de sequência"));
+teste("o aviso das reações", "🔥 2 new reactions and 1 new comment on your posts", tr("🔥 2 reações novas e 1 comentário novo nos seus posts"));
+teste("o aviso de uma reação", "🔥 1 new reaction on your post", tr("🔥 1 reação nova no seu post"));
+
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

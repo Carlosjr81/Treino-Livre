@@ -169,6 +169,10 @@
             .map((id) => ({ document: { name: "x/documents/mural/" + id, fields: daDoc(e.col.mural[id]) } })));
         }
         const f = corpo.structuredQuery.where.fieldFilter, valor = f.value.stringValue;
+        if (col === "mural" && f.field.fieldPath === "autor") {
+          if (!dono && !ativo()) return erro(403, "PERMISSION_DENIED");
+          return resp(200, Object.keys(e.col.mural).filter((id) => e.col.mural[id].autor === valor).map((id) => ({ document: { name: "x/documents/mural/" + id, fields: daDoc(e.col.mural[id]) } })));
+        }
         if (col === "comentarios" && f.field.fieldPath === "post") {
           if (!dono && !ativo()) return erro(403, "PERMISSION_DENIED");
           return resp(200, Object.keys(e.col.comentarios).filter((id) => e.col.comentarios[id].post === valor).map((id) => ({ document: { name: "x/documents/comentarios/" + id, fields: daDoc(e.col.comentarios[id]) } })));

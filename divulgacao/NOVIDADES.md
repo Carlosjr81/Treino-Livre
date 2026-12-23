@@ -16,6 +16,27 @@
 
 ---
 
+## 2026-12-23i — A Galera avisa quem reagiu, mostra a sequência e vira story
+
+**Em uma frase:** quando alguém reage ou comenta no seu post, o app avisa; o post mostra a sua sequência de treinos; e o seu post vira um card para o story.
+
+**O que mudou:**
+- Ao abrir o app, aparece "🔥 2 reações novas e 1 comentário novo no seu post", com "Ver no mural".
+- O post do treino ganhou "🔥 N dias de sequência" quando você vem treinando há 2 dias ou mais.
+- Tocar no nome de alguém mostra só os posts dessa pessoa. "Meus posts" mostra os seus.
+- No "⋯" do seu post, "📲 Postar no Instagram (story)" monta um card com os números do treino, o seu texto e a foto. O link do app vai copiado para o adesivo de link do story.
+- A Galera e a Vitrine passaram a aparecer em inglês para quem escolheu o app em inglês.
+
+**Por que importa para quem treina:** saber que alguém viu o seu treino dá vontade de voltar amanhã, e a sequência à vista é o que ninguém quer quebrar.
+
+**Como usar:** aba Galera. No seu post, toque no "⋯" para levar ao Instagram.
+
+**Ideias de vídeo:** "o 🔥 que chegou depois do treino": o aviso aparecendo ao abrir o app. "Minha sequência no story": o card com "🔥 12 dias de sequência".
+
+**Não prometer:** resultado pelo número de reações ou pela sequência; o app não decide treino nenhum.
+
+---
+
 ## 2026-12-23h — A Galera: o mural dos treinos
 
 **Em uma frase:** agora o Treino Livre tem um mural onde a galera posta o treino, reage e comenta.

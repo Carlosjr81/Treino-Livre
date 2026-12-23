@@ -1355,6 +1355,12 @@ GALERA" (depois de "FIM DA VITRINE (telas)") e as telas logo depois. Coberto por
   `seguindo`; e o aviso ao abrir o app junta os posts novos de quem sigo
   (`novosDeQuemSigo`, marca em `treinolivre:muralSegVisto`; a primeira vez só
   marca). Coberto em `teste-mural.js`.
+- **A ficha no post** (2026-12-23m): o `resumo` leva `fi` (até 12
+  `[id, séries, reps]` do catálogo, `compactarFichaMural`; o criado pela
+  pessoa fica de fora; o JSON inteiro abaixo dos 1500 das regras), com a caixa
+  "Deixar a galera copiar" marcada por padrão. O post mostra "📋 Copiar a ficha",
+  que vira o pacote de sempre (`pacoteFichaMural`) e passa pelo
+  `aceitarFichaRecebida`, com confirmação. Sem regra nova.
 - Ainda sem tradução para o inglês. **Não validado num celular nem no
   Firebase de verdade.**
 
@@ -2117,7 +2123,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v441) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v442) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

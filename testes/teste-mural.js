@@ -13,7 +13,7 @@ globalThis.statsTreino = (h) => ({ volume: h.vol || 0, series: h.ser || 0, cardi
 globalThis.contarRecordesNovos = (hist, h) => h.rec || 0;
 globalThis.sequenciaComFolga = (hist, ag) => ({ dias: hist.length >= 3 ? hist.length : 0 });
 eval(pedaco("// ---------------- O MURAL DA GALERA ----------------", "// ---------------- FIM DO MURAL (contas)") +
-  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural, perfilDoMural, novosDeQuemSigo, textoNovosDeQuemSigo };");
+  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural, perfilDoMural, novosDeQuemSigo, textoNovosDeQuemSigo, compactarFichaMural, lerFichaMural, pacoteFichaMural };");
 const M = globalThis.M;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -137,6 +137,23 @@ console.log("--- seguir e o perfil (2026-12-23l) ---");
   teste("sem seguir ninguém, nada", 0, M.novosDeQuemSigo(ps, [], 100, "eu").n);
   teste("o texto do aviso", "⭐ 3 posts novos de quem você segue (Ana, Bia)", M.textoNovosDeQuemSigo(nv));
   teste("um só no singular", true, M.textoNovosDeQuemSigo({ n: 1, nomes: ["Ana"] }).indexOf("1 post novo") >= 0);
+}
+
+console.log("--- a ficha no post (2026-12-23m) ---");
+{
+  const itens = [{ exercicioId: "supino-reto", series: 4, reps: 10 }, { exercicioId: "custom-123", series: 3, reps: 12 }, { exercicioId: "remada-curvada", series: 99, reps: 0 }, { exercicioId: "<script>", series: 3, reps: 12 }];
+  const fi = M.compactarFichaMural(itens);
+  teste("só do catálogo, séries e reps dentro da faixa", [["supino-reto", 4, 10], ["remada-curvada", 10, 12]], fi);
+  const muitos = Array.from({ length: 20 }, (_, k) => ({ exercicioId: "ex-" + k, series: 3, reps: 12 }));
+  teste("no máximo 12", 12, M.compactarFichaMural(muitos).length);
+  const r = M.lerResumoMural(JSON.stringify({ n: "Treino A", min: 50, fi: fi.concat([[1, 2, 3], ["a b", 3, 3]]) }));
+  teste("o resumo lido leva a ficha (sem o torto)", fi, r.fi);
+  teste("resumo sem ficha não ganha o campo", false, "fi" in M.lerResumoMural(JSON.stringify({ n: "X" })));
+  const pf = M.pacoteFichaMural(r, "Ana Lima");
+  teste("o pacote é o de uma ficha recebida", { v: 1, n: "Treino A · Ana", i: [{ e: "supino-reto", s: 4, r: 10 }, { e: "remada-curvada", s: 10, r: 12 }], x: [] }, pf);
+  teste("sem ficha, sem pacote", null, M.pacoteFichaMural(M.lerResumoMural("{}"), "Ana"));
+  const grande = JSON.stringify(Object.assign(M.resumoParaMural({ id: "t", nome: "Treino com nome bem comprido de propósito", duracaoMin: 90, data: 1, itens: [] }, []), { fi: M.compactarFichaMural(muitos.map((x, k) => ({ exercicioId: "exercicio-com-nome-longo-" + k, series: 4, reps: 12 }))) }));
+  teste("12 exercícios de nome longo cabem nos 1500 das regras", true, grande.length < 1500);
 }
 
 console.log("\n" + ok + " passou / " + mal + " falhou");

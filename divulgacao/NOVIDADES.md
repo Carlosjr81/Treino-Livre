@@ -16,6 +16,20 @@
 
 ---
 
+## 2026-12-23m · Copiar a ficha de quem posta
+
+**Em uma frase:** o treino postado na Galera pode levar a ficha junto, e quem vê copia para as próprias fichas com um toque.
+
+**O que mudou:** ao postar um treino, a caixa "📋 Deixar a galera copiar a ficha deste treino" já vem marcada. No post aparece "📋 Copiar a ficha (N exercícios)": a ficha entra em Meus Treinos com os exercícios, as séries e as repetições de quem postou.
+
+**Por que importa para quem treina:** viu um treino que funcionou para alguém? Leva para a sua academia sem anotar nada.
+
+**Como usar:** Galera › no post › 📋 Copiar a ficha › Copiar. Ela aparece em Fichas › Meus Treinos.
+
+**Ideias de vídeo:** "Gostou do treino dele? Copia com um toque"; um treinador postando o treino do dia e a galera copiando.
+
+**Não prometer:** que a ficha serve para qualquer pessoa (cada um ajusta as cargas e, na dúvida, fala com um profissional), nem que leva exercício criado pela pessoa (só os do catálogo).
+
 ## 2026-12-23l · Seguir a galera na Galera
 
 **Em uma frase:** agora dá para seguir quem posta treino na Galera e ver os números de cada um no perfil.

@@ -3396,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23l";
+const VERSAO_APP = "2026-12-23m";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -53428,6 +53428,8 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
         {aba === "galera" && (
           <div style={{ padding: "0 18px" }}>
             <TelaGalera avisar={avisar} pedirConfirmacao={pedirConfirmacao} historico={historico} onDesafios={() => setAba("amigos")}
+              onFichaDoTreino={(h) => fichaDoTreino(h.itens)}
+              onCopiarFicha={(pf) => { if (!pf) return; setModal({ msg: 'Copiar a ficha "' + pf.n + '" (' + pf.i.length + " exercícios) para as suas fichas? Ela entra em Meus Treinos, e você ajusta as cargas no primeiro treino.", positivo: true, labelSim: "Copiar", onSim: () => aceitarFichaRecebida(pf) }); }}
               onAbrirAnuncio={(a) => { try { localStorage.setItem(CHAVE_ABRIR_ANUNCIO, a.uid); } catch (e) {} setAba("vitrine"); }} />
           </div>
         )}
@@ -60029,7 +60031,32 @@ function lerResumoMural(txt) {
   try { o = typeof txt === "string" ? JSON.parse(txt) : txt; } catch (e) { return null; }
   if (!o || typeof o !== "object") return null;
   const n = (v, max) => { const x = +v; return isFinite(x) && x >= 0 ? Math.min(x, max) : 0; };
-  return { n: limparTextoMural(o.n, 60) || "Treino", min: n(o.min, 600), vol: n(o.vol, 500000), ser: n(o.ser, 500), km: n(o.km, 500), cmin: n(o.cmin, 600), ex: n(o.ex, 100), rec: n(o.rec, 50), seq: Math.round(n(o.seq, 3650)), d: n(o.d, 4102444800000) };
+  const fi = lerFichaMural(o.fi);
+  const r = { n: limparTextoMural(o.n, 60) || "Treino", min: n(o.min, 600), vol: n(o.vol, 500000), ser: n(o.ser, 500), km: n(o.km, 500), cmin: n(o.cmin, 600), ex: n(o.ex, 100), rec: n(o.rec, 50), seq: Math.round(n(o.seq, 3650)), d: n(o.d, 4102444800000) };
+  if (fi.length) r.fi = fi;
+  return r;
+}
+// A ficha do treino no post (2026-12-23m): quem vê copia com um toque. Só os
+// exercícios do catálogo (o criado pela pessoa não cabe no post), até 12, e
+// o JSON inteiro do resumo fica abaixo dos 1500 das regras.
+const MURAL_MAX_FICHA = 12;
+function compactarFichaMural(itens) {
+  return (itens || []).filter((it) => it && typeof it.exercicioId === "string" && it.exercicioId.indexOf("custom-") !== 0 && /^[a-z0-9-]{1,60}$/.test(it.exercicioId))
+    .slice(0, MURAL_MAX_FICHA)
+    .map((it) => [it.exercicioId, Math.max(1, Math.min(10, Math.round(+it.series || 3))), Math.max(1, Math.min(300, Math.round(+it.reps || 12)))]);
+}
+function lerFichaMural(fi) {
+  if (!Array.isArray(fi)) return [];
+  return fi.filter((x) => Array.isArray(x) && typeof x[0] === "string" && /^[a-z0-9-]{1,60}$/.test(x[0]))
+    .slice(0, MURAL_MAX_FICHA)
+    .map((x) => [x[0], Math.max(1, Math.min(10, Math.round(+x[1] || 3))), Math.max(1, Math.min(300, Math.round(+x[2] || 12)))]);
+}
+// o mesmo pacote de uma ficha recebida por link (#ficha=)
+function pacoteFichaMural(r, autor) {
+  const fi = r && r.fi ? lerFichaMural(r.fi) : [];
+  if (!fi.length) return null;
+  const nome = (r.n || "Treino") + (autor ? " · " + String(autor).split(" ")[0] : "");
+  return { v: 1, n: nome.slice(0, 60), i: fi.map((x) => ({ e: x[0], s: x[1], r: x[2] })), x: [] };
 }
 // os números do resumo, como aparecem no post
 function linhasResumoMural(r) {
@@ -60269,7 +60296,7 @@ function AvatarMural({ nome, id, tam }) {
   return <div style={{ width: t, height: t, borderRadius: "50%", background: cor, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center",
     fontWeight: 800, fontSize: t * 0.38, flexShrink: 0 }}>{typeof iniciaisDe === "function" ? iniciaisDe(nome || "?") : String(nome || "?").slice(0, 1)}</div>;
 }
-function PostMural({ p, eu, agora, onReagir, onAbrirComentarios, comentarios, onComentar, onApagar, onApagarComentario, onDenunciar, onOcultar, onPerfil, avisar }) {
+function PostMural({ p, eu, agora, onReagir, onAbrirComentarios, comentarios, onComentar, onApagar, onApagarComentario, onDenunciar, onOcultar, onPerfil, avisar, onCopiarFicha }) {
   const r = lerResumoMural(p.resumo), linhas = linhasResumoMural(r), rc = contarReacoes(p, eu && eu.uid);
   const meu = eu && p.autor === eu.uid, dono = CONTA_ATUAL && CONTA_ATUAL.dono;
   const [txt, setTxt] = useState("");
@@ -60291,6 +60318,11 @@ function PostMural({ p, eu, agora, onReagir, onAbrirComentarios, comentarios, on
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
           {linhas.map((l) => <span key={l} style={{ fontSize: 12.5, fontWeight: 700, padding: "5px 9px", borderRadius: 999, background: "var(--superficie2)", border: "1px solid var(--borda)" }}>{l}</span>)}
         </div>
+      )}
+      {r && r.fi && onCopiarFicha && !(eu && eu.uid === p.autor) && (
+        <button onClick={() => onCopiarFicha(pacoteFichaMural(r, p.nome))} style={{ ...S.btnGhost, marginTop: 10, color: "var(--texto)", fontWeight: 700 }}>
+          {"\u{1F4CB} Copiar a ficha (" + r.fi.length + (r.fi.length === 1 ? " exercício)" : " exercícios)")}
+        </button>
       )}
       <div style={{ display: "flex", gap: 6, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}>
         {REACOES_MURAL.map((x) => (
@@ -60354,7 +60386,7 @@ function AnuncioNoMural({ a, onAbrir }) {
     </button>
   );
 }
-function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAnuncio }) {
+function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAnuncio, onFichaDoTreino, onCopiarFicha }) {
   const [posts, setPosts] = useState(null);
   const [erro, setErro] = useState("");
   const [anuncios, setAnuncios] = useState([]);
@@ -60366,6 +60398,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
   const [texto, setTexto] = useState("");
   const [foto, setFoto] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [comFicha, setComFicha] = useState(true);
   const [coments, setComents] = useState({});
   const [eu, setEu] = useState(null);
   const agora = Date.now();
@@ -60395,6 +60428,16 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
     if (POSTAR_NO_MURAL) { setRegId(POSTAR_NO_MURAL); setCompondo(true); POSTAR_NO_MURAL = null; }
     else if (recentes[0]) setRegId((v) => v || recentes[0].id);
   }, [recentes]);
+  const resumoComFicha = (h) => {
+    const r = resumoParaMural(h, historico);
+    if (comFicha && onFichaDoTreino) {
+      const fi = compactarFichaMural(onFichaDoTreino(h));
+      // corta exercícios até caber nas regras (1500 letras)
+      while (fi.length && JSON.stringify(Object.assign({}, r, { fi: fi })).length > 1450) fi.pop();
+      if (fi.length) r.fi = fi;
+    }
+    return JSON.stringify(r);
+  };
   const postar = async () => {
     if (enviando) return;
     const t = limparTextoMural(texto);
@@ -60406,7 +60449,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
       let souProf = false;
       try { souProf = localStorage.getItem("treinolivre:souProf") === "1"; } catch (e) {}
       const campos = { autor: s.uid, nome: ((CONTA_ATUAL && CONTA_ATUAL.nome) || s.nome || "Alguém").slice(0, 60), prof: souProf, texto: t, foto: foto || "",
-        resumo: reg ? JSON.stringify(resumoParaMural(reg, historico)) : "", em: em, nc: 0 };
+        resumo: reg ? resumoComFicha(reg) : "", em: em, nc: 0 };
       try { await contaApi.gravarEm("mural/" + id, campos, s.idToken, "&currentDocument.exists=false"); }
       catch (e) {
         // o selo de profissional só vale com o pedido aprovado: sem ele, posta sem o selo
@@ -60518,6 +60561,12 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
             </select>
           ) : <div style={{ fontSize: 13.5, color: "var(--cinza)", marginBottom: 8 }}>Você ainda não tem treino no histórico: dá para postar um texto ou uma foto.</div>}
           {resumoReg.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>{resumoReg.map((l) => <span key={l} style={{ fontSize: 12.5, fontWeight: 700, padding: "5px 9px", borderRadius: 999, background: "var(--superficie2)" }}>{l}</span>)}</div>}
+          {reg && onFichaDoTreino && (
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13.5, marginBottom: 8, cursor: "pointer" }}>
+              <input type="checkbox" checked={comFicha} onChange={(e) => setComFicha(e.target.checked)} />
+              <span>{"\u{1F4CB} Deixar a galera copiar a ficha deste treino"}</span>
+            </label>
+          )}
           <textarea value={texto} onChange={(e) => setTexto(e.target.value.slice(0, MURAL_MAX_TEXTO))} placeholder="Como foi o treino? (opcional)" aria-label="Texto do post" rows={3} style={{ ...S.input, resize: "vertical" }} />
           {foto && <div style={{ position: "relative", marginBottom: 10 }}><img src={foto} alt="Foto escolhida" style={{ width: "100%", borderRadius: 12, display: "block" }} />
             <button onClick={() => setFoto("")} aria-label="Tirar a foto" style={{ position: "absolute", top: 6, right: 6, borderRadius: 999, border: "none", background: "rgba(0,0,0,.6)", color: "#fff", width: 30, height: 30, cursor: "pointer" }}>✕</button></div>}
@@ -60599,7 +60648,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
       )}
       {lista.map((x, i) => x.tipo === "post"
         ? <PostMural key={x.p.uid} p={x.p} eu={eu} agora={agora} comentarios={coments[x.p.uid]} onReagir={reagir} onAbrirComentarios={abrirComentarios}
-            onComentar={comentar} onApagar={apagar} onApagarComentario={apagarComentario} onDenunciar={denunciar} onOcultar={ocultar} onPerfil={abrirPerfil} avisar={avisar} />
+            onComentar={comentar} onApagar={apagar} onApagarComentario={apagarComentario} onDenunciar={denunciar} onOcultar={ocultar} onPerfil={abrirPerfil} avisar={avisar} onCopiarFicha={onCopiarFicha} />
         : <AnuncioNoMural key={"a" + i} a={x.a} onAbrir={onAbrirAnuncio} />)}
     </div>
   );

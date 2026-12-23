@@ -16,6 +16,34 @@
 
 ---
 
+## 2026-12-23e — A vitrine ganha aba, card para o Instagram e link
+
+**Em uma frase:** a vitrine virou uma aba na barra de baixo, o profissional
+publica o anúncio no Instagram com um card pronto, e todo card ou vídeo
+publicado pelo app leva o link do Treino Livre.
+
+**O que mudou:**
+- **A aba 🛍 Vitrine** na barra de baixo, ao lado do Balance.
+- **📲 Publicar o meu anúncio no Instagram** (na área do profissional): um card
+  no tamanho do story com a foto, o nome, o registro, os serviços e os preços,
+  um QR, e o link do anúncio copiado para o adesivo 🔗 Link do story. Quem toca
+  abre o app direto no anúncio dele.
+- **O link nos resultados**: ao publicar o resumo animado, a foto com os
+  números ou o card do percurso, o link do app vai copiado para o adesivo de
+  link do story. É o link de convite da pessoa: quem entrar por ele e assinar
+  rende a ela o mês de bônus da indicação.
+
+**Por que importa:** o profissional divulga o próprio serviço em um toque, e
+cada resultado postado vira um convite para o app.
+
+**Como usar:** no story, depois de escolher o card ou o vídeo, toque no
+adesivo 🔗 Link e cole.
+
+**Ideias de vídeo:** "seu anúncio pronto para o story em um toque"; o aluno
+postando o resumo animado com o link.
+
+**Não prometer:** número de alunos, pedidos ou vendas.
+
 ## 2026-12-23d — Quatro temas novos em rosa e lilás
 
 **Em uma frase:** as cores do app ganharam Rosa chiclete, Rosé, Lavanda e

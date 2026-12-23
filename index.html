@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23d";
+const VERSAO_APP = "2026-12-23e";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -11270,11 +11270,26 @@ function gerarImagemStory(linhas) {
   c.fillStyle = "#F2F0EC"; c.font = "900 52px sans-serif"; c.fillText("@" + INSTAGRAM, 540, 1878);
   return new Promise((res) => cv.toBlob(res, "image/png"));
 }
-async function compartilharImagem(blob, texto, avisarFn) {
+// O link que vai junto do que se publica (2026-12-23e, pedido do dono): o link
+// de indicação da própria pessoa (quem entrar por ele e assinar rende o mês de
+// bônus a ela), ou o do app. Vai copiado, para o adesivo "Link" do story: o
+// Instagram não deixa um app pôr o link sozinho.
+function linkParaPublicar() {
+  try { const u = (CONTA_ATUAL && CONTA_ATUAL.uid) || (lerSessaoConta() || {}).uid; if (u) return linkIndicacao(u); } catch (e) {}
+  return LINK_APP;
+}
+function copiarLinkParaStory(link) {
+  try { if (navigator.clipboard) navigator.clipboard.writeText(link || linkParaPublicar()).catch(() => {}); } catch (e) {}
+}
+const AVISO_LINK_STORY = "\n\n🔗 O link do app foi copiado: no story, toque no adesivo Link e cole. Quem tocar abre o Treino Livre pelo seu convite.";
+async function compartilharImagem(blob, texto, avisarFn, link) {
+  // copiado antes de abrir a janela: depois, o navegador já não deixa copiar
+  if (link !== false) copiarLinkParaStory(link);
   try {
     const file = new File([blob], "treino-livre.png", { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share(EH_IOS ? { files: [file] } : { files: [file], text: texto });
+      if (avisarFn && link !== false) avisarFn(AVISO_LINK_STORY.trim());
       return;
     }
   } catch (e) { if (e && e.name === "AbortError") return; }
@@ -11283,7 +11298,7 @@ async function compartilharImagem(blob, texto, avisarFn) {
   a.href = url; a.download = "treino-livre.png";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  if (avisarFn) avisarFn("Imagem salva na galeria/downloads! Agora é só postar no story. 💪");
+  if (avisarFn) avisarFn("Imagem salva na galeria/downloads! Agora é só postar no story. 💪" + (link !== false ? AVISO_LINK_STORY : ""));
 }
 
 // Monta as linhas da imagem de story de um treino concluído
@@ -39104,18 +39119,20 @@ function imagemResumo(cenas) {
   return new Promise((res) => cv.toBlob(res, "image/png"));
 }
 async function compartilharVideo(blob, texto, avisarFn) {
+  copiarLinkParaStory();
   const ext = /mp4/.test(blob.type) ? "mp4" : "webm";
   const nome = "treino-livre-resumo." + ext;
   try {
     const file = new File([blob], nome, { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share(EH_IOS ? { files: [file] } : { files: [file], text: texto });
+      if (avisarFn) avisarFn(AVISO_LINK_STORY.trim());
       return "compartilhou";
     }
   } catch (e) { if (e && e.name === "AbortError") return "cancelou"; }
   baixarArquivo(blob, nome);
-  if (avisarFn) avisarFn(EH_IOS ? "Vídeo salvo em Arquivos › Downloads. Abra lá, toque em compartilhar e em Salvar vídeo para ele ir para as Fotos. 💪"
-    : "Vídeo salvo na galeria/downloads! Agora é só postar no story. 💪");
+  if (avisarFn) avisarFn((EH_IOS ? "Vídeo salvo em Arquivos › Downloads. Abra lá, toque em compartilhar e em Salvar vídeo para ele ir para as Fotos. 💪"
+    : "Vídeo salvo na galeria/downloads! Agora é só postar no story. 💪") + AVISO_LINK_STORY);
   return "baixou";
 }
 function baixarArquivo(blob, nome) {
@@ -39225,12 +39242,12 @@ function GerarStoryResumo({ cenas, onVoltar }) {
     return () => { vivo = false; };
   }, []);
 
-  const texto = "Meu treino no Treino Livre 💪 App do @" + INSTAGRAM + ": " + LINK_APP;
+  const texto = "Meu treino no Treino Livre 💪 App do @" + INSTAGRAM + ": " + linkParaPublicar();
   const compartilhar = async () => {
     if (!res) return;
     if (res.imagem) { await compartilharImagem(res.blob, texto, setAviso); return; }
     const r = await compartilharVideo(res.blob, texto, setAviso);
-    if (r === "compartilhou") setAviso("Pronto! No Instagram, escolha Story.");
+    if (r === "compartilhou") setAviso("Pronto! No Instagram, escolha Story." + AVISO_LINK_STORY);
   };
   const rotulo = { inicio: "Preparando", escolha: "Vídeo para o story", voz: "Baixando a voz do narrador",
     narrando: "Gravando a narração", video: "Montando o vídeo", pronto: res && res.imagem ? "Imagem pronta" : "Vídeo pronto", erro: "Não deu certo" }[etapa];
@@ -50780,6 +50797,8 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
       const mRL = hash.match(/#relogio=([a-z]+)/);
       const mB = hash.match(/#bolso=([^&]+)/);
       const mG = hash.match(/#grupo=([^&]+)/);
+      if (/#vitrine=/.test(hash)) { try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e2) {} }
+      try { if (localStorage.getItem(CHAVE_ABRIR_ANUNCIO) && lerSessaoConta()) setTimeout(() => setAba("vitrine"), 350); } catch (e2) {}
       const mAL = hash.match(/#aluno=([A-Za-z0-9]{6})/);
       if (mAL) {
         try { localStorage.setItem(CHAVE_CONVITE_PROF, mAL[1].toUpperCase()); } catch (e) {}
@@ -53060,8 +53079,10 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
     { id: "treinos", nome: "Fichas", icone: "prancheta" },
     { id: "historico", nome: "Histórico", icone: "historico" },
     { id: "balance", nome: "Balance", icone: "balanca" },
-  ];
-  const titulos = { profissional: "Profissional", inicio: "Treino Livre", exercicios: "Exercícios", treinos: "Meus treinos", historico: "Histórico", balance: "Balance", editarTreino: "Editar ficha", sessao: "Treino", novoExercicio: "Novo exercício", assistente: "Assistente", editarHistorico: "Corrigir treino", ajustes: "Ajustes", escolaVoz: "Escola do Jarvis", funcional: "Treino funcional" };
+    // a vitrine dos profissionais (2026-12-23e, pedido do dono: "uma aba para a
+    // vitrine"), só com a vitrine aberta pelo dono
+  ].concat(vitrineLigada() ? [{ id: "vitrine", nome: "Vitrine", icone: "sacola" }] : []);
+  const titulos = { profissional: "Profissional", inicio: "Treino Livre", exercicios: "Exercícios", treinos: "Meus treinos", historico: "Histórico", balance: "Balance", vitrine: "Vitrine", editarTreino: "Editar ficha", sessao: "Treino", novoExercicio: "Novo exercício", assistente: "Assistente", editarHistorico: "Corrigir treino", ajustes: "Ajustes", escolaVoz: "Escola do Jarvis", funcional: "Treino funcional" };
 
   // a janela para seguir no Instagram: uma vez por abertura do app (JanelaSeguir)
   useEffect(() => {
@@ -57447,6 +57468,11 @@ function HistoricoPagamentos({ lista, buscaInicial, onVoltar, onConfirmar, onRec
 const CHAVE_VINCULOS_ALUNO = "treinolivre:alunoVinculos";
 const CHAVE_SOU_PROF = "treinolivre:souProf";
 const CHAVE_CONVITE_PROF = "treinolivre:conviteProf";
+// O link do anúncio da vitrine (#vitrine=<uid do profissional>, 2026-12-23e): fica
+// guardado já na abertura, para sobreviver ao cadastro e à tela de entrar
+const CHAVE_ABRIR_ANUNCIO = "treinolivre:abrirAnuncio";
+try { const mVit = /#vitrine=([A-Za-z0-9]{6,64})/.exec(window.location.hash || ""); if (mVit) localStorage.setItem(CHAVE_ABRIR_ANUNCIO, mVit[1]); } catch (e) {}
+function linkDoAnuncio(uid) { return LINK_APP + "#vitrine=" + uid; }
 // o código do link de convite (#aluno=ABC234) fica guardado já na abertura:
 // quem ainda não tem conta passa pelo cadastro e pela tela de planos antes de
 // chegar ao app, e o código entra lá, já preenchido
@@ -59295,6 +59321,10 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
       setUid(s.uid);
       const [as, ps] = await Promise.all([contaApi.listarColecao("anuncios", s.idToken), contaApi.consultar("pedidos", "aluno", s.uid, s.idToken).catch(() => [])]);
       setLista(as); setPedidos(ps.sort((a, b) => (b.em || 0) - (a.em || 0)));
+      // veio pelo link do anúncio (o card do Instagram): abre direto nele
+      let alvo = null; try { alvo = localStorage.getItem(CHAVE_ABRIR_ANUNCIO); localStorage.removeItem(CHAVE_ABRIR_ANUNCIO); } catch (e) {}
+      const a0 = alvo && as.find((a) => a.uid === alvo && anuncioVisivel(a));
+      if (a0 && a0.uid !== s.uid) setAberto(a0);
     } catch (x) { setLista([]); setErro(x.status === 403 ? "A vitrine ainda não está aberta." : erroDeConta(x.message)); }
   };
   useEffect(() => { carregar(); }, []);
@@ -59375,7 +59405,6 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
   }
   return (
     <div className="fade-in">
-      <button onClick={onVoltar} style={{ ...S.btnGhost, marginBottom: 12 }}>← Voltar</button>
       <div style={{ ...S.card, background: GRAD, color: "#fff", border: "none" }}>
         <div style={{ ...S.logo, fontSize: 24, color: "#fff" }}>🛍 Vitrine dos profissionais</div>
         <div style={{ fontSize: 14, marginTop: 6, opacity: 0.95 }}>Treinadores, nutricionistas e academias que atendem pelo Treino Livre. Escolha, peça pelo app e comece a receber treinos ou metas aqui mesmo.</div>
@@ -59418,6 +59447,82 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
       {visiveis.map((a) => <CartaoAnuncio key={a.uid} a={a} onAbrir={() => { setAberto(a); setContratar(null); try { window.scrollTo(0, 0); } catch (e) {} }} />)}
     </div>
   );
+}
+// O card do anúncio para o Instagram (2026-12-23e, pedido do dono): 1080×1920,
+// com a foto, os serviços e o preço, o QR e o link que abre o anúncio no app.
+// O link vai copiado: no story, é o adesivo "Link" do Instagram (que um app não
+// consegue pôr sozinho); no feed, o QR e o "link na bio".
+function imagemDe(src) {
+  return new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+}
+function quebrarTexto(c, txt, larg, max) {
+  const pal = String(txt || "").split(/\s+/), l = [];
+  let at = "";
+  pal.forEach((w) => { const t2 = at ? at + " " + w : w; if (c.measureText(t2).width > larg && at) { l.push(at); at = w; } else at = t2; });
+  if (at) l.push(at);
+  if (l.length > max) { l.length = max; l[max - 1] = l[max - 1].replace(/\s*\S*$/, "") + "…"; }
+  return l;
+}
+async function desenharCardAnuncio(a, link) {
+  const W = 1080, H = 1920, c0 = document.createElement("canvas"); c0.width = W; c0.height = H;
+  const c = c0.getContext("2d");
+  try { await document.fonts.load("40px 'Jogo Resumo'"); await document.fonts.load("700 40px 'Texto App'"); } catch (e) {}
+  const T = "'Texto App', sans-serif", J = VIDEO_FONTE_JOGO;
+  // o fundo escuro da marca, com as duas luzes
+  c.fillStyle = "#0B0418"; c.fillRect(0, 0, W, H);
+  [[180, 260, "rgba(245,133,41,.45)"], [930, 1500, "rgba(129,52,175,.5)"]].forEach(([x, y, cor]) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, 700); g.addColorStop(0, cor); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  });
+  const grad = c.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, "#F58529"); grad.addColorStop(0.5, "#DD2A7B"); grad.addColorStop(1, "#8134AF");
+  c.textAlign = "center";
+  c.fillStyle = "#4DEBFF"; c.font = "800 40px " + T;
+  c.fillText(a.tipo === "nutri" ? "NUTRICIONISTA" : a.tipo === "academia" ? "ACADEMIA" : a.tipo === "duo" ? "TREINO E NUTRIÇÃO" : "TREINADOR · EDUCAÇÃO FÍSICA", W / 2, 150);
+  // a foto (ou o logo), redonda, com o anel no degradê
+  const im = await imagemDe(a.foto || a.logo);
+  const cx = W / 2, cy = 470, r = 230;
+  c.beginPath(); c.arc(cx, cy, r + 14, 0, Math.PI * 2); c.fillStyle = grad; c.fill();
+  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.clip();
+  if (im) { const lado = Math.min(im.width, im.height); c.drawImage(im, (im.width - lado) / 2, (im.height - lado) / 2, lado, lado, cx - r, cy - r, r * 2, r * 2); }
+  else { c.fillStyle = "#1E1030"; c.fillRect(cx - r, cy - r, r * 2, r * 2); c.font = "200px sans-serif"; c.fillText(ICONE_TIPO_VITRINE[a.tipo] || "\u2728", cx, cy + 70); }
+  c.restore();
+  // o nome em letreiro, com o contorno preto atrás
+  c.font = "88px " + J; c.lineJoin = "round";
+  const nome = String(a.nome || "").slice(0, 26);
+  c.strokeStyle = "#000"; c.lineWidth = 18; c.strokeText(nome, cx, 860);
+  c.fillStyle = grad; c.fillText(nome, cx, 860);
+  c.fillStyle = "rgba(242,240,236,.75)"; c.font = "600 34px " + T; c.fillText(a.registro || "", cx, 920);
+  c.fillStyle = "#fff"; c.font = "800 52px " + T;
+  quebrarTexto(c, a.titulo, 920, 2).forEach((l, i) => c.fillText(l, cx, 1010 + i * 64));
+  // os serviços
+  const sv = lerServicos(a.servicos).slice(0, 3);
+  let y = 1170;
+  sv.forEach((x) => {
+    c.fillStyle = "rgba(255,255,255,.08)"; c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = 2;
+    c.beginPath(); c.roundRect ? c.roundRect(90, y - 62, W - 180, 96, 28) : c.rect(90, y - 62, W - 180, 96); c.fill(); c.stroke();
+    c.textAlign = "left"; c.fillStyle = "#fff"; c.font = "700 40px " + T; c.fillText(x.n.slice(0, 26), 130, y);
+    c.textAlign = "right"; c.fillStyle = "#FF6FA8"; c.font = "800 42px " + T; c.fillText(x.p > 0 ? reais(x.p) + "/" + x.per : "a combinar", W - 130, y);
+    y += 116;
+  });
+  c.textAlign = "center";
+  // o QR que abre o anúncio, e o chamado
+  const qy = Math.max(y + 10, 1540);
+  let comQr = false;
+  try {
+    await carregarScript(QR_LIB.url, QR_LIB.sri);
+    if (window.qrcode) {
+      const q = window.qrcode(0, "M"); q.addData(link); q.make();
+      const qi = await imagemDe(q.createDataURL(8, 2)), lado = 250;
+      if (qi) { c.fillStyle = "#fff"; c.fillRect(110, qy - 10, lado + 20, lado + 20); c.drawImage(qi, 120, qy, lado, lado); comQr = true; }
+    }
+  } catch (e) {}
+  const xt = comQr ? 420 : cx;
+  c.textAlign = comQr ? "left" : "center"; c.fillStyle = "#fff"; c.font = "800 50px " + T;
+  ["Peça pelo app", "Treino Livre"].forEach((l, i) => c.fillText(l, xt, qy + 70 + i * 62));
+  c.fillStyle = "rgba(242,240,236,.8)"; c.font = "600 32px " + T;
+  (comQr ? ["Toque no link ou aponte", "a câmera para o QR"] : ["Toque no link do story", "ou no link da bio"]).forEach((l, i) => c.fillText(l, xt, qy + 180 + i * 42));
+  c.textAlign = "center"; c.fillStyle = "rgba(242,240,236,.55)"; c.font = "600 28px " + T;
+  c.fillText(CREDITO_CURTO, cx, H - 60);
+  return new Promise((ok) => c0.toBlob(ok, "image/png"));
 }
 // Na área do profissional: o anúncio e os pedidos
 function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
@@ -59487,6 +59592,22 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
     const total = p.status === "pago" ? (Number(p.valorPago) || 0) + n : n;
     mudar(p, { status: "pago", valorPago: Math.round(total * 100) / 100, pagoEm: Date.now(), comissaoInformada: false }, "Pagamento marcado. A comissão de " + reais(n * pct / 100) + " aparece logo abaixo.");
   };
+  const [card, setCard] = useState(null);
+  const meuUid = (CONTA_ATUAL && CONTA_ATUAL.uid) || (lerSessaoConta() || {}).uid || "";
+  // o card fica pronto antes do toque: o Instagram só abre a janela de
+  // compartilhar logo depois de um toque, e desenhar leva um instante
+  useEffect(() => {
+    if (!anuncio || !anuncio.ativo || anuncio.suspenso || !meuUid) { setCard(null); return undefined; }
+    let vivo = true;
+    desenharCardAnuncio(anuncio, linkDoAnuncio(meuUid)).then((b) => { if (vivo) setCard(b); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [anuncio && anuncio.em, anuncio && anuncio.ativo, anuncio && anuncio.suspenso, meuUid]);
+  const publicarCard = async () => {
+    const link = linkDoAnuncio(meuUid);
+    try { await navigator.clipboard.writeText(link); } catch (e) {}
+    if (card) await compartilharImagem(card, "Me encontre no app Treino Livre: " + link, avisar, link);
+    avisar("📲 O link do seu anúncio foi copiado.\n\nNo story do Instagram: toque no adesivo 🔗 Link e cole. Quem tocar abre o app direto no seu anúncio.\n\nNo feed, o QR do card faz o mesmo, e você pode pôr o link na bio.");
+  };
   const devida = comissaoDoProf(pedidos, pct);
   const pix = lerCobranca(cfg).pix || {};
   const copiaPix = devida.valor > 0 && pix.chave ? pixCopiaECola({ chave: pix.chave, nome: pix.nome, cidade: pix.cidade, valor: devida.valor, txid: "VITRINE" }) : "";
@@ -59515,8 +59636,13 @@ function CartaoVitrineProf({ eu, cfg, convite, avisar, pedirConfirmacao }) {
           <div style={{ fontSize: 13, color: anuncio.suspenso ? "var(--perigo)" : anuncio.ativo ? "var(--ok)" : "var(--cinza)", marginTop: 4 }}>
             {anuncio.suspenso ? "⛔ Suspenso pelo dono do app" + (anuncio.motivo ? ": " + anuncio.motivo : "") : anuncio.ativo ? "● No ar na vitrine" : "○ Fora do ar"}
           </div>
+          {anuncio.ativo && !anuncio.suspenso && (
+            <button onClick={publicarCard} disabled={!card} style={{ ...S.btn, width: "100%", marginTop: 10, fontSize: 14 }}>{card ? "📲 Publicar o meu anúncio no Instagram" : "Preparando o card…"}</button>
+          )}
+          {card && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>Vai um card com a sua foto, os serviços e um QR, e o link que abre o seu anúncio no app vai copiado para o adesivo 🔗 Link do story.</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button onClick={abrirEditor} style={{ ...S.btnGhost, flex: 1, fontSize: 13 }}>✎ Editar o anúncio</button>
+            {anuncio.ativo && !anuncio.suspenso && <button onClick={() => { try { navigator.clipboard.writeText(linkDoAnuncio(meuUid)); avisar("Link do anúncio copiado."); } catch (e) {} }} style={{ ...S.btnGhost, flex: 1, fontSize: 13 }}>🔗 Copiar o link</button>}
           </div>
         </div>
       )}

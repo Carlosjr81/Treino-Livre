@@ -105,5 +105,10 @@ teste("a foto vem antes do logo na vitrine", true, /a\.foto \|\| a\.logo/.test(h
   const f = sem.slice(sem.indexOf("function anuncioValido"), sem.indexOf("match /convites/"));
   teste("o validador do anúncio fecha os parênteses", 0, f.split("(").length - f.split(")").length);
 }
+console.log("--- o card, o link e a aba (2026-12-23e) ---");
+teste("o link do anúncio abre a vitrine nele", true, /#vitrine=" \+ uid/.test(html) && /CHAVE_ABRIR_ANUNCIO/.test(html));
+teste("o card do anúncio para o Instagram", true, /async function desenharCardAnuncio\(a, link\)/.test(html) && /Publicar o meu anúncio no Instagram/.test(html));
+teste("o que se publica leva o link de indicação", true, /function linkParaPublicar\(\)[\s\S]{0,200}linkIndicacao\(u\)/.test(html) && /copiarLinkParaStory\(\);\n  const ext/.test(html));
+teste("a aba da vitrine na barra, só com a vitrine aberta", true, /vitrineLigada\(\) \? \[\{ id: "vitrine", nome: "Vitrine", icone: "sacola" \}\]/.test(html));
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

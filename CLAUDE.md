@@ -1238,6 +1238,17 @@ ganhar percentual disso". Bloco puro "A VITRINE DOS PROFISSIONAIS" (antes do
 - **A foto do profissional** (`foto` no anúncio, `fotoAnuncio`, 2026-12-23c,
   pedido do dono; regras **v18**): recortada no meio, quadrada, 360 px, JPEG
   até 190 mil caracteres. Vem antes do logo no cartão e no detalhe.
+- **A aba, o card e o link** (2026-12-23e, pedidos do dono): a aba `vitrine` na
+  barra de baixo (ícone `sacola`, só com `vitrineLigada()`); "📲 Publicar o meu
+  anúncio no Instagram" (`desenharCardAnuncio`: 1080×1920 com a foto, nome,
+  registro, até 3 serviços, QR do `QR_LIB` e o crédito; pronto antes do toque,
+  porque a janela de compartilhar exige o gesto); o link
+  `linkDoAnuncio(uid)` = `#vitrine=<uid>`, guardado na abertura em
+  `CHAVE_ABRIR_ANUNCIO` (sobrevive ao cadastro), que abre a vitrine no anúncio.
+  E **todo card e vídeo publicado** (`compartilharImagem`, `compartilharVideo`)
+  copia antes `linkParaPublicar()` (o link de indicação da pessoa, ou o do app)
+  e avisa como pôr o adesivo de link (`AVISO_LINK_STORY`): o Instagram não deixa
+  o app pôr o link sozinho. O card do anúncio passa o link dele (4º argumento).
 - **O pedido** (`pedidos/<aluno>_<prof>_<em>`): o aluno pede um serviço
   (só a anúncio no ar, não suspenso, de profissional aprovado); o profissional
   aceita (manda o código do convite, `codigo`), recusa, e marca quanto recebeu
@@ -2012,7 +2023,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v433) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v434) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

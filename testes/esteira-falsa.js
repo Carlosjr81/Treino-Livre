@@ -41,7 +41,11 @@
   // flags: distância (bit 2) + tempo decorrido (bit 10) = 0x0404
   window.__esteira = {
     notificar(p) {
-      const bytes = [].concat(u16(0x0404), u16(Math.round((p.vel || 5) * 100)), u24(Math.round(p.m || 0)), u16(Math.round(p.seg || 0)));
+      // com p.incl, também a inclinação (bit 3: inclinação e ângulo da rampa, em décimos)
+      const s16 = (n) => u16(n < 0 ? n + 65536 : n);
+      const bytes = p.incl === undefined
+        ? [].concat(u16(0x0404), u16(Math.round((p.vel || 5) * 100)), u24(Math.round(p.m || 0)), u16(Math.round(p.seg || 0)))
+        : [].concat(u16(0x040C), u16(Math.round((p.vel || 5) * 100)), u24(Math.round(p.m || 0)), s16(Math.round(p.incl * 10)), s16(0), u16(Math.round(p.seg || 0)));
       (ouvintes[0x2acd] || []).forEach((fn) => fn({ target: { value: dvDe(bytes) } }));
     },
     // o painel andando: um pacote por segundo de esteira, sem esperar de verdade

@@ -3302,7 +3302,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-22b";
+const VERSAO_APP = "2026-12-23a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -4040,7 +4040,7 @@ const serieNoVolume = (s) => !!s;
 // antes dele (só vel e incl) continua sendo reconhecida.
 // kcal, bpm, bpmMax e subida vêm do painel da esteira conectada: o que a
 // máquina mediu fica gravado na série, ao lado da conta do app.
-const CAMPOS_CARDIO = ["vel", "incl", "km", "m", "watts", "nivel", "cad", "kcal", "bpm", "bpmMax", "bpmCob", "subida", "passos"];
+const CAMPOS_CARDIO = ["vel", "incl", "km", "m", "watts", "nivel", "cad", "kcal", "bpm", "bpmMax", "bpmCob", "subida", "passos", "pf"];
 const temValor = (v) => v !== undefined && v !== null && v !== "";
 const ehCardio = (s) => ehTempo(s) && (!!s.mod || temValor(s.vel));
 const exCardio = (ex) => !!(ex && ex.cardio);
@@ -4079,7 +4079,7 @@ function copiaCardio(s) {
 // o que a pessoa ajusta no painel vem junto; o que a esteira MEDIU não. A
 // distância da esteira, copiada, venceria a conta de tempo × velocidade e a
 // série nova nasceria com os quilômetros da antiga.
-const CAMPOS_MEDIDOS = ["kcal", "bpm", "bpmMax", "bpmCob", "subida", "passos"];
+const CAMPOS_MEDIDOS = ["kcal", "bpm", "bpmMax", "bpmCob", "subida", "passos", "pf"];
 function moldeCardio(s) {
   const o = copiaCardio(s);
   CAMPOS_MEDIDOS.forEach((k) => delete o[k]);
@@ -4130,6 +4130,12 @@ function juntarSeriesCardio(series, todas) {
   if (feitas.some((s) => temValor(s.bpmMax))) r.bpmMax = String(Math.max.apply(null, feitas.filter((s) => temValor(s.bpmMax)).map((s) => numDe(s.bpmMax))));
   if (feitas.some((s) => temValor(s.bpmCob))) r.bpmCob = String(Math.round((cob / seg) * 100) / 100);
   if (feitas.every((s) => s.ap)) r.ap = "1";
+  // o perfil de cada pedaço, um depois do outro (série sem perfil vira um trecho só)
+  if (feitas.some((s) => s.pf)) {
+    const l = [];
+    feitas.forEach((s) => { const x = lerPerfilEsteira(s.pf); if (x.length) l.push(...x); else if (numDe(s.segundos) > 0) l.push([numDe(s.segundos), Math.round(numDe(s.vel) * 10) / 10, Math.round(numDe(s.incl) * 10) / 10]); });
+    r.pf = perfilParaTexto(compactarPerfil(l));
+  } else delete r.pf;
   const t0 = feitas.map((s) => numDe(s.t)).filter((x) => x > 0);
   if (t0.length) r.t = String(Math.max.apply(null, t0));
   return r;
@@ -4234,7 +4240,23 @@ function medirCardio(s, pesoKg, perfil) {
     else { met = 5.8; estimado = true; }
     km = metros / 1000;
   }
-  const kcal = ((met * 3.5 * kg) / 200) * min;
+  let kcal = ((met * 3.5 * kg) / 200) * min;
+  // com o perfil da esteira (os trechos que a pessoa variou), o gasto é a soma
+  // de cada trecho, cada um com a sua velocidade e inclinação
+  const pf = ehEsteiraPerfil(p) && s.pf ? lerPerfilEsteira(s.pf) : [];
+  if (pf.length > 1) {
+    const tot = pf.reduce((a, x) => a + x[0], 0);
+    if (tot > 0 && min > 0) {
+      const esc = (min * 60) / tot;
+      let kc = 0;
+      pf.forEach((x) => {
+        const v2 = (x[1] * 1000) / 60, i2 = x[2] / 100, c2 = x[1] >= 7 || (p === "corrida" && x[1] >= 6);
+        const m2 = x[1] > 0 ? (c2 ? (0.2 * v2 + 0.9 * v2 * i2 + 3.5) / 3.5 : custoCaminhada(x[1] / 3.6, x[2]) / W_POR_MET) : 1;
+        kc += ((m2 * 3.5 * kg) / 200) * ((x[0] * esc) / 60);
+      });
+      kcal = kc; met = kc / (((3.5 * kg) / 200) * min);
+    }
+  }
   return { min, vel, incl, km, ritmo: vel > 0 ? 60 / vel : 0, met, kcal, corre, watts, cad, metros, nivel: numDe(s.nivel), estimado, perfil: p };
 }
 // Faixas da OMS: abaixo de 3 MET é leve e não conta para a meta da semana;
@@ -4271,6 +4293,14 @@ function textoCardio(s) {
         (temValor(s.bpmCob) && numDe(s.bpmCob) < 90 ? " (" + Math.round(numDe(s.bpmCob)) + "% medido)" : "") : "",
       numDe(s.passos) > 0 ? numDe(s.passos) + " passos" : "",
       numDe(s.kcal) > 0 ? Math.round(numDe(s.kcal)) + " kcal" : "", numDe(s.subida) > 0 ? "\u2191" + Math.round(numDe(s.subida)) + " m" : ""].filter(Boolean);
+    // o que a pessoa variou (o perfil da esteira): a faixa de velocidade e de inclinação
+    const pf = lerPerfilEsteira(s.pf);
+    if (pf.length > 1) {
+      const vs = pf.map((x) => x[1]).filter((v) => v > 0), is = pf.map((x) => x[2]);
+      const vmin = Math.min.apply(null, vs), vmax = Math.max.apply(null, vs), imin = Math.min.apply(null, is), imax = Math.max.apply(null, is);
+      const fx = [vmax > vmin ? num1(vmin) + "–" + num1(vmax) + " km/h" : "", imax > imin ? num1(imin) + "–" + num1(imax) + "%" : ""].filter(Boolean);
+      if (fx.length) extra.unshift("variou " + fx.join(", "));
+    }
     return Math.round(m.min) + " min a " + num1(m.vel) + " km/h" + (m.incl ? ", " + num1(m.incl) + "%" : "") +
       (m.km >= 0.05 ? " (" + num1(m.km) + " km)" : "") + (extra.length ? " · " + extra.join(" · ") : "");
   }
@@ -4387,6 +4417,33 @@ function cardioDaSemana(historico, exPorId, inicioMs, pesoKg) {
   return r;
 }
 
+// O perfil da esteira em texto (ver criarPerfilEsteira): os trechos que a pessoa variou
+function lerPerfilEsteira(txt) {
+  return String(txt || "").split(",").map((x) => x.split(":").map(Number))
+    .filter((x) => x.length === 3 && x[0] > 0 && x.every((n) => isFinite(n)) && x[1] >= 0 && x[1] <= 30 && x[2] >= -5 && x[2] <= 40)
+    .map((x) => [Math.round(x[0]), Math.round(x[1] * 10) / 10, Math.round(x[2] * 10) / 10]).slice(0, 60);
+}
+function perfilParaTexto(l) { return (l || []).map((x) => Math.round(x[0]) + ":" + x[1] + ":" + x[2]).join(","); }
+// junta os trechos vizinhos iguais e, passando de 60, os dois vizinhos mais parecidos
+function compactarPerfil(l) {
+  const r = [];
+  (l || []).forEach((x) => {
+    const u = r[r.length - 1];
+    if (u && u[1] === x[1] && u[2] === x[2]) u[0] += x[0]; else r.push(x.slice());
+  });
+  while (r.length > 60) {
+    let mi = 0, md = Infinity;
+    for (let i = 0; i < r.length - 1; i++) { const d = Math.abs(r[i][1] - r[i + 1][1]) * 2 + Math.abs(r[i][2] - r[i + 1][2]); if (d < md) { md = d; mi = i; } }
+    const a = r[mi], b = r[mi + 1], tt = a[0] + b[0];
+    r.splice(mi, 2, [tt, Math.round(((a[1] * a[0] + b[1] * b[0]) / tt) * 10) / 10, Math.round(((a[2] * a[0] + b[2] * b[0]) / tt) * 10) / 10]);
+  }
+  return r;
+}
+function mediasDoPerfil(l) {
+  let tt = 0, v = 0, i = 0;
+  (l || []).forEach((x) => { tt += x[0]; v += x[1] * x[0]; i += x[2] * x[0]; });
+  return tt > 0 ? { seg: tt, vel: v / tt, incl: i / tt } : null;
+}
 // ---------- ESTATÍSTICAS DE UM TREINO ----------
 // Volume = soma de peso x repetições de todas as séries concluídas
 function statsTreino(h) {
@@ -12297,6 +12354,35 @@ function criarMediaAparelho() {
   };
 }
 // ---- fim da média do aparelho
+
+// ---- O PERFIL DA CAMINHADA NA ESTEIRA (2026-12-23a, relato do dono: deixou o
+// app atrás de outro, o Android reiniciou a página, e a série voltou só com a
+// velocidade média e a inclinação do último instante; o que ele variou na
+// caminhada sumiu). Cada trecho guarda quanto durou, a velocidade e a
+// inclinação do painel. Vai no rascunho da série (sobrevive ao reinício), na
+// série ("pf") e no gasto: a caminhada é calculada trecho a trecho.
+// Formato em texto: "seg:vel:incl,seg:vel:incl" (até 60 trechos).
+function criarPerfilEsteira(inicial) {
+  let trechos = lerPerfilEsteira(inicial), ant = null, tAnt = null, ultimo = null;
+  return {
+    ler(d, agora) {
+      if (!d || d === ultimo) return;
+      ultimo = d;
+      if (ant && tAnt !== null) {
+        // o relógio do painel manda (não depende de a tela redesenhar a cada
+        // pacote); sem ele, o tempo de parede, no máximo 5 s
+        const dp = d.segundos > 0 && ant.segundos > 0 ? d.segundos - ant.segundos : null;
+        const dt = dp !== null && dp > 0 && dp <= 30 ? dp : dp !== null ? 0 : Math.min(agora - tAnt, 5000) / 1000;
+        if (dt > 0 && ant.vel > 0) trechos.push([dt, Math.round(ant.vel * 10) / 10, Math.round((ant.incl || 0) * 10) / 10]);
+        if (trechos.length > 90) trechos = compactarPerfil(trechos);
+      }
+      ant = d; tAnt = agora;
+    },
+    lista() { return compactarPerfil(trechos).filter((x) => x[0] >= 1); },
+    texto() { const l = this.lista(); return l.length ? perfilParaTexto(l.map((x) => [Math.round(x[0]), x[1], x[2]])) : ""; },
+  };
+}
+// ---- fim do perfil da esteira
 
 // ---------------- JARVIS EYES SCAN: CONTAR REPETIÇÃO PELA CÂMERA ----------------
 // Apoia o celular, o app enxerga o corpo inteiro e conta as repetições sozinho.
@@ -40990,6 +41076,9 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   const cumEst = odoEst.current.ler(btSessao.est.confirmada ? btSessao.est.dado : null, Date.now());
   const mediaAp = useRef(criarMediaAparelho());
   mediaAp.current.ler(btSessao.est.confirmada ? btSessao.est.dado : null, Date.now());
+  const perfilEst = useRef(null);
+  if (!perfilEst.current) perfilEst.current = criarPerfilEsteira(sessao.esteiraParcial && sessao.esteiraParcial.seg >= 60 ? sessao.esteiraParcial.pf : "");
+  if (tipoLigado === "esteira" || !tipoLigado) perfilEst.current.ler(btSessao.est.confirmada ? btSessao.est.dado : null, Date.now());
   // ...a não ser que o painel tenha sido zerado nesse meio tempo: aí a régua
   // velha não vale, e conta do zero.
   const reguaVelha = cumEst.seg > 0 && cumEst.seg + 5 < baseEst.seg;
@@ -41019,6 +41108,8 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     const sb = (cumEst.subida !== null ? Math.max(0, cumEst.subida - baseUsada.subida) : 0) + offEst.subida;
     if (sb > 0) x.subida = String(Math.round(sb * 10) / 10);
     const fc = fcSerie.current.fechar(segEst);
+    const pfTxt = perfilEst.current ? perfilEst.current.texto() : "";
+    if (pfTxt) x.pf = pfTxt;
     if (fc) { x.bpm = String(fc.medio); x.bpmMax = String(fc.max); if (fc.cob !== null) x.bpmCob = String(fc.cob); }
     else if (offEst.bpm) { x.bpm = String(offEst.bpm); if (offEst.bpmMax) x.bpmMax = String(offEst.bpmMax); }
     // bicicleta, elíptico, escada, remo: a média da série e o nível do painel
@@ -41036,6 +41127,7 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     setOffEst(Object.assign({}, ZERO_EST));
     fcSerie.current = criarLeituraFc();
     mediaAp.current = criarMediaAparelho();
+    perfilEst.current = criarPerfilEsteira("");
     setSessao((ss) => (ss && ss.esteiraParcial ? { ...ss, esteiraParcial: null } : ss));
   };
   // Série marcada por qualquer caminho (✓, fim do ▶, ditada): recebe o que a
@@ -41128,7 +41220,10 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     const novo = Object.assign({ segundos: String(segAnotar) }, extrasEsteira());
     if (tipoDoItem(alvoE.ei) === "esteira") {
       if (media > 0) novo.vel = String(Math.round(media * 10) / 10);
-      if (d.incl !== undefined) novo.incl = String(Math.round(d.incl * 10) / 10);
+      const mp = mediasDoPerfil(lerPerfilEsteira(novo.pf));
+      if (mp && mp.seg >= 30) novo.incl = String(Math.round(mp.incl * 10) / 10);
+      else if (d.incl !== undefined) novo.incl = String(Math.round(d.incl * 10) / 10);
+      if (!(media > 0) && mp && mp.vel > 0) novo.vel = String(Math.round(mp.vel * 10) / 10);
     }
     if (crono && crono.ei === alvoE.ei && crono.si === alvoE.si) setCrono(null);
     setSessao({ ...sessao, itens: itens.map((it, i) => i !== alvoE.ei ? it
@@ -41315,6 +41410,8 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     // sem pacote nesta conexão (acabou de voltar), fica a régua de antes
     r.painel = btSessao.est.dado ? { seg: dadoBruto.segundos || 0, m: cumEst.mDoPainel ? dadoBruto.metros || 0 : 0, kcal: dadoBruto.kcal || 0, subida: dadoBruto.subida || 0 } : baseEst;
     if (media > 0) r.vel = String(Math.round(media * 10) / 10);
+    const mp = mediasDoPerfil(lerPerfilEsteira(r.pf));
+    if (mp && mp.seg >= 30) r.incl = String(Math.round(mp.incl * 10) / 10);
     return r;
   };
   useEffect(() => {

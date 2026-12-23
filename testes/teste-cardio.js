@@ -14,7 +14,7 @@ const leitores = pedaco("const ehAquecimento", "// ---------- ESTATÍSTICAS DE U
 const sugestao = pedaco("function ultimaExecucao", "// ---------- RECUPERAÇÃO POR GRUPO MUSCULAR");
 const duracao = pedaco("function textoDuracao", "function narrarVoz");
 eval(leitores + sugestao + duracao +
-  "\nglobalThis.API = { juntarSeriesCardio, itemComCardioJunto, boletimCardio, boletimSeg, boletimRegra, criarBoletim, falaRitmo, relatoCardio, medirCardio, resumoCardio, cardioDaSemana, fmtRitmo, textoCardio, falaCardio, ehCardio, montarSeries, sugerirCarga, copiaCardio, moldeCardio, destaquesCardio };");
+  "\nglobalThis.API = { lerPerfilEsteira, compactarPerfil, mediasDoPerfil, juntarSeriesCardio, itemComCardioJunto, boletimCardio, boletimSeg, boletimRegra, criarBoletim, falaRitmo, relatoCardio, medirCardio, resumoCardio, cardioDaSemana, fmtRitmo, textoCardio, falaCardio, ehCardio, montarSeries, sugerirCarga, copiaCardio, moldeCardio, destaquesCardio };");
 const A = globalThis.API;
 
 let ok = 0, mal = 0;
@@ -24,6 +24,26 @@ function teste(nome, esperado, obtido) {
   else { mal++; console.log("  X    " + nome.padEnd(46) + b + ", esperava " + a); }
 }
 const r1 = (n) => Math.round(n * 10) / 10;
+
+console.log("--- o perfil da esteira (2026-12-23a) ---");
+{
+  const pf = "600:5:0,600:6:5,600:5:10";
+  teste("perfil: lido em 3 trechos", 3, A.lerPerfilEsteira(pf).length);
+  teste("perfil: lixo fica de fora", 1, A.lerPerfilEsteira("abc,60:5:0,10:99:0,::").length);
+  teste("perfil: vizinhos iguais juntam", [[120, 5, 0]], A.compactarPerfil([[60, 5, 0], [60, 5, 0]]));
+  const muitos = []; for (let i = 0; i < 200; i++) muitos.push([10, 4 + (i % 7) / 2, i % 3]);
+  teste("perfil: nunca passa de 60 trechos", true, A.compactarPerfil(muitos).length <= 60);
+  teste("perfil: compactar não perde tempo", 2000, Math.round(A.compactarPerfil(muitos).reduce((a, x) => a + x[0], 0)));
+  teste("perfil: inclinação média pelo tempo", 5, r1(A.mediasDoPerfil(A.lerPerfilEsteira(pf)).incl));
+  // o gasto trecho a trecho: igual à soma de três séries separadas
+  const tres = [["600", "5", "0"], ["600", "6", "5"], ["600", "5", "10"]].map((x) => A.medirCardio({ segundos: x[0], mod: "caminhada", vel: x[1], incl: x[2] }, 80).kcal).reduce((a, b) => a + b, 0);
+  const uma = A.medirCardio({ segundos: "1800", mod: "caminhada", vel: "5.3", incl: "5", pf }, 80).kcal;
+  teste("perfil: o gasto é a soma dos trechos", Math.round(tres), Math.round(uma));
+  teste("perfil: a faixa aparece no texto", true, /variou 5–6 km\/h, 0–10%/.test(A.textoCardio({ segundos: "1800", mod: "caminhada", vel: "5.3", incl: "5", pf })));
+  teste("perfil: não vai para a série seguinte", undefined, A.moldeCardio({ segundos: "1800", mod: "caminhada", vel: "5", pf }).pf);
+  const j = A.juntarSeriesCardio([{ segundos: "600", mod: "caminhada", vel: "5", incl: "0", feito: true, pf: "600:5:0" }, { segundos: "600", mod: "caminhada", vel: "6", incl: "8", feito: true }]);
+  teste("perfil: juntar emenda os trechos", "600:5:0,600:6:8", j.pf);
+}
 
 console.log("--- a conta de uma serie ---");
 // 6 km/h plano, caminhando, pela LCDA (Looney 2019): S = 1,667 m/s ->

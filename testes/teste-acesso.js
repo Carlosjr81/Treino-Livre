@@ -266,7 +266,8 @@ console.log("\n--- a cobrança (o app pago) ---");
   const bloco = regras.slice(regras.indexOf("match /pagamentos/{id}"), regras.indexOf("// qualquer outra coisa"));
   teste("regras: a pessoa só avisa (informado), com a hora do servidor; só o dono confirma", true,
     /status == 'informado'/.test(bloco) && /servidorEm == request\.time/.test(bloco) && /allow update: if dono\(\);/.test(bloco) && /allow delete: if false;/.test(bloco));
-  teste("regras: a pessoa não grava o próprio acesso pago", false, /pagoAte|vitalicio|cortesia/.test(regras.slice(regras.indexOf("allow update: if dono() || (eu(uid)"), regras.indexOf("allow delete: if dono() || eu(uid)"))));
+  teste("regras v17: quem está bloqueado não apaga a própria conta para voltar", true, /allow delete: if dono\(\) \|\| \(eu\(uid\) && resource\.data\.get\('status', ''\) != 'bloqueado'\)/.test(regras));
+  teste("regras: a pessoa não grava o próprio acesso pago", false, /pagoAte|vitalicio|cortesia/.test(regras.slice(regras.indexOf("allow update: if dono() || (eu(uid)"), regras.indexOf("allow delete: if dono() || (eu(uid) && resource"))));
 }
 
 // ---- o comprovante do pagamento (2026-11-27n) ----

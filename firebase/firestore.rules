@@ -37,6 +37,13 @@ rules_version = '2';
 //   agora (sem criadoEm no futuro para esticar o teste); e "testes/" guarda o
 //   aparelho e o e-mail que já usaram o teste: cada um cria uma vez, ninguém
 //   altera, só o dono apaga. A v16 leva todas as anteriores.
+// Versão 17 (2026-12-23): a brecha do bloqueio fechada (quem está bloqueado não
+//   apaga a própria conta nem o próprio pedido de profissional para se cadastrar
+//   de novo), e a vitrine dos profissionais: o anúncio (anuncios/, só o
+//   profissional aprovado cria o seu; suspender, só o dono) e os pedidos de
+//   contratação (pedidos/, o aluno pede, o profissional aceita e marca o que
+//   recebeu, o aluno diz o que pagou, e a comissão só o dono confirma).
+//   A v17 leva todas as anteriores.
 service cloud.firestore {
   match /databases/{banco}/documents {
 
@@ -112,8 +119,9 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso', 'acessos', 'aparelho', 'versao', 'avisoVisto', 'termos', 'termosEm', 'aparelhoId', 'impressao'])
         && contaValida(request.resource.data));
 
-      // o dono remove da lista; a pessoa apaga a própria conta
-      allow delete: if dono() || eu(uid);
+      // o dono remove da lista; a pessoa apaga a própria conta, menos quando
+      // está bloqueada: apagar e criar de novo a tiraria do bloqueio (v17)
+      allow delete: if dono() || (eu(uid) && resource.data.get('status', '') != 'bloqueado');
     }
 
     // Quem já usou o teste (v16): o aparelho (a_) e o e-mail em hash (e_).
@@ -220,10 +228,20 @@ service cloud.firestore {
       allow update: if dono() || (eu(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'cref', 'crn', 'uf', 'whats', 'marca', 'marcaLogo', 'marcaEm', 'marcaCores', 'resp', 'grade', 'mural', 'muralEm', 'endereco', 'horario', 'contrato', 'contratoEm'])
         && profValido(request.resource.data));
-      allow delete: if dono() || eu(uid);
+      allow delete: if dono() || (eu(uid) && resource.data.get('status', '') != 'bloqueado');
     }
-    // O código de convite: o profissional aprovado cria o seu; quem tem o
-    // código (e uma conta) lê, para se vincular.
+    // ---------------- Versão 17: a vitrine dos profissionais ----------------
+    function anuncioValido(d) {
+      return txt(d, 'nome', 120) && txt(d, 'titulo', 80) && txt(d, 'descricao', 1500) && txt(d, 'cidade', 60)
+        && txt(d, 'uf', 2) && txt(d, 'registro', 40) && txt(d, 'servicos', 4000) && num(d, 'em')
+        && (!('tipo' in d) || d.tipo in ['treino', 'nutri', 'academia', 'duo'])
+        && (!('modo' in d) || d.modo in ['online', 'presencial', 'ambos'])
+        && (!('ativo' in d) || d.ativo is bool) && txt(d, 'condicoes', 30)
+        && (!('logo' in d) || (d.logo is string && d.logo.size() <= 200000
+          && (d.logo == '' || d.logo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))));
+    }
+    // O anúncio: quem tem conta vê (é a vitrine); só o profissional aprovado
+    // cria e muda o dele; suspender e o motivo, só o dono.
     match /convites/{codigo} {
       allow get: if request.auth != null;
       allow list: if dono() || (request.auth != null && resource.data.prof == request.auth.uid);
@@ -354,6 +372,53 @@ service cloud.firestore {
     }
 
     // qualquer outra coisa: ninguém
+    match /anuncios/{uid} {
+      allow get, list: if request.auth != null;
+      allow create: if eu(uid) && profAprovado(uid)
+        && request.resource.data.keys().hasOnly(['nome', 'tipo', 'titulo', 'descricao', 'cidade', 'uf', 'modo', 'registro', 'servicos', 'logo', 'ativo', 'em', 'condicoes'])
+        && anuncioValido(request.resource.data);
+      allow update: if dono() || (eu(uid) && profAprovado(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'tipo', 'titulo', 'descricao', 'cidade', 'uf', 'modo', 'registro', 'servicos', 'logo', 'ativo', 'em', 'condicoes'])
+        && anuncioValido(request.resource.data));
+      allow delete: if dono() || eu(uid);
+    }
+    // O pedido de contratação (id: <aluno>_<prof>_<em>). O aluno pede a um
+    // anúncio ativo e não suspenso, e só pode cancelar o que ainda espera e
+    // dizer quanto pagou. O profissional aceita (mandando o código do convite),
+    // recusa e marca quanto recebeu. Quem confirma a comissão é só o dono.
+    match /pedidos/{id} {
+      allow get, list: if dono() || (request.auth != null && (resource.data.aluno == request.auth.uid || resource.data.prof == request.auth.uid));
+      allow create: if request.auth != null
+        && request.resource.data.aluno == request.auth.uid
+        && request.resource.data.prof != request.auth.uid
+        && id.matches(request.auth.uid + '_' + request.resource.data.prof + '_[0-9]+')
+        && request.resource.data.status == 'pedido'
+        && exists(/databases/$(banco)/documents/anuncios/$(request.resource.data.prof))
+        && get(/databases/$(banco)/documents/anuncios/$(request.resource.data.prof)).data.get('ativo', false) == true
+        && get(/databases/$(banco)/documents/anuncios/$(request.resource.data.prof)).data.get('suspenso', false) != true
+        && profAprovado(request.resource.data.prof)
+        && request.resource.data.keys().hasOnly(['aluno', 'prof', 'alunoNome', 'alunoEmail', 'profNome', 'servico', 'valor', 'periodo', 'msg', 'status', 'em'])
+        && txt(request.resource.data, 'alunoNome', 120) && txt(request.resource.data, 'alunoEmail', 200) && txt(request.resource.data, 'profNome', 120)
+        && txt(request.resource.data, 'servico', 120) && txt(request.resource.data, 'periodo', 20) && txt(request.resource.data, 'msg', 500)
+        && num(request.resource.data, 'valor') && num(request.resource.data, 'em');
+      allow update: if dono()
+        || (request.auth != null && resource.data.prof == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'codigo', 'resposta', 'respEm', 'valorPago', 'pagoEm', 'comissaoInformada', 'comissaoInfEm'])
+          && resource.data.status in ['pedido', 'aceito', 'pago']
+          && request.resource.data.status in ['pedido', 'aceito', 'recusado', 'pago']
+          && txt(request.resource.data, 'codigo', 10) && txt(request.resource.data, 'resposta', 500)
+          && num(request.resource.data, 'respEm') && num(request.resource.data, 'valorPago') && num(request.resource.data, 'pagoEm')
+          && num(request.resource.data, 'comissaoInfEm')
+          && (!('comissaoInformada' in request.resource.data) || request.resource.data.comissaoInformada is bool))
+        || (request.auth != null && resource.data.aluno == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'alunoPagou', 'alunoValor', 'alunoPagouEm'])
+          && (request.resource.data.status == resource.data.status || (resource.data.status == 'pedido' && request.resource.data.status == 'cancelado'))
+          && num(request.resource.data, 'alunoValor') && num(request.resource.data, 'alunoPagouEm')
+          && (!('alunoPagou' in request.resource.data) || request.resource.data.alunoPagou is bool));
+      allow delete: if dono();
+    }
+    // O código de convite: o profissional aprovado cria o seu; quem tem o
+    // código (e uma conta) lê, para se vincular.
     match /{tudo=**} {
       allow read, write: if false;
     }

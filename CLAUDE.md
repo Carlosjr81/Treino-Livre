@@ -1840,6 +1840,18 @@ Volta ao estado anterior e o Pages republica em um ou dois minutos. **Reverter
 primeiro, investigar depois**: enquanto se investiga, tem gente treinando com
 o app quebrado na mão.
 
+### As regras versão 17 (2026-12-23a)
+
+Da auditoria pedida pelo dono ("verifique permissões entre usuários; não deixe
+brechas"): **quem está bloqueado não apaga mais a própria conta** (`usuarios/`
+e `profissionais/`, `resource.data.status != 'bloqueado'`). Antes, apagar e
+entrar de novo fazia a pessoa voltar como cadastro novo, e com a aprovação
+automática ligada, já liberada. Entraram também as coleções da vitrine
+(`anuncios/`, `pedidos/`), que o app ainda não usa. **Aceitos, ditos ao dono**:
+o aluno que saiu pode reativar o próprio vínculo; qualquer conta pode criar o
+marcador de teste com o hash do e-mail de outra pessoa (incômodo, sem ganho); e
+o limite de alunos continua só no app.
+
 ### As regras do Firebase sobem sozinhas (`firebase/publicar-regras.js`, 04/12/2026)
 
 Pedido do dono: "publique a versão atual do firebase automaticamente por mim".
@@ -1944,7 +1956,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v429) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v430) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |
@@ -5272,6 +5284,20 @@ distância e batimento reais sumiram. Daí:
     20 s de espera não fechou nada e a esteira voltou sozinha; e um rascunho de 6
     min recarregado virou 10 min na mesma série depois de a esteira contar mais
     4 min. **Não validado num celular** (o `getDevices` do Chrome do Android).
+- **O perfil da caminhada** (`criarPerfilEsteira`, `lerPerfilEsteira`,
+  `compactarPerfil`, `mediasDoPerfil`, campo `pf` da série, 2026-12-23a, relato
+  do dono: saiu do app com a esteira conectada, a página reiniciou, e a série
+  voltou sem a velocidade e a inclinação que ele variou). Cada trecho é
+  `seg:vel:incl` em texto (até 60 trechos; vizinhos iguais juntam, e passando
+  de 60 juntam os mais parecidos). O tempo de cada trecho sai do relógio do
+  painel (`segundos`), não do redesenho da tela. Vai no rascunho
+  (`esteiraParcial.pf`, com a `incl` média) e volta no reinício; a série grava
+  a inclinação média do perfil (antes, a do último instante) e o `pf`.
+  `medirCardio` soma o gasto trecho a trecho (escalado ao tempo da série),
+  `textoCardio` mostra "variou 5–6 km/h, 0–8%", `juntarSeriesCardio` emenda
+  os perfis e o `moldeCardio` não copia (é medido). No navegador:
+  `testes/roteiro-esteira-perfil.js` (a esteira falsa manda inclinação com
+  `incl`). **Não validado num celular.**
 - **Juntar a caminhada partida** (`juntarSeriesCardio`, `itemComCardioJunto`,
   2026-12-10d, pedido do dono no meio do treino: "meu tempo total tem de bater
   e ficar só um tempo na esteira"). Botão "🔗 Juntar as N séries numa só" no

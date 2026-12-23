@@ -16,6 +16,32 @@
 
 ---
 
+## 2026-12-23a — A caminhada na esteira guarda tudo o que você variou
+
+**Em uma frase:** com a esteira conectada, o app agora guarda cada trecho da
+caminhada (a velocidade e a inclinação de cada momento), mesmo que o celular
+feche o app no meio.
+
+**O que mudou:**
+- Antes, a série guardava só a velocidade média e a inclinação do último
+  instante. Quem subia e descia a inclinação perdia isso, principalmente se
+  saísse do app e o celular reiniciasse a página.
+- Agora cada trecho fica guardado e volta junto quando o app reabre.
+- O gasto da caminhada é calculado trecho por trecho: 10 minutos a 8% de
+  inclinação contam como 10 minutos a 8%, e não como uma média.
+- No histórico aparece "variou 5–6 km/h, 0–8%".
+
+**Por que importa para quem treina:** quem faz caminhada inclinada variando o
+painel vê o treino de verdade, e o gasto do dia fica mais perto do real.
+
+**Como usar:** nada muda: conecte a esteira e caminhe como sempre.
+
+**Ideias de vídeo:** a caminhada com subidas e descidas de inclinação, e o
+histórico mostrando a faixa que você variou.
+
+**Não prometer:** que o gasto é exato (é uma estimativa pela fórmula), nem
+queima de gordura localizada.
+
 ## 2026-12-22b — Toque numa cor do corpo e veja do que ela é feita
 
 **Em uma frase:** no Balance, tocar numa cor do boneco da comida (ou do boneco dos líquidos) abre um painel com todos os alimentos que formam aquela cor.

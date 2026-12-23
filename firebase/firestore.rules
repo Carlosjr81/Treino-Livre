@@ -238,7 +238,7 @@ service cloud.firestore {
         && (!('modo' in d) || d.modo in ['online', 'presencial', 'ambos'])
         && (!('ativo' in d) || d.ativo is bool) && txt(d, 'condicoes', 30)
         && (!('logo' in d) || (d.logo is string && d.logo.size() <= 200000
-          && (d.logo == '' || d.logo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+')))
+          && (d.logo == '' || d.logo.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))))
         && (!('foto' in d) || (d.foto is string && d.foto.size() <= 200000
           && (d.foto == '' || d.foto.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+'))));
     }

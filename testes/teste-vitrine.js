@@ -97,5 +97,13 @@ teste("pedido: ninguém apaga, só o dono", true, /allow delete: if dono\(\);/.t
 teste("o bloqueado não apaga a própria conta", true, /eu\(uid\) && resource\.data\.get\('status', ''\) != 'bloqueado'/.test(regras));
 teste("v18: a foto do profissional no anúncio (só imagem, até 200 mil)", true, /'foto', 'ativo'/.test(anR) && /d\.foto\.matches\('data:image\/\(png\|jpeg\|webp\)/.test(regras));
 teste("a foto vem antes do logo na vitrine", true, /a\.foto \|\| a\.logo/.test(html) && /function fotoAnuncio\(arquivo\)/.test(html));
+// o servidor recusa a regra que não compila (a v18 subiu com um parêntese a menos)
+{
+  const sem = regras.replace(/\/\/[^\n]*/g, "").replace(/'[^'\n]*'/g, "''");
+  const conta = (c) => sem.split(c).length - 1;
+  teste("as regras têm ( ) { } [ ] equilibrados", [0, 0, 0], [conta("(") - conta(")"), conta("{") - conta("}"), conta("[") - conta("]")]);
+  const f = sem.slice(sem.indexOf("function anuncioValido"), sem.indexOf("match /convites/"));
+  teste("o validador do anúncio fecha os parênteses", 0, f.split("(").length - f.split(")").length);
+}
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

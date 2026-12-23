@@ -115,17 +115,22 @@ async function main() {
   if (process.argv.indexOf("--sem-musica") >= 0) {
     filtros.push("[chave]anullsink");
     filtros.push("[voz]alimiter=limit=0.95[som]");
-  } else {
-    // --musica arquivo: outra trilha (a batida própria dos reels, sem direito de terceiros)
-    const im = process.argv.indexOf("--musica");
-    const trilha = im >= 0 && process.argv[im + 1] ? path.resolve(process.argv[im + 1]) : path.join(RAIZ, "resumo-musica-v1.m4a");
-    entradas.push("-stream_loop", "-1", "-i", trilha);
-    filtros.push("[" + nf + ":a]aresample=44100,volume=0.30,atrim=0:" + total.toFixed(2) + ",afade=t=in:d=1.2,afade=t=out:st=" + (total - 2.5).toFixed(2) + ":d=2.5[mus]");
-    filtros.push("[mus][chave]sidechaincompress=threshold=0.02:ratio=9:attack=20:release=450[musb]");
-    filtros.push("[voz][musb]amix=inputs=2:normalize=0,alimiter=limit=0.95[som]");
   }
   const som = path.join(os.tmpdir(), "tl-som-" + Date.now() + ".m4a");
-  execFileSync("ffmpeg", ["-y", "-v", "error"].concat(entradas, ["-filter_complex", filtros.join(";"), "-map", "[som]", "-c:a", "aac", "-b:a", "96k", "-t", total.toFixed(2), som]));
+  if (process.argv.indexOf("--sem-musica") >= 0) {
+    execFileSync("ffmpeg", ["-y", "-v", "error"].concat(entradas, ["-filter_complex", filtros.join(";"), "-map", "[som]", "-c:a", "aac", "-b:a", "96k", "-t", total.toFixed(2), som]));
+  } else {
+    // --musica arquivo: outra trilha (a batida própria dos reels, sem direito de terceiros).
+    // A música passa pela REGRA DO SOM (material/mixar.js): a narração manda,
+    // e o vídeo não sai se a música cobrir a voz.
+    const im = process.argv.indexOf("--musica");
+    const trilha = im >= 0 && process.argv[im + 1] ? path.resolve(process.argv[im + 1]) : path.join(RAIZ, "resumo-musica-v1.m4a");
+    const soVoz = path.join(os.tmpdir(), "tl-voz-" + Date.now() + ".wav");
+    filtros[filtros.length - 1] = filtros[filtros.length - 1].replace(",asplit=2[voz][chave]", "[som]");
+    execFileSync("ffmpeg", ["-y", "-v", "error"].concat(entradas, ["-filter_complex", filtros.join(";"), "-map", "[som]", "-t", total.toFixed(2), soVoz]));
+    require("./mixar.js").mixarComMusica(soVoz, trilha, total, som, { kbps: "96k" });
+    fs.unlinkSync(soVoz);
+  }
   fs.mkdirSync(path.dirname(path.resolve(saida)), { recursive: true });
   execFileSync("ffmpeg", ["-y", "-v", "error", "-i", mudo, "-i", som, "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", saida]);
   fs.unlinkSync(mudo); fs.unlinkSync(som);

@@ -1774,6 +1774,18 @@ do treinador, do aluno e do dono. **Telas de verdade, não slides**:
   música entra no Instagram, da biblioteca liberada para uso comercial** (música
   comercial de rádio silencia ou derruba o vídeo de conta comercial). Os
   roteiros dos reels são `reel-atendente.js`, `reel-treino.js` e `reel-indique.js`.
+- **A REGRA DO SOM** (`material/mixar.js`, 2026-12-23, relato do dono: num reel
+  a música cobriu a narração; o da segunda-feira tinha a batida só 1,6 LU abaixo
+  da voz). Todo vídeo com música passa por `mixarComMusica`: voz em -14 LUFS,
+  música em -30 LUFS, sidechain sob a fala, e a conferência por janelas de 0,4 s
+  (voz ≥ 18 dB acima sob a fala na mediana, ≥ 12 nas piores, música ≥ 10 dB
+  abaixo da fala entre as frases); não passou, a música desce 4 dB e mede de
+  novo, e depois de 4 tentativas **o vídeo não sai**. O `gravar-passos.js
+  --musica` já usa; `node material/mixar.js remixar sem-musica.mp4 trilha saida.mp4`
+  refaz um vídeo. **Mixagem nova de vídeo nunca soma música sem passar por aqui.**
+  Para o ChatGPT, o documento "REGRA DO SOM" na pasta de automação do Instagram
+  (música do Instagram em no máximo 10-15% sobre os "SEM-MUSICA", nada por cima
+  dos que já têm música).
 - **Mudou a tela, refaça o vídeo**: os dois comandos acima, e o roteiro só muda
   se o texto dos botões mudou.
 - **Os cinco públicos** (2026-12-16b): `treinador.js`, `aluno.js`, `sozinho.js`

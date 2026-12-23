@@ -1361,6 +1361,12 @@ GALERA" (depois de "FIM DA VITRINE (telas)") e as telas logo depois. Coberto por
   "Deixar a galera copiar" marcada por padrão. O post mostra "📋 Copiar a ficha",
   que vira o pacote de sempre (`pacoteFichaMural`) e passa pelo
   `aceitarFichaRecebida`, com confirmação. Sem regra nova.
+- **Quem seguir e a minha semana** (2026-12-23n): `sugestoesParaSeguir` (quem
+  postou treino nos últimos 14 dias e não é seguido: treinos valem 3, reações até
+  30, selo de profissional 4; no máximo 5), a faixa "⭐ Quem seguir" no topo do
+  filtro Todos; `resumoSemanaPessoal` (do histórico do aparelho, segunda até
+  agora) e `desenharCardSemana`/`BotaoCardSemana` ("📲 A minha semana no
+  story", dentro do quadro da semana, com `linkParaPublicar()`).
 - Ainda sem tradução para o inglês. **Não validado num celular nem no
   Firebase de verdade.**
 
@@ -2123,7 +2129,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v442) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v443) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

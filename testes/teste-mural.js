@@ -13,7 +13,7 @@ globalThis.statsTreino = (h) => ({ volume: h.vol || 0, series: h.ser || 0, cardi
 globalThis.contarRecordesNovos = (hist, h) => h.rec || 0;
 globalThis.sequenciaComFolga = (hist, ag) => ({ dias: hist.length >= 3 ? hist.length : 0 });
 eval(pedaco("// ---------------- O MURAL DA GALERA ----------------", "// ---------------- FIM DO MURAL (contas)") +
-  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural, perfilDoMural, novosDeQuemSigo, textoNovosDeQuemSigo, compactarFichaMural, lerFichaMural, pacoteFichaMural };");
+  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural, perfilDoMural, novosDeQuemSigo, textoNovosDeQuemSigo, compactarFichaMural, lerFichaMural, pacoteFichaMural, sugestoesParaSeguir, resumoSemanaPessoal };");
 const M = globalThis.M;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -154,6 +154,33 @@ console.log("--- a ficha no post (2026-12-23m) ---");
   teste("sem ficha, sem pacote", null, M.pacoteFichaMural(M.lerResumoMural("{}"), "Ana"));
   const grande = JSON.stringify(Object.assign(M.resumoParaMural({ id: "t", nome: "Treino com nome bem comprido de propósito", duracaoMin: 90, data: 1, itens: [] }, []), { fi: M.compactarFichaMural(muitos.map((x, k) => ({ exercicioId: "exercicio-com-nome-longo-" + k, series: 4, reps: 12 }))) }));
   teste("12 exercícios de nome longo cabem nos 1500 das regras", true, grande.length < 1500);
+}
+
+console.log("--- quem seguir e a minha semana (23n) ---");
+{
+  const AG = new Date(2026, 11, 23, 12).getTime(), D = 864e5;
+  const tr = JSON.stringify({ n: "T", min: 40 });
+  const ps = [
+    { uid: "1", autor: "ana", nome: "Ana Souza", em: AG - D, resumo: tr, r_x: "fogo", r_y: "forca" },
+    { uid: "2", autor: "ana", nome: "Ana Souza", em: AG - 2 * D, resumo: tr },
+    { uid: "3", autor: "bia", nome: "Bia", em: AG - D, resumo: tr, prof: true },
+    { uid: "4", autor: "eu", nome: "Eu", em: AG, resumo: tr },
+    { uid: "5", autor: "seg", nome: "Seguida", em: AG, resumo: tr },
+    { uid: "6", autor: "velho", nome: "Velho", em: AG - 30 * D, resumo: tr },
+    { uid: "7", autor: "texto", nome: "Só texto", em: AG, resumo: "" },
+    { uid: "8", autor: "oculto", nome: "Oculto", em: AG, resumo: tr },
+  ];
+  const sg = M.sugestoesParaSeguir(ps, ["seg"], "eu", ["oculto"], AG);
+  teste("sugere quem posta treino, sem eu, seguidos e escondidos", ["ana", "bia"], sg.map((x) => x.autor));
+  teste("o profissional leva o selo", true, sg[1].prof);
+  teste("post antigo e só texto não sugerem", true, !sg.some((x) => x.autor === "velho" || x.autor === "texto"));
+  teste("no máximo 5", 5, M.sugestoesParaSeguir(Array.from({ length: 9 }, (_, k) => ({ autor: "p" + k, em: AG, resumo: tr })), [], "eu", [], AG).length);
+  const seg = new Date(2026, 11, 21, 9).getTime(); // segunda
+  const hist = [{ data: seg, duracaoMin: 50, vol: 5000, ser: 15 }, { data: seg + 2 * D, duracaoMin: 30, km: 3.24 }, { data: seg - 2 * D, duracaoMin: 60, vol: 9000 }];
+  const w = M.resumoSemanaPessoal(hist, AG);
+  teste("a semana conta de segunda até agora", [2, 80, 5000, 15, 3.2], [w.treinos, w.min, w.vol, w.ser, w.km]);
+  teste("os dias treinados acesos", [true, false, true, false, false, false, false], w.dias);
+  teste("sem treino na semana, zero", 0, M.resumoSemanaPessoal([hist[2]], AG).treinos);
 }
 
 console.log("\n" + ok + " passou / " + mal + " falhou");

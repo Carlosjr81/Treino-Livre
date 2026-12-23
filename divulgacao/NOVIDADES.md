@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-23n · Quem seguir e a minha semana no story
+
+**Em uma frase:** a Galera sugere quem seguir, e a sua semana de treinos vira um card pronto para o story.
+
+**O que mudou:**
+- No topo da Galera, "⭐ Quem seguir": quem mais postou treino nos últimos 14 dias, com um botão Seguir em cada um. Os treinadores e nutricionistas aprovados aparecem com o selo 🎓.
+- No quadro "🏆 Semana da galera", o botão "📲 A minha semana no story": um card com quantos treinos você fez desde segunda, os dias da semana acesos, o tempo, o peso levantado, as séries, os km e a sequência. O link do app vai junto para o adesivo de link.
+
+**Por que importa para quem treina:** achar gente que treina de verdade para acompanhar, e mostrar a constância da semana inteira, não só de um dia.
+
+**Como usar:** abra a aba Galera. Para o card, faça pelo menos um treino na semana e toque em "📲 A minha semana no story".
+
+**Ideias de vídeo:** "domingo à noite: a minha semana em um card"; "quem você deveria seguir no Treino Livre".
+
+**Não prometer:** número de seguidores (seguir fica só no celular de quem segue), nem resultado de corpo pela semana.
+
 ## 2026-12-23m · Copiar a ficha de quem posta
 
 **Em uma frase:** o treino postado na Galera pode levar a ficha junto, e quem vê copia para as próprias fichas com um toque.

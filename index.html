@@ -3396,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23m";
+const VERSAO_APP = "2026-12-23n";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -60174,6 +60174,38 @@ function novosDeQuemSigo(posts, seguindo, vistoEm, meuUid) {
   l.forEach((p) => { const nm = String(p.nome || "").split(" ")[0]; if (nm && nomes.indexOf(nm) < 0) nomes.push(nm); });
   return { n: l.length, nomes: nomes.slice(0, 3) };
 }
+// Quem seguir (2026-12-23n): quem postou treino nos últimos 14 dias e ainda não
+// é seguido, pela constância (treinos valem 3), as reações (até 30) e o selo de
+// profissional (4). Só pelo que o mural carregou; eu e os escondidos ficam fora.
+function sugestoesParaSeguir(posts, seguindo, meuUid, ocultos, agora) {
+  const seg = seguindo || [], oc = ocultos || [], desde = (agora || Date.now()) - 14 * 864e5, por = {};
+  (posts || []).forEach((p) => {
+    if (!p || !p.autor || p.autor === meuUid || seg.indexOf(p.autor) >= 0 || oc.indexOf(p.autor) >= 0) return;
+    const x = por[p.autor] || (por[p.autor] = { autor: p.autor, nome: p.nome || "Alguém", prof: false, treinos: 0, reacoes: 0, nota: 0 });
+    if (p.prof === true) x.prof = true;
+    x.reacoes += contarReacoes(p, null).total;
+    if ((p.em || 0) >= desde && p.resumo && lerResumoMural(p.resumo)) x.treinos++;
+  });
+  return Object.keys(por).map((k) => por[k]).filter((x) => x.treinos > 0)
+    .map((x) => { x.nota = x.treinos * 3 + Math.min(x.reacoes, 30) + (x.prof ? 4 : 0); return x; })
+    .sort((a, b) => b.nota - a.nota || b.treinos - a.treinos).slice(0, 5);
+}
+// A minha semana (segunda até agora), para o card do story: treinos, tempo,
+// volume, séries, km, os dias treinados e a sequência. Do histórico do aparelho.
+function resumoSemanaPessoal(historico, agora) {
+  const t = agora || Date.now(), d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const o = { treinos: 0, min: 0, vol: 0, ser: 0, km: 0, dias: [false, false, false, false, false, false, false], seq: 0, ini: d.getTime() };
+  (historico || []).forEach((h) => {
+    const dt = h && h.data ? new Date(h.data).getTime() : 0;
+    if (!dt || dt < o.ini || dt > t) return;
+    const st = statsTreino(h);
+    o.treinos++; o.min += Math.max(0, Math.round(h.duracaoMin || 0)); o.vol += st.volume || 0; o.ser += st.series || 0; o.km += st.cardioKm || 0;
+    o.dias[(new Date(dt).getDay() + 6) % 7] = true;
+  });
+  o.vol = Math.round(o.vol); o.km = Math.round(o.km * 10) / 10;
+  try { o.seq = (sequenciaComFolga(historico || [], t) || {}).dias || 0; } catch (e) { o.seq = 0; }
+  return o;
+}
 function textoNovosDeQuemSigo(x) {
   if (!x || !x.n) return "";
   return "\u2B50 " + x.n + (x.n === 1 ? " post novo" : " posts novos") + " de quem você segue" + (x.nomes.length ? " (" + x.nomes.join(", ") + ")" : "");
@@ -60261,6 +60293,59 @@ function BotaoInstagramPost({ p, avisar }) {
   useEffect(() => { let vivo = true; desenharCardPost(p).then((b) => { if (vivo) setBlob(b); }).catch(() => {}); return () => { vivo = false; }; }, [p.uid]);
   return <button style={{ ...S.btnGhost, textAlign: "left", fontWeight: 700, color: "var(--texto)", opacity: blob ? 1 : 0.6 }} disabled={!blob}
     onClick={() => blob && compartilharImagem(blob, "Meu treino no Treino Livre", avisar, linkParaPublicar())}>{blob ? "📲 Postar no Instagram (story)" : "Montando o card…"}</button>;
+}
+// O card da minha semana para o story (2026-12-23n): os números da semana e os
+// sete dias acesos, no visual do resumo. O link do app vai copiado.
+async function desenharCardSemana(w) {
+  const W = 1080, H = 1920, c0 = document.createElement("canvas"); c0.width = W; c0.height = H;
+  const c = c0.getContext("2d");
+  try { await document.fonts.load("40px 'Jogo Resumo'"); await document.fonts.load("700 40px 'Texto App'"); } catch (e) {}
+  const T = "'Texto App', sans-serif", J = VIDEO_FONTE_JOGO, cx = W / 2;
+  c.fillStyle = "#0B0418"; c.fillRect(0, 0, W, H);
+  [[180, 300, "rgba(245,133,41,.45)"], [930, 1450, "rgba(129,52,175,.5)"]].forEach(([x, y, cor]) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, 700); g.addColorStop(0, cor); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  });
+  const grad = c.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, "#F58529"); grad.addColorStop(0.5, "#DD2A7B"); grad.addColorStop(1, "#8134AF");
+  c.textAlign = "center"; c.lineJoin = "round";
+  c.fillStyle = "#4DEBFF"; c.font = "800 42px " + T; c.fillText("A MINHA SEMANA", cx, 190);
+  const grande = (txt, y, tam) => { c.font = tam + "px " + J; c.strokeStyle = "#000"; c.lineWidth = 20; c.strokeText(txt, cx, y); c.fillStyle = grad; c.fillText(txt, cx, y); };
+  grande(String(w.treinos), 470, 300);
+  c.fillStyle = "#fff"; c.font = "800 50px " + T; c.fillText(w.treinos === 1 ? "treino" : "treinos", cx, 560);
+  // os sete dias
+  const nomes = ["S", "T", "Q", "Q", "S", "S", "D"], r = 54, passo = 128, x0 = cx - passo * 3;
+  w.dias.forEach((on, i) => {
+    const x = x0 + i * passo, y = 700;
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+    if (on) { c.fillStyle = grad; c.fill(); } else { c.fillStyle = "rgba(255,255,255,.08)"; c.fill(); c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = 3; c.stroke(); }
+    c.fillStyle = on ? "#fff" : "rgba(255,255,255,.55)"; c.font = "800 40px " + T; c.fillText(nomes[i], x, y + 14);
+  });
+  const blocos = [];
+  if (w.min) blocos.push(["\u23F1", w.min >= 60 ? Math.floor(w.min / 60) + " h " + String(w.min % 60).padStart(2, "0") : w.min + " min", "de treino"]);
+  if (w.vol) blocos.push(["\u{1F3CB}", w.vol >= 1000 ? (w.vol / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " t" : w.vol + " kg", "levantados"]);
+  if (w.ser) blocos.push(["\u{1F4AA}", String(w.ser), w.ser === 1 ? "série" : "séries"]);
+  if (w.km) blocos.push(["\u{1F3C3}", w.km.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " km", "de aeróbico"]);
+  if (w.seq >= 2) blocos.push(["\u{1F525}", String(w.seq), "dias de sequência"]);
+  const larg = (W - 180 - 30) / 2;
+  blocos.slice(0, 6).forEach((b, i) => {
+    const sozinha = i === Math.min(6, blocos.length) - 1 && i % 2 === 0;
+    const x = sozinha ? 90 : 90 + (i % 2) * (larg + 30), y = 860 + Math.floor(i / 2) * 200, bw = sozinha ? W - 180 : larg;
+    c.fillStyle = "rgba(255,255,255,.08)"; c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = 2;
+    c.beginPath(); c.roundRect ? c.roundRect(x, y, bw, 170, 30) : c.rect(x, y, bw, 170); c.fill(); c.stroke();
+    c.fillStyle = "#fff"; c.font = "800 62px " + T; c.fillText(b[0] + " " + b[1], x + bw / 2, y + 86);
+    c.fillStyle = "rgba(242,240,236,.7)"; c.font = "600 34px " + T; c.fillText(b[2], x + bw / 2, y + 136);
+  });
+  const lg = await imagemDe(LOGO_APP);
+  if (lg) { const h = 230, ww = h * lg.width / lg.height; c.drawImage(lg, cx - ww / 2, 1470, ww, h); }
+  c.fillStyle = "#fff"; c.font = "800 46px " + T; c.fillText("Treine comigo no Treino Livre", cx, 1780);
+  c.fillStyle = "rgba(242,240,236,.55)"; c.font = "600 28px " + T; c.fillText(CREDITO_CURTO, cx, H - 60);
+  return new Promise((ok) => c0.toBlob(ok, "image/png"));
+}
+function BotaoCardSemana({ w, avisar }) {
+  const [blob, setBlob] = useState(null);
+  const chave = JSON.stringify(w);
+  useEffect(() => { let vivo = true; setBlob(null); desenharCardSemana(w).then((b) => { if (vivo) setBlob(b); }).catch(() => {}); return () => { vivo = false; }; }, [chave]);
+  return <button style={{ ...S.btnGhost, marginTop: 10, fontWeight: 700, color: "var(--texto)", opacity: blob ? 1 : 0.6 }} disabled={!blob}
+    onClick={() => blob && compartilharImagem(blob, "A minha semana no Treino Livre", avisar, linkParaPublicar())}>{blob ? "\u{1F4F2} A minha semana no story" : "Montando o card…"}</button>;
 }
 // O treino que o resumo do fim pediu para postar (ponteiro, como o ABRIR_GUIA)
 let POSTAR_NO_MURAL = null;
@@ -60541,6 +60626,8 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
   const perfil = perfilUid ? perfilDoMural(posts, perfilUid) : null;
   const sigoPerfil = perfilUid && seguindo.indexOf(perfilUid) >= 0;
   const placar = placarSemanaMural(posts, agora, ocultos);
+  const minhaSemana = useMemo(() => resumoSemanaPessoal(historico, Date.now()), [historico]);
+  const sugestoes = posts && eu ? sugestoesParaSeguir(posts, seguindo, eu.uid, ocultos, agora) : [];
   const abrirPerfil = (p) => { setFiltro("autor:" + p.autor); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
   const resumoReg = reg ? linhasResumoMural(resumoParaMural(reg, historico)) : [];
   return (
@@ -60586,13 +60673,34 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
         {eu && <ChipMural ativo={perfilUid === eu.uid} onClick={() => setFiltro("autor:" + eu.uid)}>Meus posts</ChipMural>}
         <button onClick={onDesafios} style={{ marginLeft: "auto", border: "none", background: "none", color: "var(--marca)", fontWeight: 800, fontSize: 13.5, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>⚔️ Desafios ›</button>
       </div>
-      {!perfilUid && placar.total > 0 && (
+      {!perfilUid && filtro === "todos" && sugestoes.length > 0 && (
+        <div className="fade-in" style={{ marginBottom: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+            <div style={{ flex: 1, fontWeight: 800, fontSize: 14 }}>{"\u2B50 Quem seguir"}</div>
+            <Info rotulo="Por que estas pessoas">Quem mais postou treino nos últimos 14 dias, com as reações da galera e o selo de profissional. Seguir fica só no seu celular: ninguém fica sabendo.</Info>
+          </div>
+          <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 2 }}>
+            {sugestoes.map((x) => (
+              <div key={x.autor} style={{ ...blocoRelevo("#5CE1FF", false), flexShrink: 0, width: 116, padding: "10px 8px", borderRadius: 16, textAlign: "center" }}>
+                <button onClick={() => abrirPerfil(x)} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", color: "var(--texto)", width: "100%" }}>
+                  <div style={{ display: "flex", justifyContent: "center" }}><AvatarMural nome={x.nome} id={x.autor} tam={44} /></div>
+                  <div style={{ fontWeight: 800, fontSize: 13, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(x.prof ? "\u{1F393} " : "") + String(x.nome || "").split(" ")[0]}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--cinza)" }}>{x.treinos} {x.treinos === 1 ? "treino" : "treinos"}</div>
+                </button>
+                <button onClick={() => alternarSeguir(x.autor, x.nome)} style={{ marginTop: 6, width: "100%", border: "none", borderRadius: 999, padding: "6px 0", background: "var(--marca)", color: "#fff", fontWeight: 800, fontSize: 12.5, cursor: "pointer" }}>Seguir</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {!perfilUid && (placar.total > 0 || minhaSemana.treinos > 0) && (
         <div className="fade-in" style={{ ...S.card, padding: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <div style={{ flex: 1, fontWeight: 800, fontSize: 15 }}>🏆 Semana da galera</div>
             <Info rotulo="Como conta">Os treinos postados no mural desde segunda-feira, por pessoa. Quem posta mais treinos fica na frente; no empate, mais minutos de treino. O placar zera toda segunda.</Info>
           </div>
-          <div style={{ fontSize: 13.5, color: "var(--cinza)", marginTop: 2 }}>{placar.total + (placar.cheio ? "+" : "")} {placar.total === 1 ? "treino postado" : "treinos postados"} por {placar.pessoas} {placar.pessoas === 1 ? "pessoa" : "pessoas"}</div>
+          {placar.total > 0 ? <div style={{ fontSize: 13.5, color: "var(--cinza)", marginTop: 2 }}>{placar.total + (placar.cheio ? "+" : "")} {placar.total === 1 ? "treino postado" : "treinos postados"} por {placar.pessoas} {placar.pessoas === 1 ? "pessoa" : "pessoas"}</div>
+            : <div style={{ fontSize: 13.5, color: "var(--cinza)", marginTop: 2 }}>Ninguém postou treino nesta semana ainda: comece você.</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             {placar.top.map((x, i) => (
               <button key={x.autor} onClick={() => abrirPerfil(x)} style={{ ...blocoRelevo(i === 0 ? "#FFD23F" : i === 1 ? "#C0C7D1" : "#E09A5B", false), flex: "1 1 30%", minWidth: 90, padding: "8px 6px", borderRadius: 14, cursor: "pointer", color: "var(--texto)", textAlign: "center" }}>
@@ -60602,6 +60710,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
               </button>
             ))}
           </div>
+          {minhaSemana.treinos > 0 && <BotaoCardSemana w={minhaSemana} avisar={avisar} />}
         </div>
       )}
       {perfilUid && (

@@ -1509,7 +1509,7 @@ var TEXTOS_EN = {
   "Sem treino (só texto ou foto)": "No workout (just text or a photo)", "Como foi o treino? (opcional)": "How was the workout? (optional)",
   "Texto do post": "Post text", "Treino para postar": "Workout to post", "Foto escolhida": "Chosen photo", "Tirar a foto": "Remove the photo",
   "Trocar a foto": "Change photo", "Pôr uma foto": "Add a photo", "Postar no mural": "Post to the wall", "Postando…": "Posting…",
-  "🎓 Profissionais": "🎓 Professionals", "Meus posts": "My posts", "⚔️ Desafios ›": "⚔️ Challenges ›",
+  "🎓 Profissionais": "🎓 Professionals", "Meus posts": "My posts", "⭐ Quem seguir": "⭐ Who to follow", "Por que estas pessoas": "Why these people", "Seguir": "Follow", "📲 A minha semana no story": "📲 My week on a story", "Ninguém postou treino nesta semana ainda: comece você.": "Nobody has posted a workout this week yet: be the first.", "Quem mais postou treino nos últimos 14 dias, com as reações da galera e o selo de profissional. Seguir fica só no seu celular: ninguém fica sabendo.": "Who posted the most workouts in the last 14 days, with the crew's reactions and the professional badge. Following stays on your phone only: nobody is told.", "⚔️ Desafios ›": "⚔️ Challenges ›",
   "Carregando o mural…": "Loading the wall…", "O mural está esperando o primeiro treino": "The wall is waiting for the first workout",
   "Poste o seu e puxe a galera.": "Post yours and get the crew going.", "Tentar de novo": "Try again", "Os seus posts": "Your posts", "Ver todos": "See all",
   "🎓 Profissional": "🎓 Professional", "Seja o primeiro a comentar.": "Be the first to comment.", "Escreva um comentário": "Write a comment",

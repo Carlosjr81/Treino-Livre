@@ -1344,6 +1344,10 @@ GALERA" (depois de "FIM DA VITRINE (telas)") e as telas logo depois. Coberto por
   `desenharCardPost` + `BotaoInstagramPost` (no "⋯" do próprio post): o card fica
   pronto antes do toque e sai com `linkParaPublicar()`. A Galera e a Vitrine
   ganharam `TEXTOS_EN` e moldes.
+- **O placar da semana** (2026-12-23j, `placarSemanaMural`): os posts com treino
+  desde segunda, por pessoa (mais posts, depois mais minutos), os 3 primeiros no
+  topo da Galera. Conta só o que o app carregou (`MURAL_POR_PAGINA` 60): com a
+  página inteira dentro da semana, o total sai com "+".
 - Ainda sem tradução para o inglês. **Não validado num celular nem no
   Firebase de verdade.**
 
@@ -2094,7 +2098,7 @@ eu sou o dono do sistema". São **cinco públicos × três formatos**.
 | Arquivo | Papel |
 |---|---|
 | `index.html` | O app inteiro: HTML, CSS e um `<script type="text/babel">` com todo o React |
-| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v438) |
+| `sw.js` | Service worker: modo offline. Cache `treinolivre-vN` (hoje v439) |
 | `manifest.json` | Instalação como app (PWA), atalhos do ícone |
 | `versao.json` | Só `{"versao":"…"}`. É como o app descobre que saiu versão nova |
 | `idioma-en.js` | O inglês: dicionário, moldes e o motor que troca o texto da tela. Só baixado por quem escolheu inglês (ver *Português ou inglês*) |

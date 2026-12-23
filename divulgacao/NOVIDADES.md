@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-23j — O placar da semana na Galera
+
+**Em uma frase:** no topo da Galera, o placar da semana mostra quem mais postou treino desde segunda.
+
+**O que mudou:** o quadro "🏆 Semana da galera" conta os treinos postados no mural desde segunda-feira e mostra os três primeiros (🥇 🥈 🥉). Tocar num nome abre os posts da pessoa. O placar zera toda segunda. Os filtros do mural ficaram numa linha só.
+
+**Por que importa para quem treina:** um pouco de disputa saudável com a galera segura a constância da semana.
+
+**Como usar:** aba Galera. Poste os seus treinos para subir no placar.
+
+**Ideias de vídeo:** "quem vai ser o 🥇 da semana?": o placar mudando ao longo da semana.
+
+**Não prometer:** prêmio para quem fica em primeiro (não há); resultado pelo placar.
+
+---
+
 ## 2026-12-23i — A Galera avisa quem reagiu, mostra a sequência e vira story
 
 **Em uma frase:** quando alguém reage ou comenta no seu post, o app avisa; o post mostra a sua sequência de treinos; e o seu post vira um card para o story.

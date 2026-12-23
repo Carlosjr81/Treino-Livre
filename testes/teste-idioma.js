@@ -70,6 +70,7 @@ teste("recordes no post", "🏆 2 records", tr("🏆 2 recordes"));
 teste("um recorde", "🏆 1 record", tr("🏆 1 recorde"));
 teste("a sequência no post", "🔥 6-day streak", tr("🔥 6 dias de sequência"));
 teste("o aviso das reações", "🔥 2 new reactions and 1 new comment on your posts", tr("🔥 2 reações novas e 1 comentário novo nos seus posts"));
+teste("o placar da semana", "12+ workouts posted by 5 people", tr("12+ treinos postados por 5 pessoas"));
 teste("o aviso de uma reação", "🔥 1 new reaction on your post", tr("🔥 1 reação nova no seu post"));
 
 console.log("\n" + ok + " passou / " + mal + " falhou");

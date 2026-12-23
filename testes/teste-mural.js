@@ -13,7 +13,7 @@ globalThis.statsTreino = (h) => ({ volume: h.vol || 0, series: h.ser || 0, cardi
 globalThis.contarRecordesNovos = (hist, h) => h.rec || 0;
 globalThis.sequenciaComFolga = (hist, ag) => ({ dias: hist.length >= 3 ? hist.length : 0 });
 eval(pedaco("// ---------------- O MURAL DA GALERA ----------------", "// ---------------- FIM DO MURAL (contas)") +
-  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural };");
+  "\nglobalThis.M = { REACOES_MURAL, limparTextoMural, resumoParaMural, lerResumoMural, linhasResumoMural, contarReacoes, textoTempoMural, intercalarAnuncios, filtrarMural, novidadesMeusPosts, textoNovidadesMural, placarSemanaMural };");
 const M = globalThis.M;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -78,6 +78,17 @@ teste("o texto do aviso", "🔥 2 reações novas e 2 comentários novos no seu 
 teste("sem novidade, sem aviso", "", M.textoNovidadesMural(M.novidadesMeusPosts(mais, n2.visto, "eu")));
 teste("reação tirada não vira número negativo", 0, M.novidadesMeusPosts([{ uid: "p1", autor: "eu", nc: 3 }], n2.visto, "eu").reacoes);
 teste("singular", "🔥 1 reação nova no seu post", M.textoNovidadesMural({ reacoes: 1, comentarios: 0, posts: 1 }));
+console.log("--- o placar da semana ---");
+const qua = new Date(2026, 11, 23, 15, 0).getTime(), seg = new Date(2026, 11, 21, 8, 0).getTime(), dom = new Date(2026, 11, 20, 20, 0).getTime();
+const rs = (min) => JSON.stringify({ n: "T", min: min });
+const pl = M.placarSemanaMural([
+  { autor: "a", nome: "Ana Souza", em: seg, resumo: rs(40) }, { autor: "a", nome: "Ana Souza", em: qua, resumo: rs(30) },
+  { autor: "b", nome: "Bia", em: qua, resumo: rs(90) }, { autor: "c", nome: "Caio", em: qua, resumo: "" },
+  { autor: "d", nome: "Duda", em: dom, resumo: rs(60) }, { autor: "e", nome: "Edu", em: qua, resumo: rs(200) }], qua, ["e"]);
+teste("só treinos desde segunda, sem post só de texto", [3, 2], [pl.total, pl.pessoas]);
+teste("quem postou mais vem primeiro", ["a", "b"], pl.top.map((x) => x.autor));
+teste("quem eu escondi não entra", false, pl.top.some((x) => x.autor === "e"));
+teste("sem posts, placar zerado", 0, M.placarSemanaMural([], qua).total);
 console.log("--- o perfil: os posts de uma pessoa ---");
 const fp = M.filtrarMural([{ autor: "a", em: 1 }, { autor: "b", em: 2 }, { autor: "a", em: 3 }], { filtro: "autor:a", ocultos: [] });
 teste("só os da pessoa, do mais novo", [3, 1], fp.map((x) => x.em));

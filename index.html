@@ -3396,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23i";
+const VERSAO_APP = "2026-12-23j";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -59985,7 +59985,7 @@ const REACOES_MURAL = [
   { id: "palmas", ic: "\u{1F44F}", nome: "Palmas" },
   { id: "amor", ic: "\u2764\uFE0F", nome: "Amei" },
 ];
-const MURAL_MAX_TEXTO = 500, MURAL_MAX_COMENTARIO = 300, MURAL_POR_PAGINA = 40, MURAL_ANUNCIO_CADA = 4;
+const MURAL_MAX_TEXTO = 500, MURAL_MAX_COMENTARIO = 300, MURAL_POR_PAGINA = 60, MURAL_ANUNCIO_CADA = 4;
 function limparTextoMural(t, max) { return String(t || "").replace(/[<>]/g, "").replace(/\s+\n/g, "\n").trim().slice(0, max || MURAL_MAX_TEXTO); }
 // O resumo do treino que vai no post: só números e o nome do treino.
 function resumoParaMural(h, historico) {
@@ -60069,6 +60069,25 @@ function filtrarMural(posts, f) {
   return (posts || []).filter((p) => p && p.autor && ocultos.indexOf(p.autor) < 0 && (fl !== "prof" || p.prof === true)
     && (fl.indexOf("autor:") !== 0 || p.autor === fl.slice(6)))
     .sort((a, b) => (b.em || 0) - (a.em || 0));
+}
+// O placar da semana (segunda a domingo): quem mais postou treino. Só conta post
+// com treino, e só os posts que o app carregou (se todos forem da semana, "+").
+function placarSemanaMural(posts, agora, ocultos) {
+  const d = new Date(agora || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const ini = d.getTime(), oc = ocultos || [], por = {};
+  const lista = (posts || []).filter((p) => p && p.autor && oc.indexOf(p.autor) < 0);
+  let total = 0;
+  lista.forEach((p) => {
+    if ((p.em || 0) < ini || !p.resumo) return;
+    const r = lerResumoMural(p.resumo);
+    if (!r) return;
+    total++;
+    const x = por[p.autor] || (por[p.autor] = { autor: p.autor, nome: p.nome || "Alguém", n: 0, min: 0 });
+    x.n++; x.min += r.min || 0;
+  });
+  const top = Object.keys(por).map((k) => por[k]).sort((a, b) => b.n - a.n || b.min - a.min).slice(0, 3);
+  const cheio = lista.length >= MURAL_POR_PAGINA && lista.every((p) => (p.em || 0) >= ini);
+  return { total: total, pessoas: Object.keys(por).length, top: top, cheio: cheio, ini: ini };
 }
 // O que chegou nos meus posts desde a última vez que olhei: reações de outras
 // pessoas e comentários. Na primeira vez só guarda (não avisa o passado inteiro).
@@ -60191,7 +60210,7 @@ function fotoMural(arquivo) {
 }
 function ChipMural({ ativo, onClick, children }) {
   return <button onClick={onClick} style={{ border: "1px solid " + (ativo ? "var(--marca)" : "var(--borda)"), background: ativo ? "rgba(225,48,108,.14)" : "var(--superficie2)",
-    color: "var(--texto)", borderRadius: 999, padding: "7px 13px", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>{children}</button>;
+    color: "var(--texto)", borderRadius: 999, padding: "7px 13px", fontSize: 13.5, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>{children}</button>;
 }
 function AvatarMural({ nome, id, tam }) {
   const t = tam || 38;
@@ -60415,6 +60434,7 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
   const lista = intercalarAnuncios(filtrarMural(posts, { filtro, ocultos }), filtro === "todos" ? anuncios : []);
   const perfilUid = filtro.indexOf("autor:") === 0 ? filtro.slice(6) : "";
   const perfilPost = perfilUid ? (posts || []).find((x) => x.autor === perfilUid) : null;
+  const placar = placarSemanaMural(posts, agora, ocultos);
   const abrirPerfil = (p) => { setFiltro("autor:" + p.autor); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
   const resumoReg = reg ? linhasResumoMural(resumoParaMural(reg, historico)) : [];
   return (
@@ -60447,12 +60467,30 @@ function TelaGalera({ avisar, pedirConfirmacao, historico, onDesafios, onAbrirAn
           <button style={{ ...S.btn, marginTop: 10, opacity: enviando ? 0.6 : 1 }} onClick={postar} disabled={enviando}>{enviando ? "Postando…" : "Postar no mural"}</button>
         </div>
       )}
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+      <div style={{ display: "flex", gap: 8, marginBottom: 12, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 2 }}>
         <ChipMural ativo={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</ChipMural>
         <ChipMural ativo={filtro === "prof"} onClick={() => setFiltro("prof")}>🎓 Profissionais</ChipMural>
         {eu && <ChipMural ativo={perfilUid === eu.uid} onClick={() => setFiltro("autor:" + eu.uid)}>Meus posts</ChipMural>}
-        <button onClick={onDesafios} style={{ marginLeft: "auto", border: "none", background: "none", color: "var(--marca)", fontWeight: 800, fontSize: 13.5, cursor: "pointer" }}>⚔️ Desafios ›</button>
+        <button onClick={onDesafios} style={{ marginLeft: "auto", border: "none", background: "none", color: "var(--marca)", fontWeight: 800, fontSize: 13.5, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>⚔️ Desafios ›</button>
       </div>
+      {!perfilUid && placar.total > 0 && (
+        <div className="fade-in" style={{ ...S.card, padding: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ flex: 1, fontWeight: 800, fontSize: 15 }}>🏆 Semana da galera</div>
+            <Info rotulo="Como conta">Os treinos postados no mural desde segunda-feira, por pessoa. Quem posta mais treinos fica na frente; no empate, mais minutos de treino. O placar zera toda segunda.</Info>
+          </div>
+          <div style={{ fontSize: 13.5, color: "var(--cinza)", marginTop: 2 }}>{placar.total + (placar.cheio ? "+" : "")} {placar.total === 1 ? "treino postado" : "treinos postados"} por {placar.pessoas} {placar.pessoas === 1 ? "pessoa" : "pessoas"}</div>
+          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+            {placar.top.map((x, i) => (
+              <button key={x.autor} onClick={() => abrirPerfil(x)} style={{ ...blocoRelevo(i === 0 ? "#FFD23F" : i === 1 ? "#C0C7D1" : "#E09A5B", false), flex: "1 1 30%", minWidth: 90, padding: "8px 6px", borderRadius: 14, cursor: "pointer", color: "var(--texto)", textAlign: "center" }}>
+                <div style={{ fontSize: 18 }}>{["🥇", "🥈", "🥉"][i]}</div>
+                <div style={{ fontWeight: 800, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(x.nome || "").split(" ")[0]}</div>
+                <div style={{ fontSize: 12, color: "var(--cinza)" }}>{x.n} {x.n === 1 ? "treino" : "treinos"}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {perfilUid && (
         <div className="fade-in" style={{ ...S.card, padding: 14, display: "flex", gap: 12, alignItems: "center" }}>
           <AvatarMural nome={perfilPost && perfilPost.nome} id={perfilUid} tam={52} />

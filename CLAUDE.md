@@ -1300,6 +1300,31 @@ ganhar percentual disso". Bloco puro "A VITRINE DOS PROFISSIONAIS" (antes do
   com o Pix, o dono vê os números e os alertas e confirma. **Não validado num
   celular nem no Firebase de verdade.** Ainda sem tradução para o inglês.
 
+## Avaliações, a primeira semana do teste e a volta de quem venceu (2026-12-24a)
+
+Pedido do dono (escolheu 2, 3 e 4 da lista de ideias de vendas; o embaixador com
+comissão foi recusado, e **o teste continua de 7 dias: não mude para 14**).
+
+- **Avaliações na Vitrine** (`resumoAvaliacoes`, `lerAvaliacao`, `textoNotaAnuncio`,
+  no bloco "A VITRINE DOS PROFISSIONAIS"; regras **v20**): `avaliacoes/<prof>_<aluno>`
+  só com `vinculos/<prof>_<aluno>` existindo, nota inteira de 1 a 5, texto até 300,
+  o profissional não se avalia, o autor muda a sua, o autor e o dono apagam. A média só
+  a partir de 3 (`AVALIACAO_MIN_MEDIA`): antes disso, "N avaliações". Nunca avaliação
+  inventada. Entradas: o anúncio aberto e "⭐ Avaliar" no pedido aceito.
+- **A primeira semana do teste** (`PASSOS_TESTE`, `passosDoTeste`, `diaDoTeste`,
+  `CartaoSemanaTeste`, na tela inicial só com `CONTA_ATUAL.plano.tipo === "teste"`):
+  primeiro treino, a meta do Balance, uma refeição, 3 treinos no teste e o resumo animado
+  (`treinolivre:viuResumo`, marcado pelo `ResumoAnimado`). Cada passo se marca pelo que
+  a pessoa fez. "Não mostrar mais" grava `treinolivre:testeGuiaEsc`. O lembrete do dia é o
+  próprio cartão ("Hoje: …"): sem servidor não há aviso com o app fechado.
+- **A volta de quem venceu** (`volta`, `resumoGuardadoNoAparelho`, `textoGuardado`, na
+  `TelaAssinatura`): quem já pagou e está sem plano vê "Que bom te ver de volta!", os
+  treinos guardados (números reais do aparelho) e "Renovar o <plano de antes>", com esse
+  plano já escolhido; a vitrine de propaganda some para quem já conhece o app.
+- De carona: a `FaixaVencimento` ganhou a margem lateral e o botão Renovar sem esmagar o texto.
+- Coberto em `teste-vitrine.js`. No navegador: a avaliação gravada (★ 4,7 (3)), o cartão do
+  teste no dia 2 e a volta com 37 treinos. **Não validado num celular nem no Firebase de verdade.**
+
 ## A Galera: o mural dos treinos (`TelaGalera`, `PostMural`, `CartaoMuralDono`, regras v19, 2026-12-23h)
 
 Pedido do dono: "deixe tudo voltado para uma rede social". Bloco puro "O MURAL DA

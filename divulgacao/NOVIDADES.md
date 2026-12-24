@@ -16,6 +16,32 @@
 
 ---
 
+## 2026-12-24a · Avaliações na Vitrine, a primeira semana guiada e a volta de quem venceu
+
+**Em uma frase:** os alunos avaliam os profissionais da Vitrine, quem está no teste ganha um passo a passo de vitórias rápidas, e quem venceu volta em um toque.
+
+**O que mudou:**
+- **Avaliações na Vitrine:** quem treinou com um profissional pelo app dá de 1 a 5 estrelas e escreve como foi. O anúncio mostra a média (a partir de 3 avaliações) e as mais recentes. Só avalia quem teve vínculo com o profissional pelo app.
+- **A primeira semana do teste:** na tela inicial, "Dia 2 de 7 do seu teste" com o passo de hoje: o primeiro treino, a meta do dia no Balance, anotar uma refeição, 3 treinos e o resumo animado. Cada passo se marca sozinho quando a pessoa faz.
+- **Quem venceu volta fácil:** a tela de planos diz "Que bom te ver de volta!", mostra quantos treinos estão guardados no celular e abre no plano que a pessoa tinha.
+
+**Por que importa para quem treina:** escolher o profissional fica mais seguro com a opinião de quem já treinou com ele; e no teste, você sabe exatamente o que fazer em cada dia para aproveitar o app.
+
+**Por que importa para o profissional:** boas avaliações na Vitrine trazem mais alunos.
+
+**Como usar:**
+- Avaliar: aba Vitrine › o anúncio do seu profissional › "⭐ Avaliar" (ou o botão no seu pedido).
+- O teste: é só abrir o app; o passo de hoje fica no topo da tela inicial.
+
+**Ideias de vídeo:**
+- "Como escolher um treinador no app": as estrelas e as avaliações de quem já treinou.
+- "Seus primeiros 7 dias no Treino Livre": um passo por dia.
+- Para profissionais: "Atenda bem e apareça mais: as avaliações dos seus alunos na Vitrine".
+
+**Não prometer:** nota mínima de ninguém, avaliações que ainda não existem, resultado em 7 dias. Nunca mostrar avaliação inventada.
+
+---
+
 ## 2026-12-23o · O desafio da semana da galera
 
 **Em uma frase:** toda semana a Galera tem um desafio: postar 3 treinos de segunda a domingo.

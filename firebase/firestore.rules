@@ -43,6 +43,10 @@ rules_version = '2';
 //   número de comentários (nc) anda de 1 em 1. comentarios/<post>__<autor>_<em>:
 //   quem comenta, quem postou e o dono apagam. denuncias/<post>__<uid>: cada um
 //   denuncia uma vez, só o dono lê e apaga. A v19 leva todas as anteriores.
+// Versão 20 (2026-12-24): as avaliações dos profissionais na vitrine.
+//   avaliacoes/<prof>_<aluno>: só quem tem (ou teve) vínculo com o profissional
+//   avalia, uma vez, e pode mudar a própria nota; quem tem conta lê; o autor e o
+//   dono apagam. A v20 leva todas as anteriores.
 // Versão 18 (2026-12-23c): a foto do profissional no anúncio (foto). Versão 17 (2026-12-23): a brecha do bloqueio fechada (quem está bloqueado não
 //   apaga a própria conta nem o próprio pedido de profissional para se cadastrar
 //   de novo), e a vitrine dos profissionais: o anúncio (anuncios/, só o
@@ -466,6 +470,23 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if dono() || (request.auth != null && (resource.data.autor == request.auth.uid
         || get(/databases/$(banco)/documents/mural/$(resource.data.post)).data.autor == request.auth.uid));
+    }
+    // ---- Versão 20: as avaliações da vitrine ----
+    function avaliacaoValida(d, prof) {
+      return d.keys().hasOnly(['prof', 'aluno', 'nome', 'nota', 'texto', 'em'])
+        && d.prof == prof && d.aluno == request.auth.uid
+        && d.nota is int && d.nota >= 1 && d.nota <= 5
+        && txt(d, 'nome', 60) && txt(d, 'texto', 300) && num(d, 'em');
+    }
+    match /avaliacoes/{id} {
+      allow get, list: if dono() || contaAtiva();
+      allow create, update: if contaAtiva()
+        && id == request.resource.data.prof + '_' + request.auth.uid
+        && request.resource.data.prof != request.auth.uid
+        && exists(/databases/$(banco)/documents/vinculos/$(request.resource.data.prof + '_' + request.auth.uid))
+        && avaliacaoValida(request.resource.data, request.resource.data.prof)
+        && (resource == null || resource.data.aluno == request.auth.uid);
+      allow delete: if dono() || (request.auth != null && resource.data.aluno == request.auth.uid);
     }
     match /denuncias/{id} {
       allow get, list: if dono();

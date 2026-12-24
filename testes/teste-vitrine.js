@@ -9,7 +9,7 @@ function pedaco(de, ate) {
   return html.slice(i, f);
 }
 eval(pedaco("// ---------------- A VITRINE DOS PROFISSIONAIS ----------------", "// ---------------- FIM DA VITRINE (contas)") +
-  "\nglobalThis.V = { lerComissao, lerServicos, servicosParaTexto, anuncioVisivel, filtrarAnuncios, precoMinimoAnuncio, comissaoDoPedido, devidaDoPedido, resumoPedidos, comissaoDoProf, textoCondicoesVitrine, COMISSAO_PADRAO };");
+  "\nglobalThis.V = { lerComissao, lerServicos, servicosParaTexto, anuncioVisivel, filtrarAnuncios, precoMinimoAnuncio, comissaoDoPedido, devidaDoPedido, resumoPedidos, comissaoDoProf, textoCondicoesVitrine, COMISSAO_PADRAO, resumoAvaliacoes, lerAvaliacao, textoNotaAnuncio, estrelasTexto, AVALIACAO_MIN_MEDIA };");
 const V = globalThis.V;
 let ok = 0, mal = 0;
 function teste(nome, esperado, obtido) {
@@ -110,5 +110,35 @@ teste("o link do anúncio abre a vitrine nele", true, /#vitrine=" \+ uid/.test(h
 teste("o card do anúncio para o Instagram", true, /async function desenharCardAnuncio\(a, link\)/.test(html) && /Publicar o meu anúncio no Instagram/.test(html));
 teste("o que se publica leva o link de indicação", true, /function linkParaPublicar\(\)[\s\S]{0,200}linkIndicacao\(u\)/.test(html) && /copiarLinkParaStory\(\);\n  const ext/.test(html));
 teste("a aba da vitrine na barra, só com a vitrine aberta", true, /vitrineLigada\(\) \? \[\{ id: "vitrine", nome: "Vitrine", icone: "sacola" \}\]/.test(html));
+console.log("--- as avaliações (2026-12-24, regras v20) ---");
+{
+  const av = (prof, aluno, nota, em) => ({ prof, aluno, nota, em, nome: "x", texto: "" });
+  const r = V.resumoAvaliacoes([av("p1", "a1", 5, 3), av("p1", "a2", 4, 2), av("p2", "a1", 3, 1), av("p1", "a3", 4, 1), { prof: "p1", aluno: "a9", nota: 9 }, { lixo: 1 }]);
+  teste("conta só as válidas, por profissional", [3, 1], [r.p1.n, r.p2.n]);
+  teste("a média de verdade, com 3 ou mais", 4.3, r.p1.media);
+  teste("com menos de 3, sem média (nunca inventada)", null, r.p2.media);
+  teste("a mais nova primeiro", "a1", r.p1.lista[0].aluno);
+  teste("texto da nota", ["★ 4,3 (3)", "1 avaliação"], [V.textoNotaAnuncio(r.p1), V.textoNotaAnuncio(r.p2)]);
+  teste("nota fora de 1 a 5 é descartada", null, V.lerAvaliacao({ prof: "p", aluno: "a", nota: 0 }));
+  teste("tira < e > do texto", "bx/b", V.lerAvaliacao({ prof: "p", aluno: "a", nota: 5, texto: "<b>x</b>" }).texto);
+  teste("as estrelas", "★★★★☆", V.estrelasTexto(4));
+  const f = regras.slice(regras.indexOf("match /avaliacoes/"), regras.indexOf("match /denuncias/"));
+  teste("as regras: só com vínculo, um por aluno, nota inteira 1 a 5", true, /exists\(\/databases\/\$\(banco\)\/documents\/vinculos\//.test(f) && /id == request\.resource\.data\.prof \+ '_' \+ request\.auth\.uid/.test(f) && /d\.nota is int && d\.nota >= 1 && d\.nota <= 5/.test(regras));
+  teste("o profissional não se avalia", true, /request\.resource\.data\.prof != request\.auth\.uid/.test(f));
+  teste("o cartão mostra a nota e o detalhe deixa avaliar", true, /nota=\{notas\[a\.uid\]\}/.test(html) && /Avaliações dos alunos/.test(html));
+}
+console.log("--- a primeira semana do teste e a volta de quem venceu (2026-12-24) ---");
+{
+  eval(pedaco("// ---------------- A PRIMEIRA SEMANA DO TESTE", "function CartaoSemanaTeste(") + "\nglobalThis.T = { passosDoTeste, PASSOS_TESTE };");
+  const T = globalThis.T;
+  const p0 = T.passosDoTeste({});
+  teste("começa pelo primeiro treino", ["treino", 0, false], [p0.proximo.id, p0.feitos, p0.pronto]);
+  const p1 = T.passosDoTeste({ treinos: 1, treinosNoTeste: 1, balanceOk: true });
+  teste("marca pelo que a pessoa fez", ["comida", 2], [p1.proximo.id, p1.feitos]);
+  teste("pronto com tudo feito", true, T.passosDoTeste({ treinos: 3, treinosNoTeste: 3, balanceOk: true, comidaOk: true, viuResumo: true }).pronto);
+  teste("nenhum passo promete resultado", false, /emagre|perca|garant|grátis|gratuito/i.test(JSON.stringify(T.PASSOS_TESTE)));
+  teste("a volta abre no plano de antes e diz o que está guardado", true, /const volta = !!\(barrado && contaV/.test(html) && /Que bom te ver de volta/.test(html) && /function resumoGuardadoNoAparelho/.test(html));
+  teste("o teste continua de 7 dias", true, /const TESTE_DIAS_PADRAO = 7;/.test(html));
+}
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

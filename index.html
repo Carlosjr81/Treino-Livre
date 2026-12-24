@@ -3396,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-23o";
+const VERSAO_APP = "2026-12-24a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -39600,6 +39600,7 @@ function ResumoAnimado({ d, vozCfg, onFechar }) {
   // a retrospectiva do ano chega com as cenas prontas (d.cenas)
   const cenas = useMemo(() => d.cenas || cenasResumo(d), [d]);
   const [i, setI] = useState(0);
+  useEffect(() => { try { localStorage.setItem("treinolivre:viuResumo", "1"); } catch (e) {} }, []);
   const [mudo, setMudo] = useState(!vozCfg || vozCfg.falar === false);
   const [volta, setVolta] = useState(0);   // muda ao rever, para recomeçar as barras
   const [story, setStory] = useState(false); // gerando o vídeo do story
@@ -53327,6 +53328,17 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
         {[["sessao", "🏃 Treino com a esteira em andamento"], ["desafio", "🏁 Desafio em andamento"], ["intervalado", "⏱ Intervalado em andamento"], ["zumbi", "🧟 Missão em andamento"]].filter((v) => vivos[v[0]] && aba !== v[0] && (v[0] !== "sessao" || sessao)).map((v) => (
           <button key={v[0]} onClick={() => setAba(v[0])} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>{v[1]} · voltar para ela ▶</button>
         ))}
+        {aba === "inicio" && !sessao && (() => {
+          const ini = CONTA_ATUAL && CONTA_ATUAL.plano && CONTA_ATUAL.plano.ate ? CONTA_ATUAL.plano.ate - ((CONTA_ATUAL.cob && CONTA_ATUAL.cob.testeDias) || 7) * 864e5 - 864e5 : 0;
+          const est = { treinos: historico.length, treinosNoTeste: historico.filter((h) => (h.data || 0) >= ini).length,
+            balanceOk: !!(nutricao.perfil && nutricao.perfil.objetivo && nutricao.perfil.peso),
+            comidaOk: Object.keys(nutricao.dias || {}).some((d) => ((nutricao.dias[d] || {}).itens || []).length > 0),
+            viuResumo: (() => { try { return localStorage.getItem("treinolivre:viuResumo") === "1"; } catch (e) { return false; } })() };
+          return <div style={{ padding: "0 18px" }}><CartaoSemanaTeste est={est} onIr={(ir) => {
+            if (ir === "comecar") { const h = fichaDeHoje(programas, treinos, historico); if (h && h.ficha) iniciarSessao(h.ficha); else setAba("treinos"); }
+            else setAba(ir);
+          }} /></div>;
+        })()}
         {aba === "inicio" && parteProfLigada("academia") && <div style={{ padding: "0 18px" }}><MinhaAcademia compacto avisar={avisar} /></div>}
         {aba === "inicio" && algumaParteProf() && !(CONTA_ATUAL && CONTA_ATUAL.dono) && (() => {
           const partesUso = { treino: parteProfLigada("treino"), nutri: parteProfLigada("nutri"), academia: parteProfLigada("academia") };
@@ -56239,10 +56251,31 @@ function AvisoSemTeste({ motivo, sessao, onConferir }) {
     </div>
   );
 }
+// O que está guardado no aparelho de quem volta: os números de verdade, lidos do
+// registro local (nunca um número inventado para empurrar a renovação).
+function resumoGuardadoNoAparelho() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const h = Array.isArray(d.historico) ? d.historico : [];
+    const fichas = Array.isArray(d.treinos) ? d.treinos.length : 0;
+    const ult = h.reduce((m, x) => Math.max(m, Number(x && x.data) || 0), 0);
+    return { treinos: h.length, fichas: fichas, ultimo: ult };
+  } catch (e) { return { treinos: 0, fichas: 0, ultimo: 0 }; }
+}
+function textoGuardado(g) {
+  if (!g || !g.treinos) return "As suas fichas e os seus dados continuam guardados neste celular.";
+  return "Os seus " + g.treinos + " " + plural(g.treinos, "treino", "treinos") + (g.fichas ? ", as " + g.fichas + " fichas" : "") + " e o seu histórico continuam guardados neste celular" +
+    (g.ultimo ? " (o último foi em " + new Date(g.ultimo).toLocaleDateString("pt-BR") + ")" : "") + ".";
+}
 function TelaAssinatura({ sessao, cob, barrado, onSair, onFechar, onConferir }) {
   const c = cob || lerCobranca(null);
   const planos = planosAtivos(c);
-  const [escolhido, setEscolhido] = useState(() => (planos.find((p) => p.id === "anual") || planos[0] || {}).id);
+  // quem já pagou antes e venceu (2026-12-24, pedido do dono: "recuperar quem venceu"):
+  // a tela abre no plano que a pessoa tinha, e diz o que está guardado
+  const contaV = sessao && sessao.conta;
+  const volta = !!(barrado && contaV && !contaV.vitalicio && (contaV.pagoAte > 0 || contaV.plano) && !(contaV.pagoAte > Date.now()));
+  const planoAntes = volta && planos.find((p) => p.id === contaV.plano);
+  const [escolhido, setEscolhido] = useState(() => (planoAntes || planos.find((p) => p.id === "anual") || planos[0] || {}).id);
   const [aceito, setAceito] = useState(false);
   const [nota, setNota] = useState("");
   const [meus, setMeus] = useState(null);
@@ -56346,13 +56379,24 @@ function TelaAssinatura({ sessao, cob, barrado, onSair, onFechar, onConferir }) 
           Escolha um plano: os seus treinos continuam todos no seu celular.
         </div>
       </div>
+      {volta && (() => {
+        const guardado = resumoGuardadoNoAparelho();
+        const irPlanos = () => { if (planoAntes) setEscolhido(planoAntes.id); const el = document.getElementById("planos-da-vitrine"); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+        return (
+          <div style={{ ...S.card, borderColor: "var(--marca)" }}>
+            <div style={{ fontWeight: 800, fontSize: 16 }}>👋 Que bom te ver de volta!</div>
+            <div style={{ fontSize: 14, marginTop: 6, lineHeight: 1.5 }}>{textoGuardado(guardado)} Renove e continue de onde parou.</div>
+            <button onClick={irPlanos} style={{ ...S.btn, width: "100%", marginTop: 10 }}>↻ {planoAntes ? "Renovar o " + planoAntes.nome : "Ver os planos"}</button>
+          </div>
+        );
+      })()}
       {barrado && sessao && sessao.conta && sessao.conta.semTeste && c.testeDias > 0 && <AvisoSemTeste motivo={sessao.conta.semTeste} sessao={sessao} onConferir={onConferir} />}
       {barrado && <div id="porta-prof"><EntrarPeloProfissional onConferir={onConferir} /></div>}
       <AtendenteVendas cob={c} titulo={barrado ? "💬 Dúvidas? Pergunte aqui" : "💬 Dúvidas sobre os planos?"} onAcao={(a) => {
         const el = document.getElementById(a === "profissional" ? "porta-prof" : "planos-da-vitrine");
         if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
       }} />
-      {barrado && <VitrineApp onVerPlanos={() => { const el = document.getElementById("planos-da-vitrine"); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
+      {barrado && !volta && <VitrineApp onVerPlanos={() => { const el = document.getElementById("planos-da-vitrine"); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
       {pendente && (
         <div style={{ ...S.card, borderColor: "var(--obs)" }}>
           <div style={{ fontWeight: 800, fontSize: 15 }}>⏳ Pagamento informado</div>
@@ -56595,16 +56639,76 @@ function FaixaVencimento({ aba }) {
   if (fechada || aba === "sessao") return null;
   const fechar = () => { try { localStorage.setItem("treinolivre:faixaVence", hoje); } catch (x) {} setFechada(true); };
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, border: "1px solid " + corDoVencimento(t.urg), borderRadius: 12, padding: "10px 12px", marginBottom: 12 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, border: "1px solid " + corDoVencimento(t.urg), borderRadius: 12, padding: "10px 12px", margin: "0 18px 12px" }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 14, fontWeight: 800, color: corDoVencimento(t.urg) }}>⏳ {t.frase}</div>
         <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 2 }}>Renove antes para não parar no meio da semana.</div>
       </div>
-      <button onClick={c.assinar} style={{ ...S.btnGhost, padding: "8px 12px", fontSize: 13, whiteSpace: "nowrap" }}>Renovar</button>
+      <button onClick={c.assinar} style={{ ...S.btnGhost, width: "auto", flexShrink: 0, padding: "8px 12px", fontSize: 13, whiteSpace: "nowrap" }}>Renovar</button>
       <button onClick={fechar} aria-label="Esconder por hoje" style={{ background: "none", border: "none", color: "var(--cinza2)", fontSize: 18, cursor: "pointer", padding: "0 2px" }}>✕</button>
     </div>
   );
 }
+
+// ---------------- A PRIMEIRA SEMANA DO TESTE ----------------
+// Pedido do dono (2026-12-24): a primeira semana guiada, com vitórias rápidas e
+// um lembrete por dia. Quem tem uma vitória cedo no app fica (os dados de
+// assinatura de fitness dizem que a primeira semana decide). Cada passo se
+// marca pelo que a pessoa FEZ, nunca por um toque em "feito".
+const PASSOS_TESTE = [
+  { id: "treino", ic: "🏋️", titulo: "Faça o primeiro treino", diz: "Toque em Começar: o peso da próxima vez já vem sugerido.", botao: "▶ Começar o treino", ir: "comecar" },
+  { id: "balance", ic: "🍽️", titulo: "Calcule a sua meta do dia", diz: "No Balance, o objetivo, a altura e o peso: 30 segundos.", botao: "Abrir o Balance", ir: "balance" },
+  { id: "comida", ic: "📸", titulo: "Anote uma refeição", diz: "Pelo nome, do seu jeito ou pela foto do prato.", botao: "Anotar", ir: "balance" },
+  { id: "tres", ic: "🔥", titulo: "Faça 3 treinos no teste", diz: "Três treinos e você já vê a sua evolução nos números.", botao: "▶ Treinar", ir: "comecar" },
+  { id: "resumo", ic: "🎬", titulo: "Veja o seu resumo animado", diz: "No fim do treino, ou em qualquer treino do Histórico.", botao: "Abrir o Histórico", ir: "historico" },
+];
+function passosDoTeste(est) {
+  const e = est || {};
+  const feito = { treino: (e.treinos || 0) > 0, balance: !!e.balanceOk, comida: !!e.comidaOk, tres: (e.treinosNoTeste || 0) >= 3, resumo: !!e.viuResumo };
+  const lista = PASSOS_TESTE.map((p) => Object.assign({}, p, { feito: !!feito[p.id] }));
+  const feitos = lista.filter((p) => p.feito).length;
+  return { lista: lista, feitos: feitos, total: lista.length, proximo: lista.find((p) => !p.feito) || null, pronto: feitos === lista.length };
+}
+function diaDoTeste(plano, testeDias, agora) {
+  const t = tempoDePlano(plano, agora);
+  const total = Math.max(1, testeDias || 7);
+  if (!t || t.ms <= 0) return { dia: total, total: total };
+  return { dia: Math.max(1, Math.min(total, total - t.dias)), total: total };
+}
+function CartaoSemanaTeste({ est, onIr }) {
+  const c = CONTA_ATUAL;
+  const [esc, setEsc] = useState(() => { try { return localStorage.getItem("treinolivre:testeGuiaEsc") === "1"; } catch (e) { return false; } });
+  const [aberto, setAberto] = useState(false);
+  if (!c || c.dono || !c.plano || c.plano.tipo !== "teste" || esc) return null;
+  const ps = passosDoTeste(est);
+  if (ps.pronto) return null;
+  const d = diaDoTeste(c.plano, c.cob && c.cob.testeDias, Date.now());
+  const p = ps.proximo;
+  return (
+    <div style={{ ...S.card, borderColor: "var(--marca)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+        <div style={S.label}>🧪 Dia {d.dia} de {d.total} do seu teste</div>
+        <div style={{ fontSize: 12, color: "var(--cinza)" }}>{ps.feitos} de {ps.total}</div>
+      </div>
+      <div style={{ height: 6, borderRadius: 3, background: "var(--borda)", margin: "6px 0 10px", overflow: "hidden" }}>
+        <div style={{ width: (ps.feitos / ps.total) * 100 + "%", height: "100%", background: GRAD }} />
+      </div>
+      <div style={{ fontWeight: 800, fontSize: 15 }}>Hoje: {p.ic} {p.titulo}</div>
+      <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 3 }}>{p.diz}</div>
+      <button onClick={() => onIr(p.ir)} style={{ ...blocoRelevo("#E1306C"), width: "100%", marginTop: 10, padding: "11px 12px", fontWeight: 800, color: "var(--texto)", cursor: "pointer", borderRadius: 14 }}>{p.botao}</button>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}>
+        <button onClick={() => setAberto(!aberto)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, textDecoration: "underline", cursor: "pointer", padding: 0 }}>{aberto ? "Esconder a lista" : "Ver os " + ps.total + " passos"}</button>
+        <button onClick={() => { try { localStorage.setItem("treinolivre:testeGuiaEsc", "1"); } catch (e) {} setEsc(true); }} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, cursor: "pointer", padding: 0 }}>Não mostrar mais</button>
+      </div>
+      {aberto && ps.lista.map((x) => (
+        <div key={x.id} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, padding: "6px 0", borderTop: "1px solid var(--borda)", marginTop: 6, color: x.feito ? "var(--cinza)" : "var(--texto)" }}>
+          <span>{x.feito ? "✅" : x.ic}</span><span style={{ textDecoration: x.feito ? "line-through" : "none" }}>{x.titulo}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+// ---------------- FIM DA PRIMEIRA SEMANA DO TESTE ----------------
 
 function CartaoConta({ onPainel }) {
   const c = CONTA_ATUAL;
@@ -59432,6 +59536,35 @@ function comissaoDoProf(pedidos, pct) {
   const l = (pedidos || []).filter((p) => devidaDoPedido(p, pct) > 0);
   return { pedidos: l, valor: Math.round(l.reduce((s, p) => s + devidaDoPedido(p, pct), 0) * 100) / 100 };
 }
+// As avaliações (2026-12-24, regras v20): avaliacoes/<prof>_<aluno>, só de quem
+// tem (ou teve) vínculo com o profissional. A média é a de quem avaliou: nunca
+// um número inventado; sem 3 avaliações, a tela mostra quantas há, sem média.
+const AVALIACAO_MIN_MEDIA = 3;
+function lerAvaliacao(d) {
+  if (!d || typeof d !== "object") return null;
+  const nota = Math.round(Number(d.nota));
+  if (!(nota >= 1 && nota <= 5) || typeof d.prof !== "string" || typeof d.aluno !== "string") return null;
+  return { uid: d.uid || d.prof + "_" + d.aluno, prof: d.prof, aluno: d.aluno, nome: String(d.nome || "").replace(/[<>]/g, "").slice(0, 60),
+    nota: nota, texto: String(d.texto || "").replace(/[<>]/g, "").slice(0, 300), em: Number(d.em) || 0 };
+}
+function resumoAvaliacoes(lista) {
+  const o = {};
+  (lista || []).map(lerAvaliacao).filter(Boolean).forEach((a) => {
+    const r = o[a.prof] || (o[a.prof] = { n: 0, soma: 0, lista: [] });
+    r.n++; r.soma += a.nota; r.lista.push(a);
+  });
+  Object.keys(o).forEach((k) => {
+    const r = o[k];
+    r.media = r.n >= AVALIACAO_MIN_MEDIA ? Math.round((r.soma / r.n) * 10) / 10 : null;
+    r.lista.sort((a, b) => b.em - a.em);
+  });
+  return o;
+}
+function estrelasTexto(n) { const k = Math.max(0, Math.min(5, Math.round(n))); return "★".repeat(k) + "☆".repeat(5 - k); }
+function textoNotaAnuncio(r) {
+  if (!r || !r.n) return "";
+  return r.media !== null ? "★ " + String(r.media).replace(".", ",") + " (" + r.n + ")" : r.n + (r.n === 1 ? " avaliação" : " avaliações");
+}
 // ---------------- FIM DA VITRINE (contas) ----------------
 
 // ---------------- A VITRINE: AS TELAS ----------------
@@ -59446,7 +59579,7 @@ function SeloPedido({ st }) {
   const x = NOMES_STATUS_PEDIDO[st] || NOMES_STATUS_PEDIDO.pedido;
   return <span style={{ fontSize: 11, fontWeight: 700, color: x.cor, border: "1px solid " + x.cor, borderRadius: 999, padding: "2px 8px", whiteSpace: "nowrap" }}>{x.n}</span>;
 }
-function CartaoAnuncio({ a, onAbrir }) {
+function CartaoAnuncio({ a, onAbrir, nota }) {
   const mn = precoMinimoAnuncio(a);
   return (
     <button onClick={onAbrir} style={{ ...S.card, width: "100%", textAlign: "left", cursor: "pointer", display: "flex", gap: 12, alignItems: "center", color: "var(--texto)", font: "inherit" }}>
@@ -59454,7 +59587,7 @@ function CartaoAnuncio({ a, onAbrir }) {
         {a.foto || a.logo ? <img src={a.foto || a.logo} alt={"Foto de " + (a.nome || "")} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ICONE_TIPO_VITRINE[a.tipo] || "\u2728"}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 800, fontSize: 15 }}>{a.nome}</div>
+        <div style={{ fontWeight: 800, fontSize: 15 }}>{a.nome}{nota && nota.n ? <span style={{ fontWeight: 700, fontSize: 12, color: "#FFB21A", marginLeft: 6 }}>{textoNotaAnuncio(nota)}</span> : null}</div>
         <div style={{ fontSize: 13, color: "var(--texto)", marginTop: 2 }}>{a.titulo}</div>
         <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 3 }}>
           {[NOME_TIPO_VITRINE[a.tipo] || "", a.modo === "online" ? "online" : a.modo === "presencial" ? "presencial" : "online e presencial", a.cidade ? a.cidade + (a.uf ? "/" + a.uf : "") : ""].filter(Boolean).join(" · ")}
@@ -59476,13 +59609,17 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
   const [contratar, setContratar] = useState(null); // { servico, msg }
   const [indo, setIndo] = useState(false);
   const [uid, setUid] = useState("");
+  const [avals, setAvals] = useState([]);
+  const [meusVinc, setMeusVinc] = useState([]);
+  const [minha, setMinha] = useState(null); // { nota, texto } sendo escrita
   const carregar = async () => {
     setErro("");
     try {
       const s = await tokenValido(lerSessaoConta());
       setUid(s.uid);
-      const [as, ps] = await Promise.all([contaApi.listarColecao("anuncios", s.idToken), contaApi.consultar("pedidos", "aluno", s.uid, s.idToken).catch(() => [])]);
-      setLista(as); setPedidos(ps.sort((a, b) => (b.em || 0) - (a.em || 0)));
+      const [as, ps, av, vs] = await Promise.all([contaApi.listarColecao("anuncios", s.idToken), contaApi.consultar("pedidos", "aluno", s.uid, s.idToken).catch(() => []),
+        contaApi.listarColecao("avaliacoes", s.idToken).catch(() => []), contaApi.consultar("vinculos", "aluno", s.uid, s.idToken).catch(() => [])]);
+      setLista(as); setPedidos(ps.sort((a, b) => (b.em || 0) - (a.em || 0))); setAvals(av); setMeusVinc(vs);
       // veio pelo link do anúncio (o card do Instagram): abre direto nele
       let alvo = null; try { alvo = localStorage.getItem(CHAVE_ABRIR_ANUNCIO); localStorage.removeItem(CHAVE_ABRIR_ANUNCIO); } catch (e) {}
       const a0 = alvo && as.find((a) => a.uid === alvo && anuncioVisivel(a));
@@ -59491,6 +59628,30 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
   };
   useEffect(() => { carregar(); }, []);
   const visiveis = filtrarAnuncios(lista || [], { tipo, modo, busca }).filter((a) => a.uid !== uid);
+  const notas = resumoAvaliacoes(avals);
+  const salvarAvaliacao = async () => {
+    if (!aberto || !minha || !minha.nota) return;
+    setIndo(true);
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      const ja = avals.find((x) => x.prof === aberto.uid && x.aluno === s.uid);
+      const d = { prof: aberto.uid, aluno: s.uid, nome: nomeCurto((CONTA_ATUAL && CONTA_ATUAL.nome) || s.nome || "Aluno").slice(0, 60), nota: minha.nota,
+        texto: String(minha.texto || "").replace(/[<>]/g, "").slice(0, 300), em: Date.now() };
+      await contaApi.gravarEm("avaliacoes/" + aberto.uid + "_" + s.uid, d, s.idToken, ja ? "&currentDocument.exists=true" : "&currentDocument.exists=false");
+      setAvals((l) => l.filter((x) => !(x.prof === aberto.uid && x.aluno === s.uid)).concat([Object.assign({ uid: aberto.uid + "_" + s.uid }, d)]));
+      setMinha(null);
+      avisar("⭐ Obrigado! A sua avaliação ajuda quem está escolhendo.");
+    } catch (x) { avisar(x.status === 403 ? "Só quem treinou com este profissional pelo app pode avaliar." : erroDeConta(x.message)); }
+    setIndo(false);
+  };
+  const apagarAvaliacao = (av) => pedirConfirmacao({ msg: "Apagar esta avaliação?", labelSim: "Apagar", positivo: false }, async () => {
+    try {
+      const s = await tokenValido(lerSessaoConta());
+      await contaApi.apagarEm("avaliacoes/" + av.uid, s.idToken);
+      setAvals((l) => l.filter((x) => !(x.prof === av.prof && x.aluno === av.aluno)));
+      avisar("Avaliação apagada.");
+    } catch (x) { avisar(erroDeConta(x.message)); }
+  });
   const enviar = async () => {
     if (!contratar || !aberto) return;
     const sv = lerServicos(aberto.servicos)[contratar.i];
@@ -59559,6 +59720,45 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
             )}
           </div>
         ))}
+        {(() => {
+          const r = notas[aberto.uid], podeAvaliar = meusVinc.some((v) => v.prof === aberto.uid);
+          const minhaAv = r && r.lista.find((x) => x.aluno === uid);
+          if (!r && !podeAvaliar) return null;
+          return (
+            <div style={S.card}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                <div style={S.label}>Avaliações dos alunos</div>
+                {r && <div style={{ fontWeight: 800, color: "#FFB21A" }}>{textoNotaAnuncio(r)}</div>}
+              </div>
+              {r && r.media === null && <div style={{ fontSize: 12, color: "var(--cinza)", marginBottom: 6 }}>A média aparece a partir de {AVALIACAO_MIN_MEDIA} avaliações.</div>}
+              {r && r.lista.slice(0, 5).map((x) => (
+                <div key={x.uid} style={{ borderTop: "1px solid var(--borda)", padding: "8px 0" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <div style={{ fontWeight: 700, fontSize: 13 }}>{x.nome || "Aluno"} <span style={{ color: "#FFB21A", fontWeight: 400 }}>{estrelasTexto(x.nota)}</span></div>
+                    <div style={{ fontSize: 11, color: "var(--cinza)" }}>{x.em ? new Date(x.em).toLocaleDateString("pt-BR") : ""}</div>
+                  </div>
+                  {x.texto && <div style={{ fontSize: 13, marginTop: 3, whiteSpace: "pre-wrap" }}>{x.texto}</div>}
+                  {(x.aluno === uid || (CONTA_ATUAL && CONTA_ATUAL.dono)) && <button onClick={() => apagarAvaliacao(x)} style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 11, textDecoration: "underline", cursor: "pointer", padding: 0, marginTop: 3 }}>Apagar</button>}
+                </div>
+              ))}
+              {podeAvaliar && !minha && <button onClick={() => setMinha({ nota: minhaAv ? minhaAv.nota : 0, texto: minhaAv ? minhaAv.texto : "" })} style={{ ...S.btnGhost, width: "100%", marginTop: 8 }}>{minhaAv ? "✏️ Mudar a minha avaliação" : "⭐ Avaliar " + (nomeCurto(aberto.nome || "") || "o profissional")}</button>}
+              {podeAvaliar && minha && (
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ display: "flex", gap: 6, justifyContent: "center", marginBottom: 8 }}>
+                    {[1, 2, 3, 4, 5].map((n) => <button key={n} aria-label={n + " estrelas"} onClick={() => setMinha(Object.assign({}, minha, { nota: n }))} style={{ background: "none", border: "none", fontSize: 32, cursor: "pointer", color: n <= minha.nota ? "#FFB21A" : "var(--cinza)", padding: 2 }}>{n <= minha.nota ? "★" : "☆"}</button>)}
+                  </div>
+                  <textarea value={minha.texto} onChange={(e) => setMinha(Object.assign({}, minha, { texto: e.target.value.slice(0, 300) }))} rows={3} aria-label="Texto da avaliação"
+                    placeholder="Como foi treinar com este profissional? (opcional)" style={{ ...S.input, width: "100%", resize: "vertical" }} />
+                  <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                    <button onClick={salvarAvaliacao} disabled={indo || !minha.nota} style={{ ...S.btn, flex: 2 }}>{indo ? "Enviando…" : "Enviar a avaliação"}</button>
+                    <button onClick={() => setMinha(null)} style={{ ...S.btnGhost, flex: 1 }}>Cancelar</button>
+                  </div>
+                </div>
+              )}
+              <div style={{ fontSize: 11, color: "var(--cinza)", marginTop: 8 }}><Info rotulo="Quem pode avaliar">Só quem treinou ou foi acompanhado por este profissional pelo Treino Livre. Cada pessoa avalia uma vez e pode mudar a própria nota.</Info></div>
+            </div>
+          );
+        })()}
         <div style={{ fontSize: 12, color: "var(--cinza)", margin: "6px 2px 20px" }}>
           <Info rotulo="Como funciona a contratação">O serviço é prestado e cobrado pelo profissional, que responde por ele. O Treino Livre mostra o anúncio e registra o pedido: não recebe o seu pagamento. Confira o registro do profissional no CONFEF (CREF) ou no CFN (CRN).</Info>
         </div>
@@ -59588,6 +59788,10 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
                   {p.alunoPagou && <div style={{ fontSize: 12, color: "var(--ok)" }}>✓ Você registrou o pagamento</div>}
                 </div>
               )}
+              {meusVinc.some((v) => v.prof === p.prof) && !avals.some((x) => x.prof === p.prof && x.aluno === uid) && (lista || []).some((a) => a.uid === p.prof) && (
+                <button onClick={() => { setAberto((lista || []).find((a) => a.uid === p.prof)); setContratar(null); setMinha({ nota: 0, texto: "" }); try { window.scrollTo(0, 0); } catch (e) {} }}
+                  style={{ ...S.btnGhost, width: "100%", fontSize: 13, marginTop: 8 }}>⭐ Avaliar {nomeCurto(p.profNome || "") || "o profissional"}</button>
+              )}
               {p.status === "pedido" && <button onClick={() => pedirConfirmacao({ msg: "Cancelar o pedido a " + (p.profNome || "o profissional") + "?", labelSim: "Cancelar o pedido" }, () => atualizarPedido(p, { status: "cancelado" }, "Pedido cancelado."))}
                 style={{ background: "none", border: "none", color: "var(--cinza)", fontSize: 12, textDecoration: "underline", cursor: "pointer", marginTop: 6, padding: 0 }}>Cancelar o pedido</button>}
             </div>
@@ -59606,7 +59810,7 @@ function TelaVitrine({ avisar, pedirConfirmacao, onVoltar, onComecar }) {
       {lista === null && <div style={{ color: "var(--cinza)", textAlign: "center", padding: 20 }}>Carregando a vitrine…</div>}
       {erro && <div style={{ color: "var(--perigo)", fontSize: 13 }}>{erro}</div>}
       {lista !== null && !visiveis.length && !erro && <div style={{ ...S.card, textAlign: "center", color: "var(--cinza)" }}>{(lista || []).some(anuncioVisivel) ? "Nada com esse filtro. Tente outra busca." : "Ainda não há profissionais na vitrine. Volte em breve."}</div>}
-      {visiveis.map((a) => <CartaoAnuncio key={a.uid} a={a} onAbrir={() => { setAberto(a); setContratar(null); try { window.scrollTo(0, 0); } catch (e) {} }} />)}
+      {visiveis.map((a) => <CartaoAnuncio key={a.uid} a={a} nota={notas[a.uid]} onAbrir={() => { setAberto(a); setContratar(null); setMinha(null); try { window.scrollTo(0, 0); } catch (e) {} }} />)}
     </div>
   );
 }

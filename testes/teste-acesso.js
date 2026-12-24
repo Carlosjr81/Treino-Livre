@@ -338,7 +338,7 @@ console.log("\n--- a cobrança (o app pago) ---");
   teste("a vitrine não diz que o app é sem cadastro", -1, txt.toLowerCase().indexOf("sem cadastro"));
   teste("a vitrine nao esconde que o app roda no celular da pessoa", true, /celular/.test(txt));
   // a tela do barrado: a vitrine, os planos e o backup no mesmo lugar
-  teste("a tela de quem está barrado mostra a vitrine", true, /\{barrado && <VitrineApp/.test(html));
+  teste("a tela de quem está barrado mostra a vitrine (menos a quem volta, que já conhece o app)", true, /\{barrado && !volta && <VitrineApp/.test(html));
   teste("quem está barrado continua podendo baixar os treinos", true, /Baixar meus treinos \(backup\)/.test(html));
   teste("a vitrine leva o aviso de saúde", true, /<AvisoSaude \/>\s*\n\s*<\/div>\s*\n\s*\);\s*\n\}\s*\n(\/\/[^\n]*\n)*function EntrarPeloProfissional/.test(html));
 }

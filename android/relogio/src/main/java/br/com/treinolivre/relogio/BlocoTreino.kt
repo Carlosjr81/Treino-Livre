@@ -23,6 +23,7 @@ import org.json.JSONObject
 class BlocoTreino : TileService() {
     override fun onTileRequest(req: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         val (l1, l2) = linhas(this)
+        Cores.carregar(this)
         val abrir = ModifiersBuilders.Clickable.Builder().setId("abrir").setOnClick(
             ActionBuilders.LaunchAction.Builder().setAndroidActivity(
                 ActionBuilders.AndroidActivity.Builder().setPackageName(packageName).setClassName(TelaRelogio::class.java.name).build()
@@ -33,13 +34,13 @@ class BlocoTreino : TileService() {
                 .setWeight(if (negrito) LayoutElementBuilders.FONT_WEIGHT_BOLD else LayoutElementBuilders.FONT_WEIGHT_NORMAL).build()).build()
         val botao = LayoutElementBuilders.Box.Builder()
             .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(abrir)
-                .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(0xFFDD2A7B.toInt()))
+                .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(Cores.ROSA))
                     .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(22f)).build()).build())
                 .setPadding(ModifiersBuilders.Padding.Builder().setStart(dp(18f)).setEnd(dp(18f)).setTop(dp(8f)).setBottom(dp(8f)).build()).build())
             .addContent(texto("▶ ABRIR", 15f, 0xFFFFFFFF.toInt(), true)).build()
         val coluna = LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(abrir).build())
-            .addContent(texto("TREINO LIVRE", 13f, 0xFFF58529.toInt(), true))
+            .addContent(texto("TREINO LIVRE", 13f, Cores.LARANJA, true))
             .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(4f)).build())
             .addContent(texto(l1, 17f, 0xFFFFFFFF.toInt(), true))
             .addContent(texto(l2, 13f, 0xFF4DEBFF.toInt(), false))

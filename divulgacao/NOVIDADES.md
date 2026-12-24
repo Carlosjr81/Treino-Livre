@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-24b · O relógio com as cores do seu tema
+
+**Em uma frase:** o tema de cores que você escolhe no celular agora vale também no app do relógio.
+
+**O que mudou:** o anel do treino, os botões, a comemoração de cada série, a hora ao segurar a tela, a tela de comida e água e o bloco do mostrador passam a usar as cores do tema escolhido em Ajustes › Preferências › Cores do app (Neon azul, Esmeralda, Rosa chiclete, Lavanda e os outros). Quem treina com um profissional que tem a marca dele vê as cores da marca. As cores que avisam alguma coisa (o tempo do descanso, o verde do feito, o dourado do recorde) continuam as mesmas.
+
+**Por que importa para quem treina:** o celular e o pulso ficam com a mesma cara, a sua.
+
+**Como usar:** escolha o tema no celular e marque uma série (ou abra o Balance): o relógio troca as cores sozinho. Precisa do app novo no celular e no relógio.
+
+**Ideias de vídeo:** trocar o tema no celular e mostrar o relógio mudando junto; o anel do descanso em Rosa chiclete e em Neon azul lado a lado.
+
+**Não prometer:** que funciona em relógio sem Wear OS (Apple Watch, Xiaomi Watch S, Garmin) ou com o app do relógio antigo.
+
+---
+
 ## 2026-12-24a · Avaliações na Vitrine, a primeira semana guiada e a volta de quem venceu
 
 **Em uma frase:** os alunos avaliam os profissionais da Vitrine, quem está no teste ganha um passo a passo de vitórias rápidas, e quem venceu volta em um toque.

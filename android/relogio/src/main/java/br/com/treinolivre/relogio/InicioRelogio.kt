@@ -29,6 +29,7 @@ class InicioRelogio : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Cores.carregar(this)
         val emAndamento = try {
             val j = getSharedPreferences("relogio", MODE_PRIVATE).getString("ultimoPainel", null)?.let { JSONObject(it) }
             j != null && j.optBoolean("ativo") && !j.optBoolean("fim") && System.currentTimeMillis() - j.optLong("recebido", 0L) < 3 * 3600_000L

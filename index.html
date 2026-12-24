@@ -3396,7 +3396,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-24a";
+const VERSAO_APP = "2026-12-24b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -10166,6 +10166,7 @@ function snapshotBolso(sessao, exPorId, cfg) {
     descansoAte: c.descansoAte || 0,
     vistos: c.vistos || [],
     cp: corpoParaRelogio(),
+    cr: typeof coresParaRelogio === "function" ? coresParaRelogio() : [],
     itens: (sessao.itens || []).map((it) => {
       const ex = exPorId(it.exercicioId) || {};
       const rec = c.recordes && c.recordes[it.exercicioId];
@@ -10546,6 +10547,8 @@ function criarBolso(snapInicial, catalogo) {
     const out = { v: 1, ativo: true, treino: snap.nome || "", feitas: feitas, total: total, agora: agora,
       descansoAte: fimDesc > agora ? fimDesc : 0 };
     if (Array.isArray(snap.cp) && snap.cp.length === 2) out.cp = snap.cp;
+    // o tema de cores do celular (2026-12-24b): o relógio pinta com ele
+    if (Array.isArray(snap.cr)) out.cr = snap.cr.filter((c) => /^#[0-9A-Fa-f]{6}$/.test(c)).slice(0, 5);
     // Pedido do dono (2026-11-17a): o tempo que falta, ao lado de "23 de 47
     // séries". O descanso de cada item já vem na cópia (o da ficha ou o da
     // ciência), por isso o modo "fixo": vale o do item, senão o geral.
@@ -48656,6 +48659,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
         .concat(prepOk ? avisosInsulina({ preparo: perfilG.preparo, diaStr: h0.d, dia: h0.dia, dorme: perfilG.dorme }).map((a) => ({ id: a.id, em: a.em, ate: a.ate, t: a.titulo, c: a.corpo })) : []),
       jan7: juntarAdiante(perfilG.avisos ? avisosAdiante(perfilG.treinoPlano, perfilG.dorme, Date.now()) : [],
         prepOk ? insulinaAdiante(perfilG.preparo, perfilG.dorme, Date.now()) : []),
+      cr: coresParaRelogio(),
       vistos: (nutricao.vistos || []).slice(-80) } : null;
   }
   const limiteAntes = useRef(null);
@@ -57948,6 +57952,16 @@ function paletaEscolhida() {
 function mudarPaleta(id) {
   try { if (id === "padrao") localStorage.removeItem(CHAVE_PALETA); else localStorage.setItem(CHAVE_PALETA, id); } catch (e) {}
   reaplicarCoresMarca();
+}
+// As cores do tema para o relógio (2026-12-24b): o mesmo degradê que o app
+// usa agora (a prévia, a marca do profissional ou o tema escolhido), em
+// "#RRGGBB". Lista vazia = as cores de sempre do Treino Livre.
+function coresParaRelogio() {
+  try {
+    const m = marcaAtiva();
+    const k = coresDaMarca(CORES_PREVIA || (m && m.cores) || paletaEscolhida().cores || null);
+    return k ? k.grad.map((c) => String(c).toUpperCase()).filter((c) => /^#[0-9A-F]{6}$/.test(c)).slice(0, 5) : [];
+  } catch (e) { return []; }
 }
 function reaplicarCoresMarca() {
   try { const m = marcaAtiva(); aplicarCoresMarca(CORES_PREVIA || (m && m.cores) || paletaEscolhida().cores || null); } catch (e) {}

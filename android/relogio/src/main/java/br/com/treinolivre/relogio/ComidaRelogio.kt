@@ -206,6 +206,7 @@ class ComidaRelogio : ComponentActivity(), MessageClient.OnMessageReceivedListen
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Cores.carregar(this)
         letreiro = try { resources.getFont(R.font.letreiro) } catch (e: Exception) { null }
         val redondo = resources.configuration.isScreenRound
         val w = resources.displayMetrics.widthPixels
@@ -365,6 +366,8 @@ class ComidaRelogio : ComponentActivity(), MessageClient.OnMessageReceivedListen
             if (e.dataItem.uri.path != ComidaPulso.ESTADO) continue
             val j = try { DataMapItem.fromDataItem(e.dataItem).dataMap.getString("json") } catch (x: Exception) { null } ?: continue
             ComidaPulso.guardarEstado(this, j)
+            val mudou = try { Cores.doCelular(this, JSONObject(j).optJSONArray("cr")) } catch (x: Exception) { false }
+            if (mudou) { main.post { recreate() }; continue }
             main.post { montarShakes(); montarRapidos(); mostrar() }
         }
     }

@@ -15,11 +15,52 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-// As cores da marca, iguais às do app do celular
+// As cores da marca, iguais às do app do celular. Desde 2026-12-24b (pedido
+// do dono: "os temas no relógio seguindo o mesmo padrão de cores do celular")
+// as três cores da marca são as do tema que a pessoa escolheu no celular (ou
+// a marca do profissional): o painel do treino e o estado da comida levam o
+// degradê em "cr" (lista vazia = as cores de sempre). Ficam guardadas no
+// relógio. As cores que dizem alguma coisa (o descanso, o verde, o vermelho,
+// o ouro do recorde) não mudam com o tema.
 object Cores {
-    val LARANJA = Color.parseColor("#F58529")
-    val ROSA = Color.parseColor("#E1306C")
-    val ROXO = Color.parseColor("#833AB4")
+    private val PADRAO = intArrayOf(Color.parseColor("#F58529"), Color.parseColor("#E1306C"), Color.parseColor("#833AB4"))
+    var LARANJA = PADRAO[0]; private set
+    var ROSA = PADRAO[1]; private set
+    var ROXO = PADRAO[2]; private set
+    private var tema: String? = null
+
+    // lê o tema guardado (uma vez por processo)
+    fun carregar(c: Context) {
+        if (tema != null) return
+        aplicar(c.getSharedPreferences("relogio", Context.MODE_PRIVATE).getString("tema", "") ?: "")
+    }
+
+    // o "cr" do celular; devolve true se o tema mudou (a tela se refaz).
+    // Sem o campo (app do celular antigo), nada muda.
+    fun doCelular(c: Context, a: org.json.JSONArray?): Boolean {
+        if (a == null) return false
+        carregar(c)
+        val l = (0 until a.length()).map { a.optString(it) }.filter { Regex("#[0-9A-Fa-f]{6}").matches(it) }.take(5)
+        val s = l.joinToString(",").uppercase()
+        if (s == tema) return false
+        c.getSharedPreferences("relogio", Context.MODE_PRIVATE).edit().putString("tema", s).apply()
+        aplicar(s)
+        return true
+    }
+
+    private fun aplicar(s: String) {
+        tema = s
+        val l = s.split(",").filter { it.length == 7 }.mapNotNull { try { Color.parseColor(it) } catch (e: Exception) { null } }
+        val g = when {
+            l.isEmpty() -> PADRAO
+            l.size == 1 -> intArrayOf(misturar(l[0], Color.WHITE, 0.22f), l[0], misturar(l[0], Color.BLACK, 0.3f))
+            else -> l.toIntArray()
+        }
+        LARANJA = g[0]; ROSA = g[(g.size - 1) / 2]; ROXO = g[g.size - 1]
+        if (l.size == 2) ROSA = misturar(g[0], g[1], 0.5f)
+        FESTA[3] = ROSA; FESTA[4] = ROXO
+        Telao.FESTA[3] = ROSA; Telao.FESTA[5] = ROXO
+    }
     val VERDE = Color.parseColor("#4CD137")
     val CIANO = Color.parseColor("#1DD1A1")
     val AMARELO = Color.parseColor("#FFC93C")

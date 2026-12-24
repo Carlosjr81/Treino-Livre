@@ -333,7 +333,7 @@ class HoraGeleia(contexto: Context) : View(contexto) {
         contorno.strokeWidth = lado * BORDA * 2f
         linhaAmb.strokeWidth = 1.6f * d
         preench.shader = LinearGradient(ox, oy, ox + larg, oy + alt,
-            intArrayOf(Color.parseColor("#FFB36B"), Cores.LARANJA, Cores.ROSA, Color.parseColor("#B05BFF")),
+            intArrayOf(Color.parseColor("#FFB36B"), Cores.LARANJA, Cores.ROSA, Cores.ROXO),
             floatArrayOf(0f, 0.3f, 0.65f, 1f), Shader.TileMode.CLAMP)
         textoDia.textSize = lado * 0.038f
         textoInfo.textSize = lado * 0.08f

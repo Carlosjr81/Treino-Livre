@@ -196,6 +196,14 @@ const sp = snap(); sp.itens[0].pulado = true;
 teste("exercicio pulado nao e a vez do relogio", "u2", criarBolso(sp, EXERCICIOS).painel(T0).uid);
 const sf = snap(); sf.itens.forEach((it) => it.series.forEach((s) => { s.feito = true; }));
 teste("tudo feito: o relogio mostra o fim", true, criarBolso(sf, EXERCICIOS).painel(T0).fim);
+// o tema de cores do celular vai ao relógio (2026-12-24b)
+{
+  const sc = Object.assign(snap(), { cr: ["#00C2FF", "#3D5AFE", "nao-e-cor", "#8E2DE2"] });
+  teste("o painel leva o tema do celular, sem o que não é cor", JSON.stringify(["#00C2FF", "#3D5AFE", "#8E2DE2"]), JSON.stringify(criarBolso(sc, EXERCICIOS).painel(T0).cr));
+  teste("tema padrão: lista vazia", JSON.stringify([]), JSON.stringify(criarBolso(Object.assign(snap(), { cr: [] }), EXERCICIOS).painel(T0).cr));
+  const kt = require("fs").readFileSync(require("path").join(__dirname, "..", "android", "relogio", "src", "main", "java", "br", "com", "treinolivre", "relogio", "Palco.kt"), "utf8");
+  teste("o relógio aplica e guarda o tema", true, /fun doCelular/.test(kt) && /putString\("tema"/.test(kt) && /var ROSA/.test(kt));
+}
 
 
 // fora de ordem (relato do dono): pulou o 1º, fez o 2º inteiro, está no 3º; o ◀ tem de voltar ao 1º

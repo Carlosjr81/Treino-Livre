@@ -178,6 +178,7 @@ class TelaRelogio : ComponentActivity(), DataClient.OnDataChangedListener, Messa
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Cores.carregar(this)
         acenderSeChamado(intent)
         lifecycle.addObserver(ambienteObs)
         semCel = SemCelular.guardado(prefs.getString("semCelular", null))
@@ -580,6 +581,9 @@ class TelaRelogio : ComponentActivity(), DataClient.OnDataChangedListener, Messa
         val j = try { if (ultimo != null) JSONObject(ultimo) else null } catch (e: Exception) { null } ?: return
         medirDesvio(j)
         val jr = paraRelogio(j)
+        // o tema do celular mudou: a tela se refaz com as cores novas (os
+        // botões guardam o degradê de quando foram montados)
+        if (Cores.doCelular(this, j.optJSONArray("cr"))) { runOnUiThread { recreate() }; return }
         runOnUiThread { receber(jr) }
     }
 

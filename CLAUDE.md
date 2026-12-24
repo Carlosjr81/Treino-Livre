@@ -1410,6 +1410,17 @@ fundo, as letras e o relevo continuam os do app, e a marca do profissional vence
 o tema. O componente fica FORA do bloco `CHAVE_MARCA ... FIM DA MARCA` (o
 `teste-profissional.js` lê o bloco como código puro).
 
+**No relógio também** (2026-12-24b, pedido do dono): `coresParaRelogio()` (o
+`grad` do `coresDaMarca` da prévia, da marca ou da paleta; lista vazia = as
+cores de sempre) vai em `cr` na cópia do bolso (`snapshotBolso` → o
+`painel` do `criarBolso`) e no estado da comida. No relógio, `Cores` (em
+`Palco.kt`) virou `var` (`LARANJA`, `ROSA`, `ROXO` = primeira, do meio e
+última do degradê), com `carregar` (prefs `relogio/tema`, no `onCreate` de
+cada tela e no bloco) e `doCelular` (guarda e, se mudou, a tela faz
+`recreate()`, porque os botões guardam o degradê de quando foram montados).
+As cores que significam algo (descanso, verde, vermelho, ouro) não mudam. O
+tema chega no próximo ✓ ou ao abrir o Balance. **Não validado num relógio.**
+
 ## O app pago (`lerCobranca`, `TelaAssinatura`, `CartaoCobranca`, `pagamentos/`)
 
 Pedido do dono (2026-10-30a): "transformar o sistema em pago, com pagamentos

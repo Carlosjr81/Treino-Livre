@@ -79,6 +79,7 @@ class PreparaAtualizacao : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Cores.carregar(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()

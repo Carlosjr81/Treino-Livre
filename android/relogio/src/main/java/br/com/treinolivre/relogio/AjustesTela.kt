@@ -29,6 +29,7 @@ import android.widget.TextView
 class AjustesTela : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Cores.carregar(this)
         val feitos = aplicarSozinho(this)
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()

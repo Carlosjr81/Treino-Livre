@@ -1810,6 +1810,15 @@ do treinador, do aluno e do dono. **Telas de verdade, não slides**:
   música entra no Instagram, da biblioteca liberada para uso comercial** (música
   comercial de rádio silencia ou derruba o vídeo de conta comercial). Os
   roteiros dos reels são `reel-atendente.js`, `reel-treino.js` e `reel-indique.js`.
+- **Os comerciais cinematográficos** (2026-12-24, `material/comercial.py`,
+  roteiros em `material/comerciais/*.json`, vídeos e guia em `divulgacao/comerciais/`):
+  cenas de treino do dono com câmera lenta curta, cor de cinema, faixas pretas,
+  soco de zoom e falha de cor nos cortes, telas reais num celular desenhado, e
+  cartões com o título batendo. **Nos comerciais, só música eletrônica** (regra
+  do dono), das pastas de música do Drive dele, com o crédito na legenda e a
+  versão SEM-MUSICA para o caso de o Instagram silenciar. Ganchos de desafio
+  ("Testa por 7 dias. Depois, duvido você treinar sem ele"), nunca depoimento
+  inventado. `material/trilha-eletronica.py` faz uma trilha própria se precisar.
 - **A REGRA DO SOM** (`material/mixar.js`, 2026-12-23, relato do dono: num reel
   a música cobriu a narração; o da segunda-feira tinha a batida só 1,6 LU abaixo
   da voz). Todo vídeo com música passa por `mixarComMusica`: voz em -14 LUFS,

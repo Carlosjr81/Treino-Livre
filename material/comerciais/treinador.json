@@ -1,0 +1,14 @@
+{
+  "nome": "Agenda cheia (treinadores e nutricionistas)",
+  "voz": "pt-BR-AntonioNeural", "ritmo": "-2%", "tom": "-6Hz",
+  "cenas": [
+    {"tipo": "cartao", "titulo": ["TREINADOR,", "SUA AGENDA TEM", "HORÁRIO VAGO?"], "destaque": "HORÁRIO VAGO?", "tam": 104, "fala": "Treinador. Sua agenda tem horário vago?", "folga": 0.4},
+    {"tipo": "clip", "clipe": "476338", "ini": 0.2, "titulo": ["TEM GENTE", "PROCURANDO VOCÊ"], "destaque": "PROCURANDO VOCÊ", "fala": "Agora, tem gente procurando você. Todo dia."},
+    {"tipo": "tela", "tela": "rv/aluno/passo-03", "clipe": "474112", "titulo": ["A VITRINE"], "sub": "seu anúncio com foto, serviços e preço", "tam": 104, "fala": "Na vitrine do Treino Livre, o seu anúncio aparece para quem treina sozinho."},
+    {"tipo": "tela", "tela": "rv/prof/passo-11", "clipe": "476324", "titulo": ["PEDIDOS NO APP"], "sub": "o aluno pede, você aceita em um toque", "tam": 96, "fala": "O aluno pede o serviço pelo app. Você aceita em um toque."},
+    {"tipo": "tela", "tela": "passos2/treinador/passo-19", "clipe": "476432", "titulo": ["A CARTEIRA", "NUM LUGAR SÓ"], "sub": "treinos, recados e quem treinou", "tam": 92, "fala": "Treinos, recados e quem treinou. A sua carteira inteira num lugar só."},
+    {"tipo": "clip", "clipe": "478826", "ini": 0.2, "titulo": ["SEU ALUNO", "NÃO PAGA O APP"], "destaque": "NÃO PAGA O APP", "sub": "com o seu plano em dia", "fala": "E com o seu plano em dia, o seu aluno não paga nada pelo app."},
+    {"tipo": "cartao", "titulo": ["MAIS ALUNOS", "TE ENCONTRANDO.", "MAIS TEMPO", "PRA CRESCER."], "destaque": "PRA CRESCER.", "tam": 100, "fala": "Mais alunos te encontrando. Mais tempo pra crescer.", "folga": 0.5},
+    {"tipo": "fim", "titulo": ["PARA TREINADORES", "E NUTRICIONISTAS"], "destaque": "E NUTRICIONISTAS", "sub": "planos a partir de R$ 29,99/mês", "rodape": "link na bio · @carlos.jr.81", "tam": 86, "fala": "Treino Livre, para treinadores e nutricionistas. Link na bio.", "folga": 1.2}
+  ]
+}

@@ -1,0 +1,86 @@
+{
+ "nome": "3 coisas (viral, para todos)",
+ "voz": "pt-BR-ThalitaMultilingualNeural",
+ "ritmo": "+6%",
+ "tom": "+0Hz",
+ "cenas": [
+  {
+   "tipo": "cartao",
+   "titulo": [
+    "PARA DE ROLAR."
+   ],
+   "destaque": "PARA DE ROLAR.",
+   "tam": 120,
+   "fala": "Para de rolar.",
+   "folga": 0.2
+  },
+  {
+   "tipo": "cartao",
+   "titulo": [
+    "3 COISAS QUE",
+    "SEU TREINO PRECISA",
+    "E VOCÊ NÃO TEM"
+   ],
+   "destaque": "E VOCÊ NÃO TEM",
+   "tam": 96,
+   "fala": "Três coisas que o seu treino precisa, e você ainda não tem.",
+   "folga": 0.3
+  },
+  {
+   "tipo": "clip",
+   "clipe": "474127",
+   "ini": 0.3,
+   "titulo": [
+    "1. A CARGA CERTA"
+   ],
+   "sub": "o app sugere, pelo seu histórico",
+   "tam": 100,
+   "fala": "Um. A carga certa de hoje. O app sugere, pelo seu histórico."
+  },
+  {
+   "tipo": "tela",
+   "tela": "passos2/sozinho/passo-38",
+   "clipe": "476432",
+   "titulo": [
+    "2. A META DO DIA"
+   ],
+   "sub": "a comida de hoje ajudou ou atrapalhou?",
+   "tam": 96,
+   "fala": "Dois. Saber se a comida de hoje ajudou. O Body Balance mostra, com cores."
+  },
+  {
+   "tipo": "tela",
+   "tela": "rv/aluno/passo-03",
+   "clipe": "476324",
+   "titulo": [
+    "3. ALGUÉM COM VOCÊ"
+   ],
+   "sub": "treinador ou nutricionista pelo app",
+   "tam": 92,
+   "fala": "Três. Alguém do seu lado. Na vitrine, você contrata treinador ou nutricionista pelo app."
+  },
+  {
+   "tipo": "clip",
+   "clipe": "476477",
+   "ini": 0.3,
+   "titulo": [
+    "TUDO NUM",
+    "APP SÓ"
+   ],
+   "destaque": "APP SÓ",
+   "fala": "Tudo num app só. Treinar ficou mais fácil."
+  },
+  {
+   "tipo": "fim",
+   "titulo": [
+    "SALVA ESSE VÍDEO."
+   ],
+   "destaque": "SALVA ESSE VÍDEO.",
+   "sub": "7 dias de teste · link na bio",
+   "rodape": "Treino Livre · @carlos.jr.81",
+   "tam": 100,
+   "fala": "Salva esse vídeo, testa por sete dias, e duvido você treinar sem ele. Link na bio.",
+   "folga": 1.2
+  }
+ ]
+}

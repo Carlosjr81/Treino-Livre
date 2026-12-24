@@ -1,0 +1,122 @@
+{
+ "nome": "O processo (quem treina sozinho)",
+ "voz": "pt-BR-AntonioNeural",
+ "ritmo": "-6%",
+ "tom": "-8Hz",
+ "cenas": [
+  {
+   "tipo": "cartao",
+   "titulo": [
+    "TODO MUNDO",
+    "QUER O RESULTADO."
+   ],
+   "fala": "Todo mundo quer o resultado.",
+   "tam": 112,
+   "folga": 0.25
+  },
+  {
+   "tipo": "cartao",
+   "titulo": [
+    "QUASE NINGUÉM",
+    "QUER O PROCESSO."
+   ],
+   "destaque": "QUER O PROCESSO.",
+   "fala": "Quase ninguém quer o processo.",
+   "tam": 112,
+   "folga": 0.5
+  },
+  {
+   "tipo": "clip",
+   "clipe": "cb33320",
+   "ini": 0.3,
+   "titulo": [
+    "O PROCESSO",
+    "É O SEGREDO"
+   ],
+   "destaque": "É O SEGREDO",
+   "fala": "Mas é o processo que separa quem sonha de quem chega lá."
+  },
+  {
+   "tipo": "tela",
+   "tela": "rv/prof/passo-01",
+   "clipe": "474112",
+   "titulo": [
+    "O TREINO DE HOJE"
+   ],
+   "sub": "já pronto quando você abre o app",
+   "tam": 96,
+   "fala": "Você abre o app, e o treino de hoje já está pronto."
+  },
+  {
+   "tipo": "tela",
+   "tela": "passos2/sozinho/passo-24",
+   "clipe": "476324",
+   "titulo": [
+    "MONTADO PELA CIÊNCIA"
+   ],
+   "sub": "e ajustado sozinho, semana a semana",
+   "tam": 90,
+   "fala": "Montado a partir de estudos, e ajustado sozinho, semana a semana."
+  },
+  {
+   "tipo": "clip",
+   "clipe": "474127",
+   "ini": 0.4,
+   "titulo": [
+    "CADA SÉRIE",
+    "CONTA"
+   ],
+   "destaque": "CONTA",
+   "fala": "Cada série anotada. A carga certa, na hora certa."
+  },
+  {
+   "tipo": "tela",
+   "tela": "passos2/sozinho/passo-38",
+   "clipe": "476432",
+   "titulo": [
+    "A COMIDA JUNTO"
+   ],
+   "sub": "você vê se o dia ajudou ou atrapalhou",
+   "tam": 96,
+   "fala": "A comida no mesmo lugar. Você vê se o dia ajudou, ou atrapalhou."
+  },
+  {
+   "tipo": "clip",
+   "clipe": "476477",
+   "ini": 0.2,
+   "titulo": [
+    "SEM CADERNO.",
+    "SEM PLANILHA.",
+    "SEM DESCULPA."
+   ],
+   "destaque": "SEM DESCULPA.",
+   "tam": 104,
+   "fala": "Sem caderno. Sem planilha. Sem desculpa."
+  },
+  {
+   "tipo": "cartao",
+   "titulo": [
+    "O CORPO QUE VOCÊ QUER",
+    "SE CONSTRÓI",
+    "SÉRIE POR SÉRIE."
+   ],
+   "destaque": "SÉRIE POR SÉRIE.",
+   "tam": 92,
+   "fala": "O corpo que você quer se constrói série por série.",
+   "folga": 0.6
+  },
+  {
+   "tipo": "fim",
+   "titulo": [
+    "DEPOIS DE 7 DIAS,",
+    "VOCÊ NÃO VOLTA."
+   ],
+   "destaque": "VOCÊ NÃO VOLTA.",
+   "sub": "7 dias de teste · depois, a partir de R$ 29,99/mês",
+   "rodape": "link na bio · @carlos.jr.81",
+   "tam": 90,
+   "fala": "Testa por sete dias. Depois, você não volta mais a treinar sem ele. Link na bio.",
+   "folga": 1.2
+  }
+ ]
+}

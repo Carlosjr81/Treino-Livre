@@ -1,0 +1,15 @@
+{
+  "nome": "Duvido você voltar (ganchos, para todos)",
+  "voz": "pt-BR-AntonioNeural", "ritmo": "-2%", "tom": "-6Hz",
+  "cenas": [
+    {"tipo": "cartao", "titulo": ["VOCÊ NÃO DEVIA", "TREINAR SEM ISSO."], "destaque": "TREINAR SEM ISSO.", "tam": 104, "fala": "Você não devia treinar sem isso.", "folga": 0.3},
+    {"tipo": "clip", "clipe": "476338", "ini": 0.4, "titulo": ["TREINAR FICOU", "MAIS FÁCIL"], "destaque": "MAIS FÁCIL", "fala": "Treinar ficou mais fácil com o Treino Livre."},
+    {"tipo": "tela", "tela": "rv/prof/passo-01", "clipe": "474112", "titulo": ["ABRE E TREINA"], "sub": "o treino de hoje já está pronto", "tam": 104, "fala": "Você abre, e o treino de hoje já está pronto. A carga certa, a série certa."},
+    {"tipo": "clip", "clipe": "474127", "ini": 0.6, "titulo": ["SEM ADIVINHAR", "O PESO"], "destaque": "O PESO", "fala": "Sem adivinhar o peso. Sem perder a conta."},
+    {"tipo": "tela", "tela": "passos2/sozinho/passo-38", "clipe": "476432", "titulo": ["A COMIDA JUNTO"], "sub": "e o dia inteiro num lugar só", "tam": 100, "fala": "A comida do dia junto, no mesmo lugar."},
+    {"tipo": "cartao", "titulo": ["O SEU TREINO MUDA", "DEPOIS QUE VOCÊ", "CONHECE O", "TREINO LIVRE."], "destaque": "TREINO LIVRE.", "tam": 96, "fala": "O seu treino muda depois que você conhece o Treino Livre.", "folga": 0.4},
+    {"tipo": "clip", "clipe": "476477", "ini": 0.4, "titulo": ["TESTA POR 7 DIAS."], "destaque": "7 DIAS.", "tam": 104, "fala": "Testa por sete dias."},
+    {"tipo": "cartao", "titulo": ["DEPOIS, DUVIDO", "VOCÊ TREINAR", "SEM ELE."], "destaque": "SEM ELE.", "tam": 110, "fala": "Depois, duvido você treinar sem ele.", "folga": 0.5},
+    {"tipo": "fim", "titulo": ["7 DIAS DE TESTE"], "destaque": "7 DIAS DE TESTE", "sub": "depois, a partir de R$ 29,99/mês", "rodape": "link na bio · @carlos.jr.81", "tam": 100, "fala": "Treino Livre. Sete dias de teste. O link está na bio.", "folga": 1.2}
+  ]
+}

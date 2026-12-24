@@ -1,0 +1,12 @@
+{
+  "nome": "Sua academia no bolso do aluno (academias)",
+  "voz": "pt-BR-AntonioNeural", "ritmo": "-4%", "tom": "-6Hz",
+  "cenas": [
+    {"tipo": "cartao", "titulo": ["DONO DE ACADEMIA:"], "destaque": "DONO DE ACADEMIA:", "tam": 104, "fala": "Dono de academia.", "folga": 0.2},
+    {"tipo": "clip", "clipe": "cb33320", "ini": 1.2, "titulo": ["E SE ELA ESTIVESSE", "NO CELULAR DO ALUNO?"], "destaque": "NO CELULAR DO ALUNO?", "tam": 92, "fala": "E se a sua academia estivesse no celular de cada aluno?"},
+    {"tipo": "tela", "tela": "passos2/academia/passo-36", "clipe": "474112", "titulo": ["AULAS E RESERVA"], "sub": "a grade no app, reserva em um toque", "tam": 100, "fala": "A grade de aulas no app, e a reserva em um toque."},
+    {"tipo": "tela", "tela": "passos2/academia/passo-38", "clipe": "476324", "titulo": ["QUEM VEM", "E QUEM SUMIU"], "destaque": "E QUEM SUMIU", "sub": "check-in e presença de 30 dias", "tam": 92, "fala": "Check-in e presença: você vê quem vem, e quem está sumindo, antes de ir embora."},
+    {"tipo": "clip", "clipe": "478826", "ini": 1.0, "titulo": ["CAPTE.", "FIDELIZE."], "destaque": "FIDELIZE.", "tam": 120, "fala": "Um jeito novo de captar, e de manter, os seus alunos."},
+    {"tipo": "fim", "titulo": ["PARA ACADEMIAS"], "destaque": "PARA ACADEMIAS", "sub": "planos pelo número de alunos", "rodape": "link na bio · @carlos.jr.81", "tam": 100, "fala": "Treino Livre, para academias. Link na bio.", "folga": 1.2}
+  ]
+}

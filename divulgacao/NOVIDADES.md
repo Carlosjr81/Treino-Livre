@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-24c · O app do celular e do relógio com as cores do tema
+
+**Em uma frase:** saiu a versão nova do app Android e do relógio, que traz as cores do tema para o pulso.
+
+**O que mudou:** o botão de atualizar o app nos Ajustes já leva à versão nova (216).
+
+**Por que importa para quem treina:** é com ela que o relógio passa a usar o tema escolhido no celular.
+
+**Como usar:** Ajustes › atualizar o app do celular e, depois, o do relógio.
+
+**Ideias de vídeo:** nenhuma nova (é a mesma novidade da 2026-12-24b).
+
+**Não prometer:** nada além da 2026-12-24b.
+
+---
+
 ## 2026-12-24b · O relógio com as cores do seu tema
 
 **Em uma frase:** o tema de cores que você escolhe no celular agora vale também no app do relógio.

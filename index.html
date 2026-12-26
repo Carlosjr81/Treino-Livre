@@ -3465,7 +3465,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-26a";
+const VERSAO_APP = "2026-12-26b";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -53421,7 +53421,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
           </button>
         )}
         {(contaPendentes > 0 || contaPagamentos > 0 || contaAuto > 0 || contaNovos > 0) && aba !== "painelUsuarios" && aba !== "sessao" && (
-          <button onClick={() => { if (onContaVista) onContaVista(); setAba("painelUsuarios"); }} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>
+          <button onClick={() => { if (onContaVista) onContaVista(); setAba("painelUsuarios"); if (contaPagamentos > 0) rolarAte("painel-pagar"); }} style={{ ...S.btn, width: "100%", marginBottom: 12, padding: "12px 10px" }}>
             {contaNovos > 0 ? "🆕 " + contaNovos + " " + plural(contaNovos, "cadastro novo", "cadastros novos") + " (na tela de planos)" + (contaPendentes > 0 || contaPagamentos > 0 || contaAuto > 0 ? " · " : "") : ""}
             {contaPendentes > 0 ? "👥 " + contaPendentes + " " + plural(contaPendentes, "cadastro esperando", "cadastros esperando") + " a sua liberação" : ""}
             {contaPendentes > 0 && contaPagamentos > 0 ? " · " : ""}
@@ -57613,6 +57613,18 @@ function ComprovantePagamento({ id }) {
   );
 }
 
+// Rola até um cartão do painel: ele só existe depois que os pagamentos e as
+// contas chegam do servidor, então tenta por até 6 s.
+function rolarAte(id) {
+  let n = 0;
+  const tenta = () => {
+    const el = document.getElementById(id);
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (++n < 20) setTimeout(tenta, 300);
+  };
+  setTimeout(tenta, 600);
+}
+
 function CartaoCobranca({ cob, carregado, lista, agora, semPlano, pagamentos, salvarCfg, pedirConfirmacao, cortesiaParaTodos, onVerPagamentos, onConfirmar, onRecusar, mexendo }) {
   const [editando, setEditando] = useState(false);
   const [recusando, setRecusando] = useState(null);
@@ -57661,9 +57673,9 @@ function CartaoCobranca({ cob, carregado, lista, agora, semPlano, pagamentos, sa
         {editando && <EditorCobranca cob={cob} salvarCfg={async (c) => { if (await salvarCfg(c)) setEditando(false); }} />}
       </div>
       {pend.length > 0 && (
-        <div style={{ ...S.card, borderColor: "var(--obs)" }}>
+        <div id="painel-pagar" style={{ ...S.card, borderColor: "var(--obs)", scrollMarginTop: 90 }}>
           <div style={S.label}>💳 Pagamentos para confirmar ({pend.length})</div>
-          <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginBottom: 6 }}>Confira o comprovante com o extrato do banco (o código do Pix aparece na transação) antes de confirmar: confirmar libera o acesso pelo período do plano.</div>
+          <div style={{ fontSize: 12.5, color: "var(--cinza)", lineHeight: 1.5, marginBottom: 6 }}>Aparece aqui quando a pessoa toca em "Já paguei" na tela de planos. O app não vê o seu banco: se o Pix não está no extrato, toque em Recusar e escreva o motivo (ela vê). Confira o comprovante com o extrato do banco (o código do Pix aparece na transação) antes de confirmar: confirmar libera o acesso pelo período do plano.</div>
           {pend.map((p) => (
             <div key={p.uid} style={{ borderTop: "1px solid var(--borda2)", padding: "8px 0" }}>
               <div style={{ fontWeight: 800, fontSize: 14 }}>{p.nome || p.email} · {precoTexto(p.valor)}</div>

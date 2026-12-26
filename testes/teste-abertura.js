@@ -86,6 +86,9 @@ async function abrir(jsx) {
   teste("a segunda, no mesmo dia, não", false, aberturaDoDia(dia + 5 * 3600000));
   teste("no dia seguinte mostra de novo", true, aberturaDoDia(dia + 24 * 3600000));
   teste("o raiz usa a regra do dia", true, /if \(!aberturaDoDia\(\)\) return false;/.test(html));
+  console.log("--- o aviso do pagamento leva ao cartão dele (2026-12-26b) ---");
+  teste("o aviso rola até os pagamentos para confirmar", true, /if \(contaPagamentos > 0\) rolarAte\("painel-pagar"\)/.test(html) && /id="painel-pagar"/.test(html));
+  teste("o cartão diz que o app não vê o banco", true, /O app não vê o seu banco: se o Pix não está no extrato/.test(html));
   console.log("\n" + ok + " passou / " + mal + " falhou");
   process.exit(mal ? 1 : 0);
 })();

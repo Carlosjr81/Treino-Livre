@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-26b · Ajuste no painel do criador (não divulgar)
+
+**Em uma frase:** o aviso de pagamento para confirmar, no painel do criador, agora leva direto ao pagamento.
+
+**O que mudou:** só a área do criador do app.
+
+**Por que importa para quem treina:** nada muda para quem treina.
+
+**Como usar:** nada a fazer.
+
+**Ideias de vídeo:** nenhuma (é do painel do criador).
+
+**Não prometer:** nada.
+
+---
+
 ## 2026-12-26a · O app abre mais rápido
 
 **Em uma frase:** o Treino Livre abre direto no app, sem esperar.

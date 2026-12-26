@@ -72,6 +72,16 @@ app. Hoje:
   `navegador.js` ganhou `--recarregar` para conferir. Medido: a abertura com o
   compilado guardado caiu de 5,6 s para 0,3 s no navegador de teste.
 - Coberto por `teste-abertura.js`.
+- **A versão nova compilada antes de recarregar** (2026-12-26a, pedido do dono:
+  "está lento na abertura"): achada a versão nova, o raiz chama
+  `window.__precompilarVersaoNova()` (no carregador), que baixa o `index.html`
+  novo, tira o JSX, e compila num **trabalhador** (Worker de blob; o Babel vem
+  por `fetch` com o mesmo SRI) e guarda pela chave do conteúdo. A atualização
+  sozinha espera isso (`preProntaV`, no máximo 90 s), e o `atualizarApp` não
+  apaga o `treinolivre-compilado`. Resultado: a recarga da atualização acha o
+  compilado pronto. Medido no navegador: 5,5 s no trabalhador, tela respondendo.
+- **A vinheta só na primeira abertura do dia** (`aberturaDoDia`,
+  `treinolivre:aberturaDia`): eram 12 s a cada abertura.
 
 ## Restrições que moldam tudo
 
@@ -2956,8 +2966,9 @@ celular a diferença não aparece, e na primeira abertura são 16 MB a menos.
   VP9 servida no lugar.
 - **Validado no celular do dono (23/10/2026)**, já sem som: "ficou ótimo".
 
-A abertura roda uma vez por carregamento e não é guardada: é a marca do app,
-não um aviso a ser dispensado.
+A abertura roda na **primeira abertura do dia** (2026-12-26a, pedido do dono:
+"está lento na abertura"; `aberturaDoDia`): é a marca do app, mas 12 s a cada
+abertura atrasavam quem só queria anotar uma série.
 
 ## Primeiro contato (`BemVindo`, `DicaInicial`, campo `dicas`)
 

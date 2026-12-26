@@ -3300,13 +3300,82 @@ const FONTES_HIBRIDO = [
       return Babel.transform(src, { presets: ["react"], plugins: PLUGINS, filename: "app.jsx" }).code;
     });
   }
+  var urlAtual = null;
+  function urlDe(k) { return k ? location.origin + "/__compilado/" + k + ".js" : null; }
+  // A VERSÃO NOVA COMPILADA ANTES DE RECARREGAR (2026-12-26a). Pedido do dono:
+  // "está lento na abertura". A primeira abertura de cada versão compilava o
+  // app inteiro (segundos de tela de carregamento), e o app publica versão nova
+  // quase todo dia. Hoje, quando o app vê que saiu versão nova, ele baixa o
+  // index.html novo, compila o JSX dele num trabalhador à parte (a tela
+  // continua respondendo) e guarda com a chave do conteúdo: a recarga da
+  // atualização já acha pronto. O Babel do trabalhador vem com o mesmo SRI.
+  function compilarNoTrabalhador(src) {
+    return new Promise(function (ok, falha) {
+      if (typeof Worker === "undefined" || typeof Blob === "undefined") return falha(new Error("sem trabalhador"));
+      var tpl = document.getElementById("babel-sob-demanda");
+      var orig = tpl && tpl.content && tpl.content.querySelector("script");
+      if (!orig) return falha(new Error("sem o Babel"));
+      var cod = "self.onmessage=function(e){var d=e.data;fetch(d.babel,{integrity:d.sri,mode:'cors',credentials:'omit'})" +
+        ".then(function(r){if(!r.ok)throw new Error('babel '+r.status);return r.text()})" +
+        ".then(function(t){(0,eval)(t);var B=self.Babel;if(!B)throw new Error('sem Babel');" +
+        "postMessage({ok:true,code:B.transform(d.src,{presets:['react'],plugins:d.plugins,filename:'app.jsx'}).code})})" +
+        ".catch(function(x){postMessage({ok:false,erro:String((x&&x.message)||x)})})}";
+      var w, u;
+      try { u = URL.createObjectURL(new Blob([cod], { type: "text/javascript" })); w = new Worker(u); }
+      catch (e) { return falha(e); }
+      var prazo = setTimeout(function () { try { w.terminate(); } catch (e) {} falha(new Error("demorou")); }, 120000);
+      w.onmessage = function (e) {
+        clearTimeout(prazo); try { w.terminate(); URL.revokeObjectURL(u); } catch (x) {}
+        if (e.data && e.data.ok) ok(e.data.code); else falha(new Error((e.data && e.data.erro) || "falhou"));
+      };
+      w.onerror = function (e) { clearTimeout(prazo); try { w.terminate(); } catch (x) {} falha(new Error((e && e.message) || "erro no trabalhador")); };
+      w.postMessage({ src: src, plugins: PLUGINS, babel: new URL(orig.getAttribute("src"), location.href).href, sri: orig.getAttribute("integrity") });
+    });
+  }
+  // Devolve "pronto" (compilou e guardou), "igual" (o site ainda serve a mesma
+  // versão, ou já estava guardada) ou "falhou". Nunca lança.
+  var precompilando = null;
+  // htmlTeste: só para o teste, que manda a página já modificada
+  window.__precompilarVersaoNova = function (htmlTeste) {
+    if (precompilando && !htmlTeste) return precompilando;
+    if (typeof caches === "undefined" || window.isSecureContext === false) return Promise.resolve("falhou");
+    precompilando = (htmlTeste ? Promise.resolve(htmlTeste) : fetch(location.pathname + "?pre=" + Date.now(), { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error("index " + r.status); return r.text(); }))
+      .then(function (html) {
+        var marca = 'id="app-jsx' + '">'; // partido: inteiro, acharia esta linha
+        var i = html.indexOf(marca);
+        var j = i < 0 ? -1 : html.indexOf("</" + "script>", i);
+        if (i < 0 || j < 0) throw new Error("sem o app");
+        var src = html.slice(i + marca.length, j).replace(/\r\n/g, "\n");
+        return chaveDe(src).then(function (k) {
+          var url = urlDe(k);
+          if (!url) throw new Error("sem chave");
+          if (url === urlAtual) return "igual";
+          return caches.open(CACHE_COMP).then(function (c) {
+            return c.match(url).then(function (r) {
+              if (r) return "igual";
+              return compilarNoTrabalhador(src).then(function (codigo) {
+                return c.keys().then(function (ks) {
+                  return Promise.all(ks.filter(function (q) { return q.url !== url && q.url !== urlAtual; }).map(function (q) { return c.delete(q); }));
+                }).then(function () {
+                  return c.put(url, new Response(codigo, { headers: { "Content-Type": "text/javascript; charset=utf-8" } }));
+                }).then(function () { return "pronto"; });
+              });
+            });
+          });
+        });
+      })
+      .catch(function (e) { window.__precompilarErro = String((e && e.message) || e); precompilando = null; return "falhou"; });
+    return precompilando;
+  };
   function iniciar() {
     var el = document.getElementById("app-jsx");
     if (!el) return;
     var src = el.textContent;
     var temCache = typeof caches !== "undefined" && window.isSecureContext !== false;
     chaveDe(src).then(function (k) {
-      var url = k ? location.origin + "/__compilado/" + k + ".js" : null;
+      var url = urlDe(k);
+      urlAtual = url;
       var lido = temCache && url ? caches.open(CACHE_COMP).then(function (c) {
         return c.match(url).then(function (r) { return r ? r.text() : null; });
       }).catch(function () { return null; }) : Promise.resolve(null);
@@ -3396,7 +3465,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-24c";
+const VERSAO_APP = "2026-12-26a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -49791,6 +49860,18 @@ function HalterAbertura() {
 // nome (v3): o service worker guarda o vídeo num cache próprio, que sobrevive
 // às versões do app.
 const VIDEO_ABERTURA = "abertura-v2.mp4";
+// A vinheta roda na primeira abertura do dia (o dia local). Devolve se é para
+// mostrar e já marca o dia: quem fechou no meio não vê de novo.
+const CHAVE_ABERTURA_DIA = "treinolivre:aberturaDia";
+function aberturaDoDia(agora) {
+  const d = new Date(agora || Date.now());
+  const hoje = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  try {
+    if (localStorage.getItem(CHAVE_ABERTURA_DIA) === hoje) return false;
+    localStorage.setItem(CHAVE_ABERTURA_DIA, hoje);
+  } catch (e) {}
+  return true;
+}
 
 // Só o vídeo. Enquanto ele não começa (na primeira vez ainda baixa), a tela
 // fica no escuro da marca: o desenho que vinha antes aparecia em lampejos e
@@ -50302,6 +50383,11 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
     try {
       const hash = window.location.hash || "";
       if (/#(oculosSerie|oculosErro|bolso)=/.test(hash)) return false;
+      // Uma vez por dia (2026-12-26a, pedido do dono: "está lento na abertura").
+      // A vinheta tem 12 s, e quem abre o app cinco vezes no dia via a mesma
+      // marca cinco vezes antes de anotar uma série. A primeira abertura do dia
+      // mostra; as outras vão direto ao app.
+      if (!aberturaDoDia()) return false;
       const m = hash.match(/#saude=([^&]+)/);
       if (!m) return true;
       const pac = lerPacoteSaude(m[1], b64Decodificar);
@@ -50570,7 +50656,7 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
       // só o cache da versão: a voz da narração (90 MB), a vinheta e as falas
       // gravadas não mudam com o app, e baixar tudo de novo a cada versão (agora
       // automática) gastaria o pacote de dados de quem usa
-      const fica = ["treinolivre-config", "treinolivre-voz", "treinolivre-midia", "treinolivre-falas"];
+      const fica = ["treinolivre-config", "treinolivre-voz", "treinolivre-midia", "treinolivre-falas", "treinolivre-compilado"];
       await Promise.all(ks.filter((k) => fica.indexOf(k) < 0).map((k) => caches.delete(k)));
     } catch (e) {}
     try {
@@ -50607,7 +50693,23 @@ function TreinoLivre({ contaPendentes, contaPagamentos, contaAuto, contaNovos, c
   const soNoTreino = !!sessao && !temPercursoVivo()
     && Object.keys(vivos).every((k) => !vivos[k] || k === "sessao")
     && Array.from(EXERCICIO_ATIVO).every((k) => k === "sessao");
-  const podeAtualizarSo = !!versaoNova && !sessao && !algoVivo && !modal && !resumoAnim
+  // A versão nova é compilada em segundo plano antes de recarregar (o loader do
+  // primeiro script): a atualização sozinha espera ela ficar pronta (no máximo
+  // 90 s), e a recarga abre na hora em vez de compilar com a tela parada.
+  const [preProntaV, setPreProntaV] = useState(null);
+  useEffect(() => {
+    if (!versaoNova || preProntaV === versaoNova) return undefined;
+    let vivo = true;
+    const marcar = () => { if (vivo) setPreProntaV(versaoNova); };
+    const desiste = setTimeout(marcar, 90000);
+    const t = setTimeout(() => {
+      const f = window.__precompilarVersaoNova;
+      if (!f) { marcar(); return; }
+      f().then(marcar, marcar);
+    }, 1500);
+    return () => { vivo = false; clearTimeout(t); clearTimeout(desiste); };
+  }, [versaoNova]);
+  const podeAtualizarSo = !!versaoNova && preProntaV === versaoNova && !sessao && !algoVivo && !modal && !resumoAnim
     && ["inicio", "exercicios", "fichas", "historico", "balance"].indexOf(aba) >= 0;
   useEffect(() => {
     if (!podeAtualizarSo || atualizandoSo || document.visibilityState !== "visible") return undefined;

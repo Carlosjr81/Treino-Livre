@@ -16,6 +16,22 @@
 
 ---
 
+## 2026-12-26a · O app abre mais rápido
+
+**Em uma frase:** o Treino Livre abre direto no app, sem esperar.
+
+**O que mudou:** a vinheta de abertura (12 segundos) aparece só na primeira vez que a pessoa abre o app no dia; nas outras, o app vai direto para a tela. E quando sai uma versão nova, o app já a prepara em segundo plano, enquanto a pessoa usa: a atualização abre na hora, sem a tela de "carregando".
+
+**Por que importa para quem treina:** entre uma série e outra ninguém quer esperar o app abrir. Agora é abrir e anotar.
+
+**Como usar:** nada a fazer. Funciona sozinho.
+
+**Ideias de vídeo:** "Abriu, anotou": o celular saindo do bolso e o treino na tela em um segundo.
+
+**Não prometer:** tempo exato de abertura (muda com o celular e com a internet).
+
+---
+
 ## 2026-12-24c · O app do celular e do relógio com as cores do tema
 
 **Em uma frase:** saiu a versão nova do app Android e do relógio, que traz as cores do tema para o pulso.

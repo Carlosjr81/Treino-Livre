@@ -70,6 +70,22 @@ async function abrir(jsx) {
   const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
   teste("o sw.js preserva o compilado", true, /k !== "treinolivre-compilado"/.test(sw));
   teste("o sw.js guarda o Babel para a primeira abertura sem rede", true, /babel-standalone\/[\d.]+\/babel\.min\.js/.test(sw));
+  console.log("--- a versão nova compilada antes de recarregar (2026-12-26a) ---");
+  teste("o carregador compila a versão nova num trabalhador, com o SRI do Babel", true,
+    /window\.__precompilarVersaoNova = function/.test(html) && /new Worker\(u\)/.test(html) && /fetch\(d\.babel,\{integrity:d\.sri/.test(html));
+  teste("a marca do app no index novo não acha a própria linha do carregador", false, /var marca = 'id="app-jsx">'/.test(html));
+  teste("a atualização sozinha espera a versão nova compilada", true, /preProntaV === versaoNova && !sessao/.test(html));
+  teste("atualizar não apaga o compilado", true, /"treinolivre-falas", "treinolivre-compilado"\]/.test(html));
+  console.log("--- a vinheta uma vez por dia ---");
+  const ini = html.indexOf("const CHAVE_ABERTURA_DIA"), fimA = html.indexOf("\n}\n", ini) + 3;
+  const mem = {};
+  const ctx = { localStorage: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } }, Date };
+  const aberturaDoDia = new Function("localStorage", html.slice(ini, fimA) + "; return aberturaDoDia;")(ctx.localStorage);
+  const dia = new Date(2026, 11, 26, 8, 0).getTime();
+  teste("a primeira abertura do dia mostra", true, aberturaDoDia(dia));
+  teste("a segunda, no mesmo dia, não", false, aberturaDoDia(dia + 5 * 3600000));
+  teste("no dia seguinte mostra de novo", true, aberturaDoDia(dia + 24 * 3600000));
+  teste("o raiz usa a regra do dia", true, /if \(!aberturaDoDia\(\)\) return false;/.test(html));
   console.log("\n" + ok + " passou / " + mal + " falhou");
   process.exit(mal ? 1 : 0);
 })();

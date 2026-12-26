@@ -363,7 +363,7 @@ console.log("--- o coração no descanso (o relógio mede quanto ele levou para 
   const arteKt = require("fs").readFileSync(require("path").join(__dirname, "..", "android/relogio/src/main/java/br/com/treinolivre/relogio/CoracaoArte.kt"), "utf8");
   teste("o relógio tem o mesmo coração (o corpo do resumo) batendo no tum-tum", true, /cubicTo\(-0\.85f, -0\.45f, -0\.97f, 0\.05f, -0\.72f, 0\.38f\)/.test(arteKt) && /0\.16f/.test(arteKt));
   teste("atualizar sozinho não apaga a voz nem a vinheta", true, /"treinolivre-voz", "treinolivre-midia", "treinolivre-falas"/.test(html));
-  teste("o site se atualiza sozinho só fora do treino", true, /const podeAtualizarSo = !!versaoNova && !sessao && !algoVivo/.test(html));
+  teste("o site se atualiza sozinho só fora do treino", true, /const podeAtualizarSo = !!versaoNova && preProntaV === versaoNova && !sessao && !algoVivo/.test(html));
   const autoKt = require("fs").readFileSync(require("path").join(__dirname, "..", "android/app/src/direto/java/br/com/treinolivre/app/AtualizaSozinho.kt"), "utf8");
   teste("o celular só instala de tela apagada e sem treino", true, /pm\.isInteractive\) return false/.test(autoKt) && /BolsoService\.instancia != null/.test(autoKt) && /USER_ACTION_NOT_REQUIRED/.test(autoKt));
   teste("o relógio põe o coração atrás dos dados e manda o batimento", true, /fundoFc = CoracaoArte/.test(kt) && /descansando -> if \(coracao\.prontoEm > 0\) 0\.62f else 0\.5f; else -> 0\.16f/.test(kt) && /put\("a", "fc"\)/.test(kt));

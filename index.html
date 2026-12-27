@@ -3465,7 +3465,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-26b";
+const VERSAO_APP = "2026-12-27a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -13539,11 +13539,11 @@ function criarContador(opcoes) {
   const POLO0 = perfil ? (perfil.polo || "baixo") : null;
   // Uma máquina de estados por sinal contado. No modo alternado são duas.
   function criarMaquina(id) {
-    return { id: id, estado: POLO0, polo: POLO0 || "baixo", ultima: 0, conta: 0, repMin: Infinity, repMax: -Infinity, prov: [], travado: false, ampRef: 0 };
+    return { id: id, estado: POLO0, polo: POLO0 || "baixo", ultima: 0, conta: 0, repMin: Infinity, repMax: -Infinity, prov: [], travado: false, ampRef: 0, traj: [] };
   }
   function recalibrar(m) {
     m.estado = POLO0; m.polo = POLO0 || "baixo"; m.ultima = 0; m.repMin = Infinity; m.repMax = -Infinity;
-    m.prov = []; m.travado = false; m.ampRef = 0;
+    m.prov = []; m.travado = false; m.ampRef = 0; m.traj = [];
   }
   // Recebe a repetição que a histerese fechou. Diz se ela conta agora e
   // quantas das que já tinham contado saem da conta.
@@ -13643,6 +13643,9 @@ function criarContador(opcoes) {
   let escolhido = null;
 
   const faixaDe = (s) => (s && s.max > s.min && isFinite(s.min) ? s.max - s.min : 0);
+  // A régua de tremor (análise do movimento, 2026-12-27a): parado, o modelo
+  // treme o sinal um pouco. Só conta o que passa de 3 vezes esse tremor.
+  const minAmpDe = (id) => minAmpComRuido(minAmp, amostras[id] && amostras[id].ruido);
   // O quanto o sinal se mexeu só no último segundo e meio. A janela de 4 s
   // ainda lembra o braço que acabou de parar; esta, não.
   const recenteDe = (s, agora) => {
@@ -13664,7 +13667,7 @@ function criarContador(opcoes) {
     const a = amostras[id];
     if (!a) return null;
     const faixa = faixaDe(a);
-    if (faixa < minAmp) return null;
+    if (faixa < minAmpDe(id)) return null;
     if (a.valor < m.repMin) m.repMin = a.valor;
     if (a.valor > m.repMax) m.repMax = a.valor;
     const n = (a.valor - a.min) / faixa;
@@ -13673,6 +13676,10 @@ function criarContador(opcoes) {
       else if (n < 0.28) { m.polo = "cima"; m.estado = "baixo"; }
       return null;
     }
+    // o caminho do sinal na repetição: 0 no descanso, 1 no ponto mais longe.
+    // É dele que saem as fases (ida e volta) e a velocidade da subida.
+    m.traj.push([agora, m.polo === "baixo" ? n : 1 - n]);
+    if (m.traj.length > 600) m.traj.shift();
     const emCima = n > 0.72, emBaixo = n < 0.28;
     const longe = m.polo === "baixo" ? emCima : emBaixo;
     const voltou = m.polo === "baixo" ? emBaixo : emCima;
@@ -13684,9 +13691,11 @@ function criarContador(opcoes) {
       const dur = m.ultima ? agora - m.ultima : 0;
       m.ultima = agora;
       m.repMin = Infinity; m.repMax = -Infinity;
+      const fases = fasesDaRepeticao(m.traj);
+      m.traj = m.traj.slice(-1);
       // faixa: o tamanho do movimento na janela. É o que a calibração compara —
       // a amp da primeira repetição só começa a ser medida no meio da descida.
-      return { amp: amp, dur: dur, faixa: faixa, t: agora };
+      return Object.assign({ amp: amp, dur: dur, faixa: faixa, t: agora }, fases);
     }
     return null;
   }
@@ -13715,6 +13724,13 @@ function criarContador(opcoes) {
           if (x > mx) mx = x;
         }
         a.min = mn; a.max = mx;
+        // de meio em meio segundo, o tremor de quem está parado: o que o sinal
+        // mexeu no último segundo e meio, quando foi pouco
+        if (!a.ruidoEm || agora - a.ruidoEm > 500) {
+          a.ruidoEm = agora;
+          const r = recenteDe(a, agora);
+          if (r > 0 && r < minAmp * 0.5 && a.hist.length > 20) a.ruido = a.ruido ? a.ruido * 0.8 + r * 0.2 : r;
+        }
       });
 
       // 2. escolhe em qual sinal contar
@@ -13826,6 +13842,8 @@ function criarContador(opcoes) {
         qualidade = {
           amplitude: Math.round(r.amp),
           duracao: Math.round(r.dur),
+          ida: r.ida || 0, volta: r.volta || 0,
+          travouIda: !!r.travouIda, travouVolta: !!r.travouVolta,
           melhor: nAmp > 0 && r.amp > melhorAmp * 1.04,
           caindo: nAmp > 1 && r.amp < mediaAmp * 0.84,
           rapida: nDur > 1 && r.dur > 0 && r.dur < mediaDur * 0.68,
@@ -13873,6 +13891,9 @@ function criarContador(opcoes) {
         // aqui ninguém media isso sem filmar a série e contar no olho.
         ritmo: nDur ? Math.round(somaDur / nDur / 100) / 10 : 0,
         tut: Math.round(somaDur / 1000),
+        // a régua de tremor do sinal contado (análise do movimento)
+        ruido: escolhido && amostras[escolhido] && amostras[escolhido].ruido ? Math.round(amostras[escolhido].ruido * 10) / 10 : 0,
+        minAmp: Math.round(minAmpDe(escolhido)),
         // No alternado dá para saber se um lado está fazendo mais que o outro —
         // o desequilíbrio que ninguém percebe sozinho, porque o lado forte
         // compensa sem avisar.
@@ -13883,6 +13904,452 @@ function criarContador(opcoes) {
     },
   };
 }
+// ---------------- A ANÁLISE DO MOVIMENTO (Eyes Scan, 2026-12-27a) ----------------
+// Do guia de análise de execução por vídeo (no Drive do dono), o que dá para
+// medir ao vivo com uma câmera só, e com a honestidade do tamanho do erro:
+//   1. a perda de velocidade da série (a subida mais rápida contra a última);
+//   2. checagens de lado com fonte (profundidade, tronco e canela, calcanhar,
+//      quadril e ombro juntos no terra, cotovelo até o ombro no supino);
+//   3. três resultados e a margem: certo, em dúvida, sem leitura. Dentro da
+//      margem (10 graus no joelho, quadril e tronco; 15 no ombro, que é o erro
+//      medido de uma câmera só) o app não corrige;
+//   4. a régua de tremor: só conta movimento acima de 3 vezes o tremor parado;
+//   5. o resumo da série, repetição por repetição;
+//   7. a passada na esteira, pela câmera de lado;
+//   8. a pessoa comparada com ela mesma.
+// É análise de movimento, não avaliação física nem médica. Nada aqui decide
+// carga, treino ou dor: dor, para e procura um profissional de saúde.
+const ANALISE_MOV = { margem: 10, margemOmbro: 15, perdaRef: 20, ruidoVezes: 3, tetoRuido: 1.8 };
+const arredGrau = (v) => Math.round(v / 5) * 5;
+
+// Em qual metade da repetição está o esforço (a fase concêntrica). O contador
+// mede "ida" (sai do descanso) e "volta" (chega ao descanso). Agachamento,
+// supino, desenvolvimento, terra e flexão descansam em cima: a ida é a
+// descida. Rosca, puxada, remada e as máquinas descansam com o músculo
+// alongado: a ida é a subida.
+function idaEhExcentrica(ex) {
+  if (!ex) return false;
+  const t = ((ex.nome || "") + " " + (ex.id || "")).toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/panturrilha|gemeo|elevacao pelvica|ponte|remada|puxada|rosca|crucifixo|voador|cadeira|mesa|abdut|adut|elevacao lateral|elevacao frontal|encolhimento/.test(t)) return false;
+  return /agach|leg ?press|hack|supino|flexao(?! de punho)|desenvolv|terra|stiff|afundo|avanco|bulgar|levantamento|good ?morning|mergulho|paralela|testa|frances|push ?press|sumo|pistol|thruster|wall ?ball/.test(t);
+}
+
+// As fases de uma repetição a partir do caminho do sinal: pares [t, p], com p
+// de 0 (no descanso) a 1 (o mais longe do descanso). A ida começa quando o
+// sinal deixa a faixa de descanso (p acima de 0,28) e termina no ponto mais
+// longe; a volta vai dali até chegar de novo. "Travou" é o sinal recuando mais
+// de 0,12 no meio de uma fase e retomando depois: a barra que desce no meio da
+// subida.
+function fasesDaRepeticao(traj) {
+  if (!traj || traj.length < 3) return { ida: 0, volta: 0, travouIda: false, travouVolta: false };
+  let iMax = 0;
+  for (let i = 1; i < traj.length; i++) if (traj[i][1] > traj[iMax][1]) iMax = i;
+  let iIni = 0;
+  for (let i = iMax; i >= 0; i--) if (traj[i][1] <= 0.28) { iIni = i; break; }
+  // a volta termina ao entrar de novo na faixa de descanso: a mesma régua da ida
+  let iFim = traj.length - 1;
+  for (let i = iMax + 1; i < traj.length; i++) if (traj[i][1] <= 0.28) { iFim = i; break; }
+  const ida = Math.max(0, traj[iMax][0] - traj[iIni][0]);
+  const volta = Math.max(0, traj[iFim][0] - traj[iMax][0]);
+  let travouIda = false, mx = -Infinity, recuou = false;
+  for (let i = iIni; i <= iMax; i++) {
+    const p = traj[i][1];
+    if (p > mx) { if (recuou) travouIda = true; mx = p; }
+    else if (mx - p > 0.12) recuou = true;
+  }
+  let travouVolta = false, mn = Infinity, subiu = false;
+  for (let i = iMax; i <= iFim; i++) {
+    const p = traj[i][1];
+    if (p < mn) { if (subiu) travouVolta = true; mn = p; }
+    else if (p - mn > 0.12) subiu = true;
+  }
+  return { ida: Math.round(ida), volta: Math.round(volta), travouIda: travouIda, travouVolta: travouVolta };
+}
+
+// A régua de tremor: o quanto o sinal treme com a pessoa parada. Medido antes
+// da série; a amplitude mínima para contar vira 3 vezes isso, sem descer da
+// régua fixa e sem passar de 1,8 vez ela (câmera ruim não pode trancar a conta).
+function minAmpComRuido(minAmp, ruido) {
+  if (!(ruido > 0)) return minAmp;
+  return Math.min(minAmp * ANALISE_MOV.tetoRuido, Math.max(minAmp, ruido * ANALISE_MOV.ruidoVezes));
+}
+
+// ---- As checagens de lado ----
+// Cada uma devolve um desvio em graus (maior é pior) e a faixa: até "certo" é
+// certo, até "duvida" fica em dúvida (a câmera erra nessa faixa), acima errou.
+// [R] recomendação de treino, [C] regra de competição.
+const CHECAGENS_MOV = {
+  profundidade: { nome: "Profundidade", frase: "Desce mais: quadril até a altura do joelho.", certo: 0, duvida: 10,
+    como: "quadril na altura do joelho ou abaixo", fonte: "R: Myer e colegas, 2014 · C: IPF" },
+  troncoCanela: { nome: "Tronco acompanhando a canela", frase: "Peito mais aberto: tronco paralelo à canela.", certo: 10, duvida: 20,
+    como: "até 10 graus de diferença entre tronco e canela embaixo", fonte: "R: Myer e colegas, 2014" },
+  calcanhar: { nome: "Calcanhar no chão", frase: "Calcanhar no chão o tempo todo.", certo: 5, duvida: 10,
+    como: "calcanhar parado do começo ao fim", fonte: "R: Myer e colegas, 2014" },
+  quadrilOmbro: { nome: "Quadril e ombro sobem juntos", frase: "Sobe o peito junto com o quadril.", certo: 10, duvida: 20,
+    como: "o tronco muda até 10 graus na saída do chão", fonte: "R: Universidade de Nebraska (UNMC)" },
+  cotoveloOmbro: { nome: "Cotovelo até a altura do ombro", frase: "Desce mais: cotovelo até a linha do ombro.", certo: 0, duvida: 15,
+    como: "cotovelo na altura do ombro ou abaixo, embaixo", fonte: "C: IPF" },
+};
+const CHECAGENS_POR_TIPO = {
+  agachamento: ["profundidade", "troncoCanela", "calcanhar"],
+  terra: ["quadrilOmbro"],
+  supino: ["cotoveloOmbro"],
+};
+function tipoChecagem(ex) {
+  if (!ex || ex.func) return null;
+  const t = ((ex.nome || "") + " " + (ex.id || "")).toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/supino/.test(t) && !/maquina|articulad|sentad/.test(t)) return "supino";
+  if (/terra/.test(t) && !/romeno|stiff|sumo/.test(t)) return "terra";
+  if (/agach|hack|goblet/.test(t) && !/leg ?press|maquina|band/.test(t)) return "agachamento";
+  return null;
+}
+const ICONE_CHECAGEM = { certo: "✓", duvida: "?", errou: "✗", sem: "–" };
+const NOME_ESTADO_CHECAGEM = { certo: "certo", duvida: "em dúvida", errou: "fora", sem: "sem leitura" };
+function faixaChecagem(desvio, c) {
+  if (desvio === null || desvio === undefined || isNaN(desvio)) return "sem";
+  if (desvio <= c.certo) return "certo";
+  if (desvio <= c.duvida) return "duvida";
+  return "errou";
+}
+
+// O lado do corpo mais bem visto: de perfil, o de trás fica escondido e o
+// modelo inventa os pontos dele.
+const LADOS_CORPO = {
+  e: { o: 11, c: 13, p: 15, q: 23, j: 25, t: 27, cal: 29, pe: 31 },
+  d: { o: 12, c: 14, p: 16, q: 24, j: 26, t: 28, cal: 30, pe: 32 },
+};
+function ladoVisivel(l) {
+  const soma = (s) => [s.o, s.q, s.j, s.t].reduce((a, i) => a + ((l[i] && l[i].visibility) || 0), 0);
+  return soma(LADOS_CORPO.e) >= soma(LADOS_CORPO.d) ? LADOS_CORPO.e : LADOS_CORPO.d;
+}
+// Ângulo do segmento a→b com a horizontal, positivo quando b está abaixo de a
+// (y cresce para baixo). x e y voltam à mesma régua pelo aspecto da imagem.
+function angHoriz(a, b, asp) {
+  const dx = Math.abs(b.x - a.x) * (asp || 1), dy = b.y - a.y;
+  return (Math.atan2(dy, dx) * 180) / Math.PI;
+}
+// Inclinação do segmento em relação à vertical, sem sinal.
+function angVert(a, b, asp) {
+  const dx = Math.abs(b.x - a.x) * (asp || 1), dy = Math.abs(b.y - a.y);
+  return (Math.atan2(dx, dy) * 180) / Math.PI;
+}
+
+function criarChecagens(ex) {
+  const tipo = tipoChecagem(ex);
+  const ids = tipo ? CHECAGENS_POR_TIPO[tipo] : [];
+  let quadros = [];
+  let seguidas = {}, ultimaDita = -9;
+  const bem = (l, i) => visivelBem(l[i]);
+  return {
+    ativo: ids.length > 0,
+    tipo: tipo,
+    ids: ids,
+    medir(l) {
+      if (!ids.length) return;
+      if (vistaDe(l) !== "perfil") return;
+      const s = ladoVisivel(l), asp = l.aspecto || 1;
+      if (![s.o, s.q, s.j, s.t].every((i) => bem(l, i))) return;
+      const o = l[s.o], q = l[s.q], j = l[s.j], t = l[s.t];
+      const f = {
+        qy: q.y,
+        joelho: anguloEntre(q, j, t),
+        coxa: angHoriz(q, j, asp),           // positivo: joelho abaixo do quadril
+        tronco: angVert(q, o, asp),
+        canela: angVert(t, j, asp),
+      };
+      if (bem(l, s.cal) && bem(l, s.pe)) {
+        const e = escalaTorso(l);
+        if (e) f.calcanhar = ((l[s.cal].y - l[s.pe].y) / e) * 100;
+      }
+      if (bem(l, s.c)) {
+        f.braco = angHoriz(o, l[s.c], asp);  // positivo: cotovelo abaixo do ombro
+        if (bem(l, s.p)) f.cotovelo = anguloEntre(o, l[s.c], l[s.p]);
+      }
+      quadros.push(f);
+      if (quadros.length > 240) quadros.shift();
+    },
+    // Fecha a repetição: o estado de cada checagem, e a frase só quando a mesma
+    // falha aparece duas vezes seguidas, no máximo uma a cada três repetições.
+    fecharRepeticao(n) {
+      const estados = {};
+      if (!ids.length) return { estados: estados, frase: null };
+      const qs = quadros;
+      quadros = [];
+      const sem = qs.length < 4;
+      const iMaxBy = (fn) => { let k = -1, m = -Infinity; qs.forEach((x, i) => { const v = fn(x); if (v !== undefined && v !== null && v > m) { m = v; k = i; } }); return k; };
+      ids.forEach((id) => {
+        const c = CHECAGENS_MOV[id];
+        let desvio = null;
+        if (!sem) {
+          if (id === "profundidade" || id === "troncoCanela") {
+            const b = iMaxBy((x) => x.qy);           // embaixo: o quadril mais baixo
+            if (b >= 0) {
+              const x = qs[b];
+              // coxa acima da horizontal (joelho abaixo do quadril) é o desvio
+              desvio = id === "profundidade" ? x.coxa : Math.abs(x.tronco - x.canela);
+            }
+          } else if (id === "calcanhar") {
+            const vs = qs.map((x) => x.calcanhar).filter((v) => v !== undefined);
+            if (vs.length >= 4) desvio = (Math.max.apply(null, vs) - Math.min.apply(null, vs));
+          } else if (id === "quadrilOmbro") {
+            const b = iMaxBy((x) => x.qy);
+            if (b >= 0 && b < qs.length - 2) {
+              let topo = Infinity;
+              for (let i = b; i < qs.length; i++) topo = Math.min(topo, qs[i].qy);
+              const alvo = qs[b].qy - (qs[b].qy - topo) / 3;
+              let k = -1;
+              for (let i = b; i < qs.length; i++) if (qs[i].qy <= alvo) { k = i; break; }
+              if (k > 0 && qs[b].qy - topo > 0.02) desvio = Math.abs(qs[k].tronco - qs[b].tronco);
+            }
+          } else if (id === "cotoveloOmbro") {
+            const b = iMaxBy((x) => (x.cotovelo !== undefined ? -x.cotovelo : null));
+            if (b >= 0 && qs[b].braco !== undefined) desvio = -qs[b].braco;
+          }
+        }
+        // o calcanhar não é ângulo: está em centésimos do tronco (uns 5 mm cada)
+        const d = desvio === null ? null : desvio;
+        estados[id] = { estado: faixaChecagem(d, c), valor: d === null ? null : (id === "calcanhar" ? Math.round(d) : arredGrau(d)) };
+      });
+      // a frase: só o que errou duas vezes seguidas
+      let achada = null;
+      ids.forEach((id) => {
+        seguidas[id] = estados[id].estado === "errou" ? (seguidas[id] || 0) + 1 : 0;
+        if (!achada && seguidas[id] >= 2) achada = id;
+      });
+      if (!achada || n - ultimaDita < 3) return { estados: estados, frase: null };
+      ultimaDita = n;
+      seguidas[achada] = 0;
+      return { estados: estados, frase: CHECAGENS_MOV[achada].frase };
+    },
+    zerar() { quadros = []; seguidas = {}; ultimaDita = -9; },
+  };
+}
+
+// ---- O resumo da série ----
+// reps: [{ amp, ida, volta, travouIda, travouVolta, estados }] na ordem.
+// A velocidade é a da fase do esforço: os graus percorridos por segundo. É a
+// velocidade angular da articulação que o contador lê, e não a da barra em m/s:
+// serve para comparar a série com ela mesma, não com tabelas de laboratório.
+function leituraPerda(perda) {
+  if (perda < 10) return "Longe do limite: a velocidade quase não caiu.";
+  if (perda < 20) return "Esforço firme: a velocidade começou a cair.";
+  if (perda < 40) return "Perda perto de 20% ou mais: nos estudos, isso costuma ser metade das repetições possíveis ou além.";
+  return "A última saiu bem mais lenta que a mais rápida: perto do limite.";
+}
+function resumoSerie(reps, opc) {
+  const o = opc || {};
+  const excIda = !!o.excentricaIda;
+  const linhas = (reps || []).map((r, i) => {
+    const exc = (excIda ? r.ida : r.volta) || 0;
+    const conc = (excIda ? r.volta : r.ida) || 0;
+    const vel = conc > 0 && r.amp > 0 ? Math.round(r.amp / (conc / 1000)) : 0;
+    return {
+      n: i + 1, amp: Math.round(r.amp || 0),
+      exc: Math.round(exc / 100) / 10, conc: Math.round(conc / 100) / 10,
+      razao: conc > 0 ? Math.round((exc / conc) * 10) / 10 : 0,
+      vel: vel, travou: !!(excIda ? r.travouVolta : r.travouIda),
+      estados: r.estados || {},
+    };
+  });
+  const comVel = linhas.filter((x) => x.vel > 0);
+  let perda = 0;
+  if (comVel.length >= 2) {
+    const vmax = Math.max.apply(null, comVel.map((x) => x.vel));
+    const ult = comVel[comVel.length - 1].vel;
+    perda = vmax > 0 ? Math.max(0, Math.round(((vmax - ult) / vmax) * 100)) : 0;
+  }
+  const comRazao = linhas.filter((x) => x.razao > 0);
+  const razao = comRazao.length ? Math.round((comRazao.reduce((a, x) => a + x.razao, 0) / comRazao.length) * 10) / 10 : 0;
+  const amps = linhas.map((x) => x.amp).filter((v) => v > 0);
+  const ampMedia = amps.length ? Math.round(amps.reduce((a, v) => a + v, 0) / amps.length) : 0;
+  const cvAmp = amps.length > 1 ? Math.sqrt(amps.reduce((a, v) => a + (v - ampMedia) * (v - ampMedia), 0) / amps.length) / (ampMedia || 1) : 1;
+  // o placar das checagens
+  const checks = {};
+  linhas.forEach((x) => Object.keys(x.estados).forEach((id) => {
+    const c = checks[id] || (checks[id] = { certo: 0, duvida: 0, errou: 0, sem: 0 });
+    c[x.estados[id].estado] = (c[x.estados[id].estado] || 0) + 1;
+  }));
+  let lidas = 0, certas = 0;
+  Object.keys(checks).forEach((id) => { const c = checks[id]; lidas += c.certo + c.duvida + c.errou; certas += c.certo; });
+  const travadas = linhas.filter((x) => x.travou).length;
+  // 2 pontos fortes e 1 correção, do que foi medido
+  const fortes = [];
+  Object.keys(checks).forEach((id) => {
+    const c = checks[id];
+    if (c.certo >= 2 && c.errou === 0 && c.duvida === 0) fortes.push(CHECAGENS_MOV[id].nome + " em todas as repetições.");
+  });
+  if (linhas.length >= 3 && cvAmp < 0.08) fortes.push("Amplitude igual do começo ao fim.");
+  if (razao >= 1.5) fortes.push("Descida controlada: " + String(razao).replace(".", ",") + " vezes o tempo da subida.");
+  if (comVel.length >= 3 && perda < 10) fortes.push("Velocidade mantida até a última.");
+  if (linhas.length >= 3 && travadas === 0) fortes.push("Subida contínua, sem parar no meio.");
+  let correcao = null;
+  let piorId = null, piorN = 0;
+  Object.keys(checks).forEach((id) => { if (checks[id].errou > piorN) { piorN = checks[id].errou; piorId = id; } });
+  if (piorId) correcao = CHECAGENS_MOV[piorId].frase + " (" + piorN + " de " + linhas.length + ")";
+  else if (comRazao.length >= 2 && razao > 0 && razao < 1.2) correcao = "Segura a descida: conte \"um, dois\" até embaixo.";
+  else if (travadas >= 2) correcao = "A subida parou no meio em " + travadas + " repetições: suba direto, sem pausa.";
+  return {
+    linhas: linhas, perda: perda, leitura: comVel.length >= 2 ? leituraPerda(perda) : null,
+    razao: razao, ampMedia: ampMedia, checks: checks,
+    acertos: lidas ? Math.round((certas / lidas) * 100) : null,
+    fortes: fortes.slice(0, 2), correcao: correcao,
+  };
+}
+
+// ---- A pessoa comparada com ela mesma ----
+// O mesmo exercício, filmado do mesmo lugar: a semana 4 contra a semana 1 vale
+// mais que um número solto (a câmera erra parecido nas duas).
+const CHAVE_ANALISES_EYES = "treinolivre:eyesAnalises";
+function analiseCompacta(res, agora) {
+  return { d: agora || Date.now(), n: res.linhas ? res.linhas.length : 0, vp: res.perda || 0, rz: res.razao || 0,
+    am: res.ampMedia || 0, ck: res.acertos === null || res.acertos === undefined ? null : res.acertos };
+}
+function lerAnalisesEyes() {
+  try { const o = JSON.parse(localStorage.getItem(CHAVE_ANALISES_EYES) || "{}"); return o && typeof o === "object" ? o : {}; }
+  catch (e) { return {}; }
+}
+function guardarAnaliseEyes(chave, compacta) {
+  if (!chave || !compacta) return;
+  const tudo = lerAnalisesEyes();
+  const lista = (Array.isArray(tudo[chave]) ? tudo[chave] : []).concat(compacta).slice(-30);
+  tudo[chave] = lista;
+  try { localStorage.setItem(CHAVE_ANALISES_EYES, JSON.stringify(tudo)); } catch (e) {}
+}
+// Contra a análise mais antiga das últimas 6 semanas (o começo do ciclo) e
+// contra a anterior. Só compara o que existe nas duas.
+function compararAnalises(atual, anteriores, agora) {
+  const t = agora || Date.now();
+  const lista = (anteriores || []).filter((a) => a && a.d < (atual.d || t) && t - a.d < 42 * 864e5);
+  if (!lista.length) return null;
+  const base = lista[0], ultima = lista[lista.length - 1];
+  const linhas = [];
+  const num = (v) => String(v).replace(".", ",");
+  const add = (nome, v, antes, unidade, melhorMaior) => {
+    if (!(v > 0) && v !== 0) return;
+    if (antes === null || antes === undefined) return;
+    const dif = v - antes;
+    const melhor = melhorMaior ? dif > 0 : dif < 0;
+    linhas.push({ nome: nome, agora: num(v) + unidade, antes: num(antes) + unidade, sinal: Math.abs(dif) < (unidade === "%" ? 3 : 0.15) ? "igual" : (melhor ? "melhor" : "pior") });
+  };
+  if (atual.rz > 0 && base.rz > 0) add("Descida em relação à subida", atual.rz, base.rz, "×", true);
+  if (atual.n >= 2 && base.n >= 2) add("Perda de velocidade", atual.vp, base.vp, "%", false);
+  if (atual.ck !== null && base.ck !== null && atual.ck !== undefined && base.ck !== undefined) add("Checagens certas", atual.ck, base.ck, "%", true);
+  const dias = Math.max(1, Math.round((t - base.d) / 864e5));
+  return { linhas: linhas, dias: dias, vezes: lista.length, ultimaEm: ultima.d };
+}
+
+// ---- A passada na esteira, pela câmera de lado ----
+// O guia de análise de corrida por vídeo: cadência, joelho no apoio (perto de
+// 45 graus; menos de 40 aparece ligado a dor na frente do joelho), a canela
+// quando o pé toca (alinhada ou à frente do tornozelo é o preferido), o pé
+// caindo à frente do quadril (passada longa demais), quanto o quadril sobe e
+// desce e a inclinação do tronco. Margem de 10 graus nos ângulos.
+const PASSADA_REF = {
+  joelho: { nome: "Joelho dobrado no apoio", certo: 40, duvida: 30, como: "perto de 45 graus" },
+  canela: { nome: "Canela quando o pé toca", certo: -5, duvida: -15, como: "joelho alinhado ou à frente do tornozelo" },
+  pe: { nome: "Pé em relação ao quadril", certo: 15, duvida: 25, como: "pé caindo perto da linha do quadril" },
+};
+function estadoPassada(id, v) {
+  if (v === null || v === undefined || isNaN(v)) return "sem";
+  const r = PASSADA_REF[id];
+  if (id === "pe") return v <= r.certo ? "certo" : v <= r.duvida ? "duvida" : "errou";
+  return v >= r.certo ? "certo" : v >= r.duvida ? "duvida" : "errou";
+}
+const medianaPassada = (vs) => { if (!vs.length) return null; const s = vs.slice().sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function criarAnalisePassada(opc) {
+  const o = opc || {};
+  const alturaCm = o.altura > 100 && o.altura < 230 ? o.altura : 170;
+  const pernas = [{ t: 27, j: 25, q: 23 }, { t: 28, j: 26, q: 24 }].map((p) => ({ idx: p, hist: [], estado: "alto", apoio: null }));
+  const passos = [];             // tempos dos toques
+  const amostras = { joelho: [], canela: [], pe: [], osc: [], tronco: [] };
+  const quadril = [];
+  let direcao = 0;
+  function processar(l, agora) {
+    const asp = l.aspecto || 1, e = escalaTorso(l);
+    if (!e) return null;
+    // para que lado a pessoa corre: o nariz fica à frente das orelhas
+    const nar = l[0], oE = l[7], oD = l[8];
+    if (visivelBem(nar) && (visivelBem(oE) || visivelBem(oD))) {
+      const ox = visivelBem(oE) && visivelBem(oD) ? (oE.x + oD.x) / 2 : (visivelBem(oE) ? oE.x : oD.x);
+      const d = Math.sign(nar.x - ox);
+      if (d) direcao = direcao * 0.9 + d * 0.1;
+    }
+    const dir = direcao >= 0 ? 1 : -1;
+    const s = ladoVisivel(l);
+    if (visivelBem(l[s.o]) && visivelBem(l[s.q])) {
+      quadril.push(agora, l[s.q].y / e * 100);
+      while (quadril.length > 2 && agora - quadril[0] > 2500) quadril.splice(0, 2);
+      const inc = (Math.atan2((l[s.o].x - l[s.q].x) * dir * asp, l[s.q].y - l[s.o].y) * 180) / Math.PI;
+      amostras.tronco.push(inc);
+    }
+    let tocou = false;
+    pernas.forEach((pn) => {
+      const t = l[pn.idx.t], j = l[pn.idx.j], q = l[pn.idx.q];
+      if (!visivelBem(t) || !visivelBem(j) || !visivelBem(q)) return;
+      pn.hist.push(agora, t.y);
+      while (pn.hist.length > 2 && agora - pn.hist[0] > 1500) pn.hist.splice(0, 2);
+      let mn = Infinity, mx = -Infinity;
+      for (let i = 1; i < pn.hist.length; i += 2) { mn = Math.min(mn, pn.hist[i]); mx = Math.max(mx, pn.hist[i]); }
+      if (mx - mn < 0.015) return;
+      const n = (t.y - mn) / (mx - mn);       // 1 = pé no ponto mais baixo
+      const flex = 180 - anguloEntre(q, j, t);
+      if (pn.estado === "alto" && n > 0.8) {
+        pn.estado = "apoio";
+        pn.apoio = { flex: flex };
+        tocou = true;
+        passos.push(agora);
+        // a canela e o pé no instante do toque
+        amostras.canela.push((Math.atan2((j.x - t.x) * dir * asp, t.y - j.y) * 180) / Math.PI);
+        amostras.pe.push(((t.x - q.x) * dir * asp) / e * 100);
+      } else if (pn.estado === "apoio") {
+        if (flex > pn.apoio.flex) pn.apoio.flex = flex;
+        if (n < 0.45) {
+          amostras.joelho.push(pn.apoio.flex);
+          pn.estado = "alto"; pn.apoio = null;
+        }
+      }
+    });
+    while (passos.length && agora - passos[0] > 12000) passos.shift();
+    return { tocou: tocou };
+  }
+  function cadencia() {
+    if (passos.length < 6) return 0;
+    const dur = passos[passos.length - 1] - passos[0];
+    return dur > 0 ? Math.round(((passos.length - 1) / dur) * 60000) : 0;
+  }
+  function oscilacaoCm() {
+    if (quadril.length < 20) return null;
+    let mn = Infinity, mx = -Infinity;
+    for (let i = 1; i < quadril.length; i += 2) { mn = Math.min(mn, quadril[i]); mx = Math.max(mx, quadril[i]); }
+    // o tronco (ombro ao quadril) é uns 30% da altura
+    return Math.round(((mx - mn) / 100) * alturaCm * 0.3 * 10) / 10;
+  }
+  function resumo() {
+    const ult = (vs, n) => vs.slice(-n);
+    const joelho = medianaPassada(ult(amostras.joelho, 10));
+    const canela = medianaPassada(ult(amostras.canela, 10));
+    const pe = medianaPassada(ult(amostras.pe, 10));
+    const tronco = medianaPassada(ult(amostras.tronco, 240));
+    const cad = cadencia();
+    const itens = [
+      { id: "joelho", nome: PASSADA_REF.joelho.nome, valor: joelho === null ? null : arredGrau(joelho), unidade: "°", estado: estadoPassada("joelho", joelho), como: PASSADA_REF.joelho.como },
+      { id: "canela", nome: PASSADA_REF.canela.nome, valor: canela === null ? null : arredGrau(canela), unidade: "°", estado: estadoPassada("canela", canela), como: PASSADA_REF.canela.como },
+      { id: "pe", nome: PASSADA_REF.pe.nome, valor: pe === null ? null : Math.round(pe), unidade: "% do tronco", estado: estadoPassada("pe", pe), como: PASSADA_REF.pe.como },
+    ];
+    const dentro = itens.filter((x) => x.estado === "certo").length;
+    const lidos = itens.filter((x) => x.estado !== "sem").length;
+    return {
+      cadencia: cad, cadencia10: cad ? Math.round(cad * 1.1) : 0,
+      oscilacao: oscilacaoCm(), tronco: tronco === null ? null : arredGrau(tronco),
+      itens: itens, dentro: dentro, lidos: lidos, passos: amostras.joelho.length,
+    };
+  }
+  return { processar: processar, resumo: resumo, cadencia: cadencia };
+}
+// ---------------- FIM DA ANÁLISE DO MOVIMENTO ----------------
+
 // ---- O técnico ----
 // Um parceiro de treino não comenta todas as repetições: isso vira ruído e
 // atropela a contagem. Ele fica quieto, e quando fala é porque viu alguma
@@ -17141,6 +17608,176 @@ function usarFantasma(ativo, ms) {
   return { fantasma: ativo && fantasma, aoTocar: aoTocar, agir: agir, estilo: estilo };
 }
 
+// ---- O resumo do movimento da série (análise do movimento, 2026-12-27a) ----
+// Depois do registro pela câmera: a perda de velocidade, a descida contra a
+// subida, as checagens de cada repetição, 2 pontos fortes, 1 correção, a
+// comparação com a própria pessoa e o clipe para o story. Os números da tabela
+// ficam atrás de um toque (telas limpas).
+function ResumoMovimento({ dados, onFechar }) {
+  const [clipe, setClipe] = useState(null);
+  const [nota, setNota] = useState("");
+  useEffect(() => {
+    setClipe(null); setNota("");
+    if (!dados || !dados.clipe) return undefined;
+    let vivo = true;
+    Promise.resolve(dados.clipe).then((b) => { if (vivo && b && b.size > 20000) setClipe(b); });
+    return () => { vivo = false; };
+  }, [dados && dados.em]);
+  if (!dados) return null;
+  const r = dados.resumo;
+  const num = (v) => String(v).replace(".", ",");
+  const corEstado = { certo: "var(--ok)", duvida: "#FFB21A", errou: "var(--perigo)", sem: "var(--cinza)" };
+  const bloco = (rotulo, valor, sub) => (
+    <div style={{ ...blocoRelevo("#5CE1FF", false), flex: 1, minWidth: 0, padding: "10px 8px", textAlign: "center" }}>
+      <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1 }}>{valor}</div>
+      <div style={{ fontSize: 11, color: "var(--cinza)", marginTop: 3 }}>{rotulo}</div>
+      {sub && <div style={{ fontSize: 10.5, color: "var(--cinza2)", marginTop: 2 }}>{sub}</div>}
+    </div>
+  );
+  const compartilhar = async () => {
+    if (!clipe) return;
+    const res = await compartilharVideo(clipe, "A minha série no Treino Livre", (m) => setNota(m));
+    if (res !== "compartilhou" && res !== "cancelou") setNota("O clipe foi baixado para o celular.");
+  };
+  return ReactDOM.createPortal(
+    <div style={{ position: "fixed", inset: 0, zIndex: 75, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", fontFamily: FONTE_TEXTO, color: "var(--texto)",
+      display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={onFechar}>
+      <div onClick={(e) => e.stopPropagation()}
+        style={{ ...S.card, width: "100%", maxWidth: 520, maxHeight: "92vh", overflowY: "auto", margin: 0,
+          borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: "calc(18px + env(safe-area-inset-bottom))" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ flex: 1, fontSize: 17, fontWeight: 800 }}>📊 O movimento da série {dados.serie}</div>
+          <button onClick={onFechar} aria-label="Fechar" style={{ border: "none", background: "transparent", color: "var(--cinza)", fontSize: 20, cursor: "pointer" }}>✕</button>
+        </div>
+        {dados.nome && <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 2 }}>{dados.nome} · {dados.reps} {plural(dados.reps, "repetição", "repetições")}</div>}
+
+        {r && r.linhas.length >= 2 ? (
+          <React.Fragment>
+            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              {bloco("perda de velocidade", r.perda + "%", "da mais rápida à última")}
+              {bloco("descida × subida", r.razao > 0 ? num(r.razao) + "×" : "–", "o ideal fica entre 2 e 4")}
+              {r.acertos !== null && bloco("checagens certas", r.acertos + "%", "de lado")}
+            </div>
+            {r.leitura && <div style={{ fontSize: 13, marginTop: 10, lineHeight: 1.5 }}>{r.leitura}</div>}
+            {r.fortes.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <div style={{ ...S.label, marginBottom: 4 }}>Pontos fortes</div>
+                {r.fortes.map((f, i) => <div key={i} style={{ fontSize: 13.5, lineHeight: 1.5 }}>💪 {f}</div>)}
+              </div>
+            )}
+            <div style={{ marginTop: 10 }}>
+              <div style={{ ...S.label, marginBottom: 4 }}>1 correção</div>
+              <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>{r.correcao ? "🎯 " + r.correcao : "✓ Nenhuma correção nesta série: mantenha assim."}</div>
+            </div>
+            {dados.cmp && dados.cmp.linhas.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <div style={{ ...S.label, marginBottom: 4 }}>Você contra você · {dados.cmp.dias} {plural(dados.cmp.dias, "dia", "dias")} atrás</div>
+                {dados.cmp.linhas.map((l) => (
+                  <div key={l.nome} style={{ fontSize: 13, lineHeight: 1.6 }}>
+                    {l.sinal === "melhor" ? "⬆" : l.sinal === "pior" ? "⬇" : "="} {l.nome}: <b>{l.agora}</b> <span style={{ color: "var(--cinza)" }}>(antes {l.antes})</span>
+                  </div>
+                ))}
+                <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 3 }}>Filme sempre do mesmo lugar: a câmera erra parecido e a comparação vale.</div>
+              </div>
+            )}
+            <Revelar rotulo="Ver repetição por repetição" rotuloAberto="Esconder a tabela">
+              <div style={{ overflowX: "auto", marginTop: 6 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                  <thead><tr style={{ color: "var(--cinza)", textAlign: "left" }}>
+                    <th style={{ padding: "4px 3px" }}>Rep</th><th>Amplitude</th><th>Descida</th><th>Subida</th><th>Veloc.</th><th>Forma</th>
+                  </tr></thead>
+                  <tbody>
+                    {r.linhas.map((x) => (
+                      <tr key={x.n} style={{ borderTop: "1px solid var(--borda)" }}>
+                        <td style={{ padding: "5px 3px", fontWeight: 800 }}>{x.n}</td>
+                        <td>{arredGrau(x.amp)}°</td>
+                        <td>{num(x.exc)} s</td>
+                        <td>{num(x.conc)} s{x.travou ? " ⚠" : ""}</td>
+                        <td>{x.vel ? x.vel + "°/s" : "–"}</td>
+                        <td>{Object.keys(x.estados).map((id) => (
+                          <span key={id} title={CHECAGENS_MOV[id].nome + ": " + NOME_ESTADO_CHECAGEM[x.estados[id].estado]}
+                            style={{ color: corEstado[x.estados[id].estado], fontWeight: 800, marginRight: 4 }}>{ICONE_CHECAGEM[x.estados[id].estado]}</span>
+                        ))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {Object.keys(r.checks).length > 0 && (
+                <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 8, lineHeight: 1.6 }}>
+                  {Object.keys(r.checks).map((id) => {
+                    const c = r.checks[id], k = CHECAGENS_MOV[id];
+                    return <div key={id}>{k.nome} ({k.como}): {c.certo} certo · {c.duvida} em dúvida · {c.errou} fora · {c.sem} sem leitura. <i>{k.fonte}</i></div>;
+                  })}
+                </div>
+              )}
+              <div style={{ fontSize: 11.5, color: "var(--cinza)", marginTop: 8, lineHeight: 1.55 }}>
+                ✓ certo · ? em dúvida (dentro do erro da câmera) · ✗ fora · – sem leitura. ⚠ a subida parou no meio.
+                A velocidade é a da articulação que a câmera lê, em graus por segundo: serve para comparar a série com ela mesma.
+                {dados.minAmp ? " Régua de tremor: só contou movimento acima de " + dados.minAmp + "°." : ""}
+              </div>
+            </Revelar>
+          </React.Fragment>
+        ) : (
+          <div style={{ fontSize: 13, color: "var(--cinza)", marginTop: 10, lineHeight: 1.5 }}>Com menos de 2 repetições lidas não dá para comparar velocidade e descida.</div>
+        )}
+
+        {clipe && (
+          <button onClick={compartilhar} style={{ ...S.btnGhost, marginTop: 14 }}>📲 Clipe da série para o story</button>
+        )}
+        {nota && <div style={{ fontSize: 12, color: "var(--cinza)", marginTop: 6 }}>{nota}</div>}
+        <div style={{ fontSize: 11, color: "var(--cinza)", marginTop: 12, lineHeight: 1.5 }}>
+          Margem: 10° nos ângulos (15° no ombro). Análise de movimento por vídeo, feita no seu celular: não é avaliação física nem médica e não substitui um profissional de Educação Física. Sentiu dor? Pare e procure um profissional de saúde.
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+// Um quadro do clipe da série (🎬): o vídeo cobrindo o story (9:16), as
+// linhas no corpo e o placar, no visual do app. Desenhado no próprio celular.
+function desenharQuadroClipe(cv, vid, lm, n, alvo, nome, espelhar) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const vw = vid.videoWidth, vh = vid.videoHeight;
+  if (!vw || !vh) return;
+  const esc = Math.max(W / vw, H / vh), dw = vw * esc, dh = vh * esc, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  ctx.save();
+  if (espelhar) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(vid, ox, oy, dw, dh);
+  if (lm) {
+    ctx.lineWidth = 6; ctx.strokeStyle = "#7CFF3C"; ctx.fillStyle = "#7CFF3C";
+    ctx.shadowColor = "rgba(124,255,60,0.7)"; ctx.shadowBlur = 12;
+    EYES_OSSOS.forEach((o) => {
+      const a = lm[o[0]], b = lm[o[1]];
+      if (!visivel(a) || !visivel(b)) return;
+      ctx.beginPath();
+      ctx.moveTo(ox + a.x * dw, oy + a.y * dh);
+      ctx.lineTo(ox + b.x * dw, oy + b.y * dh);
+      ctx.stroke();
+    });
+    EYES_PONTOS.forEach((i) => {
+      const p = lm[i];
+      if (!visivel(p)) return;
+      ctx.beginPath(); ctx.arc(ox + p.x * dw, oy + p.y * dh, 7, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+  ctx.restore();
+  const g = ctx.createLinearGradient(0, H - 260, 0, H);
+  g.addColorStop(0, "rgba(6,6,6,0)"); g.addColorStop(1, "rgba(6,6,6,0.9)");
+  ctx.fillStyle = g; ctx.fillRect(0, H - 260, W, 260);
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "900 112px system-ui, sans-serif";
+  ctx.fillText(String(n), 30, H - 70);
+  const wN = ctx.measureText(String(n)).width;
+  if (alvo > 0) { ctx.font = "800 36px system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillText("de " + alvo, 40 + wN, H - 76); }
+  ctx.font = "800 28px system-ui, sans-serif"; ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(String(nome || "").slice(0, 30), 30, H - 30);
+  ctx.textAlign = "right"; ctx.font = "900 24px system-ui, sans-serif"; ctx.fillStyle = "#FF6B9A";
+  ctx.fillText("TREINO LIVRE · Jarvis Eyes Scan", W - 24, 44);
+}
+
 function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, serieTotal, som, bpm,
   vozCfg, contarAlto, onAlternarContagem, autoSerie, onAlternarAuto, onEspelho,
   livre, exPorId, onGuardarLivre, onRegistrar, onFechar, fonteOculos, semCorrecao }) {
@@ -17218,6 +17855,20 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
   vozRef2.current = vozCfg;
   const tecnicoRef = useRef(null);
   const posturaRef = useRef(null);
+  // Análise do movimento (2026-12-27a): as checagens de lado e o caminho de
+  // cada repetição, para o resumo da série que aparece depois do registro.
+  const checagensRef = useRef(null);
+  const repsAnaliseRef = useRef([]);
+  const [ultimaCheck, setUltimaCheck] = useState(null);
+  // 🎬 O clipe da série: o vídeo com as linhas no corpo, gravado no próprio
+  // celular enquanto conta. Nada sai do aparelho; compartilhar é escolha da
+  // pessoa, depois. Ligado de saída (a escolha fica guardada).
+  const [clipeLigado, setClipeLigado] = useState(() => { try { return localStorage.getItem("treinolivre:eyesClipe") !== "0"; } catch (e) { return true; } });
+  const clipeLigadoRef = useRef(clipeLigado);
+  clipeLigadoRef.current = clipeLigado;
+  const clipeRef = useRef(null);
+  const nomeExRef = useRef("");
+  const frenteRef = useRef(false);
   const [dica, setDica] = useState(null);     // { texto, tipo, em }
   // **Um lado de cada vez.** Nos unilaterais as repetições da ficha são por
   // lado, e a câmera conta os dois: a série fecha no dobro, e o que vai para a
@@ -17288,6 +17939,9 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
     canceladoRef.current = false;
     // no plano do fisioterapeuta (Treino Adaptado) a câmera conta e não corrige
     posturaRef.current = semCorrecao ? null : criarPostura(exAlvo);
+    checagensRef.current = semCorrecao ? null : criarChecagens(exAlvo);
+    repsAnaliseRef.current = [];
+    setUltimaCheck(null);
     setDica(null);
     // Exercício de máquina o contador descobre sozinho. Movimento funcional tem
     // forma conhecida, e dizer qual é rende uma contagem muito melhor — é a
@@ -17314,6 +17968,7 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
       // pessoa entender que o número desceu de propósito.
       aoRetirar: (n, quantas) => {
         repsRef.current = n;
+        repsAnaliseRef.current.splice(Math.max(0, repsAnaliseRef.current.length - quantas));
         if (alvoRef.current > 0 && n < alvoRef.current) setFechando(0);
         if (som) { beep(520, 0.08, 0.14); setTimeout(() => beep(390, 0.12, 0.14), 110); }
         setDica({ texto: "↩ Descontei " + (quantas > 1 ? quantas + " movimentos" : "um movimento") + ": não era repetição do exercício.", tipo: "corrige", em: Date.now() });
@@ -17337,10 +17992,20 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
         // Postura vence o técnico, e por uma razão simples: amplitude curta custa
         // resultado, joelho caindo para dentro custa joelho.
         const fPostura = posturaRef.current ? posturaRef.current.fecharRepeticao(n) : null;
-        const frase = fPostura || (tecnicoRef.current ? tecnicoRef.current.comentar(n, q, alvoN) : null);
+        // as checagens de lado: o estado de cada uma nesta repetição, e a frase
+        // só quando a mesma falha aparece duas vezes seguidas
+        const ck = checagensRef.current ? checagensRef.current.fecharRepeticao(n) : null;
+        repsAnaliseRef.current.push({
+          amp: q ? q.amplitude : 0, ida: q ? q.ida : 0, volta: q ? q.volta : 0,
+          travouIda: !!(q && q.travouIda), travouVolta: !!(q && q.travouVolta),
+          estados: ck ? ck.estados : {},
+        });
+        if (ck && Object.keys(ck.estados).length) setUltimaCheck(ck.estados);
+        const fCheck = ck && ck.frase;
+        const frase = fPostura || fCheck || (tecnicoRef.current ? tecnicoRef.current.comentar(n, q, alvoN) : null);
         if (frase) setDica({
           texto: frase,
-          tipo: fPostura || (q && (q.caindo || q.rapida)) ? "corrige" : "elogia",
+          tipo: fPostura || fCheck || (q && (q.caindo || q.rapida)) ? "corrige" : "elogia",
           em: Date.now(),
         });
 
@@ -17381,6 +18046,54 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
           });
         }
       },
+    });
+  };
+
+  // ---- o clipe da série ----
+  const pararClipe = (descartar) => new Promise((ok) => {
+    const c = clipeRef.current;
+    clipeRef.current = null;
+    if (!c) { ok(null); return; }
+    const fim = () => ok(descartar || !c.pedacos.length ? null : new Blob(c.pedacos, { type: c.tipo.split(";")[0] }));
+    try { if (c.rec.state !== "inactive") { c.rec.onstop = fim; c.rec.stop(); } else fim(); } catch (e) { fim(); }
+  });
+  const iniciarClipe = () => {
+    pararClipe(true);
+    if (!clipeLigadoRef.current || fonteOculos || typeof MediaRecorder === "undefined") return;
+    try {
+      const cv = document.createElement("canvas");
+      cv.width = 540; cv.height = 960;
+      const fluxo = cv.captureStream ? cv.captureStream(24) : null;
+      if (!fluxo) return;
+      const tipos = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+      const tipo = tipos.find((x) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || "";
+      const rec = new MediaRecorder(fluxo, tipo ? { mimeType: tipo, videoBitsPerSecond: 1800000 } : undefined);
+      const c = { cv: cv, rec: rec, pedacos: [], inicio: performance.now(), tipo: tipo || "video/webm" };
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) c.pedacos.push(e.data); };
+      rec.start(1000);
+      clipeRef.current = c;
+    } catch (e) { clipeRef.current = null; }
+  };
+  // Confirmado o enquadramento, a análise e o clipe recomeçam do zero: o que
+  // veio antes era a pessoa se posicionando.
+  const iniciarAnalise = () => {
+    if (checagensRef.current) checagensRef.current.zerar();
+    repsAnaliseRef.current = [];
+    setUltimaCheck(null);
+    iniciarClipe();
+  };
+  // O registro leva junto o resumo da série e o clipe (uma promessa: parar o
+  // gravador leva um instante).
+  const registrarComAnalise = (n, p) => {
+    const lista = repsAnaliseRef.current.slice();
+    const exA = livre ? null : ex;
+    const resumo = lista.length >= 2 ? resumoSerie(lista, { excentricaIda: idaEhExcentrica(exA) }) : null;
+    const clipe = pararClipe(false);
+    const est = contadorRef.current ? contadorRef.current.estado() : null;
+    onRegistrar(n, p, {
+      resumo: resumo, clipe: clipe, exId: exA ? exA.id : null, nome: exA ? exA.nome : "",
+      serie: serieNum, tipoCheck: checagensRef.current ? checagensRef.current.tipo : null,
+      ruido: est ? est.ruido : 0, minAmp: est ? est.minAmp : 0, reps: n,
     });
   };
 
@@ -17516,6 +18229,7 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
             setEnquadrado(true);
             if (contadorRef.current) contadorRef.current.zerar();
             if (posturaRef.current) posturaRef.current.zerar();
+            iniciarAnalise();
             const cfg0 = vozRef2.current || {};
             jarvisFalar("Não consegui confirmar o enquadramento. Vou contar assim mesmo.", {
               falar: true, vozNome: cfg0.vozNome, velocidade: cfg0.velocidade || 1.1, animado: false,
@@ -17554,6 +18268,7 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
               // a pessoa andava para se posicionar não é repetição de nada.
               if (contadorRef.current) contadorRef.current.zerar();
               if (posturaRef.current) posturaRef.current.zerar();
+              iniciarAnalise();
             }
           } else {
             okDesdeRef.current = 0;
@@ -17562,7 +18277,12 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
         }
 
         if (posturaRef.current) posturaRef.current.medir(lm);
+        if (checagensRef.current) checagensRef.current.medir(lm);
         const info = contadorRef.current.processar(lm, agora);
+        const cl = clipeRef.current;
+        if (cl && agora - cl.inicio < 120000) {
+          try { desenharQuadroClipe(cl.cv, vid, lm, repsRef.current, alvoRef.current, nomeExRef.current, frenteRef.current); } catch (e) {}
+        }
         if (info.contou || info.retirou) setReps(info.total);
         if (info.sinal) setSinal(info.sinal);
         // só renderiza quando muda: isto roda a cada quadro
@@ -17593,6 +18313,7 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
         fluxoRef.current = null;
       }
       if (oculosFluxoRef.current) { oculosFluxoRef.current.parar(); oculosFluxoRef.current = null; }
+      pararClipe(true);
       desligarTravaTela();
     };
   }, [aberto, frente, ex, som, oculos, tentativaOculos]);
@@ -17628,7 +18349,7 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
     const t = setTimeout(() => {
       if (fechando > 1) { setFechando(fechando - 1); return; }
       setFechando(0);
-      onRegistrar(porLado(repsRef.current), pesoRef.current);
+      registrarComAnalise(porLado(repsRef.current), pesoRef.current);
     }, 1000);
     return () => clearTimeout(t);
   }, [fechando]);
@@ -17646,6 +18367,9 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
   const completou = alvo > 0 && reps >= alvo;
   // No modo livre o exercício é o que foi descoberto; no normal é o da ficha.
   const exAtual = livre ? (movLivre && exPorId ? exPorId(movLivre) : null) : ex;
+  nomeExRef.current = exAtual ? exAtual.nome : "";
+  frenteRef.current = frente;
+  const tipoCheck = semCorrecao ? null : tipoChecagem(exAtual);
   // A seta aponta para onde o corpo tem de andar NA TELA. Com a câmera da
   // frente a imagem é espelhada, então o lado da tela é o contrário do lado da
   // imagem — e uma seta trocada manda a pessoa para fora do quadro.
@@ -17665,6 +18389,7 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
     setEnquadrado(true);
     if (contadorRef.current) contadorRef.current.zerar();
     if (posturaRef.current) posturaRef.current.zerar();
+    iniciarAnalise();
   };
 
   const guardarLivre = () => {
@@ -17678,7 +18403,7 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
     t0Ref.current = 0;
     montarContador(null);
   };
-  const vistaPedida = checagens.indexOf("valgo") >= 0 ? "frente" : "perfil";
+  const vistaPedida = checagens.indexOf("valgo") >= 0 ? (tipoCheck ? "ambas" : "frente") : "perfil";
   const ajustar = (d) => {
     const n = Math.max(0, reps + d);
     setReps(n);
@@ -17806,6 +18531,25 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
             padding: "0 12px", cursor: "pointer" }}>
           {autoSerie ? "⏱ auto" : "⏱ off"}
         </button>
+
+        {/* 🎬 O clipe da série com as linhas no corpo, para o story. Gravado no
+            celular; só sai dele se a pessoa compartilhar. */}
+        {!fonteOculos && !livre && typeof MediaRecorder !== "undefined" && (
+          <button onClick={fant.agir(() => {
+            const v = !clipeLigado;
+            setClipeLigado(v);
+            try { localStorage.setItem("treinolivre:eyesClipe", v ? "1" : "0"); } catch (e) {}
+            if (!v) pararClipe(true); else if (prontoRef.current) iniciarClipe();
+          })}
+            aria-pressed={!!clipeLigado}
+            aria-label={clipeLigado ? "Parar de gravar o clipe da série" : "Gravar o clipe da série para o story"}
+            style={{ ...fant.estilo, position: "absolute", top: "calc(310px + env(safe-area-inset-top))", right: 12,
+              minWidth: 42, height: 42, borderRadius: 21, border: "none",
+              background: clipeLigado ? "rgba(237,73,86,0.85)" : "rgba(0,0,0,0.55)",
+              color: "#FFFFFF", fontSize: 14, fontWeight: 800, padding: "0 12px", cursor: "pointer" }}>
+            {clipeLigado ? "🎬 clipe" : "🎬"}
+          </button>
+        )}
 
         {/* O palpite aparece escrito, sempre. Ele pode errar — e quando erra, o
             botão de trocar tem de estar à mão, não escondido num menu. */}
@@ -17977,11 +18721,11 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
         {/* Dizer qual vista ele precisa é o que torna a correção possível: valgo
             de joelho não existe de perfil, e quadril fora da linha não existe de
             frente. Sem este aviso a checagem simplesmente nunca rodaria. */}
-        {fase === "pronto" && vendo && !dica && posturaRef.current && posturaRef.current.ativo && (
+        {fase === "pronto" && vendo && !dica && ((posturaRef.current && posturaRef.current.ativo) || tipoCheck) && (
           <div style={{ position: "absolute", left: 14, bottom: 150,
             background: "rgba(0,0,0,0.6)", borderRadius: 12, padding: "8px 11px",
             color: "rgba(255,255,255,0.85)", fontSize: 12, fontWeight: 700 }}>
-            ◎ Olhando a forma · fique {vistaPedida === "perfil" ? "de lado" : "de frente"}
+            ◎ Olhando a forma · {vistaPedida === "ambas" ? "de lado mede a profundidade, de frente o joelho" : "fique " + (vistaPedida === "perfil" ? "de lado" : "de frente")}
           </div>
         )}
         {/* Só depois do enquadramento: antes, a tela dele já guia, e este aviso
@@ -18028,6 +18772,11 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
                 })()}
               </div>
             )}
+            {ultimaCheck && (
+              <div style={{ fontSize: 11, color: "var(--cinza2)", marginTop: 3 }}>
+                📐 Última: {Object.keys(ultimaCheck).map((id) => ICONE_CHECAGEM[ultimaCheck[id].estado] + " " + CHECAGENS_MOV[id].nome.toLowerCase()).join(" · ")}
+              </div>
+            )}
           </div>
           <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
             <button onClick={() => ajustar(-1)} aria-label="Tirar uma repetição"
@@ -18059,7 +18808,7 @@ function ScannerEyes({ aberto, ex, repsAlvo, pesoAtual, pesoCorporal, serieNum, 
             onChange={(e) => setPeso(e.target.value)}
             style={{ ...S.inputMini, flex: 1 }} />
           <button
-            onClick={() => onRegistrar(porLado(reps), peso)}
+            onClick={() => registrarComAnalise(porLado(reps), peso)}
             disabled={reps <= 0}
             style={{ flex: 2.4, background: reps > 0 ? "linear-gradient(45deg,#1FA463,#2FD48A)" : "var(--borda)",
               color: "#FFFFFF", border: "none", borderRadius: 12, padding: "14px 10px",
@@ -40319,6 +41068,7 @@ function BotaoResumoAnimado({ registro, pts, exPorId, historico, pesoCorporal, v
 }
 
 function PainelCardio({ it, ex, historico, exPorId, pesoCorporal, vozCfg, onCorredor, onJuntar }) {
+  const [passada, setPassada] = useState(false);
   const perfil = (ex && ex.cardio) || "caminhada";
   const feitas = it.series.filter((s) => s.feito);
   const prevista = !feitas.length;
@@ -40424,6 +41174,13 @@ function PainelCardio({ it, ex, historico, exPorId, pesoCorporal, vozCfg, onCorr
           </div>
         );
       })()}
+      {ehEsteiraPerfil(perfil) && (
+        <button onClick={() => setPassada(true)}
+          style={{ background: "none", border: "none", color: "var(--marca)", fontWeight: 700, cursor: "pointer", padding: "8px 0 0", fontSize: 12.5, display: "block" }}>
+          🎥 Analisar a passada pela câmera
+        </button>
+      )}
+      {passada && <AnalisePassada ex={ex} onFechar={() => setPassada(false)} />}
       {!prevista && (
         <BotaoResumoAnimado
           registro={{ id: "agora", nome: ex ? ex.nome : "Aeróbico", data: new Date().toISOString(), itens: [{ exercicioId: it.exercicioId, series: feitas }] }}
@@ -40437,6 +41194,159 @@ function PainelCardio({ it, ex, historico, exPorId, pesoCorporal, vozCfg, onCorr
         {pesoCorporal ? ", com " + num1(pesoCorporal) + " kg" : ", com 75 kg — registre seu peso em Histórico › Corpo para acertar a conta"}.
       </div>
     </div>
+  );
+}
+
+// ---- A passada na esteira, pela câmera de lado (análise do movimento, 2026-12-27a) ----
+// O celular de lado da esteira, a uns 2 metros, na altura do quadril: cadência,
+// joelho no apoio, canela e pé no toque, quanto o quadril sobe e desce e o
+// tronco. No fim, o placar (dentro, em dúvida, fora, sem leitura) com 10 graus
+// de margem, a cadência com 10% a mais e a comparação com a vez anterior.
+function AnalisePassada({ ex, onFechar }) {
+  const videoRef = useRef(null), canvasRef = useRef(null);
+  const [fase, setFase] = useState("carregando");
+  const [erro, setErro] = useState("");
+  const [frente, setFrente] = useState(false);
+  const [vivo, setVivo] = useState(null);
+  const [fim, setFim] = useState(null);
+  const analiseRef = useRef(null);
+  useEffect(() => {
+    if (fim) return undefined;
+    let ok = true, fluxo = null, laco = 0;
+    const perf = NUTRICAO_ATUAL && NUTRICAO_ATUAL.perfil;
+    analiseRef.current = criarAnalisePassada({ altura: perf ? alturaEmCm(perf.altura) : 0 });
+    setFase("carregando");
+    (async () => {
+      let det;
+      try { det = await carregarEyes(); }
+      catch (e) { if (ok) { setFase("erro"); setErro("Não consegui baixar o reconhecimento de movimento (uns 8 MB, só na primeira vez)."); } return; }
+      try {
+        fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: frente ? "user" : { ideal: "environment" }, width: { ideal: 960 } }, audio: false });
+      } catch (e) { if (ok) { setFase("erro"); setErro("Preciso da câmera para ver a passada. Libere a câmera para este site no cadeado ao lado do endereço."); } return; }
+      if (!ok) { fluxo.getTracks().forEach((x) => x.stop()); return; }
+      const v = videoRef.current;
+      if (!v) return;
+      v.srcObject = fluxo;
+      try { await v.play(); } catch (e) {}
+      setFase("pronto");
+      ligarTravaTela();
+      let ult = 0, ultTela = 0;
+      const quadro = () => {
+        if (!ok) return;
+        laco = requestAnimationFrame(quadro);
+        const agora = performance.now();
+        if (agora - ult < 33) return;     // 30 quadros: o pé toca rápido
+        ult = agora;
+        const vid = videoRef.current, cv = canvasRef.current;
+        if (!vid || !cv || vid.readyState < 2) return;
+        let res;
+        try { res = det.detectForVideo(vid, agora); } catch (e) { return; }
+        const lm = res && res.landmarks && res.landmarks[0];
+        const ctx = cv.getContext("2d");
+        if (cv.width !== vid.videoWidth) { cv.width = vid.videoWidth; cv.height = vid.videoHeight; }
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        if (!lm) return;
+        if (vid.videoWidth && vid.videoHeight) lm.aspecto = vid.videoWidth / vid.videoHeight;
+        ctx.lineWidth = Math.max(3, cv.width / 160); ctx.strokeStyle = "#7CFF3C";
+        EYES_OSSOS.forEach((o) => {
+          const a = lm[o[0]], b = lm[o[1]];
+          if (!visivel(a) || !visivel(b)) return;
+          ctx.beginPath(); ctx.moveTo(a.x * cv.width, a.y * cv.height); ctx.lineTo(b.x * cv.width, b.y * cv.height); ctx.stroke();
+        });
+        analiseRef.current.processar(lm, agora);
+        if (agora - ultTela > 700) { ultTela = agora; setVivo(analiseRef.current.resumo()); }
+      };
+      laco = requestAnimationFrame(quadro);
+    })();
+    return () => { ok = false; cancelAnimationFrame(laco); if (fluxo) fluxo.getTracks().forEach((x) => x.stop()); desligarTravaTela(); };
+  }, [frente, fim]);
+  const terminar = () => {
+    const r = analiseRef.current ? analiseRef.current.resumo() : null;
+    if (!r || r.passos < 4) { setFim({ vazio: true }); return; }
+    const chave = "passada-" + ((ex && ex.id) || "esteira");
+    const comp = { d: Date.now(), cad: r.cadencia, jo: r.itens[0].valor, ca: r.itens[1].valor, pe: r.itens[2].valor, os: r.oscilacao, de: r.dentro };
+    const antes = (lerAnalisesEyes()[chave] || []).filter((a) => Date.now() - a.d < 42 * 864e5);
+    guardarAnaliseEyes(chave, comp);
+    setFim({ r: r, antes: antes.length ? antes[0] : null });
+  };
+  const corEstado = { certo: "var(--ok)", duvida: "#FFB21A", errou: "var(--perigo)", sem: "var(--cinza)" };
+  const linhaItem = (x) => (
+    <div key={x.id} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 13, lineHeight: 1.6 }}>
+      <b style={{ color: corEstado[x.estado], width: 16 }}>{ICONE_CHECAGEM[x.estado]}</b>
+      <span style={{ flex: 1 }}>{x.nome}: <b>{x.valor === null ? "sem leitura" : x.valor + (x.unidade === "°" ? "°" : " " + x.unidade)}</b>
+        <span style={{ color: "var(--cinza)" }}> · referência: {x.como}</span></span>
+    </div>
+  );
+  // em portal: dentro do cartão do exercício (que anima com transform) o
+  // position fixed ficava preso no cartão
+  return ReactDOM.createPortal(
+    <div style={{ position: "fixed", inset: 0, zIndex: 76, background: "#000", display: "flex", flexDirection: "column", fontFamily: FONTE_TEXTO, color: "var(--texto)" }}>
+      {!fim ? (
+        <div style={{ position: "relative", flex: 1, overflow: "hidden" }}>
+          <video ref={videoRef} playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover", transform: frente ? "scaleX(-1)" : "none" }} />
+          <canvas ref={canvasRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: frente ? "scaleX(-1)" : "none", pointerEvents: "none" }} />
+          <button onClick={onFechar} aria-label="Fechar" style={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", right: 12, width: 42, height: 42, borderRadius: 21, border: "none", background: "rgba(0,0,0,0.55)", color: "#FFF", fontSize: 20, fontWeight: 800 }}>✕</button>
+          <button onClick={() => setFrente((f) => !f)} aria-label="Trocar de câmera" style={{ position: "absolute", top: "calc(60px + env(safe-area-inset-top))", right: 12, width: 42, height: 42, borderRadius: 21, border: "none", background: "rgba(0,0,0,0.55)", color: "#FFF", fontSize: 17 }}>⟲</button>
+          {fase === "carregando" && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFF", padding: 28, textAlign: "center" }}>Preparando o reconhecimento…</div>}
+          {fase === "erro" && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFF", padding: 28, textAlign: "center", lineHeight: 1.6 }}>{erro}</div>}
+          {fase === "pronto" && (
+            <div style={{ position: "absolute", left: 10, right: 10, top: "calc(10px + env(safe-area-inset-top))", maxWidth: 300, background: "rgba(0,0,0,0.62)", borderRadius: 14, padding: "10px 12px", color: "#FFF", fontSize: 13, lineHeight: 1.55 }}>
+              {!vivo || !vivo.passos
+                ? "Celular de lado da esteira, a uns 2 metros, na altura do quadril, com o corpo inteiro e os pés na tela. Corra ou caminhe normalmente."
+                : <React.Fragment>
+                    <div style={{ fontSize: 24, fontWeight: 800 }}>{vivo.cadencia || "–"} <span style={{ fontSize: 12 }}>passos/min</span></div>
+                    {vivo.itens.map((x) => <div key={x.id}>{ICONE_CHECAGEM[x.estado]} {x.nome}: {x.valor === null ? "–" : x.valor + (x.unidade === "°" ? "°" : "")}</div>)}
+                    {vivo.oscilacao !== null && <div>↕ Quadril sobe e desce: ~{num1(vivo.oscilacao)} cm</div>}
+                  </React.Fragment>}
+            </div>
+          )}
+          {fase === "pronto" && (
+            <button onClick={terminar} style={{ position: "absolute", left: 14, right: 14, bottom: "calc(16px + env(safe-area-inset-bottom))", border: "none", borderRadius: 14, padding: "15px 12px", fontWeight: 800, fontSize: 15, color: "#042016", background: "linear-gradient(45deg,#1FA463,#2FD48A)" }}>
+              ✓ Terminar e ver a análise {vivo && vivo.passos ? "(" + vivo.passos + " passadas)" : ""}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div style={{ flex: 1, overflowY: "auto", background: "var(--bg)", color: "var(--texto)", padding: "calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))" }}>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>🎥 A sua passada</div>
+          {fim.vazio ? (
+            <div style={{ fontSize: 13.5, color: "var(--cinza)", marginTop: 10, lineHeight: 1.6 }}>Não deu para ler passadas suficientes. Confira se os pés aparecem na tela, de lado, e tente de novo com uns 30 segundos de corrida ou caminhada.</div>
+          ) : (
+            <React.Fragment>
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                <div style={{ ...blocoRelevo("#5CE1FF", false), flex: 1, padding: "10px 8px", textAlign: "center" }}>
+                  <div style={{ fontSize: 24, fontWeight: 800 }}>{fim.r.cadencia || "–"}</div>
+                  <div style={{ fontSize: 11, color: "var(--cinza)" }}>passos por minuto</div>
+                </div>
+                <div style={{ ...blocoRelevo("#2FD48A", false), flex: 1, padding: "10px 8px", textAlign: "center" }}>
+                  <div style={{ fontSize: 24, fontWeight: 800 }}>{fim.r.dentro} de {fim.r.itens.length}</div>
+                  <div style={{ fontSize: 11, color: "var(--cinza)" }}>dentro da referência</div>
+                </div>
+              </div>
+              <div style={{ marginTop: 12 }}>{fim.r.itens.map(linhaItem)}</div>
+              {fim.r.oscilacao !== null && <div style={{ fontSize: 13, marginTop: 4 }}>↕ O quadril sobe e desce uns <b>{num1(fim.r.oscilacao)} cm</b> por passada.</div>}
+              {fim.r.tronco !== null && <div style={{ fontSize: 13, marginTop: 2 }}>↗ Tronco inclinado uns <b>{fim.r.tronco}°</b> para a frente.</div>}
+              {fim.r.cadencia10 > 0 && (
+                <div style={{ fontSize: 13, marginTop: 10, lineHeight: 1.55 }}>💡 Com 10% a mais de cadência (<b>{fim.r.cadencia10} passos/min</b>), a passada costuma encurtar e o quadril sobe e desce menos. Para comparar, filme de novo na mesma velocidade.</div>
+              )}
+              {fim.antes && (
+                <div style={{ fontSize: 12.5, color: "var(--cinza)", marginTop: 10, lineHeight: 1.6 }}>
+                  Antes ({new Date(fim.antes.d).toLocaleDateString("pt-BR")}): {fim.antes.cad || "–"} passos/min · joelho {fim.antes.jo === null ? "–" : fim.antes.jo + "°"} · {fim.antes.de} de 3 dentro. Filme sempre do mesmo lugar para comparar.
+                </div>
+              )}
+            </React.Fragment>
+          )}
+          <div style={{ fontSize: 11, color: "var(--cinza)", marginTop: 14, lineHeight: 1.55 }}>
+            Margem de 10° nos ângulos. Análise de movimento por vídeo, feita no seu celular: não é avaliação física nem médica. Sentiu dor? Pare e procure um profissional de saúde.
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+            <button onClick={() => setFim(null)} style={{ ...S.btnGhost, flex: 1 }}>Filmar de novo</button>
+            <button onClick={onFechar} style={{ ...S.btn, flex: 1 }}>Fechar</button>
+          </div>
+        </div>
+      )}
+    </div>,
+    document.body
   );
 }
 
@@ -41718,6 +42628,8 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
   // Os cartões que a pessoa abriu à mão (por uid). O da vez abre sozinho.
   const [abertos, setAbertos] = useState({});
   const [scanner, setScanner] = useState(false);   // câmera contando repetições
+  const [resumoMov, setResumoMov] = useState(null);   // a análise do movimento da última série pela câmera
+  const [verResumoMov, setVerResumoMov] = useState(false);
   const ultimoAnotado = useRef(null);
 
   // O "alvo" é onde a próxima frase vai cair. É o que permite dizer só
@@ -42077,7 +42989,18 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
     if (ativo) ligarBolso();
   }, []);
 
-  const registrarDoScanner = (repsContadas, pesoDito) => {
+  const registrarDoScanner = (repsContadas, pesoDito, extra) => {
+    // a análise do movimento da série (resumo, comparação e o clipe): guardada
+    // para comparar a pessoa com ela mesma, e um aviso para abrir o resumo
+    if (extra && (extra.resumo || extra.clipe)) {
+      let cmp = null;
+      if (extra.resumo && extra.exId) {
+        const comp = analiseCompacta(extra.resumo);
+        cmp = compararAnalises(comp, lerAnalisesEyes()[extra.exId] || []);
+        guardarAnaliseEyes(extra.exId, comp);
+      }
+      setResumoMov(Object.assign({}, extra, { cmp: cmp, em: Date.now() }));
+    }
     const r = anotarPorVoz({
       tipo: "anotar",
       peso: pesoDito !== "" && pesoDito != null ? parseFloat(pesoDito) : null,
@@ -42458,6 +43381,23 @@ function TelaSessao({ sessao, setSessao, exPorId, todos, historico, celebrar, de
           </div>
         </div>
       )}
+      {resumoMov && !scanner && (
+        <div style={{ ...S.card, display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", marginBottom: 10 }}>
+          <button onClick={() => setVerResumoMov(true)}
+            style={{ flex: 1, border: "none", background: "transparent", color: "var(--texto)", textAlign: "left",
+              fontSize: 14, fontWeight: 800, cursor: "pointer", padding: 0 }}>
+            📊 O movimento da série {resumoMov.serie}{resumoMov.nome ? " · " + resumoMov.nome : ""} ›
+            <span style={{ display: "block", fontSize: 11.5, fontWeight: 600, color: "var(--cinza)", marginTop: 2 }}>
+              {resumoMov.resumo
+                ? (resumoMov.resumo.linhas.length >= 2 ? "Velocidade, descida e forma de cada repetição" : "O resumo da série")
+                : "O clipe da série para o story"}
+            </span>
+          </button>
+          <button onClick={() => setResumoMov(null)} aria-label="Fechar o resumo do movimento"
+            style={{ border: "none", background: "transparent", color: "var(--cinza)", fontSize: 18, cursor: "pointer" }}>✕</button>
+        </div>
+      )}
+      <ResumoMovimento dados={verResumoMov ? resumoMov : null} onFechar={() => setVerResumoMov(false)} />
       {VOZ_OUVE && !dicas.voz && !fimDescanso && !primeiroTreino && (
         <DicaInicial icone="🎤" titulo="Dá para ditar em vez de digitar"
           texto={"Diga “Jarvis, anote 80 por 10” e ele preenche a série, marca o ✓ e já começa o descanso. Suas mãos ficam no ferro."}

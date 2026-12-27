@@ -12,6 +12,27 @@
    tela diz isso) e a voz do Jarvis (fala e ouve em português).
    Texto sem tradução continua em português: nunca vira meia frase. */
 var TEXTOS_EN = {
+  // a análise do movimento (Eyes Scan, 2026-12-27a)
+  "perda de velocidade": "velocity loss", "da mais rápida à última": "from the fastest to the last",
+  "descida × subida": "lowering × lifting", "o ideal fica entre 2 e 4": "ideally between 2 and 4",
+  "checagens certas": "checks passed", "de lado": "from the side",
+  "Pontos fortes": "Strengths", "1 correção": "1 correction",
+  "Ver repetição por repetição": "See rep by rep", "Esconder a tabela": "Hide the table",
+  "Amplitude": "Range", "Descida": "Lowering", "Subida": "Lifting", "Veloc.": "Speed", "Forma": "Form", "Rep": "Rep",
+  "📲 Clipe da série para o story": "📲 Set clip for your story",
+  "🎥 Analisar a passada pela câmera": "🎥 Analyze your stride with the camera",
+  "🎥 A sua passada": "🎥 Your stride", "passos por minuto": "steps per minute", "dentro da referência": "within the reference",
+  "Filmar de novo": "Film again", "Preparando o reconhecimento…": "Preparing recognition…",
+  "Filme sempre do mesmo lugar: a câmera erra parecido e a comparação vale.": "Always film from the same spot: the camera errs the same way and the comparison holds.",
+  "Longe do limite: a velocidade quase não caiu.": "Far from the limit: speed barely dropped.",
+  "Esforço firme: a velocidade começou a cair.": "Solid effort: speed started to drop.",
+  "A última saiu bem mais lenta que a mais rápida: perto do limite.": "The last one was much slower than the fastest: close to the limit.",
+  "✓ Nenhuma correção nesta série: mantenha assim.": "✓ No correction this set: keep it up.",
+  "Amplitude igual do começo ao fim.": "Same range from start to finish.",
+  "Velocidade mantida até a última.": "Speed kept up to the last one.",
+  "Subida contínua, sem parar no meio.": "Continuous lift, no stopping midway.",
+  "Velocidade, descida e forma de cada repetição": "Speed, lowering and form of each rep",
+  "O clipe da série para o story": "The set clip for your story",
   "✕ Não anotar: descartar esta leitura": "✕ Don't log: discard this reading",
   // a trava contra cópias (2026-11-27o)
   "Esta não é a página oficial do Treino Livre": "This is not the official Treino Livre page",

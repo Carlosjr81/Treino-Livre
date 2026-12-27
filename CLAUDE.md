@@ -2769,6 +2769,60 @@ quadro ruim do modelo estica a janela inteira por quatro segundos.
   Sem isso a luz da câmera fica acesa depois de sair da tela — e com razão a
   pessoa desinstala o app.
 
+### A análise do movimento (`criarChecagens`, `resumoSerie`, `ResumoMovimento`, `AnalisePassada`, 2026-12-27a)
+
+Pedido do dono: avaliar o PDF "Guia completo do Claude: análise de execução em
+vídeo" (salvo no Drive, pasta Manuais Usuarios Treino Livre) e trazer o que serve
+ao Eyes Scan; ele aprovou os 8 itens. O guia ensina a mandar o vídeo ao Claude
+no chat; aqui tudo é ao vivo e **no aparelho** (nada de mandar vídeo para IA de
+fora). Bloco puro **A ANÁLISE DO MOVIMENTO** (antes de "O técnico", dentro do
+recorte do Eyes Scan), coberto por `teste-analise-mov.js` (74).
+
+1. **Fases e perda de velocidade**: cada máquina do contador guarda o caminho
+   do sinal (`m.traj`, p de 0 no descanso a 1 no ponto mais longe), e
+   `fasesDaRepeticao` dá ida, volta (as duas medidas na mesma régua de 0,28) e
+   "travou" (recuo de 0,12 no meio da fase). A `qualidade` leva `ida`, `volta`,
+   `travouIda`, `travouVolta`. `idaEhExcentrica(ex)` diz qual fase é o
+   esforço (agachamento, supino, terra, flexão: a ida é a descida; rosca,
+   puxada, remada, máquinas: a ida é a subida). A velocidade é **angular**
+   (graus por segundo da articulação lida), não m/s da barra: serve para comparar
+   a série com ela mesma. Perda ≈ 20% ≈ metade das repetições possíveis
+   (Jukic 2023), dito como leitura, nunca como ordem de carga.
+2. **Checagens de lado** (`CHECAGENS_MOV`, `tipoChecagem`, `criarChecagens`): só
+   na vista de perfil e com os pontos bem vistos; agachamento livre/hack
+   (profundidade, tronco × canela, calcanhar), terra convencional (quadril e
+   ombro juntos), supino com barra/halter (cotovelo até o ombro). Leg press,
+   stiff, romeno e máquinas não têm. A frase da voz só depois de 2 seguidas,
+   uma a cada 3 repetições (a regra da postura); a postura de antes continua e
+   fala primeiro.
+3. **Três resultados e a margem** (`faixaChecagem`, `ICONE_CHECAGEM`): certo,
+   em dúvida (10° nos ângulos, 15° no ombro), fora, sem leitura.
+4. **Régua de tremor** (`minAmpComRuido`, `a.ruido` no contador): o tremor
+   parado do sinal (pico a pico de 1,5 s, quando abaixo de meia régua) × 3, sem
+   descer da régua fixa e sem passar de 1,8 vez ela.
+5. **O resumo** (`resumoSerie`, `ResumoMovimento`): o `registrarComAnalise` do
+   scanner manda a `onRegistrar(n, peso, extra)` o resumo e o clipe; a
+   `TelaSessao` mostra "📊 O movimento da série N ›" e a janela (em portal, com
+   `FONTE_TEXTO`: dentro do cartão animado o `fixed` ficava preso). Os números
+   por repetição ficam atrás do `Revelar`.
+6. **🎬 Clipe** (`iniciarClipe`, `pararClipe`, `desenharQuadroClipe`): canvas
+   540×960 com o vídeo, o esqueleto e o placar, `MediaRecorder` (mp4 quando o
+   aparelho grava, senão webm), do enquadramento ao registro, até 2 min. Ligado
+   de saída (`treinolivre:eyesClipe`); fechar o scanner descarta.
+7. **🎥 Passada** (`criarAnalisePassada`, `AnalisePassada`, no `PainelCardio`
+   da esteira): toque do pé pela histerese do tornozelo (cada perna), cadência,
+   joelho no apoio (≥40 certo), canela no toque (≥ −5°), pé à frente do
+   quadril (≤15% do tronco), oscilação em cm (tronco ≈ 30% da altura do
+   perfil do Balance) e tronco; a cadência com 10% a mais.
+8. **Você contra você** (`analiseCompacta`, `guardarAnaliseEyes`,
+   `compararAnalises`, `treinolivre:eyesAnalises`, 30 por exercício, fora do
+   backup): contra a mais antiga das últimas 6 semanas.
+
+Nada disso é "avaliação": a tela diz "análise de movimento por vídeo, não é
+avaliação física nem médica" e "sentiu dor, pare e procure um profissional de
+saúde". **Não validado num celular** (o MediaPipe e a câmera não rodam no
+navegador de teste): os componentes foram vistos desenhando com dados de exemplo.
+
 ## Treino funcional e aulas em circuito
 
 Botão `⚡ Treino funcional` na tela inicial (fora do `temFichas`: funcional não

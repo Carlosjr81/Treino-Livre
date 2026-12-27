@@ -8,7 +8,7 @@
 >
 > **O que mudou em cada versão** está em **`divulgacao/NOVIDADES.md`**, atualizado a cada
 > publicação (a mais nova no topo). Leia os dois: este guia é o retrato do app; o NOVIDADES é o
-> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-26b**.
+> que há de novo para mostrar. Este guia está atualizado até a versão **2026-12-27a**.
 
 ---
 
@@ -358,6 +358,15 @@ O principal diferencial. A pessoa **fala** e ele anota, sem tocar no celular, co
   caindo ou empinado na prancha e na flexão.
 - Não conta o "se ajeitar no banco": movimento sem ritmo é descontado, com aviso.
 - Mede **ritmo** (segundos por repetição), **tempo sob tensão** e **equilíbrio entre os lados**.
+- **Analisa o movimento** (desde a 2026-12-27a): depois da série, "📊 O movimento da série" mostra a
+  **perda de velocidade** (a subida mais rápida contra a última), a **descida contra a subida**, e as
+  checagens de lado (profundidade, tronco e canela, calcanhar, quadril e ombro no terra, cotovelo no
+  supino) como certo, em dúvida, fora ou sem leitura, com 10° de margem. Traz 2 pontos fortes, 1
+  correção, a tabela de cada repetição e a comparação com as semanas anteriores.
+- **🎬 Clipe da série** para o story, com as linhas no corpo, gravado no celular.
+- **🎥 Passada na esteira** pela câmera de lado: cadência, joelho no apoio, canela e pé no toque,
+  quadril subindo e descendo, tronco, e a cadência com 10% a mais.
+- Sempre dito como **análise de movimento, não avaliação física nem médica**.
 - **Modo "o que estou fazendo?":** começa a fazer polichinelo sem escolher nada, e em ~5 s ele
   reconhece o movimento.
 - **Privacidade:** tudo roda no celular. **Nenhuma imagem é enviada para lugar nenhum.**

@@ -16,6 +16,33 @@
 
 ---
 
+## 2026-12-27a · O Eyes Scan agora analisa o movimento, e a passada na esteira
+
+**Em uma frase:** além de contar, a câmera do Jarvis mostra no fim da série a velocidade, a descida e a forma de cada repetição, faz o clipe da série para o story e analisa a passada na esteira.
+
+**O que mudou:**
+- **Perda de velocidade da série:** o app compara a subida mais rápida com a última. Perder uns 20% costuma querer dizer que a pessoa fez metade das repetições possíveis ou mais; o app diz se ficou longe ou perto do limite.
+- **Descida contra subida:** quanto tempo a descida durou em relação à subida (o ideal fica entre 2 e 4 vezes).
+- **Mais checagens de forma, com a câmera de lado:** profundidade do agachamento, tronco acompanhando a canela, calcanhar no chão, quadril e ombro subindo juntos no levantamento terra e cotovelo até a altura do ombro no supino.
+- **Honestidade com a margem de erro:** cada checagem sai como certo, em dúvida (dentro do erro da câmera), fora ou sem leitura. Dentro da margem, o app não corrige.
+- **A régua de tremor:** a câmera mede quanto o corpo "treme" parado e só conta movimento bem acima disso; a contagem fica mais confiável em câmeras piores.
+- **O resumo da série:** depois de registrar pela câmera, aparece "📊 O movimento da série": os números, 2 pontos fortes, 1 correção e a tabela de cada repetição.
+- **🎬 Clipe da série para o story:** o vídeo da série com as linhas verdes no corpo e o placar, gravado no próprio celular.
+- **🎥 A passada na esteira:** com o celular de lado da esteira, o app mede a cadência, o joelho no apoio, a canela e o pé quando tocam o chão, quanto o quadril sobe e desce e o tronco; no fim mostra o placar e a cadência com 10% a mais.
+- **Você contra você:** o mesmo exercício, filmado do mesmo lugar, é comparado com as semanas anteriores.
+
+**Por que importa para quem treina:** a câmera deixa de só contar e passa a mostrar como cada repetição saiu, sem marcar nada à mão, e tudo fica no celular.
+
+**Como usar:** no treino, toque em "👁 Contar pela câmera" e faça a série (de lado para ver a profundidade e as outras checagens). Registrou, toque em "📊 O movimento da série". O 🎬 do scanner liga e desliga o clipe. Na esteira, no painel do aeróbico, toque em "🎥 Analisar a passada pela câmera".
+
+**Ideias de vídeo:**
+- "A câmera viu: a última repetição saiu 30% mais lenta" (o resumo aparecendo depois da série).
+- O clipe da série com as linhas verdes no corpo, postado no story.
+- "Filmei a minha passada na esteira": o placar e a cadência com 10% a mais.
+- Semana 1 contra semana 4: a mesma série, do mesmo lugar, e a descida mais controlada.
+
+**Não prometer:** que o app corrige toda a técnica, que substitui um profissional de Educação Física, que é avaliação física ou médica, que evita lesão ou que dá resultado. A análise tem margem de erro (10 graus nos ângulos, 15 no ombro) e a câmera precisa estar parada e de lado.
+
 ## 2026-12-26b · Ajuste no painel do criador (não divulgar)
 
 **Em uma frase:** o aviso de pagamento para confirmar, no painel do criador, agora leva direto ao pagamento.

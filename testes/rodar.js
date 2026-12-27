@@ -16,6 +16,7 @@ const SUITES = [
   ["teste-tecnico", "os comentarios do tecnico, e o silencio dele"],
   ["teste-funcional", "os movimentos funcionais e o modo alternado"],
   ["teste-postura", "a correcao de postura (e o que ela NAO pode falar)"],
+  ["teste-analise-mov", "a analise do movimento: fases, velocidade, checagens de lado, resumo e passada"],
   ["teste-enquadramento", "pôr a pessoa no quadro, e o sentido esquerda/direita"],
   ["teste-evolucao", "a leitura do historico por exercicio"],
   ["teste-cardio", "o aerobico: distancia, ritmo, gasto e a meta da semana"],

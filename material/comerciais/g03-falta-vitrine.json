@@ -1,0 +1,13 @@
+{
+  "nome": "Mais posts? Falta vitrine (treinador) · gancho 15",
+  "voz": "pt-BR-AntonioNeural", "ritmo": "-2%", "tom": "-6Hz",
+  "cenas": [
+    {"tipo": "clip", "clipe": "476324", "ini": 0.3, "titulo": ["MAIS POSTS?", "FALTA VITRINE."], "destaque": "FALTA VITRINE.", "tam": 110, "fala": "Treinador, postando todo dia e a agenda não enche? Talvez te falte uma vitrine.", "folga": 0.25},
+    {"tipo": "fim", "tempo": 0.8},
+    {"tipo": "tela", "tela": "reel-vitrine-prof/passo-10", "clipe": "474127", "titulo": ["O SEU ANÚNCIO"], "sub": "foto, serviços e preço", "tam": 104, "fala": "No Treino Livre você monta o seu anúncio, com foto, serviços e preço."},
+    {"tipo": "tela", "tela": "reel-vitrine-prof/passo-11", "clipe": "474127", "titulo": ["NA VITRINE DO APP"], "sub": "onde o aluno procura profissional", "tam": 96, "fala": "Ele entra na vitrine que os alunos do app abrem quando procuram um profissional."},
+    {"tipo": "tela", "tela": "reel-vitrine-prof/passo-12", "clipe": "474112", "titulo": ["O PEDIDO CHEGA"], "sub": "você aceita com um toque", "tam": 104, "fala": "O pedido do aluno chega na sua área, e você aceita com um toque."},
+    {"tipo": "clip", "clipe": "474112", "ini": 0.4, "titulo": ["SEU ALUNO", "NÃO PAGA O APP"], "destaque": "NÃO PAGA O APP", "tam": 104, "fala": "E com o seu plano em dia, os seus alunos usam o app sem pagar nada."},
+    {"tipo": "fim", "titulo": ["CONHEÇA A VITRINE"], "destaque": "CONHEÇA A VITRINE", "sub": "link na bio", "tam": 96, "fala": "Conheça a vitrine do Treino Livre no link da bio.", "folga": 1.2}
+  ]
+}

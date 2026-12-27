@@ -1,0 +1,13 @@
+{
+  "nome": "A consulta acabou. E amanhã? (nutricionista) · gancho 28",
+  "voz": "pt-BR-AntonioNeural", "ritmo": "-2%", "tom": "-6Hz",
+  "cenas": [
+    {"tipo": "clip", "clipe": "476432", "ini": 0.3, "titulo": ["A CONSULTA ACABOU.", "E AMANHÃ?"], "destaque": "E AMANHÃ?", "tam": 104, "fala": "Nutricionista, a consulta acabou. Onde o seu paciente vê a meta amanhã?", "folga": 0.25},
+    {"tipo": "fim", "tempo": 0.8},
+    {"tipo": "tela", "tela": "nutricionista/passo-25", "clipe": "474127", "titulo": ["A SUA CARTEIRA"], "sub": "quem precisa de atenção hoje", "tam": 104, "fala": "No Treino Livre você vê a sua carteira e quem precisa de atenção hoje."},
+    {"tipo": "tela", "tela": "nutricionista/passo-33", "clipe": "474127", "titulo": ["ENVIA AS METAS"], "sub": "calorias, macros e água", "tam": 104, "fala": "Você envia as metas: calorias, proteína, carboidrato, gordura e água."},
+    {"tipo": "tela", "tela": "nutricionista/passo-38", "clipe": "476338", "titulo": ["NO CELULAR DELE"], "sub": "valendo no Body Balance", "tam": 104, "fala": "E elas passam a valer no Body Balance do paciente, todo dia, no celular dele."},
+    {"tipo": "clip", "clipe": "476338", "ini": 0.5, "titulo": ["ELE ANOTA.", "VOCÊ ACOMPANHA."], "destaque": "VOCÊ ACOMPANHA.", "tam": 104, "fala": "Ele anota a comida e, com a permissão dele, você acompanha o resumo de cada dia."},
+    {"tipo": "fim", "titulo": ["CONHEÇA A VITRINE"], "destaque": "CONHEÇA A VITRINE", "sub": "link na bio", "tam": 96, "fala": "Conheça a vitrine do Treino Livre no link da bio.", "folga": 1.2}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "nome": "Qual treino fazer hoje (quem treina sozinho) · gancho 01",
+  "voz": "pt-BR-AntonioNeural", "ritmo": "-2%", "tom": "-6Hz",
+  "cenas": [
+    {"tipo": "clip", "clipe": "474127", "ini": 0.3, "titulo": ["DEZ TREINOS SALVOS.", "QUAL FAZER HOJE?"], "destaque": "QUAL FAZER HOJE?", "tam": 100, "fala": "Salvou dez treinos no celular e ainda não sabe qual fazer hoje?", "folga": 0.25},
+    {"tipo": "fim", "tempo": 0.8},
+    {"tipo": "tela", "tela": "sozinho/passo-20", "clipe": "476324", "titulo": ["3 PERGUNTAS"], "sub": "objetivo, dias e nível", "tam": 104, "fala": "No Treino Livre você responde três perguntas: o objetivo, quantos dias e o seu nível."},
+    {"tipo": "tela", "tela": "sozinho/passo-22", "clipe": "476324", "titulo": ["MONTADO PELOS ESTUDOS"], "sub": "cada músculo 2 vezes por semana", "tam": 92, "fala": "E o treino da semana sai montado a partir dos estudos, cada músculo duas vezes por semana."},
+    {"tipo": "tela", "tela": "sozinho/passo-24", "clipe": "474112", "titulo": ["SE AJUSTA SOZINHO"], "sub": "a cada 5 semanas, pelo seu histórico", "tam": 96, "fala": "A cada cinco semanas, o app olha o seu histórico e reajusta as séries sozinho."},
+    {"tipo": "clip", "clipe": "474112", "ini": 0.4, "titulo": ["ABRE E TREINA."], "destaque": "TREINA.", "tam": 110, "fala": "Você só abre, vê o treino de hoje e treina."},
+    {"tipo": "fim", "titulo": ["TESTA NO PRÓXIMO TREINO"], "destaque": "TESTA NO PRÓXIMO TREINO", "sub": "7 dias de teste · link na bio", "rodape": "Consulte um médico antes de começar.", "tam": 84, "fala": "Testa no seu próximo treino. Sete dias de teste, link na bio.", "folga": 1.2}
+  ]
+}

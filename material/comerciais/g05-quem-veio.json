@@ -1,0 +1,13 @@
+{
+  "nome": "A agenda mostra o horário. E quem veio? (academia) · gancho 24",
+  "voz": "pt-BR-AntonioNeural", "ritmo": "-2%", "tom": "-6Hz",
+  "cenas": [
+    {"tipo": "clip", "clipe": "474112", "ini": 0.3, "titulo": ["A AGENDA MOSTRA", "O HORÁRIO.", "E QUEM VEIO?"], "destaque": "E QUEM VEIO?", "tam": 100, "fala": "Dono de academia: a agenda mostra o horário. Mas quem mostra quem veio?", "folga": 0.25},
+    {"tipo": "fim", "tempo": 0.8},
+    {"tipo": "tela", "tela": "academia/passo-23", "clipe": "476324", "titulo": ["A GRADE NO APP"], "sub": "no celular dos seus alunos", "tam": 104, "fala": "No Treino Livre, a sua grade de aulas aparece no celular dos seus alunos."},
+    {"tipo": "tela", "tela": "academia/passo-36", "clipe": "476324", "titulo": ["O ALUNO RESERVA"], "sub": "a vaga, sem mandar mensagem", "tam": 104, "fala": "O aluno reserva a vaga sozinho, sem precisar mandar mensagem."},
+    {"tipo": "tela", "tela": "academia/passo-37", "clipe": "476477", "titulo": ["CHEGOU: CHECK-IN"], "sub": "um toque no app", "tam": 100, "fala": "Chegou, faz o check-in com um toque."},
+    {"tipo": "tela", "tela": "academia/passo-38", "clipe": "476477", "titulo": ["A PRESENÇA"], "sub": "hoje e nos últimos 30 dias", "tam": 104, "fala": "E você vê os check-ins de hoje, as reservas e quem veio nos últimos trinta dias."},
+    {"tipo": "fim", "titulo": ["VEJA A GRADE DE AULAS"], "destaque": "VEJA A GRADE DE AULAS", "sub": "link na bio", "tam": 88, "fala": "Veja como funciona a grade de aulas no link da bio.", "folga": 1.2}
+  ]
+}

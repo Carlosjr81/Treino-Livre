@@ -1820,6 +1820,16 @@ do treinador, do aluno e do dono. **Telas de verdade, não slides**:
   música entra no Instagram, da biblioteca liberada para uso comercial** (música
   comercial de rádio silencia ou derruba o vídeo de conta comercial). Os
   roteiros dos reels são `reel-atendente.js`, `reel-treino.js` e `reel-indique.js`.
+- **O banco de ganchos é obrigatório** (2026-12-27, pedido do dono): todo
+  comercial, Reel ou vídeo de captação parte de `divulgacao/comerciais/GANCHOS.md`
+  (30 formatos, 90 exemplos; base, não limite) e segue os 10 passos e as 5
+  perguntas de aprovação de `divulgacao/comerciais/LEIA-ME.md` (três aberturas
+  de formatos diferentes, a escolhida provada pela tela real nos 3 primeiros
+  segundos, função virando benefício, chamada do público com a oferta vigente).
+  Cada abertura usada entra em `divulgacao/comerciais/ganchos-usados.md`, e
+  vídeo novo não repete abertura nem take. Alternar públicos (sozinho,
+  musculação, corredor, treinador, nutricionista, academia). Não existe voz
+  clonada do Carlos no projeto: usa-se a neural até ele fornecer a dele.
 - **Os comerciais cinematográficos** (2026-12-24, `material/comercial.py`,
   roteiros em `material/comerciais/*.json`, vídeos e guia em `divulgacao/comerciais/`):
   cenas de treino do dono com câmera lenta curta, cor de cinema, faixas pretas,

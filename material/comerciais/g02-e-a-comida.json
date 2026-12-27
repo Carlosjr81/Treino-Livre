@@ -1,0 +1,13 @@
+{
+  "nome": "Treino em dia. E a comida? (Body Balance) · gancho 02",
+  "voz": "pt-BR-AntonioNeural", "ritmo": "-2%", "tom": "-6Hz",
+  "cenas": [
+    {"tipo": "clip", "clipe": "476338", "ini": 0.3, "titulo": ["TREINO EM DIA.", "E A COMIDA?"], "destaque": "E A COMIDA?", "tam": 110, "fala": "Treino em dia. E a comida, alguém está contando?", "folga": 0.25},
+    {"tipo": "fim", "tempo": 0.8},
+    {"tipo": "tela", "tela": "sozinho/passo-34", "clipe": "476432", "titulo": ["A META DO DIA"], "sub": "pelo seu objetivo e pelo seu gasto", "tam": 104, "fala": "O Body Balance calcula a sua meta do dia pelo seu objetivo e pelo que você gasta."},
+    {"tipo": "tela", "tela": "sozinho/passo-36", "clipe": "476432", "titulo": ["ANOTOU EM 1 TOQUE"], "sub": "colher, porção ou grama", "tam": 100, "fala": "Anotar leva um toque: colher, porção ou grama."},
+    {"tipo": "tela", "tela": "sozinho/passo-38", "clipe": "476477", "titulo": ["QUANTO AINDA CABE"], "sub": "o corpo enche com o que você comeu", "tam": 96, "fala": "E o corpo na tela enche com o que você comeu. Você vê na hora quanto ainda cabe no dia."},
+    {"tipo": "clip", "clipe": "476477", "ini": 0.4, "titulo": ["TREINO E COMIDA", "NUM LUGAR SÓ"], "destaque": "NUM LUGAR SÓ", "tam": 104, "fala": "Treino e comida no mesmo app."},
+    {"tipo": "fim", "titulo": ["ANOTA A PRÓXIMA REFEIÇÃO"], "destaque": "ANOTA A PRÓXIMA REFEIÇÃO", "sub": "7 dias de teste · link na bio", "tam": 80, "fala": "Anota a sua próxima refeição. Sete dias de teste, link na bio.", "folga": 1.2}
+  ]
+}

@@ -1673,5 +1673,17 @@ console.log("--- o que passou da meta (2026-11-29f) ---");
   teste("preparação: o dia antigo fica com o bônus dos estudos", true, !!velho.preparo && velho.preparo.peso === 0 && velho.ajusteCorpo === velho.preparo.estudos && velho.preparo.estudos > 0);
   teste("preparação: hoje o corpo já assumiu a conta", 1, cb.corpoPrep && cb.corpoPrep.kcal ? Math.min(1, cb.corpoPrep.dias / 21) : 0);
 })();
+// o peso de agora (auditoria 2027-01-01f): a pesagem mais nova vence o peso
+// digitado no Perfil, a não ser que ele tenha sido digitado depois dela
+(() => {
+  const dd = (i) => diaLocal(Date.now() - i * 864e5);
+  const nut = (extra) => ({ perfil: Object.assign({ objetivo: "perder", ritmo: 0.6, sexo: "m", idade: 30, cm: 175, kg: 90, rotina: "sentado", inicio: 1, sub: "classic" }, extra), dias: {} });
+  const med = [{ data: new Date(dd(3) + "T07:00:00").toISOString(), peso: 84 }];
+  const base = { historico: [], exPorId: () => null, saude: null, pesoCorporal: 84, medidas: med, corredor: {} };
+  teste("a pesagem nova vence o peso antigo do Perfil", 84, B.contasDoBalance(Object.assign({ nutricao: nut({}) }, base)).kg);
+  teste("o peso digitado depois da pesagem vence", 90, B.contasDoBalance(Object.assign({ nutricao: nut({ kgEm: Date.now() }) }, base)).kg);
+  teste("sem pesagem, vale o Perfil", 90, B.contasDoBalance(Object.assign({ nutricao: nut({}) }, base, { medidas: [], pesoCorporal: null })).kg);
+  teste("o peso do relógio também conta", 83, B.contasDoBalance(Object.assign({ nutricao: nut({}) }, base, { saude: { peso: [{ t: Date.now() - 864e5, kg: 83 }] } })).kg);
+})();
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

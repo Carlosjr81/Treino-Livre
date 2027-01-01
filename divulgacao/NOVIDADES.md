@@ -17,6 +17,22 @@
 ---
 
 
+## 2027-01-01f — O Body Balance usa o seu peso de agora
+
+**Em uma frase:** a meta do dia passa a seguir a sua pesagem mais nova, e não o peso digitado no começo.
+
+**O que mudou:** o peso do Perfil do Balance valia para sempre; agora vence a pesagem mais nova (do Corpo ou da balança ligada à Conexão Saúde), a não ser que você digite um peso depois dela. Cada dia que passou usa o peso que valia nele.
+
+**Por que importa para quem treina:** quem emagrece ou ganha peso vê a proteína, a água e a meta de calorias acompanharem o corpo, sem precisar lembrar de atualizar o Perfil.
+
+**Como usar:** é só se pesar e anotar em Histórico › Corpo (ou usar a balança ligada ao celular).
+
+**Ideias de vídeo:** "Se pesou? O app já refez a sua meta sozinho."
+
+**Não prometer:** resultado de peso.
+
+---
+
 ## 2027-01-01e — Ajuste técnico na área restrita (não divulgar)
 
 **Em uma frase:** uma correção na conta de uma área restrita do Body Balance.

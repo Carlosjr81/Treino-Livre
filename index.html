@@ -3465,7 +3465,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2027-01-01e";
+const VERSAO_APP = "2027-01-01f";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -6966,7 +6966,21 @@ function contasDoBalance(o) {
   const nutricao = o.nutricao || { perfil: {}, dias: {} }, historico = o.historico || [], exPorId = o.exPorId || (() => null);
   const saude = o.saude, pesoCorporal = o.pesoCorporal, medidas = o.medidas, corredor = o.corredor;
   const perfilG = nutricao.perfil || {};
-  const kg = numB(perfilG.kg) || numB(pesoCorporal) || 0;
+  // O PESO DE AGORA (auditoria 2027-01-01f): o peso digitado no Perfil valia
+  // para sempre, e a pesagem nova nunca entrava na conta (o repouso, a
+  // proteína, o ritmo de perda e a água ficavam com o peso de semanas atrás).
+  // Hoje vence a pesagem mais nova, a não ser que o peso do Perfil tenha sido
+  // digitado depois dela (`kgEm`).
+  const pesagensKg = (medidas || []).filter((m) => m && +m.peso >= 30).map((m) => ({ t: new Date(m.data).getTime(), kg: +m.peso }))
+    .concat(((saude && saude.peso) || []).filter((x) => x && x.kg >= 30 && x.t));
+  const kgPerfil = numB(perfilG.kg), kgEm = numB(perfilG.kgEm);
+  // o peso que valia até o fim de um dia: cada dia com a pesagem que existia nele
+  const kgAte = (fim) => {
+    const l = pesagensKg.filter((x) => x.t <= fim);
+    const u = l.length ? l.reduce((a, x) => (x.t > a.t ? x : a)) : null;
+    return u && (!kgPerfil || !kgEm || u.t > kgEm) ? u.kg : (kgPerfil || numB(pesoCorporal) || (u ? u.kg : 0));
+  };
+  const kg = kgAte(Infinity);
   const idade = numB(perfilG.idade) || numB(corredor && corredor.idade) || 0;
   const perfil = Object.assign({}, perfilG, { kg: kg, idade: idade });
   const tmb = tmbMifflin(perfil);
@@ -6989,7 +7003,7 @@ function contasDoBalance(o) {
   // médias dos 14 dias antes DELE e o ajuste do corpo com as pesagens e os dias
   // até ELE. O dia de hoje continua igual.
   const treinoMemo = {};
-  const treinoDe = (d) => treinoMemo[d] || (treinoMemo[d] = kcalTreinosDoDia(historico, d, kg || 75, exPorId));
+  const treinoDe = (d) => treinoMemo[d] || (treinoMemo[d] = kcalTreinosDoDia(historico, d, kgAte(new Date(d + "T23:59:59").getTime()) || kg || 75, exPorId));
   const mediasMemo = {};
   const mediasAte = (ref) => mediasMemo[ref] || (mediasMemo[ref] = (() => {
     const l = ((saude && saude.dias) || []).filter((d) => d.d < ref && d.kcal > 0).slice(-14);
@@ -7048,7 +7062,9 @@ function contasDoBalance(o) {
     // gasto pelas calorias ativas (ver `ativasDoDia`) e aparece no painel
     const relFora = atividadesDoRelogio(saude, d).filter((a) => a.x && numB(a.x.kcal) > 0 &&
       !(historico || []).some((hh) => { const j = intervaloDoRegistro(hh); return j.ini < a.fim + 120000 && j.fim > a.ini - 120000; }));
-    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mA.media, mediaSemTreino: mA.semTreino, diasMedia: mA.dias, passos: passosDoDia(d), mediaPassos: mediaPassosAte(d), cm: perfil.cm, kg: kg,
+    const kgD = kgAte(new Date(d + "T23:59:59").getTime()) || kg;
+    const tmbD = tmb ? (kgD === kg ? tmb : tmbMifflin(Object.assign({}, perfil, { kg: kgD }))) : 0;
+    const arg = { tmb: tmbD, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mA.media, mediaSemTreino: mA.semTreino, diasMedia: mA.dias, passos: passosDoDia(d), mediaPassos: mediaPassosAte(d), cm: perfil.cm, kg: kgD,
       // O DIA FECHADO MANTÉM A RÉGUA DE QUANDO ERA HOJE (2027-01-01, relato do
       // dono com print do mês: "eu batia a meta todo dia e agora vários dias
       // aparecem sem bater"). Antes, quando o dia acabava, o gasto trocava de
@@ -7071,7 +7087,7 @@ function contasDoBalance(o) {
     // contêm o treino: `medidoTreino` o tira também de lá, e aí a diferença
     // entre os dois gastos é exatamente o treino — nem mais, nem menos.
     const gastoSem = tmb ? gastoDoDia(Object.assign({}, arg, { treino: { kcal: 0, min: 0 }, medidoTreino: treino.kcal })) : null;
-    return { d: d, dia: dia, tot: tot, comeu: tot.k, treino: treino, gasto: gasto, gastoFechado: gastoFechado, gastoSem: gastoSem, relFora: relFora, saudeEm: (saude && saude.em) || 0 };
+    return { d: d, dia: dia, tot: tot, comeu: tot.k, treino: treino, gasto: gasto, gastoFechado: gastoFechado, gastoSem: gastoSem, relFora: relFora, saudeEm: (saude && saude.em) || 0, kgD: kgD, tmbD: tmbD };
   };
   // os últimos 35 dias, para a semana, o mês e o gasto pelo corpo
   // mais 28 dias antes dos 35: o ajuste do corpo de cada um dos 35 olha os 28 antes dele
@@ -7144,7 +7160,7 @@ function contasDoBalance(o) {
     const usos = usosNoDia(x.d).filter((u) => u.efeito);
     if (usos.length) {
       // o ponto de partida dos estudos, trocado aos poucos pelo que o corpo mostrou
-      const estudos = Math.round(usos.reduce((a, u) => a + u.efeito * (u.sobre === "total" ? x.gasto.totalMeta : tmb), 0));
+      const estudos = Math.round(usos.reduce((a, u) => a + u.efeito * (u.sobre === "total" ? x.gasto.totalMeta : (x.tmbD || tmb)), 0));
       const cpD = corpoPrepAte(x.d);
       const peso = cpD && cpD.kcal ? Math.min(1, cpD.dias / 21) : 0;
       ajuste = Math.round((1 - peso) * (estudos + geral) + peso * (cpD ? cpD.vies : 0));
@@ -7153,8 +7169,10 @@ function contasDoBalance(o) {
     const diuretico = diureticos.indexOf(x.d) >= 0;
     const apetite = usosNoDia(x.d).some((u) => u.apetite);
     const g = x.gasto.totalMeta + ajuste;
-    const m = metaDoDia(perfil, g, kg, x.treino.min, x.d);
-    const mSem = x.gastoSem ? metaDoDia(perfil, x.gastoSem.totalMeta + ajuste, kg, 0, x.d) : null;
+    const kgM = x.kgD || kg;
+    const perfilM = kgM === kg ? perfil : Object.assign({}, perfil, { kg: kgM, tmb: x.tmbD || tmb });
+    const m = metaDoDia(perfilM, g, kgM, x.treino.min, x.d);
+    const mSem = x.gastoSem ? metaDoDia(perfilM, x.gastoSem.totalMeta + ajuste, kgM, 0, x.d) : null;
     // As janelas do dia (ver AS JANELAS DOS NUTRIENTES). O dia que já passou
     // é medido inteiro; o de hoje, até a hora de agora.
     // Declarado sem treino, o horário de sempre não vale: as janelas presas ao
@@ -49853,10 +49871,10 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 10 }}>
         <label style={{ fontSize: 12, fontWeight: 700, color: "var(--cinza)" }}>Idade<input inputMode="numeric" defaultValue={idade || ""} onBlur={(e) => mudarPerfil({ idade: numB(e.target.value) || null })} style={{ ...S.input, width: "100%", marginTop: 4 }} /></label>
         <label style={{ fontSize: 12, fontWeight: 700, color: "var(--cinza)" }}>Altura (cm)<input inputMode="numeric" defaultValue={perfil.cm || ""} onBlur={(e) => { const c = alturaEmCm(e.target.value); if (c && String(c) !== e.target.value) e.target.value = String(c); mudarPerfil({ cm: c || null }); }} style={{ ...S.input, width: "100%", marginTop: 4 }} /></label>
-        <label style={{ fontSize: 12, fontWeight: 700, color: "var(--cinza)" }}>Peso (kg)<input inputMode="decimal" defaultValue={perfilG.kg || ""} placeholder={pesoCorporal ? String(pesoCorporal).replace(".", ",") : ""} onBlur={(e) => mudarPerfil({ kg: numB(e.target.value) || null })} style={{ ...S.input, width: "100%", marginTop: 4 }} /></label>
+        <label style={{ fontSize: 12, fontWeight: 700, color: "var(--cinza)" }}>Peso (kg)<input inputMode="decimal" defaultValue={perfilG.kg || ""} placeholder={pesoCorporal ? String(pesoCorporal).replace(".", ",") : ""} onBlur={(e) => { const v = numB(e.target.value) || null; if (v !== (numB(perfilG.kg) || null)) mudarPerfil({ kg: v, kgEm: v ? Date.now() : null }); }} style={{ ...S.input, width: "100%", marginTop: 4 }} /></label>
       </div>
       <div style={{ fontSize: 11.5, color: "var(--cinza)", marginBottom: 10 }}>
-        {pesoCorporal && !perfilG.kg ? "O peso vem da sua última pesagem (Corpo ou balança ligada à Conexão Saúde). " : ""}
+        {pesoCorporal && (!perfilG.kg || numB(kg) !== numB(perfilG.kg)) ? "A conta usa a sua última pesagem (" + String(kg).replace(".", ",") + " kg, do Corpo ou da balança ligada à Conexão Saúde). " : ""}
         Sem relógio, o app usa a sua rotina para estimar o gasto do dia:
       </div>
       <div style={{ display: "grid", gap: 6 }}>

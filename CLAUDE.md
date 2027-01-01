@@ -9454,7 +9454,11 @@ por hora, 240): cada leitura trazia 30 dias e apagava o resto. (3) O
 no dia de referência, nunca "agora" para todos.**
 **2027-01-01e**: o mesmo no modo preparação (`corpoPrepAte(ref)`, `inicioPrepAte`):
 o `corpoPrep` era o de hoje para todos os dias, e ao completar os 21 dias o bônus dos
-estudos sumia também dos dias que já tinham passado. Coberto em `teste-balance.js`
+estudos sumia também dos dias que já tinham passado.
+**2027-01-01f** (auditoria pedida pelo dono): o peso do Perfil (`perfil.kg`) valia para
+sempre. Hoje `kgAte(fim)` dá o peso de cada dia pela pesagem mais nova até ele (Corpo ou
+`saude.peso`), a não ser que o Perfil tenha sido digitado depois (`kgEm`); o repouso, o
+treino, a meta, a proteína e a água de cada dia usam esse peso (`kgD`, `tmbD`). Coberto em `teste-balance.js`
 (a versão de antes reprova).
 
 ### Nada conta duas vezes no gasto (`parcelaDoRegistro`, `coberturaDaJanela`, 2026-12-06v)

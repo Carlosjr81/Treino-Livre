@@ -9434,6 +9434,21 @@ mudando a meta. O ajuste do corpo do dia fica guardado em
 passaram. Se a régua de hoje passar do gasto real, quem corrige é o próprio
 ajuste do corpo. Coberto em `teste-balance.js` (o teste reprova o código antigo).
 
+### Cada dia com o que o app sabia naquele dia (2027-01-01b)
+
+Relato do dono depois da 01a: "todos os dias de dezembro estavam verdes e agora não
+estão mais". O código do Balance não tinha mudado em dezembro; o que mudava eram os
+dados: a média do relógio (14 dias), a média dos passos e o ajuste do corpo (a
+tendência da balança) eram os de HOJE e valiam para todos os dias. A semana de
+festas e as pesagens novas baixavam a meta do dia 16/12. Hoje, no
+`contasDoBalance`, cada dia usa `mediasAte(d)`, `mediaPassosAte(d)` (os 14 dias
+antes dele) e `corpoAte(d)` (os 28 dias anotados antes dele e as pesagens até o
+fim dele); a janela calculada é de 63 dias (`todos`) para os 35 mostrados terem
+os 28 antes. `corpo` (o do painel) é `corpoAte(hoje)`. O `ajusteVisto` guardado
+continua vencendo. **Conta nova que dependa de médias ou da balança é calculada
+no dia de referência, nunca "agora" para todos.** Coberto em `teste-balance.js`
+(a versão de antes reprova).
+
 ### Nada conta duas vezes no gasto (`parcelaDoRegistro`, `coberturaDaJanela`, 2026-12-06v)
 
 Pedido do dono: "cuidado para não duplicar o gasto calórico durante o treino,

@@ -17,6 +17,20 @@
 ---
 
 
+## 2027-01-01b — O resultado de cada dia não muda mais depois
+
+**Em uma frase:** o dia que você fechou na meta continua na meta, mesmo que a balança ou o relógio mostrem algo diferente nos dias seguintes.
+
+**O que mudou:** o Balance recalculava os dias que já passaram com o que sabia hoje (as pesagens mais novas e o movimento das últimas semanas). Uma semana de festas com menos movimento, ou o peso subindo um pouco, pintava de vermelho dias que tinham sido verdes. Agora cada dia é calculado com o que o app sabia naquele dia.
+
+**Por que importa para quem treina:** o histórico do mês mostra o que você realmente fez, dia por dia. A meta de hoje continua se ajustando pela sua balança, que é o que guia o resultado daqui para a frente.
+
+**Como usar:** nada a fazer. Abra Balance › Mês e os dias voltam a mostrar o resultado de quando aconteceram.
+
+**Ideias de vídeo:** "Seu histórico é seu: o dia que você bateu a meta continua batido"; o calendário do mês em verde e o Balance ajustando só a meta de hoje.
+
+**Não prometer:** que o app garante perda de peso, nem números de resultado.
+
 ## 2027-01-01a — O mês do Balance mostra o que você viu no dia
 
 **Em uma frase:** o dia que acabou continua com a mesma meta que você seguiu nele.

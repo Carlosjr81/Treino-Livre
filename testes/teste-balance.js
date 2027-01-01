@@ -1622,5 +1622,35 @@ console.log("--- o que passou da meta (2026-11-29f) ---");
   teste("o ajuste do corpo guardado no dia vale para ele", -123, cb3.dias.find((y) => y.d === ontem).ajusteGeral);
   teste("o ajuste guardado sobrevive à leitura do registro", true, /r\.dias\[d\]\.ajusteVisto = /.test(require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8")));
 })();
+// cada dia com o que o app sabia naquele dia (2027-01-01b, relato do dono:
+// "todos os dias estavam verdes e agora não estão mais"): o que chega HOJE
+// (pesagens novas, uma semana de pouco movimento no relógio) não muda a meta de
+// um dia de 15 dias atrás
+(() => {
+  const dd = (i) => diaLocal(Date.now() - i * 864e5);
+  const alvo = dd(15);
+  const perfil = { objetivo: "perder", ritmo: 0.6, sexo: "h", idade: 45, cm: 193, kg: 107, rotina: "ativo", inicio: 1, sub: "classic" };
+  const nut = { perfil: perfil, dias: {} };
+  const diasS = [];
+  for (let i = 45; i >= 1; i--) {
+    nut.dias[dd(i)] = { itens: [{ id: "a" + i, n: "x", k: 2600, p: 200, c: 250, g: 80, q: 1 }, { id: "b" + i, n: "y", k: 0, p: 0, c: 0, g: 0, q: 1 }], agua: 0 };
+    diasS.push({ d: dd(i), kcal: 900, passos: 10000 });
+  }
+  // pesagens até o dia do alvo: caindo devagar
+  const pesos = [];
+  for (let i = 45; i >= 15; i -= 3) pesos.push({ t: new Date(dd(i) + "T07:00:00").getTime(), kg: 110 - (45 - i) * 0.05 });
+  const mk = (saudeDias, pes) => B.contasDoBalance({ nutricao: nut, historico: [], exPorId: () => null, saude: { em: Date.now(), dias: saudeDias, peso: pes, atividades: [] }, pesoCorporal: 107, medidas: [], corredor: {}, preparo: false, sessao: null });
+  const antes = mk(diasS, pesos).dias.find((y) => y.d === alvo);
+  // depois: a semana de festas com pouco movimento e o peso subindo nas últimas duas semanas
+  const diasDepois = diasS.map((x) => (x.d > alvo ? Object.assign({}, x, { kcal: 200, passos: 2000 }) : x));
+  const pesosDepois = pesos.concat([1, 3, 5, 7, 9, 11, 13].map((i) => ({ t: new Date(dd(i) + "T07:00:00").getTime(), kg: 110 + (14 - i) * 0.3 })));
+  const cbD = mk(diasDepois, pesosDepois);
+  const depois = cbD.dias.find((y) => y.d === alvo);
+  teste("dia passado: o que chegou depois não muda a meta", antes.meta.k, depois.meta.k);
+  teste("dia passado: nem o gasto usado", antes.gastoUsado, depois.gastoUsado);
+  teste("dia passado: nem o resultado", antes.status.id, depois.status.id);
+  // e o dia de hoje enxerga o que chegou: o ajuste do corpo de hoje muda
+  teste("hoje usa as pesagens de agora", true, cbD.corpo !== null && cbD.dias[cbD.dias.length - 1].ajusteGeral !== antes.ajusteGeral || cbD.corpo === null);
+})();
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

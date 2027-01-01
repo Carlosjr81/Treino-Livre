@@ -3465,7 +3465,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2027-01-01f";
+const VERSAO_APP = "2027-01-01g";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -7091,9 +7091,13 @@ function contasDoBalance(o) {
   };
   // os últimos 35 dias, para a semana, o mês e o gasto pelo corpo
   // mais 28 dias antes dos 35: o ajuste do corpo de cada um dos 35 olha os 28 antes dele
+  // o mês escolhido no Mês (2027-01-01g): a janela vai até 28 dias antes dele,
+  // para o ajuste do corpo de cada dia olhar os 28 dias anteriores, como sempre
+  const mesVer = typeof o.mesVer === "string" && /^\d{4}-\d{2}$/.test(o.mesVer) && o.mesVer < hoje.slice(0, 7) ? o.mesVer : null;
+  const janela = mesVer ? Math.min(430, Math.max(62, Math.ceil((Date.now() - new Date(mesVer + "-01T12:00:00").getTime()) / 864e5) + 28)) : 62;
   const todos = (() => {
     const l = [];
-    for (let i = 62; i >= 0; i--) l.push(diaLocal(Date.now() - i * 864e5));
+    for (let i = janela; i >= 0; i--) l.push(diaLocal(Date.now() - i * 864e5));
     return l.map(calcDia);
   })();
   const ultimos = todos.slice(-35);
@@ -7190,6 +7194,7 @@ function contasDoBalance(o) {
     return r;
   };
   const dias = ultimos.map(comMeta);
+  const diasMes = mesVer ? todos.filter((x) => x.d.slice(0, 7) === mesVer).map((x) => dias.find((y) => y.d === x.d) || comMeta(x)) : null;
   // Com a caneta a fome some, e é comum comer bem abaixo do que o corpo gasta
   // só para existir. Comer abaixo do próprio repouso por vários dias é o sinal
   // que vale mostrar: não é diário ruim, é assunto de quem acompanha o tratamento.
@@ -7202,7 +7207,7 @@ function contasDoBalance(o) {
     return media < Math.round(tmb) ? { media: media, dias: ult.length, tmb: Math.round(tmb) } : null;
   })();
   return { perfil: perfil, kg: kg, idade: idade, tmb: tmb, apetiteHoje: apetiteHoje, apetiteAviso: apetiteAviso, completo: completo, ob: ob, hoje: hoje, agoraMin: agoraMin, mediaAtivas: mediaAtivas, pesos: pesos,
-    calcDia: calcDia, ultimos: ultimos, corpo: corpo, rotina: rotina, comMeta: comMeta, dias: dias, prep: prep, corpoPrep: corpoPrep, inicioPrep: inicioPrep };
+    calcDia: calcDia, ultimos: ultimos, corpo: corpo, rotina: rotina, comMeta: comMeta, dias: dias, diasMes: diasMes, prep: prep, corpoPrep: corpoPrep, inicioPrep: inicioPrep };
 }
 // O dia de um treino no Body Balance, para o resumo e o story. Dia sem
 // anotação (menos de 2 itens e 300 kcal) ou perfil sem configurar: nada.
@@ -49662,6 +49667,8 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
   const [catalogo, setCatalogo] = useState(null);
   const [editando, setEditando] = useState(null);
   const [diaVer, setDiaVer] = useState(() => diaLocal(Date.now()));
+  // o mês que o Mês mostra: ◀ ▶ voltam aos meses anteriores (2027-01-01g)
+  const [mesVer, setMesVer] = useState(() => diaLocal(Date.now()).slice(0, 7));
   const [festa, setFesta] = useState(false);
   const [macrosAberto, setMacrosAberto] = useState(false);
   const [macroPainel, setMacroPainel] = useState(null);
@@ -49690,8 +49697,9 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
   };
   const hojeTela = diaLocal(Date.now());
   const prepOk = preparoLiberado();
-  const cb = useMemo(() => contasDoBalance({ nutricao: nutricao, historico: historico, exPorId: exPorId, saude: saude, pesoCorporal: pesoCorporal, medidas: medidas, corredor: corredor, preparo: prepOk, sessao: sessao }),
-    [nutricao, historico, saude, pesoCorporal, medidas, corredor, hojeTela, prepOk, sessao]); // eslint-disable-line
+  const mesPedido = secao === "mes" ? mesVer : (diaVer < diaLocal(Date.now() - 34 * 864e5) ? diaVer.slice(0, 7) : null);
+  const cb = useMemo(() => contasDoBalance({ nutricao: nutricao, historico: historico, exPorId: exPorId, saude: saude, pesoCorporal: pesoCorporal, medidas: medidas, corredor: corredor, preparo: prepOk, sessao: sessao, mesVer: mesPedido }),
+    [nutricao, historico, saude, pesoCorporal, medidas, corredor, hojeTela, prepOk, sessao, mesPedido]); // eslint-disable-line
   const { perfil, kg, idade, tmb, completo: completoConta, ob, hoje, mediaAtivas, pesos, calcDia, ultimos, corpo, comMeta, dias } = cb;
   // guarda no dia de hoje o ajuste do corpo que está valendo (ver comMeta)
   const ajusteHoje = (() => { const x = dias.find((y) => y.d === hoje); return x && x.meta ? x.ajusteGeral : null; })();
@@ -49717,7 +49725,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
     !(alturaEmCm(perfil.cm) >= 120 && alturaEmCm(perfil.cm) <= 240) && "a altura (em cm, por exemplo 175)",
     !(numB(perfil.kg) >= 30 && numB(perfil.kg) <= 350) && "o peso",
   ].filter(Boolean);
-  const atual = dias.find((x) => x.d === diaVer) || comMeta(calcDia(diaVer));
+  const atual = dias.find((x) => x.d === diaVer) || (cb.diasMes || []).find((x) => x.d === diaVer) || comMeta(calcDia(diaVer));
   const ehHoje = diaVer === hoje;
   const meta = atual.meta;
   const t = atual.tot;
@@ -50307,22 +50315,32 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
           })()}
 
           {secao === "mes" && (() => {
-            const agora = new Date();
-            const primeiro = new Date(agora.getFullYear(), agora.getMonth(), 1);
-            const nDias = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
+            const mesHoje = hoje.slice(0, 7);
+            const [ano, mm] = mesVer.split("-").map(Number);
+            const agora = new Date(ano, mm - 1, 15, 12);
+            const primeiro = new Date(ano, mm - 1, 1);
+            const nDias = new Date(ano, mm, 0).getDate();
             const vazio = (primeiro.getDay() + 6) % 7;
-            const doMes = dias.filter((x) => x.d.slice(0, 7) === diaLocal(Date.now()).slice(0, 7) && x.d !== hoje);
+            const listaMes = mesVer === mesHoje ? dias : (cb.diasMes || []);
+            const doMes = listaMes.filter((x) => x.d.slice(0, 7) === mesVer && x.d !== hoje);
             const r = resumoDias(doMes);
+            const primeiroMes = Object.keys(nutricao.dias || {}).sort()[0];
+            const mesMin = (primeiroMes && primeiroMes.slice(0, 7) < mesHoje ? primeiroMes.slice(0, 7) : mesHoje);
+            const mudaMes = (n) => { const d = new Date(ano, mm - 1 + n, 1, 12); setMesVer(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); };
             return (
               <div>
                 <div style={S.card}>
-                  <div style={{ ...S.label, marginBottom: 8 }}>{agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</div>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+                    <button aria-label="Mês anterior" disabled={mesVer <= mesMin} onClick={() => mudaMes(-1)} style={{ ...S.btnGhost, width: "auto", flex: "none", padding: "6px 14px", opacity: mesVer <= mesMin ? 0.35 : 1 }}>◀</button>
+                    <div style={{ ...S.label, margin: 0, textAlign: "center" }}>{agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</div>
+                    <button aria-label="Próximo mês" disabled={mesVer >= mesHoje} onClick={() => mudaMes(1)} style={{ ...S.btnGhost, width: "auto", flex: "none", padding: "6px 14px", opacity: mesVer >= mesHoje ? 0.35 : 1 }}>▶</button>
+                  </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 5 }}>
                     {["S", "T", "Q", "Q", "S", "S", "D"].map((x, i) => <div key={"h" + i} style={{ textAlign: "center", fontSize: 10, fontWeight: 800, color: "var(--cinza)" }}>{x}</div>)}
                     {Array.from({ length: vazio }, (_, i) => <div key={"v" + i} />)}
                     {Array.from({ length: nDias }, (_, i) => {
-                      const d = diaLocal(new Date(agora.getFullYear(), agora.getMonth(), i + 1, 12).getTime());
-                      const x = dias.find((y) => y.d === d);
+                      const d = diaLocal(new Date(ano, mm - 1, i + 1, 12).getTime());
+                      const x = listaMes.find((y) => y.d === d);
                       // hoje fica em aberto: sem a cor do julgamento até o dia acabar
                       const cor = d !== hoje && x && x.status && x.status.id !== "vazio" ? x.status.cor : null;
                       return (
@@ -50336,7 +50354,7 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
                   <div style={{ fontFamily: FONTE_JOGO, fontSize: 24 }}>{r.acerto === null ? "—" : r.acerto + "% de acerto"}</div>
                   <div style={{ fontSize: 13, lineHeight: 1.6, marginTop: 4 }}>
                     ✅ {r.certo} na meta{r.pertoFaltou > 0 ? " · 🟡 " + r.pertoFaltou + " perto (faltou)" : ""}{r.pertoPassou > 0 ? " · 🟠 " + r.pertoPassou + " perto (passou)" : ""}{r.perto > 0 && !r.pertoFaltou && !r.pertoPassou ? " · 🟠 " + r.perto + " perto" : ""}{r.errouFaltou > 0 ? " · 🔴 " + r.errouFaltou + " faltou" : ""}{r.errouPassou > 0 ? " · 🔴 " + r.errouPassou + " passou" : ""} · ⚪ {r.vazio} sem registro
-                    <br /><span style={{ fontSize: 12, color: "var(--cinza)" }}>Hoje (tracejado) ainda está em andamento e só entra na conta quando o dia acabar.</span>
+                    {mesVer === mesHoje && <span><br /><span style={{ fontSize: 12, color: "var(--cinza)" }}>Hoje (tracejado) ainda está em andamento e só entra na conta quando o dia acabar.</span></span>}
                     <br />Saldo do mês: {r.saldo > 0 ? "+" : ""}{fmtKcal(r.saldo)} kcal ({r.saldo > 0 ? "≈ +" : "≈ −"}{String(Math.abs(Math.round((r.saldo / KCAL_POR_KG) * 100) / 100)).replace(".", ",")} kg na conta).
                     {tendencia && tendencia.porSemana !== null && <span><br />Peso: tendência de {String(tendencia.atual).replace(".", ",")} kg, andando {tendencia.porSemana > 0 ? "+" : ""}{String(tendencia.porSemana).replace(".", ",")} kg/semana.</span>}
                   </div>

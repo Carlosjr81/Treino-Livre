@@ -17,6 +17,22 @@
 ---
 
 
+## 2027-01-01g — O Mês do Body Balance volta aos meses anteriores
+
+**Em uma frase:** no Balance › Mês, as setas ◀ ▶ mostram os meses que passaram, com as cores e o acerto de cada um.
+
+**O que mudou:** antes o Mês só mostrava o mês de agora; na virada do mês, o anterior sumia da tela.
+
+**Por que importa para quem treina:** dá para comparar um mês com o outro e ver a evolução da dieta ao longo do tempo.
+
+**Como usar:** Balance › Mês › ◀ para voltar; tocar num dia abre o detalhe dele.
+
+**Ideias de vídeo:** "Virou o mês? Compare com o anterior em um toque."
+
+**Não prometer:** resultado.
+
+---
+
 ## 2027-01-01f — O Body Balance usa o seu peso de agora
 
 **Em uma frase:** a meta do dia passa a seguir a sua pesagem mais nova, e não o peso digitado no começo.

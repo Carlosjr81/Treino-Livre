@@ -9458,7 +9458,10 @@ estudos sumia também dos dias que já tinham passado.
 **2027-01-01f** (auditoria pedida pelo dono): o peso do Perfil (`perfil.kg`) valia para
 sempre. Hoje `kgAte(fim)` dá o peso de cada dia pela pesagem mais nova até ele (Corpo ou
 `saude.peso`), a não ser que o Perfil tenha sido digitado depois (`kgEm`); o repouso, o
-treino, a meta, a proteína e a água de cada dia usam esse peso (`kgD`, `tmbD`). Coberto em `teste-balance.js`
+treino, a meta, a proteína e a água de cada dia usam esse peso (`kgD`, `tmbD`).
+**2027-01-01g**: o Mês navega por mês (◀ ▶, `mesVer` na tela, do primeiro mês anotado até o
+atual). `contasDoBalance({ mesVer })` estica a janela até 28 dias antes do mês escolhido e
+devolve `diasMes`, pelas mesmas contas dos últimos 35 dias. Coberto em `teste-balance.js`
 (a versão de antes reprova).
 
 ### Nada conta duas vezes no gasto (`parcelaDoRegistro`, `coberturaDaJanela`, 2026-12-06v)

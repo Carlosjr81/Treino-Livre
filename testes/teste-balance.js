@@ -1685,5 +1685,23 @@ console.log("--- o que passou da meta (2026-11-29f) ---");
   teste("sem pesagem, vale o Perfil", 90, B.contasDoBalance(Object.assign({ nutricao: nut({}) }, base, { medidas: [], pesoCorporal: null })).kg);
   teste("o peso do relógio também conta", 83, B.contasDoBalance(Object.assign({ nutricao: nut({}) }, base, { saude: { peso: [{ t: Date.now() - 864e5, kg: 83 }] } })).kg);
 })();
+// o Mês navega pelos meses (2027-01-01g): o mês passado vem inteiro, com as
+// mesmas contas de quando ele estava nos últimos 35 dias
+(() => {
+  const dd = (i) => diaLocal(Date.now() - i * 864e5);
+  const nut = { perfil: { objetivo: "perder", ritmo: 0.6, sexo: "m", idade: 30, cm: 175, kg: 80, rotina: "sentado", inicio: 1, sub: "classic" }, dias: {} };
+  for (let i = 90; i >= 1; i--) nut.dias[dd(i)] = { itens: [{ id: "a" + i, n: "x", k: 2000, p: 160, c: 200, g: 60, q: 1 }, { id: "b" + i, n: "y", k: 0, p: 0, c: 0, g: 0, q: 1 }], agua: 0 };
+  const base = { nutricao: nut, historico: [], exPorId: () => null, saude: null, pesoCorporal: 80, medidas: [], corredor: {} };
+  const d60 = dd(60), mes = d60.slice(0, 7);
+  const cb = B.contasDoBalance(Object.assign({ mesVer: mes }, base));
+  const nDias = new Date(+mes.slice(0, 4), +mes.slice(5, 7), 0).getDate();
+  teste("o mês escolhido vem inteiro", nDias, (cb.diasMes || []).length);
+  teste("o dia do mês passado tem meta e cor", true, !!(cb.diasMes || []).find((x) => x.d === d60 && x.meta && x.status.id !== "vazio"));
+  const d10 = dd(10);
+  const cb2 = B.contasDoBalance(Object.assign({ mesVer: d10.slice(0, 7) < diaLocal(Date.now()).slice(0, 7) ? d10.slice(0, 7) : null }, base));
+  const x1 = cb2.dias.find((y) => y.d === d10), x2 = (cb2.diasMes || [x1]).find((y) => y.d === d10);
+  teste("o mesmo dia dá a mesma meta no Mês e nos últimos 35", x1.meta.k, x2.meta.k);
+  teste("sem mês escolhido, nada a mais é calculado", null, B.contasDoBalance(base).diasMes);
+})();
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

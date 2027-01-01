@@ -9451,7 +9451,10 @@ mais negativo. (2) `juntarSaude` soma as leituras (`dias` por data, 120; `peso`
 por hora, 240): cada leitura trazia 30 dias e apagava o resto. (3) O
 `LeitorSaude` manda 60 dias de totais (`DIAS_DIA`, o teto do `lerPacoteSaude`).
 **Conta nova que dependa de médias ou da balança é calculada
-no dia de referência, nunca "agora" para todos.** Coberto em `teste-balance.js`
+no dia de referência, nunca "agora" para todos.**
+**2027-01-01e**: o mesmo no modo preparação (`corpoPrepAte(ref)`, `inicioPrepAte`):
+o `corpoPrep` era o de hoje para todos os dias, e ao completar os 21 dias o bônus dos
+estudos sumia também dos dias que já tinham passado. Coberto em `teste-balance.js`
 (a versão de antes reprova).
 
 ### Nada conta duas vezes no gasto (`parcelaDoRegistro`, `coberturaDaJanela`, 2026-12-06v)

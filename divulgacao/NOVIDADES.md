@@ -17,6 +17,22 @@
 ---
 
 
+## 2027-01-01e — Ajuste técnico na área restrita (não divulgar)
+
+**Em uma frase:** uma correção na conta de uma área restrita do Body Balance.
+
+**O que mudou:** os dias que já passaram não mudam mais de cor quando uma conta da área restrita se atualiza.
+
+**Por que importa para quem treina:** não se aplica ao público.
+
+**Como usar:** nada a fazer.
+
+**Ideias de vídeo:** nenhuma (não divulgar).
+
+**Não prometer:** nada.
+
+---
+
 ## 2027-01-01d — O botão de atualizar leva ao app do celular novo
 
 **Em uma frase:** o botão de atualizar dos Ajustes passa a baixar o app do celular que manda 60 dias do relógio.

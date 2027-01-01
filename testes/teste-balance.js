@@ -1658,5 +1658,20 @@ console.log("--- o que passou da meta (2026-11-29f) ---");
   const html = require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8");
   teste("o ajuste do corpo compara com o gasto do dia fechado", true, /\(x\.gastoFechado \|\| x\.gasto\)\.totalMeta/.test(html) && /gastoFechado = tmb \? \(d === hoje \? gasto : gastoDoDia\(Object\.assign\(\{\}, arg, \{ hoje: false \}\)\)\)/.test(html));
 })();
+// o modo preparação também no dia de referência (2027-01-01e: o bônus dos
+// estudos sumia dos dias passados quando o corpo completava os 21 dias): o dia de 30 dias atrás, sem pesagens naquela época,
+// continua com o bônus dos estudos; hoje, o corpo já assumiu
+(() => {
+  const dd = (i) => diaLocal(Date.now() - i * 864e5);
+  const perfil = { objetivo: "perder", ritmo: 0.6, sexo: "m", idade: 30, cm: 175, kg: 80, rotina: "sentado", inicio: 1, sub: "classic",
+    preparo: { usos: { tireoide: { desde: dd(45), ate: "" } }, diureticos: [] } };
+  const nut = { perfil: perfil, dias: {} };
+  for (let i = 45; i >= 1; i--) nut.dias[dd(i)] = { itens: [{ id: "a" + i, n: "x", k: 2600, p: 200, c: 250, g: 80, q: 1 }, { id: "b" + i, n: "y", k: 0, p: 0, c: 0, g: 0, q: 1 }], agua: 0 };
+  const pesos = [12, 9, 6, 3, 1].map((i) => ({ t: new Date(dd(i) + "T07:00:00").getTime(), kg: 80 }));
+  const cb = B.contasDoBalance({ nutricao: nut, historico: [], exPorId: () => null, saude: { em: Date.now(), dias: [], peso: pesos, atividades: [] }, pesoCorporal: 80, medidas: [], corredor: {}, preparo: true, sessao: null });
+  const velho = cb.dias.find((y) => y.d === dd(30));
+  teste("preparação: o dia antigo fica com o bônus dos estudos", true, !!velho.preparo && velho.preparo.peso === 0 && velho.ajusteCorpo === velho.preparo.estudos && velho.preparo.estudos > 0);
+  teste("preparação: hoje o corpo já assumiu a conta", 1, cb.corpoPrep && cb.corpoPrep.kcal ? Math.min(1, cb.corpoPrep.dias / 21) : 0);
+})();
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

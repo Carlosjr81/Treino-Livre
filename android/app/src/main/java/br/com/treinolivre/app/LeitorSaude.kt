@@ -56,6 +56,9 @@ object LeitorSaude {
     val TODAS = LEITURA + ESCRITA
 
     private const val DIAS = 30
+    // os totais por dia vão mais longe (60, o que o site guarda): o Balance
+    // usa o relógio dos dias antigos do mês (2027-01-01c)
+    private const val DIAS_DIA = 60
 
     // ---- O traçado das atividades do relógio (2026-12-07e) ----
     // O Samsung Health, o Google Fit e outros podem gravar o caminho de uma
@@ -295,7 +298,7 @@ object LeitorSaude {
         val dias = JSONArray()
         if (metricas.isNotEmpty()) {
             try {
-                val inicio = LocalDate.now(zona).minusDays((DIAS - 1).toLong()).atStartOfDay()
+                val inicio = LocalDate.now(zona).minusDays((DIAS_DIA - 1).toLong()).atStartOfDay()
                 val grupos = client.aggregateGroupByPeriod(
                     AggregateGroupByPeriodRequest(
                         metrics = metricas,

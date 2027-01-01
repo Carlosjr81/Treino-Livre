@@ -63,13 +63,15 @@ console.log("\n--- juntar ---");
 const antes = { em: 1, dias: [{ d: d(5), passos: 1 }], enviados: ["t0"] };
 const junto = H.juntarSaude(antes, pac);
 teste("a lista do que já foi enviado só cresce", ["t0", "t1"], junto.enviados);
-teste("os números novos substituem os velhos", 3, junto.dias.length);
+teste("as leituras se somam: o dia antigo fica e os novos entram", 4, junto.dias.length);
+teste("o mesmo dia lido de novo vale o número novo", 99, H.juntarSaude(junto, Object.assign({}, pac, { dias: [{ d: d(5), passos: 99 }] })).dias.find((x) => x.d === d(5)).passos);
+teste("as pesagens de antes ficam", 2, H.juntarSaude({ peso: [{ t: 1, kg: 90 }] }, Object.assign({}, pac, { peso: [{ t: 2, kg: 89 }] })).peso.length);
 const comErro = H.juntarSaude(junto, { em: 2, erro: "sem-permissao", enviados: [] });
-teste("um erro não apaga o que estava na tela", [3, "sem-permissao", ["t0", "t1"]], [comErro.dias.length, comErro.erro, comErro.enviados]);
+teste("um erro não apaga o que estava na tela", [4, "sem-permissao", ["t0", "t1"]], [comErro.dias.length, comErro.erro, comErro.enviados]);
 teste("a próxima leitura boa limpa o erro", null, H.juntarSaude(comErro, pac).erro);
 
 console.log("\n--- o resumo ---");
-const r = H.resumoSaude(junto, AGORA);
+const r = H.resumoSaude(H.juntarSaude({}, pac), AGORA);
 teste("passos e km de hoje", [4200, 3], [r.passosHoje, r.kmHoje]);
 teste("sete dias, o último é hoje", [7, d(0), 4200], [r.semana.length, r.semana[6].d, r.semana[6].passos]);
 teste("média só dos dias com passos", 6850, r.mediaPassos);

@@ -17,6 +17,20 @@
 ---
 
 
+## 2027-01-01c — O histórico do relógio não se perde mais
+
+**Em uma frase:** o app passa a guardar os dados do relógio dos dias antigos, e o resultado de cada dia do mês fica como era.
+
+**O que mudou:** cada leitura do relógio trazia só os últimos 30 dias e apagava o resto, e os dias mais antigos do mês perdiam a conta do movimento. Agora as leituras se somam, o app do celular manda 60 dias, e o ajuste pela balança volta a ser medido do jeito que era nos próprios dias.
+
+**Por que importa para quem treina:** o calendário do mês mostra o que você fez, sem mudar sozinho.
+
+**Como usar:** atualize o app do celular pelo botão dos Ajustes e abra o app uma vez: a leitura do relógio traz os dias de volta.
+
+**Ideias de vídeo:** o calendário do mês completo, do primeiro ao último dia.
+
+**Não prometer:** resultado nem perda de peso.
+
 ## 2027-01-01b — O resultado de cada dia não muda mais depois
 
 **Em uma frase:** o dia que você fechou na meta continua na meta, mesmo que a balança ou o relógio mostrem algo diferente nos dias seguintes.

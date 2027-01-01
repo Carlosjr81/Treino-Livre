@@ -3465,7 +3465,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2027-01-01b";
+const VERSAO_APP = "2027-01-01c";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5704,7 +5704,20 @@ function juntarSaude(antes, novo) {
   const ja = (antes && antes.enviados) || [];
   if (novo.erro) return { ...(antes || {}), erro: novo.erro, em: novo.em, enviados: ja };
   const todos = ja.concat(novo.enviados.filter((id) => ja.indexOf(id) < 0)).slice(-500);
-  return { ...novo, erro: null, enviados: todos };
+  // AS LEITURAS SE SOMAM (2027-01-01c): cada leitura trazia só os últimos 30
+  // dias e apagava o resto, e o Balance perdia o relógio dos dias mais antigos
+  // do mês (a média de movimento e o ajuste do corpo daqueles dias mudavam). Os
+  // dias e as pesagens de antes ficam; o que veio agora vale por cima.
+  const porChave = (velho, novoL, chave, max) => {
+    const m = {};
+    (velho || []).forEach((x) => { if (x && x[chave] != null) m[x[chave]] = x; });
+    (novoL || []).forEach((x) => { if (x && x[chave] != null) m[x[chave]] = x; });
+    return Object.keys(m).sort().map((k) => m[k]).slice(-max);
+  };
+  const a = antes || {};
+  return { ...novo, erro: null, enviados: todos,
+    dias: porChave(a.dias, novo.dias, "d", 120),
+    peso: porChave(a.peso, novo.peso, "t", 240) };
 }
 
 function diaLocal(ms) {
@@ -7048,12 +7061,17 @@ function contasDoBalance(o) {
       // peso), que vale para todos os dias.
       hoje: true };
     const gasto = tmb ? gastoDoDia(arg) : null;
+    // A régua com que o ajuste do corpo sempre foi medido (o dia fechado pelo
+    // que o relógio mediu): o viés é o corpo menos ESTA conta, como era em
+    // dezembro. Medido contra a régua de hoje (maior), o viés ficava mais
+    // negativo e baixava de novo a meta de todos os dias (2027-01-01c).
+    const gastoFechado = tmb ? (d === hoje ? gasto : gastoDoDia(Object.assign({}, arg, { hoje: false }))) : null;
     // O mesmo dia sem o treino, que é o que mede o espaço que ele abriu (ver
     // O ESPAÇO QUE O TREINO ABRE). Com o relógio, as calorias ativas do dia já
     // contêm o treino: `medidoTreino` o tira também de lá, e aí a diferença
     // entre os dois gastos é exatamente o treino — nem mais, nem menos.
     const gastoSem = tmb ? gastoDoDia(Object.assign({}, arg, { treino: { kcal: 0, min: 0 }, medidoTreino: treino.kcal })) : null;
-    return { d: d, dia: dia, tot: tot, comeu: tot.k, treino: treino, gasto: gasto, gastoSem: gastoSem, relFora: relFora, saudeEm: (saude && saude.em) || 0 };
+    return { d: d, dia: dia, tot: tot, comeu: tot.k, treino: treino, gasto: gasto, gastoFechado: gastoFechado, gastoSem: gastoSem, relFora: relFora, saudeEm: (saude && saude.em) || 0 };
   };
   // os últimos 35 dias, para a semana, o mês e o gasto pelo corpo
   // mais 28 dias antes dos 35: o ajuste do corpo de cada um dos 35 olha os 28 antes dele
@@ -7076,7 +7094,7 @@ function contasDoBalance(o) {
     // na média dos mesmos dias anotados. Corrigir pelo viés, e não misturar
     // com a média, mantém o treino de hoje inteiro no gasto de hoje.
     const conta = pre.filter((x) => x.gasto && x.tot.itens >= 2 && x.comeu >= 300);
-    const mediaConta = conta.length ? conta.reduce((a, x) => a + x.gasto.totalMeta, 0) / conta.length : 0;
+    const mediaConta = conta.length ? conta.reduce((a, x) => a + (x.gastoFechado || x.gasto).totalMeta, 0) / conta.length : 0;
     return (corpoMemo[ref] = Object.assign({}, c, { vies: mediaConta ? Math.round(c.kcal - mediaConta) : 0 }));
   };
   const corpo = corpoAte(hoje);

@@ -9445,7 +9445,12 @@ festas e as pesagens novas baixavam a meta do dia 16/12. Hoje, no
 antes dele) e `corpoAte(d)` (os 28 dias anotados antes dele e as pesagens até o
 fim dele); a janela calculada é de 63 dias (`todos`) para os 35 mostrados terem
 os 28 antes. `corpo` (o do painel) é `corpoAte(hoje)`. O `ajusteVisto` guardado
-continua vencendo. **Conta nova que dependa de médias ou da balança é calculada
+continua vencendo. **2027-01-01c, o que sobrou**: (1) o viés é medido contra `gastoFechado` (a régua
+do dia fechado, `hoje: false`), como sempre foi; contra a régua de hoje ficava
+mais negativo. (2) `juntarSaude` soma as leituras (`dias` por data, 120; `peso`
+por hora, 240): cada leitura trazia 30 dias e apagava o resto. (3) O
+`LeitorSaude` manda 60 dias de totais (`DIAS_DIA`, o teto do `lerPacoteSaude`).
+**Conta nova que dependa de médias ou da balança é calculada
 no dia de referência, nunca "agora" para todos.** Coberto em `teste-balance.js`
 (a versão de antes reprova).
 

@@ -1652,5 +1652,11 @@ console.log("--- o que passou da meta (2026-11-29f) ---");
   // e o dia de hoje enxerga o que chegou: o ajuste do corpo de hoje muda
   teste("hoje usa as pesagens de agora", true, cbD.corpo !== null && cbD.dias[cbD.dias.length - 1].ajusteGeral !== antes.ajusteGeral || cbD.corpo === null);
 })();
+// o viés do corpo é medido contra a régua do dia fechado, como sempre foi
+// (2027-01-01c): medido contra a de hoje, baixava de novo a meta de todos os dias
+(() => {
+  const html = require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8");
+  teste("o ajuste do corpo compara com o gasto do dia fechado", true, /\(x\.gastoFechado \|\| x\.gasto\)\.totalMeta/.test(html) && /gastoFechado = tmb \? \(d === hoje \? gasto : gastoDoDia\(Object\.assign\(\{\}, arg, \{ hoje: false \}\)\)\)/.test(html));
+})();
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

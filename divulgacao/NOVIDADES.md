@@ -16,6 +16,21 @@
 
 ---
 
+
+## 2027-01-01a — O mês do Balance mostra o que você viu no dia
+
+**Em uma frase:** o dia que acabou continua com a mesma meta que você seguiu nele.
+
+**O que mudou:** antes, quando o dia terminava, o app refazia a conta do gasto com uma régua diferente da que valia durante o dia, e a meta daquele dia baixava. Um dia em que a pessoa tinha batido a meta podia aparecer depois como "passou" no calendário do mês. Agora o dia fechado é julgado com a mesma conta de quando era hoje. Corrigir um treino de um dia que passou continua atualizando a meta daquele dia, e uma pesagem nova não muda mais a meta dos dias que já passaram.
+
+**Por que importa para quem treina:** o calendário e o acerto do mês mostram o esforço de verdade, sem dias verdes virando vermelhos sozinhos.
+
+**Como usar:** nada a fazer. Balance › Mês já mostra os dias recalculados.
+
+**Ideias de vídeo:** "O seu mês de dieta num calendário só" mostrando Balance › Mês e o acerto.
+
+**Não prometer:** que o app garante a perda de peso, ou que o gasto mostrado é exato (é uma estimativa).
+
 ## 2026-12-27a · O Eyes Scan agora analisa o movimento, e a passada na esteira
 
 **Em uma frase:** além de contar, a câmera do Jarvis mostra no fim da série a velocidade, a descida e a forma de cada repetição, faz o clipe da série para o story e analisa a passada na esteira.

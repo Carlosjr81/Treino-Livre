@@ -1597,5 +1597,30 @@ console.log("--- o que passou da meta (2026-11-29f) ---");
   const t = B.kcalTreinosDoDia(hp, diaLocal(fim), 107, ex);
   teste("treino de 170 min com 3 km no fim: o gasto passa muito do aeróbico sozinho", true, t.kcal > 500);
 }
+// o dia fechado mantém a régua de quando era hoje (2027-01-01, relato do dono:
+// "eu batia a meta todo dia e agora vários dias aparecem sem bater")
+(() => {
+  const dd = (i) => diaLocal(Date.now() - i * 864e5);
+  const ontem = dd(1), dias = [];
+  for (let i = 1; i <= 14; i++) dias.push({ d: dd(i), kcal: 700, passos: 9000 });
+  const perfil = { objetivo: "perder", ritmo: 0.6, sexo: "h", idade: 45, cm: 193, kg: 107, rotina: "ativo", inicio: 1, sub: "classic" };
+  const base = { historico: [], exPorId: () => null, saude: { em: Date.now(), dias: dias, peso: [], atividades: [] }, pesoCorporal: 107, medidas: [], corredor: {}, preparo: false, sessao: null };
+  const cb = B.contasDoBalance(Object.assign({ nutricao: { perfil: perfil, dias: {} } }, base));
+  const x = cb.dias.find((y) => y.d === ontem);
+  // o mesmo dia calculado como se fosse hoje: a mesma meta
+  const comoHoje = B.gastoDoDia({ tmb: cb.tmb, comeu: 0, treino: x.treino, rotina: "ativo", ativas: 700, mediaAtivas: cb.mediaAtivas, mediaSemTreino: 700, diasMedia: 13, passos: 9000, mediaPassos: 9000, cm: 193, kg: 107, hoje: true });
+  teste("ontem usa a mesma régua de quando era hoje (o piso da rotina)", true, x.gasto.usouPiso !== false && x.gasto.totalMeta >= comoHoje.totalMeta - 5);
+  // comer a meta de ontem continua sendo "na meta" depois que o dia fechou
+  const k = x.meta.k;
+  const nut = { perfil: perfil, dias: {} };
+  nut.dias[ontem] = { itens: [{ id: "a", n: "x", k: k, p: 0, c: 0, g: 0, q: 1 }, { id: "b", n: "y", k: 0, p: 0, c: 0, g: 0, q: 1 }], agua: 0 };
+  const cb2 = B.contasDoBalance(Object.assign({ nutricao: nut }, base));
+  teste("comeu a meta ontem: o dia fechado continua na meta", "certo", cb2.dias.find((y) => y.d === ontem).status.id);
+  // uma pesagem nova não muda o ajuste do corpo dos dias que já passaram
+  nut.dias[ontem].ajusteVisto = -123;
+  const cb3 = B.contasDoBalance(Object.assign({ nutricao: nut }, base));
+  teste("o ajuste do corpo guardado no dia vale para ele", -123, cb3.dias.find((y) => y.d === ontem).ajusteGeral);
+  teste("o ajuste guardado sobrevive à leitura do registro", true, /r\.dias\[d\]\.ajusteVisto = /.test(require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8")));
+})();
 console.log("\n" + ok + " passou / " + mal + " falhou");
 process.exit(mal ? 1 : 0);

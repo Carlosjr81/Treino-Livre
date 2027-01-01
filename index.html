@@ -3465,7 +3465,7 @@ const APOIO = {
 // diagnóstico do Jarvis — sem isso não há como saber, olhando um relato, se o
 // defeito ainda existe ou se o conserto só não chegou. Já custou caro uma vez.
 // SOBE A CADA PUBLICAÇÃO, junto com o versao.json e o cache do sw.js.
-const VERSAO_APP = "2026-12-27a";
+const VERSAO_APP = "2027-01-01a";
 // Navegadores embutidos (Instagram, Facebook, WhatsApp etc.) costumam apagar os dados salvos
 // Rodando como app instalado: nao faz sentido oferecer instalacao a quem ja
 // instalou, e e o unico jeito de saber, porque nao existe API de "esta instalado".
@@ -5467,7 +5467,8 @@ function lerNutricao(n) {
   if (n.dias && typeof n.dias === "object") {
     const corte = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
     Object.keys(n.dias).forEach((d) => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= corte && n.dias[d] && typeof n.dias[d] === "object") r.dias[d] = { itens: Array.isArray(n.dias[d].itens) ? n.dias[d].itens.slice(0, 120) : [], agua: Number(n.dias[d].agua) || 0, aguaNoite: Math.max(0, Number(n.dias[d].aguaNoite) || 0), insulina: Array.isArray(n.dias[d].insulina) ? n.dias[d].insulina.filter((x) => x && x.t).slice(-20) : [], hipo: Array.isArray(n.dias[d].hipo) ? n.dias[d].hipo.filter((x) => x && x.t).slice(-20) : [], sono: Number(n.dias[d].sono) || 0, passos: Math.max(0, Math.min(100000, Math.round(Number(n.dias[d].passos) || 0))), aguaEv: Array.isArray(n.dias[d].aguaEv) ? n.dias[d].aguaEv.slice(-60) : [], janelas: Array.isArray(n.dias[d].janelas) ? n.dias[d].janelas.filter((x) => typeof x === "string").slice(0, 12) : [],
-      semTreino: lerSemTreino(n.dias[d].semTreino) }; });
+      semTreino: lerSemTreino(n.dias[d].semTreino) };
+      if (typeof n.dias[d].ajusteVisto === "number" && isFinite(n.dias[d].ajusteVisto)) r.dias[d].ajusteVisto = Math.max(-1500, Math.min(1500, Math.round(n.dias[d].ajusteVisto))); });
   }
   if (Array.isArray(n.vistos)) r.vistos = n.vistos.filter((x) => typeof x === "string").slice(-400);
   return r;
@@ -7019,7 +7020,18 @@ function contasDoBalance(o) {
     // gasto pelas calorias ativas (ver `ativasDoDia`) e aparece no painel
     const relFora = atividadesDoRelogio(saude, d).filter((a) => a.x && numB(a.x.kcal) > 0 &&
       !(historico || []).some((hh) => { const j = intervaloDoRegistro(hh); return j.ini < a.fim + 120000 && j.fim > a.ini - 120000; }));
-    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, diasMedia: mediasAtivas.dias, passos: passosDoDia(d), mediaPassos: mediaPassos, cm: perfil.cm, kg: kg, hoje: d === hoje };
+    const arg = { tmb: tmb, comeu: tot.k, treino: treino, rotina: perfil.rotina, ativas: ativasDoDia(saude, d), mediaAtivas: mediaAtivas, mediaSemTreino: mediasAtivas.semTreino, diasMedia: mediasAtivas.dias, passos: passosDoDia(d), mediaPassos: mediaPassos, cm: perfil.cm, kg: kg,
+      // O DIA FECHADO MANTÉM A RÉGUA DE QUANDO ERA HOJE (2027-01-01, relato do
+      // dono com print do mês: "eu batia a meta todo dia e agora vários dias
+      // aparecem sem bater"). Antes, quando o dia acabava, o gasto trocava de
+      // régua: saía o piso da rotina e dos passos e a média dos dias, e ficava só
+      // o que o relógio mediu. A meta do mesmo dia caía 50 a 550 kcal depois de
+      // fechado, e o dia que estava verde virava vermelho sozinho. Hoje o dia
+      // fechado é julgado com a mesma conta que guiou a pessoa naquele dia. Treino
+      // corrigido depois (o "Corrigir treino") continua mudando a meta do dia. Se a
+      // régua de hoje passar do gasto real, quem corrige é o ajuste do corpo (o
+      // peso), que vale para todos os dias.
+      hoje: true };
     const gasto = tmb ? gastoDoDia(arg) : null;
     // O mesmo dia sem o treino, que é o que mede o espaço que ele abriu (ver
     // O ESPAÇO QUE O TREINO ABRE). Com o relógio, as calorias ativas do dia já
@@ -7073,7 +7085,10 @@ function contasDoBalance(o) {
     // ajuste do corpo cresce de metade até inteiro em 4 semanas de anotações
     // (a ideia do MacroFactor). Com o relógio, metade, como sempre foi.
     const pesoCorpo = corpo ? (mediaAtivas > 0 ? 0.5 : Math.max(0.5, Math.min(1, numB(corpo.dias) / 28))) : 0;
-    const geral = corpo ? pesoCorpo * corpo.vies : 0;
+    // o ajuste do corpo que valia naquele dia (guardado ao abrir o Balance): uma
+    // pesagem nova não muda a meta dos dias que já passaram
+    const guardado = x.d !== hoje && x.dia && typeof x.dia.ajusteVisto === "number" ? x.dia.ajusteVisto : null;
+    const geral = guardado !== null ? guardado : (corpo ? pesoCorpo * corpo.vies : 0);
     let ajuste = Math.round(geral), preparo = null;
     const usos = usosNoDia(x.d).filter((u) => u.efeito);
     if (usos.length) {
@@ -7098,7 +7113,7 @@ function contasDoBalance(o) {
     const situacao = sitDe(x.d);
     let faltasSemana = 0;
     if (situacao.id === "faltou") for (let k = 1; k <= 6; k++) { if (sitDe(diaLocal(new Date(x.d + "T12:00:00").getTime() - k * 864e5)).id === "faltou") faltasSemana++; }
-    const r = Object.assign({}, x, { gastoUsado: g, ajusteCorpo: ajuste, preparo: preparo, diuretico: diuretico, apetite: apetite, meta: m,
+    const r = Object.assign({}, x, { gastoUsado: g, ajusteCorpo: ajuste, ajusteGeral: Math.round(geral), preparo: preparo, diuretico: diuretico, apetite: apetite, meta: m,
       espaco: espacoDoTreino(m, mSem, x.treino), janelas: jan, status: statusDoDia(x.comeu, m, perfil.objetivo, x.tot.itens), situacao: situacao });
     const sdP = ((saude && saude.dias) || []).find((y) => y.d === x.d);
     r.semTreino = avaliarDiaSemTreino(r, situacao, { objetivo: perfil.objetivo, idade: idade, faltasSemana: faltasSemana, fracao: x.d === hoje ? fracaoDoDiaAcordado(agoraMin, perfil.dorme) : 1, sono: sonoDoDia(saude && saude.sono, x.d, numB(x.dia && x.dia.sono)), passos: sdP ? sdP.passos : null });
@@ -49608,6 +49623,13 @@ function TelaBodyBalance({ nutricao, setNutricao, historico, exPorId, saude, pes
   const cb = useMemo(() => contasDoBalance({ nutricao: nutricao, historico: historico, exPorId: exPorId, saude: saude, pesoCorporal: pesoCorporal, medidas: medidas, corredor: corredor, preparo: prepOk, sessao: sessao }),
     [nutricao, historico, saude, pesoCorporal, medidas, corredor, hojeTela, prepOk, sessao]); // eslint-disable-line
   const { perfil, kg, idade, tmb, completo: completoConta, ob, hoje, mediaAtivas, pesos, calcDia, ultimos, corpo, comMeta, dias } = cb;
+  // guarda no dia de hoje o ajuste do corpo que está valendo (ver comMeta)
+  const ajusteHoje = (() => { const x = dias.find((y) => y.d === hoje); return x && x.meta ? x.ajusteGeral : null; })();
+  useEffect(() => {
+    if (typeof ajusteHoje !== "number") return;
+    const atual = ((nutricao.dias || {})[hoje] || {}).ajusteVisto;
+    if (atual !== ajusteHoje) setNutricao((n) => { const dd = Object.assign({}, n.dias || {}); dd[hoje] = Object.assign({ itens: [], agua: 0 }, dd[hoje] || {}, { ajusteVisto: ajusteHoje }); return Object.assign({}, n, { dias: dd }); });
+  }, [ajusteHoje, hoje]); // eslint-disable-line
   // Desde 2026-11-28s, sem a categoria a tela volta para a configuração: quem
   // já tinha objetivo escolhe a categoria, e quem chega passa por tudo de uma vez.
   const categoria = categoriaDoPerfil(perfil);

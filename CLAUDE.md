@@ -9419,6 +9419,21 @@ PASSOU DA META** (antes do `painelDoBalanco`), coberto por `teste-balance.js`.
 - "Álcool e outros" só a partir de 30 kcal (o resto é arredondamento).
 - Nada manda comer (o teste procura).
 
+### O dia fechado mantém a régua de quando era hoje (2027-01-01a)
+
+Relato do dono, com print do Balance › Mês: "eu batia a meta todo dia e agora
+vários dias aparecem sem bater". A causa: o `gastoDoDia` tinha duas réguas.
+Com `hoje`, o piso da rotina e dos passos e a média dos dias; com o dia fechado,
+só o que o relógio mediu. Simulado com os números dele, a meta do mesmo dia caía
+de 50 a 550 kcal (mais com a rotina "ativo") quando o dia acabava, e o verde
+virava vermelho. Hoje o `calcDia` passa `hoje: true` para todo dia: o dia é
+julgado com a conta que guiou a pessoa. O treino corrigido depois continua
+mudando a meta. O ajuste do corpo do dia fica guardado em
+`nutricao.dias[d].ajusteVisto` (posto pela tela do Balance, lido no
+`comMeta`, guardado pelo `lerNutricao`): uma pesagem nova não muda os dias que
+passaram. Se a régua de hoje passar do gasto real, quem corrige é o próprio
+ajuste do corpo. Coberto em `teste-balance.js` (o teste reprova o código antigo).
+
 ### Nada conta duas vezes no gasto (`parcelaDoRegistro`, `coberturaDaJanela`, 2026-12-06v)
 
 Pedido do dono: "cuidado para não duplicar o gasto calórico durante o treino,

@@ -17,6 +17,20 @@
 ---
 
 
+## 2027-01-01d — O botão de atualizar leva ao app do celular novo
+
+**Em uma frase:** o botão de atualizar dos Ajustes passa a baixar o app do celular que manda 60 dias do relógio.
+
+**O que mudou:** só o link de atualização.
+
+**Por que importa para quem treina:** com o app novo, o histórico do relógio dos dias mais antigos volta ao Balance.
+
+**Como usar:** Ajustes › atualizar o app do celular.
+
+**Ideias de vídeo:** nenhuma (ajuste técnico).
+
+**Não prometer:** nada além de manter o histórico.
+
 ## 2027-01-01c — O histórico do relógio não se perde mais
 
 **Em uma frase:** o app passa a guardar os dados do relógio dos dias antigos, e o resultado de cada dia do mês fica como era.
